@@ -46,6 +46,7 @@ from the browser you get
 - search and add results to the queue
 - lyrics for the current track
 - favorites and save queue as playlist
+- view downloads, start downloading the queue, retry or cancel downloads
 - a few settings like theme and language
 
 ## limits and risks
