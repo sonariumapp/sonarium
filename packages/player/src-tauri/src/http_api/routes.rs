@@ -79,6 +79,66 @@ async fn get_queue(State(state): State<AppState>) -> Result<Json<Value>, ApiErro
         .map_err(ApiError::bridge)
 }
 
+async fn get_downloads(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    state
+        .bridge
+        .call("Downloads.snapshot", json!({}))
+        .await
+        .map(Json)
+        .map_err(ApiError::bridge)
+}
+
+async fn download_queue(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    state
+        .bridge
+        .call("Downloads.downloadQueue", json!({}))
+        .await
+        .map(Json)
+        .map_err(ApiError::bridge)
+}
+
+async fn cancel_downloads(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    state
+        .bridge
+        .call("Downloads.cancel", json!({}))
+        .await
+        .map(Json)
+        .map_err(ApiError::bridge)
+}
+
+async fn clear_downloads(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    state
+        .bridge
+        .call("Downloads.clear", json!({}))
+        .await
+        .map(Json)
+        .map_err(ApiError::bridge)
+}
+
+async fn remove_download(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    state
+        .bridge
+        .call("Downloads.remove", json!({ "key": key }))
+        .await
+        .map(Json)
+        .map_err(ApiError::bridge)
+}
+
+async fn retry_download(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+) -> Result<Json<Value>, ApiError> {
+    state
+        .bridge
+        .call("Downloads.retry", json!({ "key": key }))
+        .await
+        .map(Json)
+        .map_err(ApiError::bridge)
+}
+
 async fn get_playlists(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
     state
         .bridge
@@ -271,6 +331,11 @@ pub fn router(
             "/playlists/from-queue",
             post(actions::save_queue_as_playlist),
         )
+        .route("/downloads", get(get_downloads).delete(clear_downloads))
+        .route("/downloads/queue", post(download_queue))
+        .route("/downloads/cancel", post(cancel_downloads))
+        .route("/downloads/{key}", delete(remove_download))
+        .route("/downloads/{key}/retry", post(retry_download))
         .route("/search", post(search::search))
         .route("/lyrics/current", get(lyrics::get_current_lyrics))
         .route("/navigation/navigate", post(navigation::navigate))
