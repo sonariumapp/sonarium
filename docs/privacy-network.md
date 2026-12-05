@@ -41,9 +41,9 @@ the table lists automatic and feature-triggered requests. user-initiated browser
 
 | destination | when | what leaves the device | evidence |
 | --- | --- | --- | --- |
-| `raw.githubusercontent.com/sonariumapp/sonarium-plugins/master/plugins.json` | plugin store opens, plugin auto-update runs | https get for the plugin list; normal ip and user agent | [pluginMarketplaceApi.ts:41-51](../packages/player/src/apis/pluginMarketplaceApi.ts#L41-L51) |
+| `git.cafe/api/repos/sonariumapp/sonarium-plugins/raw`, then `raw.githubusercontent.com/sonariumapp/sonarium-plugins/master/plugins.json` | plugin store opens, plugin auto-update runs | https get for the plugin list; GitCafe first, GitHub fallback; normal ip and user agent | [pluginMarketplaceApi.ts](../packages/player/src/apis/pluginMarketplaceApi.ts) |
 | plugin `downloadUrl`, usually `github.com/.../releases/download/.../plugin.zip` | install or update | https get for the pinned zip; the registry decides the host | [pluginDownloader.ts:27-47](../packages/player/src/services/plugins/pluginDownloader.ts#L27-L47) |
-| `raw.githubusercontent.com/sonariumapp/theme-registry/master/v2/themes.json` | themes view loads | https get for the theme list | [themeRegistryApi.ts:8-23](../packages/player/src/apis/themeRegistryApi.ts#L8-L23) |
+| `git.cafe/api/repos/sonariumapp/sonarium-themes/raw`, then `raw.githubusercontent.com/sonariumapp/sonarium-themes/master/v2/themes.json` | themes view loads | https get for the theme list; GitCafe first, GitHub fallback | [themeRegistryApi.ts](../packages/player/src/apis/themeRegistryApi.ts) |
 | theme file path from the registry | install theme | https get for one theme json | [themeRegistryApi.ts:25-27](../packages/player/src/apis/themeRegistryApi.ts#L25-L27) |
 | `lrclib.net/api/search` | lyrics fallback, default fallback provider | artist, title, album and duration query fields | [providers.ts:205-215](../packages/player/src/services/mobileLyrics/providers.ts#L205-L215) |
 | `music.163.com/api/cloudsearch/pc` and `/api/song/lyric` | netease lyrics fallback | artist and title search, then song id | [providers.ts:300-324](../packages/player/src/services/mobileLyrics/providers.ts#L300-L324) |
