@@ -27,9 +27,9 @@ see [[security-model]] for how marketplace installs are verified.
 ## marketplace
 
 the store reads `plugins.json` from the sonarium plugin registry,
-sonariumapp/sonarium-plugins, fetched from raw.githubusercontent.com
-so registry changes land within minutes instead of sitting in a cdn
-cache for half a day. the registry is not a plain copy of nuclear's:
+sonariumapp/sonarium-plugins, fetched from GitCafe first and raw GitHub
+as a fallback so registry changes land within minutes instead of sitting
+in a cdn cache for half a day. the registry is not a plain copy of nuclear's:
 it carries sonarium built-ins, a six hour automated sync of upstream
 nuclear plugins, and an overrides file that decides what to ignore or
 patch. entries carry id, name, repo, version, download url and sha256.

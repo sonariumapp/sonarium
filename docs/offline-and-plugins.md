@@ -62,25 +62,26 @@ there is no quota, no size cap, no lru eviction, and no automatic cleanup. files
 
 playback checks the download index before any network resolution. when a download exists, the app starts a local stream at `http://127.0.0.1:<port>/local/<fileName>` and plays that ([streamResolution.ts:37-115](../packages/player/src/services/streamResolution/streamResolution.ts#L37-L115)). if the local stream server fails, the code falls through to online resolution.
 
-downloaded tracks are listed in the mobile offline drawer. tapping one builds a synthetic queue item and plays it ([MobileAndroidShell.tsx:1013-1060](../packages/player/src/components/MobileAndroidShell.tsx#L1013-L1060)).
+downloaded tracks are listed in the mobile offline drawer. tapping one builds a synthetic queue item and plays it ([MobileAndroidShell.tsx](../packages/player/src/components/MobileAndroidShell.tsx)). the store now exposes queued, downloading, verifying and failed states; failed downloads persist across restarts and stay in the drawer with retry, a running batch can be cancelled, and completed files are size-checked before they enter the download index ([downloadStore.ts](../packages/player/src/stores/downloadStore.ts)).
 
 search is not local. the search page queries the active metadata provider and is enabled only when a provider and a query exist ([Search.tsx:112-130](../packages/player/src/views/Search/Search.tsx#L112-L130)). downloaded tracks are not added to that index.
 
 so the honest answer is:
 
 - **playable offline:** yes, from app-private storage through the local stream server
-- **findable offline:** yes, in the offline drawer and in smart playlists that use downloads
+- **findable offline:** yes, in the offline drawer and the Downloads tab
 - **searchable offline:** no, the search view itself needs a metadata provider
 
 ## plugin distribution and hardening
 
 ### where the list comes from
 
-the plugin store reads `plugins.json` from the sonarium registry over raw github:
+the plugin store reads `plugins.json` from GitCafe first and falls back to raw GitHub when GitCafe fails:
 
-`https://raw.githubusercontent.com/sonariumapp/sonarium-plugins/master/plugins.json`
+- `https://git.cafe/api/repos/sonariumapp/sonarium-plugins/raw?ref=master&path=plugins.json`
+- `https://raw.githubusercontent.com/sonariumapp/sonarium-plugins/master/plugins.json`
 
-see [pluginMarketplaceApi.ts:41-51](../packages/player/src/apis/pluginMarketplaceApi.ts#L41-L51). raw.githubusercontent is used instead of jsDelivr because the registry should revalidate in minutes, not sit in a cdn cache for half a day. the api client adds a timestamp query parameter to each request ([ApiClient.ts:8-12](../packages/player/src/apis/ApiClient.ts#L8-L12)), and the marketplace query has a five minute stale time ([useMarketplacePlugins.ts:10-17](../packages/player/src/hooks/useMarketplacePlugins.ts#L10-L17)).
+see [pluginMarketplaceApi.ts](../packages/player/src/apis/pluginMarketplaceApi.ts) and [ApiClient.ts](../packages/player/src/apis/ApiClient.ts). the client tries each source in order, adds a timestamp query parameter to avoid stale responses, and the marketplace query keeps a five minute stale time ([useMarketplacePlugins.ts](../packages/player/src/hooks/useMarketplacePlugins.ts)).
 
 desktop-only entries are filtered out on android by the `platforms` field ([pluginMarketplaceApi.ts:50-57](../packages/player/src/apis/pluginMarketplaceApi.ts#L50-L57)).
 
