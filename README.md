@@ -31,11 +31,12 @@ sonarium is an android music player built on the nuclear backend and api ecosyst
 
 ## downloads
 
-get apk from [github releases](https://github.com/sonariumapp/sonarium/releases).
+get the apk from [GitCafe releases](https://git.cafe/sonariumapp/sonarium/releases),
+mirrored on [GitHub](https://github.com/sonariumapp/sonarium/releases).
 
 or add `https://github.com/sonariumapp/sonarium` in
-[obtainium](https://obtainium.imranr.dev/). obtainium tracks the latest
-signed release apk and updates it in place. if a build is ever published
+[obtainium](https://obtainium.imranr.dev/). obtainium tracks the GitHub
+mirror and updates the latest signed release apk in place. if a build is ever published
 as a pre-release, enable "include prereleases".
 
 ## build it yourself

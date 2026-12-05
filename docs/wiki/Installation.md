@@ -3,7 +3,8 @@
 ## apk from releases
 
 get the apk from
-[github releases](https://github.com/sonariumapp/sonarium/releases).
+[GitCafe releases](https://git.cafe/sonariumapp/sonarium/releases), mirrored on
+[GitHub](https://github.com/sonariumapp/sonarium/releases).
 
 1. download the apk
 2. open it. android will ask to allow installs from your browser or
