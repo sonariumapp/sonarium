@@ -56,6 +56,6 @@ if (!release.draft) {
 }
 
 await request('POST', `/releases/${release.id}/publish`, {
-  expectedVersion: release.version,
+  expectedVersion: release.version ?? 0,
 });
 console.log(`published GitCafe release ${tag}.`);
