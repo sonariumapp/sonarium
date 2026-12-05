@@ -14,14 +14,16 @@ if (!tag) {
   throw new Error('RELEASE_TAG is required.');
 }
 
-const request = async (method, path) => {
+const request = async (method, path, body) => {
   const response = await fetch(`${API}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
       'User-Agent': 'sonarium-release',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(120000),
   });
   const text = await response.text();
@@ -53,5 +55,7 @@ if (!release.draft) {
   process.exit(0);
 }
 
-await request('POST', `/releases/${release.id}/publish`);
+await request('POST', `/releases/${release.id}/publish`, {
+  expectedVersion: release.version ?? 0,
+});
 console.log(`published GitCafe release ${tag}.`);
