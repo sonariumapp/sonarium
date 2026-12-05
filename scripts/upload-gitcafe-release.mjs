@@ -62,6 +62,7 @@ const notes = readFileSync(notesPath, 'utf8').trim();
 const apk = readFileSync(apkPath);
 const assetName = basename(apkPath);
 const sha256 = createHash('sha256').update(apk).digest('hex');
+const replaceRelease = process.env.GITCAFE_REPLACE_RELEASE === '1';
 
 let release;
 try {
@@ -69,12 +70,25 @@ try {
     'GET',
     `/releases/tags/${encodeURIComponent(tag)}`,
   );
-  console.log(`using existing GitCafe release ${release.id}`);
+
+  if (replaceRelease) {
+    await request(
+      'DELETE',
+      `/releases/${release.id}`,
+      JSON.stringify({ expectedVersion: release.version ?? 0 }),
+    );
+    console.log(`deleted GitCafe release ${release.id} for replacement`);
+    release = undefined;
+  } else {
+    console.log(`using existing GitCafe release ${release.id}`);
+  }
 } catch (error) {
   if (!(error instanceof HttpError) || error.status !== 404) {
     throw error;
   }
+}
 
+if (!release) {
   release = await request(
     'POST',
     '/releases',

@@ -2,7 +2,6 @@ name: Release Android
 
 on:
   push:
-    branches: [master]
     tags:
       - 'v*'
   workflow_dispatch:
@@ -138,6 +137,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
+          name: Sonarium ${{ steps.version.outputs.version }}
           files: sonarium-${{ steps.version.outputs.version }}.apk
           draft: true
           body_path: release-notes.md
@@ -146,6 +146,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
+          GITCAFE_REPLACE_RELEASE: '1'
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           APK_PATH: sonarium-${{ steps.version.outputs.version }}.apk
