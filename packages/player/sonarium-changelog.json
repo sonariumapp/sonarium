@@ -1,6 +1,51 @@
 [
   {
     "date": "2026-12-05",
+    "description": "downloads show progress and can be cancelled from the downloads sheet",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.8.2",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-05",
+    "description": "failed downloads persist across restarts and can be retried or dismissed",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "beta.8.2",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-05",
+    "description": "jam exposes downloads through the versioned api for listing, queueing, cancelling, removing and retrying",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.8.2",
+        "color": "blue"
+      },
+      {
+        "label": "Jam",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-05",
     "description": "plugins and themes load from git.cafe first, with github as the fallback",
     "type": "feature",
     "tags": [

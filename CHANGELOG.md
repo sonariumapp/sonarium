@@ -2,6 +2,17 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.0-beta.8.2] - 2026-12-05
+
+downloads hotfix: visible state, retry and cancellation.
+
+### added
+
+- downloads now expose queued, downloading, verifying and failed states with progress.
+- a running batch can be cancelled from the downloads sheet.
+- failed downloads persist across restarts with retry and dismiss.
+- jam exposes downloads through `/api/v1/downloads`, including queue download, cancel, remove and retry.
+
 ## [1.0.0-beta.8.1] - 2026-12-05
 
 hotfix for registry and release sources.
