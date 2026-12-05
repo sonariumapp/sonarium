@@ -4,6 +4,7 @@ import { dashboardHost } from '../../services/dashboardHost';
 import { discoveryHost } from '../../services/discoveryHost';
 import { eventBus } from '../../services/eventBus';
 import { favoritesHost } from '../../services/favoritesHost';
+import { historyHost } from '../../services/historyHost';
 import { httpHost } from '../../services/httpHost';
 import { createLoggerHost } from '../../services/loggerHost';
 import { lyricsHost } from '../../services/lyricsHost';
@@ -41,6 +42,7 @@ export const createPluginAPI = (
     shellHost,
     lyricsHost,
     navigationHost,
+    historyHost,
     viewsHost: createViewsHost(pluginId, displayName, () => api),
     widgetRegistry,
     pluginId,

@@ -1,5 +1,6 @@
 import { DashboardAPIMeta } from './dashboard.meta';
 import { FavoritesAPIMeta } from './favorites.meta';
+import { HistoryAPIMeta } from './history.meta';
 import { LyricsAPIMeta } from './lyrics.meta';
 import { MetadataAPIMeta } from './metadata.meta';
 import { NavigationAPIMeta } from './navigation.meta';
@@ -41,4 +42,5 @@ export const apiMeta: ApiMeta = {
   Lyrics: LyricsAPIMeta,
   Navigation: NavigationAPIMeta,
   Views: ViewsAPIMeta,
+  History: HistoryAPIMeta,
 };
