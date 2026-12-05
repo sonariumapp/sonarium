@@ -1,8 +1,11 @@
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
-use tauri::command;
+use std::sync::Mutex;
+use tauri::{command, AppHandle, Emitter, State};
+use tokio_util::sync::CancellationToken;
 use zip::ZipArchive;
 
 #[command]
@@ -124,37 +127,132 @@ fn parse_total_from_content_range(header_val: &str) -> Option<u64> {
     total_str.trim().parse::<u64>().ok()
 }
 
+#[derive(Default)]
+pub struct DownloadRegistry {
+    tokens: Mutex<HashMap<String, CancellationToken>>,
+}
+
+impl DownloadRegistry {
+    fn register(&self, id: &str) -> CancellationToken {
+        let token = CancellationToken::new();
+        self.tokens
+            .lock()
+            .expect("download registry poisoned")
+            .insert(id.to_string(), token.clone());
+        token
+    }
+
+    fn finish(&self, id: &str) {
+        self.tokens
+            .lock()
+            .expect("download registry poisoned")
+            .remove(id);
+    }
+
+    fn cancel(&self, id: &str) -> bool {
+        let token = self
+            .tokens
+            .lock()
+            .expect("download registry poisoned")
+            .get(id)
+            .cloned();
+        if let Some(token) = token {
+            token.cancel();
+            true
+        } else {
+            false
+        }
+    }
+}
+
+#[derive(Clone, serde::Serialize)]
+struct DownloadProgress {
+    id: String,
+    downloaded: u64,
+    total: Option<u64>,
+}
+
+fn emit_download_progress(
+    app: &AppHandle,
+    id: &Option<String>,
+    downloaded: u64,
+    total: Option<u64>,
+) {
+    let Some(id) = id else {
+        return;
+    };
+    let _ = app.emit(
+        "download:progress",
+        DownloadProgress {
+            id: id.clone(),
+            downloaded,
+            total,
+        },
+    );
+}
+
 #[command]
 #[specta::specta]
-pub async fn download_file(url: String, dest_path: PathBuf) -> Result<(), String> {
+pub async fn download_file(
+    app: AppHandle,
+    registry: State<'_, DownloadRegistry>,
+    url: String,
+    dest_path: PathBuf,
+    download_id: Option<String>,
+) -> Result<(), String> {
     use futures::StreamExt;
     use reqwest::header::RANGE;
     use reqwest::StatusCode;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
     use tokio::io::AsyncWriteExt;
 
     const CHUNK_SIZE: u64 = 4 * 1024 * 1024;
     const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
 
     async fn stream_body_to_file(
+        app: &AppHandle,
+        download_id: &Option<String>,
+        cancel: Option<&CancellationToken>,
         response: reqwest::Response,
         file: &mut tokio::fs::File,
+        total: Option<u64>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let mut stream = response.bytes_stream();
+        let mut downloaded = 0u64;
+        let mut last_emit = Instant::now();
         while let Some(chunk) = stream.next().await {
+            if cancel.is_some_and(|token| token.is_cancelled()) {
+                return Err("download cancelled".into());
+            }
             let chunk = chunk?;
             file.write_all(&chunk).await?;
+            downloaded += chunk.len() as u64;
+            if last_emit.elapsed() >= Duration::from_millis(250) {
+                emit_download_progress(app, download_id, downloaded, total);
+                last_emit = Instant::now();
+            }
         }
+        emit_download_progress(app, download_id, downloaded, total);
         Ok(())
     }
 
-    async fn inner(url: &str, raw_dest_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    async fn inner(
+        app: &AppHandle,
+        download_id: &Option<String>,
+        cancel: Option<&CancellationToken>,
+        url: &str,
+        raw_dest_path: &Path,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let raw_str = raw_dest_path.to_string_lossy();
         let (dest_str, export_name) = match raw_str.split_once('|') {
             Some((d, e)) => (d.to_string(), Some(e.to_string())),
             None => (raw_str.to_string(), None),
         };
         let dest_path = Path::new(&dest_str);
+
+        if cancel.is_some_and(|token| token.is_cancelled()) {
+            return Err("download cancelled".into());
+        }
 
         log::info!("Downloading {} to {:?}", url, dest_path);
 
@@ -192,9 +290,13 @@ pub async fn download_file(url: String, dest_path: PathBuf) -> Result<(), String
                 let first_bytes = first_resp.bytes().await?;
                 file.write_all(&first_bytes).await?;
                 let mut offset = first_bytes.len() as u64;
+                emit_download_progress(app, download_id, offset, total_len);
 
                 if !first_bytes.is_empty() {
                     while total_len.map_or(true, |t| offset < t) {
+                        if cancel.is_some_and(|token| token.is_cancelled()) {
+                            return Err("download cancelled".into());
+                        }
                         let range_end = total_len
                             .map(|t| (offset + CHUNK_SIZE - 1).min(t - 1))
                             .unwrap_or(offset + CHUNK_SIZE - 1);
@@ -245,8 +347,12 @@ pub async fn download_file(url: String, dest_path: PathBuf) -> Result<(), String
                         if bytes.is_empty() {
                             break;
                         }
+                        if cancel.is_some_and(|token| token.is_cancelled()) {
+                            return Err("download cancelled".into());
+                        }
                         file.write_all(&bytes).await?;
                         offset += bytes.len() as u64;
+                        emit_download_progress(app, download_id, offset, total_len);
                     }
                 }
             } else if status.is_success() {
@@ -256,7 +362,8 @@ pub async fn download_file(url: String, dest_path: PathBuf) -> Result<(), String
                 if !resp.status().is_success() {
                     return Err(format!("HTTP error: {}", resp.status()).into());
                 }
-                stream_body_to_file(resp, &mut file).await?;
+                let total = resp.content_length();
+                stream_body_to_file(app, download_id, cancel, resp, &mut file, total).await?;
             } else if status == StatusCode::RANGE_NOT_SATISFIABLE {
                 let fallback_client = crate::net::http_client_builder()
                     .user_agent(USER_AGENT)
@@ -267,9 +374,14 @@ pub async fn download_file(url: String, dest_path: PathBuf) -> Result<(), String
                 if !resp.status().is_success() {
                     return Err(format!("HTTP error: {}", resp.status()).into());
                 }
-                stream_body_to_file(resp, &mut file).await?;
+                let total = resp.content_length();
+                stream_body_to_file(app, download_id, cancel, resp, &mut file, total).await?;
             } else {
                 return Err(format!("HTTP error: {status}").into());
+            }
+
+            if cancel.is_some_and(|token| token.is_cancelled()) {
+                return Err("download cancelled".into());
             }
 
             file.flush().await?;
@@ -314,10 +426,23 @@ pub async fn download_file(url: String, dest_path: PathBuf) -> Result<(), String
         Ok(())
     }
 
-    inner(&url, &dest_path).await.map_err(|e| {
+    let cancel_token = download_id.as_ref().map(|id| registry.register(id));
+    let result = inner(&app, &download_id, cancel_token.as_ref(), &url, &dest_path).await;
+
+    if let Some(id) = download_id.as_ref() {
+        registry.finish(id);
+    }
+
+    result.map_err(|e| {
         log::error!("download_file failed for {}: {}", url, e);
         e.to_string()
     })
+}
+
+#[command]
+#[specta::specta]
+pub fn cancel_download(registry: State<'_, DownloadRegistry>, download_id: String) -> bool {
+    registry.cancel(&download_id)
 }
 
 #[cfg(test)]

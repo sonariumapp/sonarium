@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   Check,
   Download,
   Heart,
@@ -40,7 +41,12 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
   const isDownloading = useDownloadStore((state) =>
     Boolean(state.downloadingKeys[dlKey]),
   );
+  const downloadState = useDownloadStore(
+    (state) => state.downloadStates[dlKey],
+  );
+  const isDownloadFailed = downloadState?.phase === 'failed';
   const downloadTrack = useDownloadStore((state) => state.downloadTrack);
+  const retryDownload = useDownloadStore((state) => state.retryDownload);
   const removeDownload = useDownloadStore((state) => state.removeDownload);
   const thumbnail = pickArtwork(track.artwork, 'thumbnail', 64)?.url;
   const artistNames = track.artists.map((a) => a.name).join(', ');
@@ -64,6 +70,8 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
           icon={
             isDownloading ? (
               <Loader2 size={16} className="animate-spin" />
+            ) : isDownloadFailed ? (
+              <AlertCircle size={16} className="text-rose-400" />
             ) : isDownloaded ? (
               <Check size={16} />
             ) : (
@@ -76,6 +84,8 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
             }
             if (isDownloaded) {
               void removeDownload(track);
+            } else if (isDownloadFailed) {
+              void retryDownload(track);
             } else {
               void downloadTrack(track);
             }
@@ -83,9 +93,11 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
         >
           {isDownloading
             ? 'Downloading...'
-            : isDownloaded
-              ? 'Downloaded ✓ (Tap to remove)'
-              : 'Download Song'}
+            : isDownloadFailed
+              ? 'Retry download'
+              : isDownloaded
+                ? 'Downloaded ✓ (Tap to remove)'
+                : 'Download Song'}
         </TrackContextMenu.Action>
         <TrackContextMenu.Action
           icon={<Share2 size={16} />}

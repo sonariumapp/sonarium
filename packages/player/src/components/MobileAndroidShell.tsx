@@ -2,7 +2,9 @@ import { useLocation, useNavigate } from '@tanstack/react-router';
 import { invoke } from '@tauri-apps/api/core';
 import { BaseDirectory, writeFile } from '@tauri-apps/plugin-fs';
 import {
+  AlertCircle,
   Check,
+  CheckCircle2,
   ChevronDown,
   Disc,
   Download,
@@ -27,6 +29,7 @@ import {
   SkipForward,
   Sliders,
   Trash2,
+  X,
   Zap,
 } from 'lucide-react';
 import { parseBlob } from 'music-metadata';
@@ -280,11 +283,32 @@ export const MobileAndroidShell: FC = () => {
   const trackActions = useTrackActions();
   const downloadedItems = useDownloadStore((s) => s.items);
   const downloadingKeys = useDownloadStore((s) => s.downloadingKeys);
+  const downloadStates = useDownloadStore((s) => s.downloadStates);
   const batchProgress = useDownloadStore((s) => s.batchProgress);
   const downloadTrack = useDownloadStore((s) => s.downloadTrack);
   const downloadTracks = useDownloadStore((s) => s.downloadTracks);
+  const retryDownload = useDownloadStore((s) => s.retryDownload);
+  const cancelBatch = useDownloadStore((s) => s.cancelBatch);
+  const dismissFailedDownload = useDownloadStore(
+    (s) => s.dismissFailedDownload,
+  );
   const removeDownload = useDownloadStore((s) => s.removeDownload);
   const clearAllDownloads = useDownloadStore((s) => s.clearAllDownloads);
+
+  const activeDownloads = Object.values(downloadStates).filter(
+    (state) => state.phase !== 'failed',
+  );
+  const failedDownloads = Object.values(downloadStates).filter(
+    (state) => state.phase === 'failed',
+  );
+  const activePhase = activeDownloads.some(
+    (state) => state.phase === 'verifying',
+  )
+    ? 'Verifying'
+    : 'Downloading';
+  const activeProgress = activeDownloads.find(
+    (state) => state.progress != null,
+  )?.progress;
 
   const {
     nowPlayingOpen,
@@ -1114,21 +1138,83 @@ export const MobileAndroidShell: FC = () => {
                 )}
               </div>
 
-              {/* In-progress strip. downloadStore exposes per-track download
-                  state as a boolean key map with no percent field, so progress
-                  shows as a count; batchProgress gives completed/total while a
-                  batch runs. Failures surface as toasts from the store, which
-                  is why there is no failed state here to render. */}
-              {Object.keys(downloadingKeys).length > 0 && (
+              {/* Download state is explicit: queued/downloading/verifying are
+                  active, failures stay visible with a retry, and completed
+                  items live in the downloaded list below. */}
+              {activeDownloads.length > 0 && (
                 <div className="border-border/60 mb-2 flex items-center gap-2 rounded-lg border px-3 py-2.5 text-[11px] font-semibold">
                   <Loader2 size={13} className="animate-spin" />
-                  <span>
-                    {batchProgress
-                      ? `Downloading ${batchProgress.completed}/${batchProgress.total}...`
-                      : `Downloading ${Object.keys(downloadingKeys).length} song${Object.keys(downloadingKeys).length === 1 ? '' : 's'}...`}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div>
+                      {activePhase}
+                      {activeProgress != null ? ` ${activeProgress}%` : ''}{' '}
+                      {batchProgress
+                        ? `(${batchProgress.completed}/${batchProgress.total})`
+                        : `${activeDownloads.length} song${activeDownloads.length === 1 ? '' : 's'}`}
+                      ...
+                    </div>
+                    <div className="truncate font-normal opacity-60">
+                      {activeDownloads
+                        .slice(0, 2)
+                        .map((state) => state.track.title)
+                        .join(' · ')}
+                      {activeDownloads.length > 2
+                        ? ` · +${activeDownloads.length - 2}`
+                        : ''}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => void cancelBatch()}
+                    className="border-border shrink-0 rounded-md border px-2 py-1 text-[10px] font-bold active:scale-95"
+                  >
+                    Cancel
+                  </button>
                 </div>
               )}
+
+              {failedDownloads.length > 0 && (
+                <div className="mb-3 space-y-1.5">
+                  <h3 className="text-xs font-bold text-rose-400">
+                    Needs attention ({failedDownloads.length})
+                  </h3>
+                  {failedDownloads.map((state) => (
+                    <div
+                      key={getTrackDownloadKey(state.track)}
+                      className="flex min-h-[52px] items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/5 px-3 py-2"
+                    >
+                      <AlertCircle
+                        size={16}
+                        className="shrink-0 text-rose-400"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-bold">
+                          {state.track.title}
+                        </div>
+                        <div className="truncate text-[10px] opacity-60">
+                          {state.error ?? 'Download failed'}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => void retryDownload(state.track)}
+                        className="border-border inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border px-2 text-[10px] font-bold active:scale-95"
+                      >
+                        <RefreshCw size={12} /> Retry
+                      </button>
+                      <button
+                        onClick={() => dismissFailedDownload(state.track)}
+                        aria-label="Dismiss failed download"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full opacity-60 active:scale-90"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <p className="mb-2 text-[10px] opacity-60">
+                Saved in app storage for offline playback.
+              </p>
 
               {Object.values(downloadedItems).length === 0 ? (
                 <div className="border-border flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center">
@@ -1181,8 +1267,14 @@ export const MobileAndroidShell: FC = () => {
                             setOfflineDrawerOpen(false);
                           }}
                         >
-                          <div className="truncate text-xs font-bold">
-                            {item.title}
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <CheckCircle2
+                              size={12}
+                              className="shrink-0 text-emerald-400"
+                            />
+                            <div className="truncate text-xs font-bold">
+                              {item.title}
+                            </div>
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] opacity-70">
                             <span className="truncate">
