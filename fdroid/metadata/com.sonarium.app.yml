@@ -24,15 +24,15 @@ RepoType: git
 Repo: https://github.com/sonariumapp/sonarium.git
 
 Builds:
-  - versionName: 1.0.0-beta.8.1
-    versionCode: 1000015
-    commit: 3db5a6a87fd6ae25562fa5d5f1eb7d6ff8394415
+  - versionName: 1.0.0-beta.8.2
+    versionCode: 1000016
+    commit: a340cb3ab2b254bebd1d0d0c084600082534aeed
     subdir: packages/player/src-tauri
     sudo:
       - apt-get install -y curl ca-certificates gnupg
       - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
       - apt-get install -y nodejs
-    output: gen/android/app/build/outputs/apk/universalFoss/release/Sonarium-1.0.0-beta.8.1-universalFoss-release.apk
+    output: gen/android/app/build/outputs/apk/universalFoss/release/Sonarium-1.0.0-beta.8.2-universalFoss-release.apk
     build:
       - cd ../..
       - corepack pnpm install --frozen-lockfile
@@ -45,5 +45,5 @@ Builds:
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.0-beta.8.1
-CurrentVersionCode: 1000015
+CurrentVersion: 1.0.0-beta.8.2
+CurrentVersionCode: 1000016
