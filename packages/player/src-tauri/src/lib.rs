@@ -51,6 +51,7 @@ macro_rules! specta_commands {
                 commands::copy_dir_recursive,
                 commands::extract_zip,
                 commands::download_file,
+                commands::cancel_download,
                 commands::sha256_file,
                 http::http_fetch,
                 ytdlp::ytdlp_search,
@@ -205,6 +206,7 @@ pub fn run() {
     builder
         .invoke_handler(specta_builder.invoke_handler())
         .manage(profile::DefaultIdentifier(default_identifier))
+        .manage(commands::DownloadRegistry::default())
         .setup(move |app| {
             if let Some(name) = &profile {
                 log::info!("Using profile {name}");

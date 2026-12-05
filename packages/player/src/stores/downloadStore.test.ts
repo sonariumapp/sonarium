@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '@nuclearplayer/model';
 
 import { resetInMemoryTauriStore } from '../test/utils/inMemoryTauriStore';
-import { getTrackDownloadKey, useDownloadStore } from './downloadStore';
+import {
+  getTrackDownloadKey,
+  useDownloadStore,
+  type DownloadState,
+} from './downloadStore';
 
 const makeTrack = (artist: string, title: string): Track => ({
   title,
@@ -18,6 +22,9 @@ describe('downloadStore', () => {
     useDownloadStore.setState({
       items: {},
       downloadingKeys: {},
+      downloadStates: {},
+      cancelledKeys: {},
+      batchCancelRequested: false,
       isBatchDownloading: false,
       batchProgress: null,
     });
@@ -65,5 +72,103 @@ describe('downloadStore', () => {
     expect(items[expectedKey].key).toBe(expectedKey);
     expect(useDownloadStore.getState().isDownloaded(plastinki)).toBe(true);
     expect(useDownloadStore.getState().isDownloaded(otherRussian)).toBe(false);
+  });
+
+  it('dismisses and clears failed download states', () => {
+    const track = makeTrack('Failure', 'Test');
+    const key = getTrackDownloadKey(track);
+    const failed: DownloadState = {
+      phase: 'failed',
+      track,
+      error: 'stream unavailable',
+      startedAtIso: '2026-12-05T00:00:00.000Z',
+    };
+
+    useDownloadStore.setState({ downloadStates: { [key]: failed } });
+    useDownloadStore.getState().dismissFailedDownload(track);
+    expect(useDownloadStore.getState().downloadStates[key]).toBeUndefined();
+
+    useDownloadStore.setState({ downloadStates: { [key]: failed } });
+    useDownloadStore.getState().clearFailedDownloads();
+    expect(useDownloadStore.getState().downloadStates).toEqual({});
+  });
+
+  it('clears the failed state before retrying', async () => {
+    const track = makeTrack('Retry', 'Test');
+    const key = getTrackDownloadKey(track);
+    const original = useDownloadStore.getState().downloadTrack;
+    let retried = 0;
+
+    useDownloadStore.setState({
+      downloadStates: {
+        [key]: {
+          phase: 'failed',
+          track,
+          error: 'stream unavailable',
+          startedAtIso: '2026-12-05T00:00:00.000Z',
+        },
+      },
+      downloadTrack: async () => {
+        retried += 1;
+        return true;
+      },
+    });
+
+    try {
+      await useDownloadStore.getState().retryDownload(track);
+      expect(retried).toBe(1);
+      expect(useDownloadStore.getState().downloadStates[key]).toBeUndefined();
+    } finally {
+      useDownloadStore.setState({ downloadTrack: original });
+    }
+  });
+
+  it('restores persisted failed downloads on load', async () => {
+    const track = makeTrack('Persisted', 'Failure');
+    const key = getTrackDownloadKey(track);
+    const failed: DownloadState = {
+      phase: 'failed',
+      track,
+      error: 'stream unavailable',
+      startedAtIso: '2026-12-05T00:00:00.000Z',
+      finishedAtIso: '2026-12-05T00:00:01.000Z',
+    };
+
+    const store = new LazyStore('downloads.json');
+    await store.set('failures', { [key]: failed });
+
+    await useDownloadStore.getState().loadFromDisk();
+
+    const restored = useDownloadStore.getState().downloadStates[key];
+    expect(restored?.phase).toBe('failed');
+    expect(restored?.track.title).toBe('Failure');
+    expect(restored?.error).toBe('stream unavailable');
+  });
+
+  it('clears active and queued states when a batch is cancelled', async () => {
+    const track = makeTrack('Cancel', 'Batch');
+    const key = getTrackDownloadKey(track);
+
+    useDownloadStore.setState({
+      downloadStates: {
+        [key]: {
+          phase: 'downloading',
+          track,
+          startedAtIso: '2026-12-05T00:00:00.000Z',
+        },
+      },
+      downloadingKeys: { [key]: true },
+      isBatchDownloading: true,
+      batchProgress: { completed: 0, total: 1, failed: 0 },
+    });
+
+    await useDownloadStore.getState().cancelBatch();
+
+    const state = useDownloadStore.getState();
+    expect(state.downloadStates).toEqual({});
+    expect(state.downloadingKeys).toEqual({});
+    expect(state.isBatchDownloading).toBe(false);
+    expect(state.batchProgress).toBeNull();
+    expect(state.batchCancelRequested).toBe(true);
   });
 });

@@ -9,8 +9,10 @@ export const commands = {
     __TAURI_INVOKE<null>('copy_dir_recursive', { from, to }),
   extractZip: (zipPath: string, destPath: string) =>
     __TAURI_INVOKE<null>('extract_zip', { zipPath, destPath }),
-  downloadFile: (url: string, destPath: string) =>
-    __TAURI_INVOKE<null>('download_file', { url, destPath }),
+  downloadFile: (url: string, destPath: string, downloadId?: string) =>
+    __TAURI_INVOKE<null>('download_file', { url, destPath, downloadId }),
+  cancelDownload: (downloadId: string) =>
+    __TAURI_INVOKE<boolean>('cancel_download', { downloadId }),
   sha256File: (path: string) => __TAURI_INVOKE<string>('sha256_file', { path }),
   httpFetch: (request: HttpRequest_Deserialize) =>
     __TAURI_INVOKE<HttpResponse>('http_fetch', { request }),
