@@ -1063,7 +1063,7 @@ export const MobileAndroidShell: FC = () => {
             </button>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {window.SonariumAndroid?.isIgnoringBatteryOptimizations &&
               !window.SonariumAndroid.isIgnoringBatteryOptimizations() && (
                 <button
