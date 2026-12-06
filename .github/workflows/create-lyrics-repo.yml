@@ -26,6 +26,7 @@ jobs:
           const current = await fetch(api, { headers });
           const repo = await current.json();
           console.log('current', current.status, repo.visibility, repo.version);
+          console.log(JSON.stringify(repo));
           if (repo.visibility === 'public') {
             console.log('already public');
             process.exit(0);
@@ -34,6 +35,8 @@ jobs:
             method: 'PATCH',
             headers,
             body: JSON.stringify({
+              name: repo.name,
+              description: repo.description ?? '',
               visibility: 'public',
               expectedVersion: repo.version,
             }),
