@@ -370,7 +370,8 @@
     "title": "Preferences",
     "navigation": {
       "general": "Settings",
-      "app": "App"
+      "app": "App",
+      "pluginSettings": "Plugin settings"
     },
     "general": {
       "title": "General",
