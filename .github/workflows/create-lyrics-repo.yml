@@ -31,16 +31,24 @@ jobs:
             console.log('already public');
             process.exit(0);
           }
-          const updated = await fetch(api, {
-            method: 'PATCH',
-            headers,
-            body: JSON.stringify({
-              name: repo.name,
-              description: repo.description ?? '',
-              visibility: 'public',
-              expectedVersion: repo.version,
-            }),
-          });
+          const variants = [
+            { description: repo.description ?? '', private: false, expectedVersion: repo.version },
+            { name: repo.name, description: repo.description ?? '', private: false, expectedVersion: repo.version },
+            { description: repo.description ?? '', homepage: '', private: false, expectedVersion: repo.version },
+            { name: repo.name, description: repo.description ?? '', homepage: '', topics: [], private: false, expectedVersion: repo.version },
+            { description: repo.description ?? '', visibility: 'public', expectedVersion: repo.version },
+            { name: repo.name, description: repo.description ?? '', homepage: '', topics: [], visibility: 'public', expectedVersion: repo.version },
+          ];
+          let updated;
+          for (const [index, body] of variants.entries()) {
+            updated = await fetch(api, {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify({ ...body, requestKey: crypto.randomUUID() }),
+            });
+            console.log(`patch ${index + 1}:`, updated.status, await updated.clone().text());
+            if (updated.ok) break;
+          }
           console.log('update', updated.status, await updated.text());
           if (!updated.ok) process.exit(1);
           EOF
