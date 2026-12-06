@@ -1,5 +1,80 @@
 [
   {
+    "date": "2026-12-08",
+    "description": "plugins can read listening history, top artists, albums and tracks, and ask for a plain-text summary",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.9",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "playlists can use the artwork from any track as their cover",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.9",
+        "color": "blue"
+      },
+      {
+        "label": "Library",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "album, artist and search views show one clear message and a retry button when a provider fails",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "beta.9",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "smart playlists are gone; the playlist view only shows the lists you made or imported",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.9",
+        "color": "blue"
+      },
+      {
+        "label": "Library",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "the downloads drawer keeps its last row above the Android gesture bar",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "beta.9",
+        "color": "blue"
+      },
+      {
+        "label": "Downloads",
+        "color": "yellow"
+      }
+    ]
+  },
+  {
     "date": "2026-12-05",
     "description": "downloads show progress and can be cancelled from the downloads sheet",
     "type": "feature",
