@@ -47,13 +47,18 @@ export const ConnectedPluginItem: FC<ConnectedPluginItemProps> = ({
       onReload={plugin.installationMethod === 'dev' ? handleReload : undefined}
       onRemove={handleRemove}
       rightAccessory={
-        <Toggle
-          data-testid={`toggle-enable-plugin-${plugin.metadata.id}`}
-          data-enabled={plugin.enabled}
-          checked={plugin.enabled}
-          onChange={handleToggle}
-          aria-label={`Toggle ${plugin.metadata.displayName}`}
-        />
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold opacity-60">
+            {plugin.enabled ? t('installed.on') : t('installed.off')}
+          </span>
+          <Toggle
+            data-testid={`toggle-enable-plugin-${plugin.metadata.id}`}
+            data-enabled={plugin.enabled}
+            checked={plugin.enabled}
+            onChange={handleToggle}
+            aria-label={`Toggle ${plugin.metadata.displayName}`}
+          />
+        </div>
       }
       loadTimeMs={startupStore.pluginDurations[plugin.metadata.id]}
       labels={{
