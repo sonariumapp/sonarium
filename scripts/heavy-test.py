@@ -58,6 +58,7 @@ class Runner:
         )
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "screens").mkdir(exist_ok=True)
+        self.require_device()
         self.width, self.height = self.window_size()
         self.results: list[RoundResult] = []
         self.meta: dict[str, object] = {
@@ -69,6 +70,14 @@ class Runner:
         }
 
     # ---------- adb primitives ----------
+
+    def require_device(self) -> None:
+        output = self.run([*self.adb, "devices"], timeout=30).stdout
+        if "\tdevice" not in output:
+            raise RuntimeError(
+                "no adb device. connect the phone, enable usb debugging, and "
+                "check `adb devices`."
+            )
 
     def run(
         self,
@@ -183,11 +192,12 @@ class Runner:
 
     def media_state(self) -> str | None:
         output = self.shell("dumpsys", "media_session", timeout=90)
-        for line in output.splitlines():
-            if "package=" + self.args.package in line:
+        lines = output.splitlines()
+        for index, line in enumerate(lines):
+            if self.args.package not in line:
                 continue
-            if "state=" in line and self.args.package in output:
-                match = re.search(r"state=(\w+)", line)
+            for nearby in lines[index : index + 25]:
+                match = re.search(r"state=(\w+)", nearby)
                 if match:
                     return match.group(1)
         return None
