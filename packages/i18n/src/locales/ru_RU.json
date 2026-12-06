@@ -208,15 +208,6 @@
       "removeFrom": "Убрать из папки",
       "empty": "Эта папка пуста",
       "emptyDescription": "Переместите сюда плейлисты из их меню или создайте новый плейлист"
-    },
-    "smart": {
-      "recentlyAdded": "Recently added",
-      "recentlyAddedDescription": "Tracks you recently added to favorites or downloads",
-      "neverPlayed": "Never played",
-      "neverPlayedDescription": "Tracks in your favorites or downloads with no play history",
-      "empty": "No tracks found",
-      "emptyDescription": "Add tracks to favorites or downloads to populate smart playlists",
-      "title": "Smart playlists"
     }
   },
   "search": {

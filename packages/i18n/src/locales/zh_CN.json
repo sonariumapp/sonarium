@@ -183,15 +183,6 @@
       "removeFrom": "从文件夹中移除",
       "empty": "此文件夹为空",
       "emptyDescription": "从播放列表的菜单中把播放列表移到这里，或新建一个。"
-    },
-    "smart": {
-      "recentlyAdded": "Recently added",
-      "recentlyAddedDescription": "Tracks you recently added to favorites or downloads",
-      "neverPlayed": "Never played",
-      "neverPlayedDescription": "Tracks in your favorites or downloads with no play history",
-      "empty": "No tracks found",
-      "emptyDescription": "Add tracks to favorites or downloads to populate smart playlists",
-      "title": "Smart playlists"
     }
   },
   "search": {
