@@ -19,20 +19,15 @@ jobs:
             console.log('GITCAFE_TOKEN is not set');
             process.exit(1);
           }
-          const response = await fetch('https://git.cafe/api/orgs/sonariumapp/repos', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-              'User-Agent': 'sonarium-bot',
-            },
-            body: JSON.stringify({
-              name: 'sonarium-lyrics',
-              description: 'Sonarium lyrics rules, providers, LRC parsing and offline format',
-              private: false,
-              requestKey: crypto.randomUUID(),
-            }),
-          });
-          console.log(response.status, await response.text());
-          if (!response.ok) process.exit(1);
+          for (const url of ['https://git.cafe/scalar.json', 'https://git.cafe/api/scalar.json', 'https://git.cafe/openapi.json']) {
+            const res = await fetch(url, {
+              headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            });
+            console.log('spec', url, res.status, res.headers.get('content-type'));
+            if (res.ok) {
+              const text = await res.text();
+              console.log(text.slice(0, 12000));
+              break;
+            }
+          }
           EOF
