@@ -10,7 +10,6 @@ import type {
   SearchResults,
 } from '@nuclearplayer/plugin-sdk';
 import {
-  Button,
   Card,
   CardGrid,
   EmptyState,
@@ -20,6 +19,7 @@ import {
 } from '@nuclearplayer/ui';
 
 import { ConnectedTrackTable } from '../../components/ConnectedTrackTable';
+import { ErrorState } from '../../components/ErrorState';
 import { useActiveProvider } from '../../hooks/useActiveProvider';
 import { haptic } from '../../services/androidMediaBridge';
 import { metadataHost } from '../../services/metadataHost';
@@ -32,7 +32,7 @@ const SearchContent: FC<{
   results: SearchResults | undefined;
   refetch: () => void;
 }> = ({ provider, isLoading, isError, results, refetch }) => {
-  const { t } = useTranslation(['search', 'common']);
+  const { t } = useTranslation('search');
   const navigate = useNavigate();
 
   if (!provider) {
@@ -45,16 +45,11 @@ const SearchContent: FC<{
 
   if (isError) {
     return (
-      <div className="space-y-3">
-        <div className="text-accent-red">{t('search:failedToLoad')}</div>
-        <Button
-          onClick={() => {
-            void refetch();
-          }}
-        >
-          {t('common:actions.retry')}
-        </Button>
-      </div>
+      <ErrorState
+        message={t('search:failedToLoad')}
+        onRetry={() => void refetch()}
+        data-testid="search-error"
+      />
     );
   }
 

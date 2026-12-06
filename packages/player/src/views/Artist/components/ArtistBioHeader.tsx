@@ -5,6 +5,7 @@ import { useTranslation } from '@nuclearplayer/i18n';
 import { pickArtwork } from '@nuclearplayer/model';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
+import { ErrorState } from '../../../components/ErrorState';
 import { useArtistBio } from '../hooks/useArtistBio';
 import { ArtistBioHeaderSkeleton } from './ArtistBioHeaderSkeleton';
 
@@ -31,16 +32,13 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
 
   if (isError) {
     return (
-      <div className="border-border surface-card shadow-shadow m-4 rounded-md border-(length:--border-width) p-6">
-        <div className="text-accent-red">{t('errors.failedToLoadDetails')}</div>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="border-border bg-background/80 mt-3 rounded-md border px-3 py-1.5 text-sm font-bold active:scale-95"
-        >
-          {t('common:actions.retry')}
-        </button>
-      </div>
+      <ErrorState
+        message={t('errors.failedToLoadDetails')}
+        onRetry={() => void refetch()}
+        size="sm"
+        className="m-4"
+        data-testid="artist-bio-error"
+      />
     );
   }
 

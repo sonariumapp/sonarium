@@ -6,6 +6,7 @@ import type { Track } from '@nuclearplayer/model';
 import { Button, Skeleton } from '@nuclearplayer/ui';
 
 import { ConnectedTrackContextMenu } from '../../../components/ConnectedTrackContextMenu';
+import { ErrorState } from '../../../components/ErrorState';
 import { useQueueActions } from '../../../hooks/useQueueActions';
 import { useTrackTableLabels } from '../../../hooks/useTrackTableLabels';
 import { albumToTracks, useAlbumDetails } from '../../../queries/albumDetails';
@@ -45,6 +46,7 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
     data: album,
     isLoading,
     isError,
+    refetch,
   } = useAlbumDetails(providerId, albumId);
 
   const tracks = useMemo(() => (album ? albumToTracks(album) : []), [album]);
@@ -61,9 +63,12 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
 
   if (isError) {
     return (
-      <div className="text-accent-red p-4">
-        {t('errors.failedToLoadTracks')}
-      </div>
+      <ErrorState
+        message={t('errors.failedToLoadTracks')}
+        onRetry={() => void refetch()}
+        size="sm"
+        data-testid="album-mobile-tracks-error"
+      />
     );
   }
 
