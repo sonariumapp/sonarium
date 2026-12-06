@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ListMusic, ShareIcon, Trash2Icon } from 'lucide-react';
+import { ImageIcon, ListMusic, ShareIcon, Trash2Icon } from 'lucide-react';
 import { useState, type FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
@@ -11,6 +11,7 @@ import { PlaylistIndexTree } from '../../../stores/PlaylistIndexTree';
 import { usePlaylistStore } from '../../../stores/playlistStore';
 import { DeletePlaylistDialog } from '../../Playlists/components/DeletePlaylistDialog';
 import { PlaylistActions } from '../../Playlists/components/PlaylistActions';
+import { PlaylistCoverDialog } from '../../Playlists/components/PlaylistCoverDialog';
 
 type PlaylistDetailActionsProps = {
   playlistId: string;
@@ -26,7 +27,9 @@ export const PlaylistDetailActions: FC<PlaylistDetailActionsProps> = ({
   const { t } = useTranslation('playlists');
   const navigate = useNavigate();
   const deletePlaylist = usePlaylistStore((state) => state.deletePlaylist);
+  const playlist = usePlaylistStore((state) => state.playlists.get(playlistId));
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isCoverDialogOpen, setIsCoverDialogOpen] = useState(false);
   const { exportAsJson, exportAsM3u8 } = usePlaylistExport(playlistId);
 
   const handleDelete = async () => {
@@ -45,6 +48,15 @@ export const PlaylistDetailActions: FC<PlaylistDetailActionsProps> = ({
         shareTitle={playlistName}
         menuItems={
           <>
+            {playlist && !playlist.isReadOnly && (
+              <Popover.Item
+                icon={<ImageIcon size={16} />}
+                onClick={() => setIsCoverDialogOpen(true)}
+                data-testid="change-cover-action"
+              >
+                {t('cover.change')}
+              </Popover.Item>
+            )}
             <Popover.Item
               icon={<ShareIcon size={16} />}
               onClick={exportAsJson}
@@ -70,6 +82,13 @@ export const PlaylistDetailActions: FC<PlaylistDetailActionsProps> = ({
           </>
         }
       />
+      {playlist && (
+        <PlaylistCoverDialog
+          playlist={playlist}
+          isOpen={isCoverDialogOpen}
+          onClose={() => setIsCoverDialogOpen(false)}
+        />
+      )}
       <DeletePlaylistDialog
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}

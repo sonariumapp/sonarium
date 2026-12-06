@@ -189,6 +189,15 @@
     "importUrlNoProvider": "No plugin can handle this URL. Install a plugin that supports this service.",
     "importUrlImporting": "Importing...",
     "descriptionPlaceholder": "Add a description...",
+    "cover": {
+      "change": "Change cover",
+      "title": "Playlist cover",
+      "description": "Pick artwork from a track in this playlist.",
+      "empty": "Add tracks with artwork before picking a cover.",
+      "choose": "Use this cover",
+      "selected": "Selected cover",
+      "reset": "Use track artwork"
+    },
     "folders": {
       "create": "New folder",
       "createTitle": "Create new folder",

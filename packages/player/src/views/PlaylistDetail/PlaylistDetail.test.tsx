@@ -324,6 +324,34 @@ describe('PlaylistDetail view', () => {
     expect(PlaylistDetailWrapper.artworkImages.length).toBeGreaterThan(0);
   });
 
+  it('sets a custom cover from track artwork', async () => {
+    PlaylistDetailWrapper.seedPlaylist(
+      new PlaylistBuilder()
+        .withId('cover-playlist')
+        .withName('Playlist With Cover')
+        .withTrackArtworks([
+          'https://example.com/cover-one.jpg',
+          'https://example.com/cover-two.jpg',
+        ]),
+    );
+
+    await PlaylistDetailWrapper.mount('cover-playlist');
+    await PlaylistDetailWrapper.actionsButton.click();
+    await userEvent.click(screen.getByTestId('change-cover-action'));
+
+    const options = await screen.findAllByTestId('playlist-cover-option');
+    expect(options).toHaveLength(2);
+    await userEvent.click(options[1]!);
+
+    await waitFor(() => {
+      expect(
+        usePlaylistStore.getState().playlists.get('cover-playlist')?.artwork,
+      ).toEqual({
+        items: [{ url: 'https://example.com/cover-two.jpg', purpose: 'cover' }],
+      });
+    });
+  });
+
   it('renames the playlist via the edit button', async () => {
     await PlaylistDetailWrapper.mount('test-playlist');
 
