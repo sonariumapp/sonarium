@@ -44,8 +44,6 @@ describe('buildThumbnails', () => {
       ])
       .build();
 
-    expect(buildThumbnails(playlist)).toEqual([
-      'https://example.com/one.jpg',
-    ]);
+    expect(buildThumbnails(playlist)).toEqual(['https://example.com/one.jpg']);
   });
 });
