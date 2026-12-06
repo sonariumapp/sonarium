@@ -2,7 +2,7 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
-## [1.0.0-beta.9] - 2026-12-08
+## [1.0.0-beta.9] - 2026-12-06
 
 baseline polish for playlists, history and recovery.
 
@@ -10,10 +10,12 @@ baseline polish for playlists, history and recovery.
 
 - plugins can read listening history, top artists, albums and tracks, and ask for a plain-text summary.
 - playlists can use the artwork from any track as their cover.
+- downloaded songs keep their lyrics for offline playback.
 
 ### fixed
 
 - album, artist and search views show one clear message and a retry button when a provider fails.
+- the home screen shows your history and playlists first, then fills in recommendations.
 - the downloads drawer keeps its last row above the Android gesture bar.
 
 ### changed
