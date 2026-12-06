@@ -1,0 +1,45 @@
+name: Create lyrics repo
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Try the GitCafe repository payloads
+        env:
+          GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
+        run: |
+          node - <<'EOF'
+          const token = process.env.GITCAFE_TOKEN;
+          if (!token) {
+            console.log('GITCAFE_TOKEN is not set');
+            process.exit(1);
+          }
+          const url = 'https://git.cafe/api/orgs/sonariumapp/repos';
+          const description = 'Sonarium lyrics rules, providers, LRC parsing and offline format';
+          const variants = [
+            { name: 'sonarium-lyrics', requestKey: crypto.randomUUID() },
+            { name: 'sonarium-lyrics', description, requestKey: crypto.randomUUID() },
+            { name: 'sonarium-lyrics', visibility: 'public', requestKey: crypto.randomUUID() },
+            { name: 'sonarium-lyrics', private: false, requestKey: crypto.randomUUID() },
+            { name: 'sonarium-lyrics', description, visibility: 'public', requestKey: crypto.randomUUID() },
+            { name: 'sonarium-lyrics', description, private: false, requestKey: crypto.randomUUID() },
+          ];
+          for (const [index, body] of variants.entries()) {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                'User-Agent': 'sonarium-bot',
+              },
+              body: JSON.stringify(body),
+            });
+            console.log(`variant ${index + 1}:`, response.status, await response.text());
+            if (response.ok) break;
+          }
+          EOF
