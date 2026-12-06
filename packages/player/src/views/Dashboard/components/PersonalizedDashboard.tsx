@@ -2,11 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import {
   ArrowRight,
   Bookmark,
-  ChevronLeft,
-  ChevronRight,
   Heart,
-  Layers,
-  Loader2,
   Music2,
   Play,
   Plus,
@@ -40,10 +36,6 @@ import {
 } from '@nuclearplayer/ui';
 
 import { haptic } from '../../../services/androidMediaBridge';
-import {
-  useMobileEnhancementsStore,
-  type DashboardShelfLayout,
-} from '../../../services/mobileEnhancements';
 import {
   playOrSaveRecommendedMix,
   playRecommendedAlbum,
@@ -97,12 +89,11 @@ type ShelfSectionProps<T> = {
   subtitleText?: string;
   avatarUrl?: string;
   items: T[];
-  layoutMode: DashboardShelfLayout;
   containerWidth: number;
   expanded: boolean;
   onToggleExpand: (shelfKey: string) => void;
   headerExtras?: ReactNode;
-  renderCard: (item: T, isCarousel: boolean) => ReactNode;
+  renderCard: (item: T) => ReactNode;
 };
 
 function ShelfSection<T>({
@@ -111,51 +102,14 @@ function ShelfSection<T>({
   subtitleText,
   avatarUrl,
   items,
-  layoutMode,
   containerWidth,
   expanded,
   onToggleExpand,
   headerExtras,
   renderCard,
 }: ShelfSectionProps<T>) {
-  const rowRef = useRef<HTMLDivElement | null>(null);
-  const [canLeft, setCanLeft] = useState(false);
-  const [canRight, setCanRight] = useState(false);
-
-  const updateArrows = useCallback(() => {
-    const row = rowRef.current;
-    if (!row) {
-      return;
-    }
-    setCanLeft(row.scrollLeft > 2);
-    setCanRight(row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
-  }, []);
-
-  useEffect(() => {
-    if (layoutMode !== 'carousel') {
-      return;
-    }
-    updateArrows();
-    const row = rowRef.current;
-    if (!row || typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    const ro = new ResizeObserver(updateArrows);
-    ro.observe(row);
-    return () => ro.disconnect();
-  }, [layoutMode, items.length, containerWidth, updateArrows]);
-
-  const scrollStep = useCallback((dir: -1 | 1) => {
-    const row = rowRef.current;
-    if (!row) {
-      return;
-    }
-    const step = Math.max(240, Math.floor(row.clientWidth * 0.8));
-    row.scrollBy({ left: dir * step, behavior: 'smooth' });
-  }, []);
-
   const rowLimit = computeGridCols(containerWidth, 160, 16);
-  const canExpand = layoutMode === 'grid' && items.length > rowLimit;
+  const canExpand = items.length > rowLimit;
   const visibleItems =
     canExpand && !expanded ? items.slice(0, rowLimit) : items;
 
@@ -178,7 +132,7 @@ function ShelfSection<T>({
           </div>
         </div>
 
-        {(headerExtras || canExpand || layoutMode === 'carousel') && (
+        {(headerExtras || canExpand) && (
           <div className="flex flex-wrap items-center gap-2">
             {headerExtras}
             {canExpand && (
@@ -190,46 +144,11 @@ function ShelfSection<T>({
                 {expanded ? 'Show less' : `Show all (${items.length})`}
               </Button>
             )}
-            {layoutMode === 'carousel' && (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="noShadow"
-                  size="icon-sm"
-                  disabled={!canLeft}
-                  aria-label={`Scroll ${titleText} left`}
-                  onClick={() => scrollStep(-1)}
-                >
-                  <ChevronLeft size={16} />
-                </Button>
-                <Button
-                  variant="noShadow"
-                  size="icon-sm"
-                  disabled={!canRight}
-                  aria-label={`Scroll ${titleText} right`}
-                  onClick={() => scrollStep(1)}
-                >
-                  <ChevronRight size={16} />
-                </Button>
-              </div>
-            )}
           </div>
         )}
       </div>
 
-      {layoutMode === 'carousel' ? (
-        <div
-          ref={rowRef}
-          onScroll={updateArrows}
-          className="flex gap-4 overflow-x-auto pb-4"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {items.map((item) => renderCard(item, true))}
-        </div>
-      ) : (
-        <CardGrid>
-          {visibleItems.map((item) => renderCard(item, false))}
-        </CardGrid>
-      )}
+      <CardGrid>{visibleItems.map((item) => renderCard(item))}</CardGrid>
     </section>
   );
 }
@@ -247,10 +166,6 @@ export const PersonalizedDashboard: FC = () => {
     loaded: favsLoaded,
     loadFromDisk,
   } = useFavoritesStore();
-  const shelfLayout = useMobileEnhancementsStore((s) => s.dashboardShelfLayout);
-  const setShelfLayout = useMobileEnhancementsStore(
-    (s) => s.setDashboardShelfLayout,
-  );
 
   const feed = usePersonalizedFeedStore((s) => s.feed);
   const feedLoading = usePersonalizedFeedStore((s) => s.loading);
@@ -259,6 +174,7 @@ export const PersonalizedDashboard: FC = () => {
   const [historyTopArtists, setHistoryTopArtists] = useState<
     { name: string; plays: number }[]
   >([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [playingArtistId, setPlayingArtistId] = useState<string | null>(null);
   const [expandedShelves, setExpandedShelves] = useState<
     Record<string, boolean>
@@ -348,6 +264,7 @@ export const PersonalizedDashboard: FC = () => {
           artists.map((a) => ({ name: a.name, plays: a.plays })),
         );
       }
+      setHistoryLoaded(true);
     });
     return () => {
       cancelled = true;
@@ -470,9 +387,8 @@ export const PersonalizedDashboard: FC = () => {
 
   return (
     <div ref={containerRef} className="flex w-full flex-col gap-6 pb-8">
-      {/* Quick actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        {favoriteTracks.length > 0 && (
+      {favoriteTracks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             size="sm"
@@ -482,67 +398,11 @@ export const PersonalizedDashboard: FC = () => {
             <Heart size={13} fill="currentColor" />
             <span>Shuffle Favorites ({favoriteTracks.length})</span>
           </Button>
-        )}
-        <Button
-          variant="secondary"
-          size="sm"
-          className="gap-2"
-          title="Switch between Responsive Grid (Show all) and Arrow Carousel"
-          onClick={() => {
-            haptic('light');
-            setShelfLayout(shelfLayout === 'grid' ? 'carousel' : 'grid');
-          }}
-        >
-          <Layers size={13} />
-          <span>
-            {shelfLayout === 'grid' ? 'Shelf: Grid' : 'Shelf: Arrows'}
-          </span>
-        </Button>
-        {hasSeeds && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={feedLoading}
-            className="gap-2"
-            onClick={() => {
-              haptic('light');
-              void refreshFeed(true);
-            }}
-          >
-            {feedLoading ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <RefreshCw size={13} />
-            )}
-            <span>{feedLoading ? 'Refreshing...' : 'Refresh Feed'}</span>
-          </Button>
-        )}
-      </div>
-
-      {feed && feed.seedArtists.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold opacity-60">Seeds:</span>
-          {feed.seedArtists.slice(0, 6).map((artist) => (
-            <Button
-              key={artist}
-              variant="tertiary"
-              size="xs"
-              onClick={() => {
-                haptic('light');
-                void navigate({ to: '/search', search: { q: artist } });
-              }}
-            >
-              {artist}
-            </Button>
-          ))}
         </div>
       )}
 
-      {/* Initial Loading Skeleton */}
-      {feedLoading && !feed && <CardGrid.Skeleton count={8} />}
-
       {/* Cold-Start Empty State */}
-      {!hasSeeds && !feedLoading && (
+      {!hasSeeds && !feedLoading && historyLoaded && (
         <EmptyState
           data-testid="personalized-empty-state"
           icon={<Music2 size={32} />}
@@ -576,269 +436,21 @@ export const PersonalizedDashboard: FC = () => {
         />
       )}
 
-      {/* Recommended for You */}
-      {feed && feed.recommendedTracks.length > 0 && (
-        <ShelfSection
-          shelfKey="recommended-tracks"
-          titleText="Recommended for You"
-          subtitleText={
-            feed.seedArtists.length > 0
-              ? `Based on ${feed.seedArtists.slice(0, 3).join(', ')}`
-              : undefined
-          }
-          items={feed.recommendedTracks}
-          layoutMode={shelfLayout}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves['recommended-tracks'])}
-          onToggleExpand={toggleShelfExpanded}
-          headerExtras={
-            <>
-              <Button
-                variant="default"
-                size="xs"
-                className="gap-1"
-                onClick={() =>
-                  playTrackList(
-                    feed.recommendedTracks.map((item) => item.track),
-                    'Recommended Mix',
-                  )
-                }
-              >
-                <Play size={12} fill="currentColor" />
-                <span>Play Mix</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="xs"
-                className="gap-1"
-                onClick={() =>
-                  queueTrackList(
-                    feed.recommendedTracks.map((item) => item.track),
-                    'Recommended Mix',
-                  )
-                }
-              >
-                <Plus size={12} />
-                <span>Queue All</span>
-              </Button>
-            </>
-          }
-          renderCard={(item, isCarousel) => {
-            const coverUrl =
-              pickArtwork(item.track.artwork, 'cover', 300)?.url ??
-              pickArtwork(item.track.artwork, 'thumbnail', 180)?.url ??
-              pickArtwork(item.track.album?.artwork, 'cover', 300)?.url ??
-              pickArtwork(item.track.album?.artwork, 'thumbnail', 180)?.url;
-            const artistLabel =
-              item.track.artists?.map((a) => a.name).join(', ') ||
-              'Unknown Artist';
-            return (
-              <Card
-                key={`${item.track.source.provider}-${item.track.source.id}`}
-                className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
-                src={coverUrl}
-                title={item.track.title}
-                subtitle={`${artistLabel} - ${item.reason}`}
-                onClick={() => playTrackNow(item.track)}
-                onPlay={() => playTrackNow(item.track)}
-                labels={{ play: 'Play', menu: 'Track actions' }}
-                menuItems={
-                  <Popover.Item
-                    icon={<Plus size={14} />}
-                    onClick={() => queueSingleTrack(item.track)}
-                  >
-                    Add to Queue
-                  </Popover.Item>
-                }
-              />
-            );
-          }}
-        />
-      )}
-
-      {/* Because You Listen to <Artist> */}
-      {feed?.artistShelves.map((shelf) => (
-        <ShelfSection
-          key={shelf.seedArtist}
-          shelfKey={`shelf:${shelf.seedArtist}`}
-          titleText={`Because You Listen to ${shelf.seedArtist}`}
-          avatarUrl={shelf.seedImageUrl}
-          items={shelf.tracks}
-          layoutMode={shelfLayout}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves[`shelf:${shelf.seedArtist}`])}
-          onToggleExpand={toggleShelfExpanded}
-          headerExtras={
-            <Button
-              variant="secondary"
-              size="xs"
-              className="gap-1"
-              onClick={() =>
-                playTrackList(shelf.tracks, `${shelf.seedArtist} Radio`)
-              }
-            >
-              <Play size={12} fill="currentColor" />
-              <span>Play Radio</span>
-            </Button>
-          }
-          renderCard={(track, isCarousel) => {
-            const coverUrl =
-              pickArtwork(track.artwork, 'cover', 300)?.url ??
-              pickArtwork(track.artwork, 'thumbnail', 180)?.url ??
-              pickArtwork(track.album?.artwork, 'cover', 300)?.url ??
-              pickArtwork(track.album?.artwork, 'thumbnail', 180)?.url;
-            const artistLabel =
-              track.artists?.map((a) => a.name).join(', ') || 'Unknown Artist';
-            return (
-              <Card
-                key={`${shelf.seedArtist}-${track.source.id}`}
-                className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
-                src={coverUrl}
-                title={track.title}
-                subtitle={artistLabel}
-                onClick={() => playTrackNow(track)}
-                onPlay={() => playTrackNow(track)}
-                labels={{ play: 'Play', menu: 'Track actions' }}
-                menuItems={
-                  <Popover.Item
-                    icon={<Plus size={14} />}
-                    onClick={() => queueSingleTrack(track)}
-                  >
-                    Add to Queue
-                  </Popover.Item>
-                }
-              />
-            );
-          }}
-        />
-      ))}
-
-      {/* Similar Artists */}
-      {feed && feed.similarArtists.length > 0 && (
-        <ShelfSection
-          shelfKey="similar-artists"
-          titleText="Similar Artists"
-          items={feed.similarArtists}
-          layoutMode={shelfLayout}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves['similar-artists'])}
-          onToggleExpand={toggleShelfExpanded}
-          renderCard={(artist, isCarousel) => (
-            <Card
-              key={artist.id}
-              className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
-              src={artist.imageUrl}
-              title={artist.name}
-              subtitle={artist.reason}
-              isLoading={playingArtistId === artist.id}
-              onClick={() => {
-                haptic('light');
-                void navigate({ to: '/search', search: { q: artist.name } });
-              }}
-              onPlay={() => void handlePlaySimilarArtist(artist)}
-              labels={{
-                play: `Play ${artist.name}`,
-                menu: 'Artist actions',
-              }}
-              menuItems={
-                <Popover.Item
-                  icon={<ArrowRight size={14} />}
-                  onClick={() => {
-                    haptic('light');
-                    void navigate({
-                      to: '/search',
-                      search: { q: artist.name },
-                    });
-                  }}
-                >
-                  Search Artist
-                </Popover.Item>
-              }
-            />
-          )}
-        />
-      )}
-
-      {/* Albums & Releases */}
-      {feed && feed.albums.length > 0 && (
-        <ShelfSection
-          shelfKey="albums"
-          titleText="Albums & Releases"
-          items={feed.albums}
-          layoutMode={shelfLayout}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves['albums'])}
-          onToggleExpand={toggleShelfExpanded}
-          renderCard={(album, isCarousel) => {
-            const releaseYear = album.releaseDate?.slice(0, 4);
-            const subtitle = releaseYear
-              ? `${album.artistName} (${releaseYear})`
-              : album.artistName;
-            return (
-              <Card
-                key={`${album.id}-${album.title}`}
-                className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
-                src={album.coverUrl}
-                title={album.title}
-                subtitle={subtitle}
-                onClick={() => void handleOpenAlbum(album)}
-                onPlay={() => void handleOpenAlbum(album)}
-                labels={{ play: 'Play album' }}
-              />
-            );
-          }}
-        />
-      )}
-
-      {/* Mixes for You */}
-      {feed && feed.mixes.length > 0 && (
-        <ShelfSection
-          shelfKey="mixes"
-          titleText="Mixes for You"
-          items={feed.mixes}
-          layoutMode={shelfLayout}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves['mixes'])}
-          onToggleExpand={toggleShelfExpanded}
-          renderCard={(mix, isCarousel) => (
-            <Card
-              key={mix.id}
-              className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
-              src={mix.pictureUrl}
-              title={mix.title}
-              subtitle={`${mix.trackCount} tracks · ${mix.seedArtist}`}
-              onClick={() => void handleMixAction(mix, 'play')}
-              onPlay={() => void handleMixAction(mix, 'play')}
-              labels={{ play: 'Play mix', menu: 'Mix actions' }}
-              menuItems={
-                <Popover.Item
-                  icon={<Bookmark size={14} />}
-                  onClick={() => void handleMixAction(mix, 'save')}
-                >
-                  Save to Playlists
-                </Popover.Item>
-              }
-            />
-          )}
-        />
-      )}
-
       {/* Jump Back In */}
       {historyTopTracks.length > 0 && (
         <ShelfSection
           shelfKey="jump-back-in"
           titleText="Jump Back In"
           items={historyTopTracks}
-          layoutMode={shelfLayout}
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['jump-back-in'])}
           onToggleExpand={toggleShelfExpanded}
-          renderCard={(t, isCarousel) => {
+          renderCard={(t) => {
             const trackObj = makeStatTrack(t);
             return (
               <Card
                 key={t.key}
-                className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
+                className="w-full"
                 src={t.coverUrl}
                 title={t.title}
                 subtitle={t.artist}
@@ -865,7 +477,6 @@ export const PersonalizedDashboard: FC = () => {
           shelfKey="your-playlists"
           titleText="Your Playlists"
           items={playlists}
-          layoutMode={shelfLayout}
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['your-playlists'])}
           onToggleExpand={toggleShelfExpanded}
@@ -880,13 +491,13 @@ export const PersonalizedDashboard: FC = () => {
               <ArrowRight size={13} />
             </Button>
           }
-          renderCard={(pl, isCarousel) => {
+          renderCard={(pl) => {
             const thumbs = pl.thumbnails ?? [];
             const singleThumb = thumbs[0];
             return (
               <Card
                 key={pl.id}
-                className={isCarousel ? 'w-42 shrink-0' : 'w-full'}
+                className="w-full"
                 src={thumbs.length >= 4 ? undefined : singleThumb}
                 image={
                   thumbs.length >= 4 ? (
@@ -932,6 +543,279 @@ export const PersonalizedDashboard: FC = () => {
             ))}
           </div>
         </section>
+      )}
+
+      {feedLoading && !feed && hasSeeds && (
+        <section className="flex w-full flex-col gap-3">
+          <h2 className="text-xl font-bold">Made for You</h2>
+          <CardGrid.Skeleton count={4} />
+        </section>
+      )}
+
+      {hasSeeds && !feed && !feedLoading && (
+        <div className="border-border surface-card flex flex-wrap items-center justify-between gap-3 rounded-md border-(length:--border-width) p-4">
+          <div className="min-w-0">
+            <div className="text-sm font-bold">
+              Recommendations are unavailable
+            </div>
+            <div className="text-xs opacity-60">
+              Your history and playlists still work offline.
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              haptic('light');
+              void refreshFeed(true);
+            }}
+          >
+            <RefreshCw size={13} />
+            <span className="ml-2">Retry</span>
+          </Button>
+        </div>
+      )}
+
+      {/* Recommended for You */}
+      {feed && feed.recommendedTracks.length > 0 && (
+        <ShelfSection
+          shelfKey="recommended-tracks"
+          titleText="Made for You"
+          subtitleText={
+            feed.seedArtists.length > 0
+              ? `Based on ${feed.seedArtists.slice(0, 3).join(', ')}`
+              : undefined
+          }
+          items={feed.recommendedTracks}
+          containerWidth={containerWidth}
+          expanded={Boolean(expandedShelves['recommended-tracks'])}
+          onToggleExpand={toggleShelfExpanded}
+          headerExtras={
+            <>
+              <Button
+                variant="default"
+                size="xs"
+                className="gap-1"
+                onClick={() =>
+                  playTrackList(
+                    feed.recommendedTracks.map((item) => item.track),
+                    'Made for You',
+                  )
+                }
+              >
+                <Play size={12} fill="currentColor" />
+                <span>Play Mix</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                className="gap-1"
+                onClick={() =>
+                  queueTrackList(
+                    feed.recommendedTracks.map((item) => item.track),
+                    'Made for You',
+                  )
+                }
+              >
+                <Plus size={12} />
+                <span>Queue All</span>
+              </Button>
+            </>
+          }
+          renderCard={(item) => {
+            const coverUrl =
+              pickArtwork(item.track.artwork, 'cover', 300)?.url ??
+              pickArtwork(item.track.artwork, 'thumbnail', 180)?.url ??
+              pickArtwork(item.track.album?.artwork, 'cover', 300)?.url ??
+              pickArtwork(item.track.album?.artwork, 'thumbnail', 180)?.url;
+            const artistLabel =
+              item.track.artists?.map((a) => a.name).join(', ') ||
+              'Unknown Artist';
+            return (
+              <Card
+                key={`${item.track.source.provider}-${item.track.source.id}`}
+                className="w-full"
+                src={coverUrl}
+                title={item.track.title}
+                subtitle={`${artistLabel} - ${item.reason}`}
+                onClick={() => playTrackNow(item.track)}
+                onPlay={() => playTrackNow(item.track)}
+                labels={{ play: 'Play', menu: 'Track actions' }}
+                menuItems={
+                  <Popover.Item
+                    icon={<Plus size={14} />}
+                    onClick={() => queueSingleTrack(item.track)}
+                  >
+                    Add to Queue
+                  </Popover.Item>
+                }
+              />
+            );
+          }}
+        />
+      )}
+
+      {/* Because You Listen to <Artist> */}
+      {feed?.artistShelves.map((shelf) => (
+        <ShelfSection
+          key={shelf.seedArtist}
+          shelfKey={`shelf:${shelf.seedArtist}`}
+          titleText={`Because You Listen to ${shelf.seedArtist}`}
+          avatarUrl={shelf.seedImageUrl}
+          items={shelf.tracks}
+          containerWidth={containerWidth}
+          expanded={Boolean(expandedShelves[`shelf:${shelf.seedArtist}`])}
+          onToggleExpand={toggleShelfExpanded}
+          headerExtras={
+            <Button
+              variant="secondary"
+              size="xs"
+              className="gap-1"
+              onClick={() =>
+                playTrackList(shelf.tracks, `${shelf.seedArtist} Radio`)
+              }
+            >
+              <Play size={12} fill="currentColor" />
+              <span>Play Radio</span>
+            </Button>
+          }
+          renderCard={(track) => {
+            const coverUrl =
+              pickArtwork(track.artwork, 'cover', 300)?.url ??
+              pickArtwork(track.artwork, 'thumbnail', 180)?.url ??
+              pickArtwork(track.album?.artwork, 'cover', 300)?.url ??
+              pickArtwork(track.album?.artwork, 'thumbnail', 180)?.url;
+            const artistLabel =
+              track.artists?.map((a) => a.name).join(', ') || 'Unknown Artist';
+            return (
+              <Card
+                key={`${shelf.seedArtist}-${track.source.id}`}
+                className="w-full"
+                src={coverUrl}
+                title={track.title}
+                subtitle={artistLabel}
+                onClick={() => playTrackNow(track)}
+                onPlay={() => playTrackNow(track)}
+                labels={{ play: 'Play', menu: 'Track actions' }}
+                menuItems={
+                  <Popover.Item
+                    icon={<Plus size={14} />}
+                    onClick={() => queueSingleTrack(track)}
+                  >
+                    Add to Queue
+                  </Popover.Item>
+                }
+              />
+            );
+          }}
+        />
+      ))}
+
+      {/* Similar Artists */}
+      {feed && feed.similarArtists.length > 0 && (
+        <ShelfSection
+          shelfKey="similar-artists"
+          titleText="Similar Artists"
+          items={feed.similarArtists}
+          containerWidth={containerWidth}
+          expanded={Boolean(expandedShelves['similar-artists'])}
+          onToggleExpand={toggleShelfExpanded}
+          renderCard={(artist) => (
+            <Card
+              key={artist.id}
+              className="w-full"
+              src={artist.imageUrl}
+              title={artist.name}
+              subtitle={artist.reason}
+              isLoading={playingArtistId === artist.id}
+              onClick={() => {
+                haptic('light');
+                void navigate({ to: '/search', search: { q: artist.name } });
+              }}
+              onPlay={() => void handlePlaySimilarArtist(artist)}
+              labels={{
+                play: `Play ${artist.name}`,
+                menu: 'Artist actions',
+              }}
+              menuItems={
+                <Popover.Item
+                  icon={<ArrowRight size={14} />}
+                  onClick={() => {
+                    haptic('light');
+                    void navigate({
+                      to: '/search',
+                      search: { q: artist.name },
+                    });
+                  }}
+                >
+                  Search Artist
+                </Popover.Item>
+              }
+            />
+          )}
+        />
+      )}
+
+      {/* Albums & Releases */}
+      {feed && feed.albums.length > 0 && (
+        <ShelfSection
+          shelfKey="albums"
+          titleText="New Releases"
+          items={feed.albums}
+          containerWidth={containerWidth}
+          expanded={Boolean(expandedShelves['albums'])}
+          onToggleExpand={toggleShelfExpanded}
+          renderCard={(album) => {
+            const releaseYear = album.releaseDate?.slice(0, 4);
+            const subtitle = releaseYear
+              ? `${album.artistName} (${releaseYear})`
+              : album.artistName;
+            return (
+              <Card
+                key={`${album.id}-${album.title}`}
+                className="w-full"
+                src={album.coverUrl}
+                title={album.title}
+                subtitle={subtitle}
+                onClick={() => void handleOpenAlbum(album)}
+                onPlay={() => void handleOpenAlbum(album)}
+                labels={{ play: 'Play album' }}
+              />
+            );
+          }}
+        />
+      )}
+
+      {/* Mixes for You */}
+      {feed && feed.mixes.length > 0 && (
+        <ShelfSection
+          shelfKey="mixes"
+          titleText="Mixes"
+          items={feed.mixes}
+          containerWidth={containerWidth}
+          expanded={Boolean(expandedShelves['mixes'])}
+          onToggleExpand={toggleShelfExpanded}
+          renderCard={(mix) => (
+            <Card
+              key={mix.id}
+              className="w-full"
+              src={mix.pictureUrl}
+              title={mix.title}
+              subtitle={`${mix.trackCount} tracks · ${mix.seedArtist}`}
+              onClick={() => void handleMixAction(mix, 'play')}
+              onPlay={() => void handleMixAction(mix, 'play')}
+              labels={{ play: 'Play mix', menu: 'Mix actions' }}
+              menuItems={
+                <Popover.Item
+                  icon={<Bookmark size={14} />}
+                  onClick={() => void handleMixAction(mix, 'save')}
+                >
+                  Save to Playlists
+                </Popover.Item>
+              }
+            />
+          )}
+        />
       )}
     </div>
   );

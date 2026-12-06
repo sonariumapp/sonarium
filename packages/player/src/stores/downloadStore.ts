@@ -1,6 +1,12 @@
 import { listen } from '@tauri-apps/api/event';
 import { appDataDir, join } from '@tauri-apps/api/path';
-import { BaseDirectory, readFile, remove, stat } from '@tauri-apps/plugin-fs';
+import {
+  BaseDirectory,
+  readFile,
+  remove,
+  stat,
+  writeTextFile,
+} from '@tauri-apps/plugin-fs';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { parseBlob } from 'music-metadata';
 import { toast } from 'sonner';
@@ -13,6 +19,8 @@ import type {
 } from '@nuclearplayer/model';
 import { pickArtwork } from '@nuclearplayer/model';
 
+import { Logger } from '../services/logger';
+import { fetchMobileLyrics } from '../services/mobileLyrics';
 import { hasFreshStream, streamingHost } from '../services/streamingHost';
 import { candidatesForTrack } from '../services/streamResolution/candidateSource';
 import {
@@ -86,7 +94,9 @@ declare global {
 }
 
 const DOWNLOADS_STORE_FILE = 'downloads.json';
-const DOWNLOADS_DIR_NAME = 'downloads';
+export const DOWNLOADS_DIR_NAME = 'downloads';
+const DOWNLOADED_LYRICS_VERSION = 1;
+const LYRICS_FETCH_TIMEOUT_MS = 8_000;
 const store = new LazyStore(DOWNLOADS_STORE_FILE);
 
 export type DownloadedTrackInfo = {
@@ -101,8 +111,20 @@ export type DownloadedTrackInfo = {
   provider?: string;
   candidateTitle?: string;
   artworkUrl?: string;
+  lyricsFileName?: string;
   replayGain?: ReplayGainInfo;
   downloadedAtIso: string;
+};
+
+export type DownloadedLyrics = {
+  version: number;
+  source: string;
+  synced: boolean;
+  instrumental: boolean;
+  lines: Array<{ timeSec: number; text: string }>;
+  plainText: string;
+  raw: string;
+  fetchedAtIso: string;
 };
 
 export type DownloadPhase = 'queued' | 'downloading' | 'verifying' | 'failed';
@@ -208,6 +230,52 @@ const resolveDownloadCandidates = async (
     }
   }
   return resolvedList;
+};
+
+export const fetchAndStoreDownloadedLyrics = async (
+  key: string,
+  track: Track,
+): Promise<string | undefined> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LYRICS_FETCH_TIMEOUT_MS);
+
+  try {
+    const lyrics = await fetchMobileLyrics({
+      track,
+      force: true,
+      signal: controller.signal,
+    }).catch(() => null);
+    if (!lyrics) {
+      return undefined;
+    }
+
+    const fileName = `${key}.lyrics.json`;
+    const payload: DownloadedLyrics = {
+      version: DOWNLOADED_LYRICS_VERSION,
+      source: lyrics.source,
+      synced: lyrics.synced,
+      instrumental: lyrics.instrumental,
+      lines: lyrics.lines,
+      plainText: lyrics.plainText,
+      raw: lyrics.raw,
+      fetchedAtIso: new Date().toISOString(),
+    };
+    await writeTextFile(
+      `${DOWNLOADS_DIR_NAME}/${fileName}`,
+      JSON.stringify(payload),
+      { baseDir: BaseDirectory.AppData },
+    );
+    return fileName;
+  } catch (error) {
+    Logger.lyrics.warn(
+      `Could not save offline lyrics for "${track.title}": ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 const persistItems = async (items: Record<string, DownloadedTrackInfo>) => {
@@ -537,6 +605,8 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         pickArtwork(track.artwork, 'thumbnail', 512)?.url ??
         pickArtwork(track.album?.artwork, 'thumbnail', 512)?.url ??
         downloadedFrom.thumbnail;
+      const lyricsFileName = await fetchAndStoreDownloadedLyrics(key, track);
+      throwIfCancelled();
       const info: DownloadedTrackInfo = {
         key,
         fileName,
@@ -549,6 +619,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         provider: downloadedFrom.source?.provider,
         candidateTitle: downloadedFrom.title,
         artworkUrl,
+        lyricsFileName,
         downloadedAtIso: new Date().toISOString(),
       };
 
@@ -872,12 +943,17 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     await persistItems(nextItems);
     await persistFailures(nextStates);
 
-    try {
-      await remove(`${DOWNLOADS_DIR_NAME}/${existing.fileName}`, {
-        baseDir: BaseDirectory.AppData,
-      });
-    } catch {
-      // Ignore if file already removed
+    for (const fileName of [existing.fileName, existing.lyricsFileName]) {
+      if (!fileName) {
+        continue;
+      }
+      try {
+        await remove(`${DOWNLOADS_DIR_NAME}/${fileName}`, {
+          baseDir: BaseDirectory.AppData,
+        });
+      } catch {
+        // Ignore if file already removed
+      }
     }
     toast.info(`Removed offline download: "${track.title}"`);
   },
@@ -899,12 +975,17 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     await persistFailures({});
 
     for (const entry of entries) {
-      try {
-        await remove(`${DOWNLOADS_DIR_NAME}/${entry.fileName}`, {
-          baseDir: BaseDirectory.AppData,
-        });
-      } catch {
-        // Ignore individual file deletion failures
+      for (const fileName of [entry.fileName, entry.lyricsFileName]) {
+        if (!fileName) {
+          continue;
+        }
+        try {
+          await remove(`${DOWNLOADS_DIR_NAME}/${fileName}`, {
+            baseDir: BaseDirectory.AppData,
+          });
+        } catch {
+          // Ignore individual file deletion failures
+        }
       }
     }
 

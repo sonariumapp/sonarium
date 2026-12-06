@@ -161,7 +161,7 @@ describe('Dashboard view (100% Personalized)', () => {
     await DashboardWrapper.mount();
 
     expect(
-      screen.getByRole('heading', { name: 'Recommended for You' }),
+      screen.getByRole('heading', { name: 'Made for You' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
@@ -172,11 +172,9 @@ describe('Dashboard view (100% Personalized)', () => {
       screen.getByRole('heading', { name: 'Similar Artists' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Albums & Releases' }),
+      screen.getByRole('heading', { name: 'New Releases' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Mixes for You' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mixes' })).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'Jump Back In' }),
     ).toBeInTheDocument();
