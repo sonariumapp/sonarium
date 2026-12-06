@@ -597,6 +597,34 @@ describe('PlaylistDetail view', () => {
       });
     });
 
+    it('uses downloaded artwork in the add songs list', async () => {
+      useDownloadStore.setState({
+        items: {
+          'download-1': {
+            key: 'download-1',
+            fileName: 'download-1.mp3',
+            title: 'Downloaded Song',
+            artist: 'Downloaded Artist',
+            durationMs: 180000,
+            artworkUrl: 'https://example.com/downloaded.jpg',
+            downloadedAtIso: new Date().toISOString(),
+          },
+        },
+        downloadingKeys: {},
+      });
+
+      await PlaylistDetailWrapper.mount('test-playlist');
+      await userEvent.click(
+        screen.getByTestId('playlist-add-songs-tab-downloaded'),
+      );
+
+      const row = await screen.findByTestId('playlist-add-song-result');
+      expect(row.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://example.com/downloaded.jpg',
+      );
+    });
+
     it('falls back to streaming provider search when no metadata provider is registered', async () => {
       const streamingSearch = vi.fn(async () => [
         {
