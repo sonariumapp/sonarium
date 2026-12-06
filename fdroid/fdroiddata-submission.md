@@ -23,9 +23,9 @@ Categories:
   - Multimedia
 License: AGPL-3.0-only
 WebSite: https://sonariumapp.github.io
-SourceCode: https://github.com/sonariumapp/sonarium
-IssueTracker: https://github.com/sonariumapp/sonarium/issues
-Changelog: https://github.com/sonariumapp/sonarium/blob/master/CHANGELOG.md
+SourceCode: https://git.cafe/sonariumapp/sonarium
+IssueTracker: https://git.cafe/sonariumapp/sonarium/issues
+Changelog: https://git.cafe/sonariumapp/sonarium/blob/HEAD/CHANGELOG.md
 
 AutoName: Sonarium
 Summary: Sonarium music player, rebuilt for mobile.
@@ -41,7 +41,7 @@ Description: |-
 
     the foss build contains no self-updater and installs no executables at runtime.
 RepoType: git
-Repo: https://github.com/sonariumapp/sonarium.git
+Repo: https://git.cafe/sonariumapp/sonarium.git
 
 Builds:
   - versionName: 1.0.0-beta.8.2

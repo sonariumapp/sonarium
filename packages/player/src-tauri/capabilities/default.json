@@ -20,6 +20,12 @@
         },
         {
           "path": "$APPDATA/plugins/.downloads/**/*"
+        },
+        {
+          "path": "$APPDATA/downloads"
+        },
+        {
+          "path": "$APPDATA/downloads/**/*"
         }
       ]
     },
@@ -152,6 +158,12 @@
         },
         {
           "path": "$APPDATA/plugins/.downloads/**/*"
+        },
+        {
+          "path": "$APPDATA/downloads"
+        },
+        {
+          "path": "$APPDATA/downloads/**/*"
         }
       ]
     },

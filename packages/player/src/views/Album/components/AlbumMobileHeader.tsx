@@ -7,6 +7,7 @@ import { pickArtwork } from '@nuclearplayer/model';
 import { Button } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
+import { ErrorState } from '../../../components/ErrorState';
 import { useQueueActions } from '../../../hooks/useQueueActions';
 import { albumToTracks, useAlbumDetails } from '../../../queries/albumDetails';
 import { haptic } from '../../../services/androidMediaBridge';
@@ -31,6 +32,7 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
     data: album,
     isLoading,
     isError,
+    refetch,
   } = useAlbumDetails(providerId, albumId);
 
   const queueActions = useQueueActions();
@@ -43,9 +45,12 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
 
   if (isError) {
     return (
-      <div className="flex h-100 w-full flex-col items-center justify-center gap-3 p-6">
-        <div className="text-accent-red">{t('errors.failedToLoadDetails')}</div>
-      </div>
+      <ErrorState
+        message={t('errors.failedToLoadDetails')}
+        onRetry={() => void refetch()}
+        className="h-100 w-full"
+        data-testid="album-mobile-header-error"
+      />
     );
   }
 

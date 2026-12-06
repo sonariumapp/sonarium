@@ -26,7 +26,7 @@ describe('ConnectedSettingsModal', () => {
       'Playback',
       'History',
       'Integrations',
-      'Plugins',
+      'Plugin settings',
     ]);
     expect(
       ConnectedSettingsModalWrapper.appTab('shortcuts').element,

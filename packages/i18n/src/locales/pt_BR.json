@@ -186,15 +186,6 @@
       "removeFrom": "Remover da pasta",
       "empty": "Esta pasta está vazia",
       "emptyDescription": "Mova playlists para cá pelo menu de cada uma delas, ou crie uma nova"
-    },
-    "smart": {
-      "recentlyAdded": "Recently added",
-      "recentlyAddedDescription": "Tracks you recently added to favorites or downloads",
-      "neverPlayed": "Never played",
-      "neverPlayedDescription": "Tracks in your favorites or downloads with no play history",
-      "empty": "No tracks found",
-      "emptyDescription": "Add tracks to favorites or downloads to populate smart playlists",
-      "title": "Smart playlists"
     }
   },
   "search": {

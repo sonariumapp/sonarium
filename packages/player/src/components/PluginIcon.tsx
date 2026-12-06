@@ -1,3 +1,6 @@
+import { Puzzle } from 'lucide-react';
+import { useState } from 'react';
+
 import { PluginIcon } from '@nuclearplayer/plugin-sdk';
 
 interface PluginIconComponentProps {
@@ -5,8 +8,10 @@ interface PluginIconComponentProps {
 }
 
 export const PluginIconComponent = ({ icon }: PluginIconComponentProps) => {
-  if (!icon || typeof icon !== 'object') {
-    return null;
+  const [failed, setFailed] = useState(false);
+
+  if (!icon || typeof icon !== 'object' || failed) {
+    return <Puzzle size={24} className="opacity-45" />;
   }
 
   if (icon.type === 'link' && typeof icon.link === 'string') {
@@ -18,9 +23,10 @@ export const PluginIconComponent = ({ icon }: PluginIconComponentProps) => {
         draggable={false}
         loading="lazy"
         decoding="async"
+        onError={() => setFailed(true)}
       />
     );
   }
 
-  return null;
+  return <Puzzle size={24} className="opacity-45" />;
 };

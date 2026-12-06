@@ -186,15 +186,6 @@
       "removeFrom": "Retirer du dossier",
       "empty": "Ce dossier est vide",
       "emptyDescription": "Déplacez des playlists ici depuis leur menu, ou créez-en une nouvelle"
-    },
-    "smart": {
-      "recentlyAdded": "Recently added",
-      "recentlyAddedDescription": "Tracks you recently added to favorites or downloads",
-      "neverPlayed": "Never played",
-      "neverPlayedDescription": "Tracks in your favorites or downloads with no play history",
-      "empty": "No tracks found",
-      "emptyDescription": "Add tracks to favorites or downloads to populate smart playlists",
-      "title": "Smart playlists"
     }
   },
   "search": {

@@ -237,6 +237,11 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
           },
         ],
         durationMs: item.durationMs,
+        artwork: item.artworkUrl
+          ? {
+              items: [{ url: item.artworkUrl, purpose: 'cover' }],
+            }
+          : undefined,
         source: {
           provider: item.provider ?? 'offline',
           id: item.streamId ?? item.key,

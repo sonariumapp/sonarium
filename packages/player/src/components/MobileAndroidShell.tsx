@@ -1063,7 +1063,7 @@ export const MobileAndroidShell: FC = () => {
             </button>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {window.SonariumAndroid?.isIgnoringBatteryOptimizations &&
               !window.SonariumAndroid.isIgnoringBatteryOptimizations() && (
                 <button
@@ -1244,6 +1244,11 @@ export const MobileAndroidShell: FC = () => {
                         },
                       ],
                       durationMs: item.durationMs,
+                      artwork: item.artworkUrl
+                        ? {
+                            items: [{ url: item.artworkUrl, purpose: 'cover' }],
+                          }
+                        : undefined,
                       source: { provider: 'offline', id: item.key },
                     };
                     return (
@@ -1251,11 +1256,18 @@ export const MobileAndroidShell: FC = () => {
                         key={item.key}
                         className="border-border flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2"
                       >
-                        {/* Artwork placeholder: DownloadedTrackInfo has no
-                            artwork field, so the store would need a schema
-                            change to show real covers here. */}
                         <div className="bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px]">
-                          <Music2 size={18} className="opacity-60" />
+                          {item.artworkUrl ? (
+                            <img
+                              src={item.artworkUrl}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <Music2 size={18} className="opacity-60" />
+                          )}
                         </div>
                         <button
                           className="min-w-0 flex-1 text-left"

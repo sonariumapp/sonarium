@@ -151,6 +151,8 @@
       "searchError": "Search failed. Try again.",
       "close": "Hide"
     },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
     "delete": "Delete playlist",
     "deleteConfirm": "Are you sure you want to delete this playlist?",
     "play": "Play",
@@ -189,6 +191,15 @@
     "importUrlNoProvider": "No plugin can handle this URL. Install a plugin that supports this service.",
     "importUrlImporting": "Importing...",
     "descriptionPlaceholder": "Add a description...",
+    "cover": {
+      "change": "Change cover",
+      "title": "Playlist cover",
+      "description": "Pick artwork from a track in this playlist.",
+      "empty": "Add tracks with artwork before picking a cover.",
+      "choose": "Use this cover",
+      "selected": "Selected cover",
+      "reset": "Use track artwork"
+    },
     "folders": {
       "create": "New folder",
       "createTitle": "Create new folder",
@@ -318,7 +329,9 @@
       "empty-state-description": "Browse the plugin store to find streaming, metadata, and other plugins.",
       "empty-state-action": "Go to store",
       "update-available": "Update available",
-      "by": "by"
+      "by": "by",
+      "on": "On",
+      "off": "Off"
     },
     "store": {
       "searchPlaceholder": "Search plugins...",
@@ -361,7 +374,8 @@
     "title": "Preferences",
     "navigation": {
       "general": "Settings",
-      "app": "App"
+      "app": "App",
+      "pluginSettings": "Plugin settings"
     },
     "general": {
       "title": "General",

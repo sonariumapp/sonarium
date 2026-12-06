@@ -24,11 +24,13 @@ import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
 type ConnectedTrackContextMenuProps = {
   track: Track;
   children: ReactNode;
+  extraItems?: ReactNode;
 };
 
 export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
   track,
   children,
+  extraItems,
 }) => {
   const { t } = useTranslation('track');
   const { t: tPlaylists } = useTranslation('playlists');
@@ -125,6 +127,7 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
             ? t('actions.removeFromFavorites')
             : t('actions.addToFavorites')}
         </TrackContextMenu.Action>
+        {extraItems}
         {playlistSubmenu.hasPlaylists && (
           <TrackContextMenu.Submenu>
             <TrackContextMenu.Submenu.Trigger

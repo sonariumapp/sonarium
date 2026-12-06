@@ -95,7 +95,10 @@ export const useSettingsNavigation = (): SettingsNavigation => {
         label: t('navigation.general'),
         items: navigationGroups.map((group) => ({
           id: group.name,
-          label: t(`${group.name}.title`, group.name),
+          label:
+            group.name === 'plugins'
+              ? t('navigation.pluginSettings')
+              : t(`${group.name}.title`, group.name),
         })),
         activeItemId: highlightedItemId,
         onSelect: selectItemWithHaptic,

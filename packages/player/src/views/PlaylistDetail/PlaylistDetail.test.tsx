@@ -324,6 +324,34 @@ describe('PlaylistDetail view', () => {
     expect(PlaylistDetailWrapper.artworkImages.length).toBeGreaterThan(0);
   });
 
+  it('sets a custom cover from track artwork', async () => {
+    PlaylistDetailWrapper.seedPlaylist(
+      new PlaylistBuilder()
+        .withId('cover-playlist')
+        .withName('Playlist With Cover')
+        .withTrackArtworks([
+          'https://example.com/cover-one.jpg',
+          'https://example.com/cover-two.jpg',
+        ]),
+    );
+
+    await PlaylistDetailWrapper.mount('cover-playlist');
+    await PlaylistDetailWrapper.actionsButton.click();
+    await userEvent.click(screen.getByTestId('change-cover-action'));
+
+    const options = await screen.findAllByTestId('playlist-cover-option');
+    expect(options).toHaveLength(2);
+    await userEvent.click(options[1]!);
+
+    await waitFor(() => {
+      expect(
+        usePlaylistStore.getState().playlists.get('cover-playlist')?.artwork,
+      ).toEqual({
+        items: [{ url: 'https://example.com/cover-two.jpg', purpose: 'cover' }],
+      });
+    });
+  });
+
   it('renames the playlist via the edit button', async () => {
     await PlaylistDetailWrapper.mount('test-playlist');
 
@@ -567,6 +595,34 @@ describe('PlaylistDetail view', () => {
         );
         expect(PlaylistDetailWrapper.emptyState).not.toBeInTheDocument();
       });
+    });
+
+    it('uses downloaded artwork in the add songs list', async () => {
+      useDownloadStore.setState({
+        items: {
+          'download-1': {
+            key: 'download-1',
+            fileName: 'download-1.mp3',
+            title: 'Downloaded Song',
+            artist: 'Downloaded Artist',
+            durationMs: 180000,
+            artworkUrl: 'https://example.com/downloaded.jpg',
+            downloadedAtIso: new Date().toISOString(),
+          },
+        },
+        downloadingKeys: {},
+      });
+
+      await PlaylistDetailWrapper.mount('test-playlist');
+      await userEvent.click(
+        screen.getByTestId('playlist-add-songs-tab-downloaded'),
+      );
+
+      const row = await screen.findByTestId('playlist-add-song-result');
+      expect(row.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://example.com/downloaded.jpg',
+      );
     });
 
     it('falls back to streaming provider search when no metadata provider is registered', async () => {

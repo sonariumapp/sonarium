@@ -1,10 +1,15 @@
+import { BaseDirectory, readTextFile } from '@tauri-apps/plugin-fs';
 import { toast } from 'sonner';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { pickArtwork, type Track } from '@nuclearplayer/model';
 
-import { useDownloadStore } from '../stores/downloadStore';
+import {
+  DOWNLOADS_DIR_NAME,
+  useDownloadStore,
+  type DownloadedLyrics,
+} from '../stores/downloadStore';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -13,6 +18,7 @@ import {
   fetchMobileLyrics,
   findCurrentLyricIndex,
   type MobileLrcLine,
+  type MobileLyricsResult,
 } from './mobileLyrics';
 import { playbackManager } from './playback';
 import { playbackSettings } from './playbackSettings';
@@ -36,7 +42,6 @@ export const getActiveLyricLine = (
 };
 
 export type NowPlayingTab = 'player' | 'lyrics' | 'dsp' | 'queue';
-export type DashboardShelfLayout = 'grid' | 'carousel';
 
 export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
 export const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'] as const;
@@ -88,7 +93,6 @@ type MobileEnhancementsState = {
   floatingLyricsEnabled: boolean;
   crossfadeSeconds: number;
   silenceTrimEnabled: boolean;
-  dashboardShelfLayout: DashboardShelfLayout;
 
   setNowPlayingOpen: (open: boolean) => void;
   setNowPlayingTab: (tab: NowPlayingTab) => void;
@@ -113,7 +117,6 @@ type MobileEnhancementsState = {
   toggleFloatingLyrics: () => void;
   setCrossfadeSeconds: (sec: number) => void;
   setSilenceTrimEnabled: (enabled: boolean) => void;
-  setDashboardShelfLayout: (layout: DashboardShelfLayout) => void;
 };
 
 export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
@@ -143,7 +146,6 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
       floatingLyricsEnabled: true,
       crossfadeSeconds: 0,
       silenceTrimEnabled: false,
-      dashboardShelfLayout: 'grid',
 
       setNowPlayingOpen: (nowPlayingOpen) => set({ nowPlayingOpen }),
       setNowPlayingTab: (nowPlayingTab) => set({ nowPlayingTab }),
@@ -241,8 +243,6 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
       setCrossfadeSeconds: (crossfadeSeconds) => set({ crossfadeSeconds }),
       setSilenceTrimEnabled: (silenceTrimEnabled) =>
         set({ silenceTrimEnabled }),
-      setDashboardShelfLayout: (dashboardShelfLayout) =>
-        set({ dashboardShelfLayout }),
     }),
     {
       name: 'nuclear-mobile-enhancements',
@@ -266,7 +266,6 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
         floatingLyricsEnabled: state.floatingLyricsEnabled,
         crossfadeSeconds: state.crossfadeSeconds,
         silenceTrimEnabled: state.silenceTrimEnabled,
-        dashboardShelfLayout: state.dashboardShelfLayout,
       }),
     },
   ),
@@ -361,6 +360,36 @@ const extractColorFromTrack = (track: Track): Promise<string> => {
 let lyricsRequestSeq = 0;
 let staleLyricsAbort: AbortController | null = null;
 
+export const loadStoredLyricsForTrack = async (
+  track: Track,
+): Promise<MobileLyricsResult | null> => {
+  const downloaded = useDownloadStore.getState().getDownloadedInfo(track);
+  if (!downloaded?.lyricsFileName) {
+    return null;
+  }
+
+  try {
+    const text = await readTextFile(
+      `${DOWNLOADS_DIR_NAME}/${downloaded.lyricsFileName}`,
+      { baseDir: BaseDirectory.AppData },
+    );
+    const stored = JSON.parse(text) as DownloadedLyrics;
+    if (!stored || stored.version !== 1) {
+      return null;
+    }
+    return {
+      source: stored.source,
+      synced: stored.synced,
+      instrumental: stored.instrumental,
+      lines: Array.isArray(stored.lines) ? stored.lines : [],
+      plainText: stored.plainText ?? '',
+      raw: stored.raw ?? '',
+    };
+  } catch {
+    return null;
+  }
+};
+
 // Exported for the stale-track race test. The lookup itself goes through the
 // mobileLyrics engine: nuclear plugin lyrics first, then LRCLIB, NetEase,
 // Kugou, Genius and OVH, with the engine's bounded cache and LRCLIB
@@ -384,7 +413,9 @@ export const fetchLyricsForTrack = async (itemId: string, track: Track) => {
   staleLyricsAbort = abort;
 
   try {
-    const result = await fetchMobileLyrics({ track, signal: abort.signal });
+    const stored = await loadStoredLyricsForTrack(track);
+    const result =
+      stored ?? (await fetchMobileLyrics({ track, signal: abort.signal }));
     if (!isStillCurrent()) {
       return;
     }

@@ -6,6 +6,7 @@ import { pickArtwork } from '@nuclearplayer/model';
 import { StatChip } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
+import { ErrorState } from '../../../components/ErrorState';
 import { useAlbumDetails } from '../../../queries/albumDetails';
 import { AlbumHeaderSkeleton } from './AlbumHeaderSkeleton';
 
@@ -20,6 +21,7 @@ export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
     data: album,
     isLoading,
     isError,
+    refetch,
   } = useAlbumDetails(providerId, albumId);
 
   if (isLoading) {
@@ -28,9 +30,12 @@ export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
 
   if (isError) {
     return (
-      <div className="flex h-100 w-full flex-col items-center justify-center gap-3 p-6">
-        <div className="text-accent-red">{t('errors.failedToLoadDetails')}</div>
-      </div>
+      <ErrorState
+        message={t('errors.failedToLoadDetails')}
+        onRetry={() => void refetch()}
+        className="h-100 w-full"
+        data-testid="album-header-error"
+      />
     );
   }
 
