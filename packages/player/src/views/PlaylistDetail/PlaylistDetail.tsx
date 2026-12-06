@@ -6,9 +6,11 @@ import { useTranslation } from '@nuclearplayer/i18n';
 import { EmptyState, ScrollableArea } from '@nuclearplayer/ui';
 
 import { ConnectedTrackTable } from '../../components/ConnectedTrackTable';
+import { useIsNarrowScreen } from '../../hooks/useIsNarrowScreen';
 import { PlaylistDetailHeader } from '../Playlists/components/PlaylistDetailHeader';
 import { PlaylistAddSongsPanel } from './components/PlaylistAddSongsPanel';
 import { PlaylistDetailActions } from './components/PlaylistDetailActions';
+import { PlaylistMobileTrackList } from './components/PlaylistMobileTrackList';
 import { usePlaylistDetail } from './usePlaylistDetail';
 import { usePlaylistEditing } from './usePlaylistEditing';
 
@@ -16,6 +18,7 @@ export const PlaylistDetail: FC = () => {
   const { t } = useTranslation('playlists');
   const { playlistId, playlist, items, tracks, thumbnails } =
     usePlaylistDetail();
+  const isNarrow = useIsNarrowScreen();
   const editing = usePlaylistEditing(
     playlistId,
     items,
@@ -55,19 +58,28 @@ export const PlaylistDetail: FC = () => {
         />
       ) : (
         <div className="min-h-[24rem] flex-1 p-2.5 md:p-6">
-          <ConnectedTrackTable
-            tracks={tracks}
-            getItemId={editing.getItemId}
-            features={{ header: true, reorderable: editing.isEditable }}
-            display={{
-              displayThumbnail: true,
-              displayArtist: true,
-              displayDuration: tracks.some((t) => t.durationMs != null),
-              displayQueueControls: true,
-              displayDeleteButton: editing.isEditable,
-            }}
-            actions={editing.actions}
-          />
+          {isNarrow ? (
+            <PlaylistMobileTrackList
+              items={items}
+              isEditable={editing.isEditable}
+              onRemove={editing.actions?.onRemove}
+              onReorder={editing.actions?.onReorder}
+            />
+          ) : (
+            <ConnectedTrackTable
+              tracks={tracks}
+              getItemId={editing.getItemId}
+              features={{ header: true, reorderable: editing.isEditable }}
+              display={{
+                displayThumbnail: true,
+                displayArtist: true,
+                displayDuration: tracks.some((t) => t.durationMs != null),
+                displayQueueControls: true,
+                displayDeleteButton: editing.isEditable,
+              }}
+              actions={editing.actions}
+            />
+          )}
         </div>
       )}
     </ScrollableArea>

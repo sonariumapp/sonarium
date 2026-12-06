@@ -151,6 +151,8 @@
       "searchError": "Search failed. Try again.",
       "close": "Hide"
     },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
     "delete": "Delete playlist",
     "deleteConfirm": "Are you sure you want to delete this playlist?",
     "play": "Play",
