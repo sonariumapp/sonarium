@@ -22,11 +22,11 @@ sonarium is an android music player built on the nuclear backend and api ecosyst
 ## screenshots
 
 <p align="center">
-  <img src="assets/screenshots/search.png" width="180" alt="search" />
-  <img src="assets/screenshots/album.png" width="180" alt="album" />
+  <img src="assets/screenshots/home.png" width="180" alt="home" />
+  <img src="assets/screenshots/playlist.png" width="180" alt="playlist with custom cover" />
+  <img src="assets/screenshots/downloads.png" width="180" alt="offline downloads" />
   <img src="assets/screenshots/now-playing.png" width="180" alt="now playing" />
-  <img src="assets/screenshots/lyrics-view.png" width="180" alt="lyrics" />
-  <img src="assets/screenshots/queue.png" width="180" alt="queue" />
+  <img src="assets/screenshots/album.png" width="180" alt="album" />
 </p>
 
 ## downloads
