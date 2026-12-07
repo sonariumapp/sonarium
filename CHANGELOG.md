@@ -4,7 +4,7 @@ all notable changes to sonarium. format follows keep a changelog.
 
 ## [1.0.0-beta.10] - 2026-12-07
 
-design pass for the dense mobile screens, plus fixes from the beta.9 phone run.
+design pass for the dense mobile screens, plus the first experimental native playback option and fixes from the beta.9 phone run.
 
 ### added
 
