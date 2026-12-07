@@ -789,7 +789,7 @@ exports[`App > should render snapshot 1`] = `
               data-testid="dashboard-view"
             >
               <h1
-                class="mb-3 flex w-full flex-0 flex-row text-center text-xl font-bold md:mb-6 md:text-3xl"
+                class="mb-3 flex w-full flex-0 flex-row text-center text-xl font-bold md:mb-6 md:text-3xl max-md:hidden"
                 data-testid="title"
               >
                 Dashboard

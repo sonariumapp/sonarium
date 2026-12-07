@@ -14,6 +14,7 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -37,6 +38,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.concurrent.thread
 
 /**
@@ -61,6 +63,11 @@ class SonariumMediaService : MediaSessionService() {
     val durationMs: Long,
     val hasPrevious: Boolean,
     val hasNext: Boolean,
+    // Lyrics travel with the mirrored state so controllers (MediaController
+    // session extras) can read the full track text and sync it themselves.
+    val lyricsLrc: String = "",
+    val lyricsPlain: String = "",
+    val lyricsOffsetMs: Long = 0L,
   )
 
   companion object {
@@ -109,6 +116,12 @@ class SonariumMediaService : MediaSessionService() {
       }
       pending = state
       start(context, state.isPlaying)
+    }
+
+    /** Lyrics may resolve after the metadata push; update extras in place. */
+    fun updateLyrics(lrc: String, plain: String, offsetMs: Long) {
+      val svc = instance ?: return
+      svc.mainHandler.post { svc.applyLyrics(lrc, plain, offsetMs) }
     }
 
     fun setSource(context: Context, url: String, startPositionMs: Long) {
@@ -451,6 +464,7 @@ class SonariumMediaService : MediaSessionService() {
     metadataState = null
     artwork = null
     artworkUrl = null
+    setSessionExtras("", "", 0L)
     player.stop()
     player.refresh()
   }
@@ -470,6 +484,7 @@ class SonariumMediaService : MediaSessionService() {
 
     metadataState = mediaMetadataFrom(state)
     player.update(state)
+    setSessionExtras(state.lyricsLrc, state.lyricsPlain, state.lyricsOffsetMs)
     if (state.isPlaying) acquireWakeLock() else releaseWakeLock()
 
     try {
@@ -491,6 +506,29 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun releaseWakeLock() {
     wakeLock?.let { if (it.isHeld) it.release() }
+  }
+
+  private fun applyLyrics(lrc: String, plain: String, offsetMs: Long) {
+    current = current?.copy(
+      lyricsLrc = lrc,
+      lyricsPlain = plain,
+      lyricsOffsetMs = offsetMs,
+    )
+    setSessionExtras(lrc, plain, offsetMs)
+  }
+
+  private fun setSessionExtras(lrc: String, plain: String, offsetMs: Long) {
+    if (!::session.isInitialized) return
+    val hasLyrics = lrc.isNotBlank() || plain.isNotBlank()
+    val extras = Bundle()
+    if (lrc.isNotBlank()) extras.putString("lyrics.lrc", lrc)
+    if (plain.isNotBlank()) extras.putString("lyrics.plain", plain)
+    if (hasLyrics) extras.putLong("lyrics.offset_ms", offsetMs)
+    try {
+      session.setSessionExtras(extras)
+    } catch (_: Exception) {
+      // Session may be releasing; extras are best-effort.
+    }
   }
 
   private fun mediaMetadataFrom(state: NowPlaying): MediaMetadata =
@@ -611,41 +649,46 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun loadArtwork(url: String) {
     val requestId = ++artworkRequestId
-    artworkExecutor.execute {
-      var bmp: Bitmap? = null
-      try {
-        val conn = URL(url).openConnection() as HttpURLConnection
+    if (artworkExecutor.isShutdown) return
+    try {
+      artworkExecutor.execute {
+        var bmp: Bitmap? = null
         try {
-          conn.connectTimeout = 8000
-          conn.readTimeout = 8000
-          conn.setRequestProperty("User-Agent", "Mozilla/5.0 Sonarium")
-          conn.inputStream.use { bmp = decodeBounded(it) }
-        } finally {
-          conn.disconnect()
-        }
-      } catch (_: Throwable) {
-        // Throwable, not Exception: OutOfMemoryError is an Error, and one
-        // escaping this thread kills the whole process.
-        bmp = null
-      }
-      val decoded = bmp
-      if (decoded == null) return@execute
-      mainHandler.post {
-        if (artworkUrl != url || artworkRequestId != requestId) {
-          decoded.recycle()
-          return@post
-        }
-        artwork = decoded
-        current?.let {
+          val conn = URL(url).openConnection() as HttpURLConnection
           try {
-            SonariumWidgetProvider.updateAll(this, it.title, it.artist, it.isPlaying, decoded)
-          } catch (_: Exception) {}
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 Sonarium")
+            conn.inputStream.use { bmp = decodeBounded(it) }
+          } finally {
+            conn.disconnect()
+          }
+        } catch (_: Throwable) {
+          // Throwable, not Exception: OutOfMemoryError is an Error, and one
+          // escaping this thread kills the whole process.
+          bmp = null
         }
-        notificationManager().notify(
-          NOTIFICATION_ID,
-          buildNotification(nowPlayingFromPlayer(), session),
-        )
+        val decoded = bmp
+        if (decoded == null) return@execute
+        mainHandler.post {
+          if (artworkUrl != url || artworkRequestId != requestId) {
+            decoded.recycle()
+            return@post
+          }
+          artwork = decoded
+          current?.let {
+            try {
+              SonariumWidgetProvider.updateAll(this, it.title, it.artist, it.isPlaying, decoded)
+            } catch (_: Exception) {}
+          }
+          notificationManager().notify(
+            NOTIFICATION_ID,
+            buildNotification(nowPlayingFromPlayer(), session),
+          )
+        }
       }
+    } catch (_: RejectedExecutionException) {
+      // The service is shutting down; a late artwork request is not worth a crash.
     }
   }
 

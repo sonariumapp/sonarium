@@ -24,7 +24,7 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
           style="scrollbar-width: none;"
         >
           <div
-            class="border-border surface-card shadow-shadow relative flex flex-row items-center gap-3 rounded-md border-(length:--border-width) p-3 md:items-stretch md:gap-6 md:p-6 mx-3 mt-3 md:mx-6 md:mt-6"
+            class="border-border surface-card shadow-shadow relative flex flex-col items-center gap-4 rounded-md border-(length:--border-width) p-4 md:flex-row md:items-stretch md:gap-6 md:p-6 mx-3 mt-3 md:mx-6 md:mt-6"
           >
             <button
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-8 justify-center max-md:size-11 absolute top-2 right-2 z-10 md:top-4 md:right-4"
@@ -54,7 +54,7 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
               </svg>
             </button>
             <div
-              class="border-border shadow-shadow size-16 shrink-0 overflow-hidden rounded-md border-(length:--border-width) select-none md:h-60 md:w-60"
+              class="border-border shadow-shadow size-36 shrink-0 overflow-hidden rounded-md border-(length:--border-width) select-none md:size-60"
             >
               <div
                 class="flex h-full w-full items-center justify-center"
@@ -99,13 +99,13 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
               </div>
             </div>
             <div
-              class="flex min-w-0 flex-1 flex-col gap-2 md:gap-4"
+              class="flex w-full min-w-0 flex-1 flex-col gap-3 md:w-auto md:gap-4"
             >
               <div
                 class="flex flex-col gap-1 md:gap-2"
               >
                 <h1
-                  class="font-heading truncate pr-6 text-xl font-extrabold tracking-tight md:text-5xl"
+                  class="font-heading pr-10 text-2xl leading-tight font-extrabold tracking-tight break-words md:pr-0 md:text-5xl"
                   data-testid="playlist-detail-title"
                 >
                   Test Playlist
@@ -230,6 +230,7 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                     id="headlessui-popover-button-:r4:"
                   >
                     <button
+                      aria-label="More actions"
                       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
                       data-headlessui-state=""
                       data-testid="playlist-actions-button"

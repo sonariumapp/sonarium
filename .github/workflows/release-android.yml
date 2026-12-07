@@ -72,7 +72,7 @@ jobs:
           SONARIUM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           SONARIUM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'sonarium' }}
           SONARIUM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: pnpm --filter @nuclearplayer/player tauri android build --apk --target aarch64
+        run: pnpm --filter @nuclearplayer/player tauri android build --apk --target aarch64 armv7
 
       - name: Verify and rename signed APK
         if: steps.keystore.outputs.signed == 'true'

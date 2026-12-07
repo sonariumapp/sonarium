@@ -11,6 +11,7 @@ import { resetInMemoryTauriStore } from '../../test/utils/inMemoryTauriStore';
 import { seedPlugin } from '../../test/utils/seedPlugins';
 import { createPluginFolder } from '../../test/utils/testPluginFolder';
 import { checkAndUpdatePlugins } from './pluginAutoUpdate';
+import { getRegistryEntry } from './pluginRegistry';
 
 const logWarn = vi.fn();
 vi.mock('@tauri-apps/plugin-log', () => ({
@@ -84,6 +85,32 @@ describe('checkAndUpdatePlugins', () => {
     expect(
       usePluginStore.getState().getPlugin('current')?.metadata.version,
     ).toBe('2.0.0');
+  });
+
+  it('refreshes a plugin icon from the registry without a version update', async () => {
+    useSettingsStore.getState().setValue('core.plugins.autoUpdate', true);
+    await seedPlugin({ id: 'current', version: '2.0.0' });
+
+    FetchMock.get('sonarium-plugins', {
+      version: 1,
+      plugins: [
+        new MarketplacePluginBuilder()
+          .withId('current')
+          .withVersion('2.0.0')
+          .withDownloadUrl('https://example.com/current.zip')
+          .withIcon('https://example.com/registry-icon.png')
+          .build(),
+      ],
+    });
+
+    await checkAndUpdatePlugins();
+
+    expect(
+      usePluginStore.getState().getPlugin('current')?.metadata.icon?.link,
+    ).toBe('https://example.com/registry-icon.png');
+    expect((await getRegistryEntry('current'))?.icon?.link).toBe(
+      'https://example.com/registry-icon.png',
+    );
   });
 
   it('updates multiple plugins, skipping ones that are already current', async () => {

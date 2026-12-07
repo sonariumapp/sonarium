@@ -2,6 +2,32 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.0-beta.10] - 2026-12-07
+
+design pass for the dense mobile screens, plus fixes from the beta.9 phone run.
+
+### added
+
+- the current track's lyrics are published in the Android media session for controllers that sync them. thanks @jecka22lr.
+- every curated plugin has a real icon in the registry.
+
+### changed
+
+- playlist pages lead with one primary action and give the cover and title room.
+- playlist rows balance the title, artist, duration and edit controls.
+- plugin cards stay compact; version, reload and remove move to the overflow menu.
+- settings navigation uses one row of category pills before the content.
+- the home screen leads with a four-row Jump Back In shelf and quieter section headers.
+- now playing shows the provider name and a stream picker instead of the source chip.
+- the downloads drawer keeps titles readable and clear-all within reach.
+- release apks ship arm64-v8a and armeabi-v7a in one build.
+
+### fixed
+
+- downloads are checked against the local file at startup and at play time; a missing or partial file clears the offline badge and offers a re-download.
+- the media service survives teardown without the artwork executor crash.
+- the plugin store asks before installing a plugin.
+
 ## [1.0.0-beta.9] - 2026-12-06
 
 baseline polish for playlists, history and recovery.

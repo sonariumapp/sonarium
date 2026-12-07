@@ -11,8 +11,14 @@ export const Dashboard: FC = () => {
   const { t } = useTranslation('dashboard');
   const isStartingUp = useStartupStore((state) => state.isStartingUp);
 
+  // Phones drop the fixed page title: the bottom nav already labels this
+  // screen Home, and the shelves should start at the top of the scroll.
   return (
-    <ViewShell data-testid="dashboard-view" title={t('title')}>
+    <ViewShell
+      data-testid="dashboard-view"
+      hideTitleOnMobile
+      title={t('title')}
+    >
       {isStartingUp ? <DashboardStartupSkeleton /> : <PersonalizedDashboard />}
     </ViewShell>
   );

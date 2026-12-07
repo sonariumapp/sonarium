@@ -34,6 +34,7 @@ export const installMarketplacePlugin = async (
       version,
       path: extractedPath,
       installationMethod: 'store',
+      icon: plugin.icon,
       enabled: false,
       installedAt: now,
       lastUpdatedAt: now,

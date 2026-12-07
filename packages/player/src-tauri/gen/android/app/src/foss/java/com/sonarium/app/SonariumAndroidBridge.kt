@@ -144,6 +144,9 @@ class SonariumAndroidBridge(
     durationMs: Double,
     hasPrevious: Boolean,
     hasNext: Boolean,
+    lyricsLrc: String,
+    lyricsPlain: String,
+    lyricsOffsetMs: Double,
   ) {
     SonariumMediaService.update(
       context,
@@ -157,8 +160,20 @@ class SonariumAndroidBridge(
         durationMs = durationMs.toLong().coerceAtLeast(0),
         hasPrevious = hasPrevious,
         hasNext = hasNext,
+        lyricsLrc = lyricsLrc,
+        lyricsPlain = lyricsPlain,
+        lyricsOffsetMs = lyricsOffsetMs.toLong(),
       ),
     )
+  }
+
+  /**
+   * Lyrics usually arrive after the track metadata. Keep the session extras
+   * current without re-sending the whole NowPlaying snapshot.
+   */
+  @JavascriptInterface
+  fun updateMediaSessionLyrics(lrc: String, plain: String, offsetMs: Double) {
+    SonariumMediaService.updateLyrics(lrc, plain, offsetMs.toLong())
   }
 
   @JavascriptInterface

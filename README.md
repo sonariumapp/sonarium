@@ -51,7 +51,7 @@ corepack pnpm install
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT=$ANDROID_HOME
 export NDK_HOME=$ANDROID_HOME/ndk-bundle
-corepack pnpm --filter @nuclearplayer/player tauri android build --apk
+corepack pnpm --filter @nuclearplayer/player tauri android build --apk --target aarch64 armv7
 ```
 
 apk ends up in `packages/player/src-tauri/gen/android/app/build/outputs/apk/`
@@ -60,6 +60,7 @@ as `Sonarium-<version>-<abi>-<distribution>-<build>.apk`.
 ## credits
 
 - [nuclear](https://github.com/nukeop/nuclear) backend and API by nukeop and contributors
+- media session lyrics extras by [Jecka](https://github.com/jecka22lr)
 
 ## license
 

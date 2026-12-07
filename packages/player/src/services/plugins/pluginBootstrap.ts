@@ -7,6 +7,7 @@ import { createPluginAPI } from './createPluginAPI';
 import { checkAndUpdatePlugins } from './pluginAutoUpdate';
 import { ensureDefaultPlugins } from './pluginDefaults';
 import { isManagedPluginPath } from './pluginDir';
+import { withRegistryIcon } from './pluginIcon';
 import { PluginLoader } from './PluginLoader';
 import {
   getRegistryEntry,
@@ -58,7 +59,10 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
     const pluginLoadStartTime = Date.now();
     try {
       const loader = new PluginLoader(entry.path);
-      const metadata = await loader.loadMetadata();
+      const metadata = withRegistryIcon(
+        await loader.loadMetadata(),
+        entry.icon,
+      );
       const api = createPluginAPI(metadata.id, metadata.displayName);
       // A plugin with a broken entry can hang its TypeScript compile forever.
       // Time it out so one bad plugin cannot block startup or the rest of the
@@ -114,5 +118,19 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
   useStartupStore.getState().finishStartup(startupFinishTime - now);
 
   void ensureDefaultPlugins();
-  void checkAndUpdatePlugins();
+  schedulePluginUpdateCheck();
+};
+
+// Auto-update is not needed to show the app. Let startup and the first
+// interaction settle, then check the registry on an idle frame. The timeout
+// keeps the check from being postponed forever on a busy phone.
+const schedulePluginUpdateCheck = (): void => {
+  const run = () => {
+    void checkAndUpdatePlugins();
+  };
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(run, { timeout: 15_000 });
+    return;
+  }
+  setTimeout(run, 5_000);
 };

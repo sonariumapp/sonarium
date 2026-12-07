@@ -4,14 +4,15 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
 <DocumentFragment>
   <div
     aria-busy="false"
-    class="border-border h-full w-full rounded-md border-(length:--border-width) surface-muted shadow-shadow opacity-30 relative flex min-w-0 flex-col gap-3 overflow-hidden p-3 transition-opacity duration-250 md:p-4"
+    class="border-border h-full w-full rounded-md border-(length:--border-width) surface-muted shadow-shadow relative flex min-h-[104px] min-w-0 flex-col gap-2 overflow-hidden p-3 select-none md:min-h-[112px] md:p-4"
+    data-disabled="true"
     data-testid="plugin-item"
   >
     <div
       class="flex min-w-0 items-start gap-3"
     >
       <div
-        class="border-border flex rounded-md border-(length:--border-width) surface-muted shadow-shadow h-10 w-10 shrink-0 items-center justify-center overflow-hidden p-0 md:h-12 md:w-12"
+        class="border-border flex rounded-md border-(length:--border-width) surface-muted shadow-shadow h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-0"
       >
         <svg
           aria-hidden="true"
@@ -45,10 +46,10 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
         class="min-w-0 flex-1"
       >
         <div
-          class="flex min-w-0 items-start justify-between gap-2"
+          class="flex min-w-0 items-center justify-between gap-2"
         >
           <div
-            class="min-w-0"
+            class="min-w-0 flex-1"
           >
             <h3
               class="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
@@ -57,23 +58,37 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
               Disabled Plugin
             </h3>
             <div
-              class="text-muted-foreground truncate text-xs select-none md:text-sm"
+              class="mt-0.5 flex min-w-0 items-center gap-2"
             >
               <span
-                class="mr-1 opacity-60"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none"
               >
-                by
+                <span
+                  class="shrink-0"
+                >
+                  by
+                </span>
+                <span
+                  class="min-w-0 truncate"
+                  data-testid="plugin-author"
+                >
+                  Nuclear Team
+                </span>
               </span>
               <span
-                data-testid="plugin-author"
+                class="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tracking-wide uppercase select-none"
+                data-testid="plugin-disabled-badge"
               >
-                Nuclear Team
+                OFF
               </span>
             </div>
           </div>
+          <div
+            class="flex shrink-0 items-center gap-1.5"
+          />
         </div>
         <p
-          class="text-foreground mt-1 line-clamp-2 text-xs leading-relaxed break-words select-none md:text-sm"
+          class="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
           data-testid="plugin-description"
         >
           This plugin is currently disabled.
@@ -88,7 +103,7 @@ exports[`PluginItem > (Snapshot) renders rightAccessory content 1`] = `
 <DocumentFragment>
   <div
     aria-busy="false"
-    class="border-border h-full w-full rounded-md border-(length:--border-width) surface-muted shadow-shadow relative flex min-w-0 flex-col gap-3 overflow-hidden p-3 transition-opacity duration-250 md:p-4"
+    class="border-border h-full w-full rounded-md border-(length:--border-width) surface-muted shadow-shadow relative flex min-h-[104px] min-w-0 flex-col gap-2 overflow-hidden p-3 select-none md:min-h-[112px] md:p-4"
     data-testid="plugin-item"
   >
     <div
@@ -98,10 +113,10 @@ exports[`PluginItem > (Snapshot) renders rightAccessory content 1`] = `
         class="min-w-0 flex-1"
       >
         <div
-          class="flex min-w-0 items-start justify-between gap-2"
+          class="flex min-w-0 items-center justify-between gap-2"
         >
           <div
-            class="min-w-0"
+            class="min-w-0 flex-1"
           >
             <h3
               class="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
@@ -110,30 +125,39 @@ exports[`PluginItem > (Snapshot) renders rightAccessory content 1`] = `
               Accessory Plugin
             </h3>
             <div
-              class="text-muted-foreground truncate text-xs select-none md:text-sm"
+              class="mt-0.5 flex min-w-0 items-center gap-2"
             >
               <span
-                class="mr-1 opacity-60"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none"
               >
-                by
-              </span>
-              <span
-                data-testid="plugin-author"
-              >
-                Nuclear Team
+                <span
+                  class="shrink-0"
+                >
+                  by
+                </span>
+                <span
+                  class="min-w-0 truncate"
+                  data-testid="plugin-author"
+                >
+                  Nuclear Team
+                </span>
               </span>
             </div>
           </div>
           <div
-            class="flex shrink-0 items-center"
+            class="flex shrink-0 items-center gap-1.5"
           >
-            <span>
-              Accessory
-            </span>
+            <div
+              class="flex items-center"
+            >
+              <span>
+                Accessory
+              </span>
+            </div>
           </div>
         </div>
         <p
-          class="text-foreground mt-1 line-clamp-2 text-xs leading-relaxed break-words select-none md:text-sm"
+          class="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
           data-testid="plugin-description"
         >
           Has accessory on the right.
@@ -148,14 +172,14 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
 <DocumentFragment>
   <div
     aria-busy="false"
-    class="h-full w-full rounded-md border-(length:--border-width) bg-accent-orange/30 text-foreground shadow-shadow ring-accent-orange cursor-default ring-2 select-none ring-inset relative flex min-w-0 flex-col gap-3 overflow-hidden p-3 transition-opacity duration-250 md:p-4 border-accent-red"
+    class="h-full w-full rounded-md border-(length:--border-width) bg-accent-orange/30 text-foreground ring-accent-orange ring-2 ring-inset shadow-shadow relative flex min-h-[104px] min-w-0 flex-col gap-2 overflow-hidden p-3 select-none md:min-h-[112px] md:p-4 cursor-default border-accent-red"
     data-testid="plugin-item"
   >
     <div
       class="flex min-w-0 items-start gap-3"
     >
       <div
-        class="border-border flex rounded-md border-(length:--border-width) surface-muted shadow-shadow h-10 w-10 shrink-0 items-center justify-center overflow-hidden p-0 md:h-12 md:w-12"
+        class="border-border flex rounded-md border-(length:--border-width) surface-muted shadow-shadow h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-0"
       >
         <svg
           aria-hidden="true"
@@ -189,10 +213,10 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
         class="min-w-0 flex-1"
       >
         <div
-          class="flex min-w-0 items-start justify-between gap-2"
+          class="flex min-w-0 items-center justify-between gap-2"
         >
           <div
-            class="min-w-0"
+            class="min-w-0 flex-1"
           >
             <h3
               class="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
@@ -201,23 +225,104 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
               YouTube Music
             </h3>
             <div
-              class="text-muted-foreground truncate text-xs select-none md:text-sm"
+              class="mt-0.5 flex min-w-0 items-center gap-2"
             >
               <span
-                class="mr-1 opacity-60"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none"
               >
-                by
+                <span
+                  class="shrink-0"
+                >
+                  by
+                </span>
+                <span
+                  class="min-w-0 truncate"
+                  data-testid="plugin-author"
+                >
+                  Nuclear Team
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="shrink-0"
+                >
+                  ·
+                </span>
+                <span
+                  class="shrink-0"
+                  data-testid="plugin-version"
+                >
+                  v1.2.3
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="hidden shrink-0 sm:inline"
+                >
+                  ·
+                </span>
+                <span
+                  class="hidden shrink-0 sm:inline"
+                >
+                  200ms
+                </span>
               </span>
-              <span
-                data-testid="plugin-author"
+            </div>
+          </div>
+          <div
+            class="flex shrink-0 items-center gap-1.5"
+          >
+            <div
+              class="relative"
+              data-headlessui-state=""
+            >
+              <div
+                aria-expanded="false"
+                class="cursor-pointer"
+                data-headlessui-state=""
+                id="headlessui-popover-button-:r2:"
               >
-                Nuclear Team
-              </span>
+                <button
+                  aria-label="More actions"
+                  class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none justify-center max-md:size-11 size-11"
+                  data-headlessui-state=""
+                  data-testid="plugin-actions-menu"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-ellipsis-vertical"
+                    fill="none"
+                    height="18"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="1"
+                    />
+                    <circle
+                      cx="12"
+                      cy="5"
+                      r="1"
+                    />
+                    <circle
+                      cx="12"
+                      cy="19"
+                      r="1"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
         <p
-          class="text-foreground mt-1 line-clamp-2 text-xs leading-relaxed break-words select-none md:text-sm"
+          class="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
           data-testid="plugin-description"
         >
           Stream music directly from YouTube Music with full search and playlist support.
@@ -225,58 +330,7 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
       </div>
     </div>
     <div
-      class="flex min-w-0 items-center justify-between gap-2"
-    >
-      <div
-        class="flex min-w-0 flex-wrap items-center gap-1.5"
-      >
-        <span
-          class="hidden sm:inline-flex"
-        >
-          <span
-            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-purple"
-          >
-            200ms
-          </span>
-        </span>
-      </div>
-      <div
-        class="flex shrink-0 items-center gap-1"
-      >
-        <button
-          aria-label="Plugin details"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-8 justify-center max-md:size-11"
-          data-headlessui-state=""
-          data-testid="plugin-action-view-details"
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            class="lucide lucide-settings"
-            fill="none"
-            height="18"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="18"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="3"
-            />
-          </svg>
-        </button>
-      </div>
-    </div>
-    <div
-      class="flex items-center gap-1 text-xs text-orange-300"
+      class="text-foreground flex items-center gap-1 text-xs"
     >
       <svg
         aria-hidden="true"

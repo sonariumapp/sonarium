@@ -45,9 +45,11 @@ export class StreamResolution {
     }
     updateItemState(item.id, { status: 'loading', error: undefined });
 
-    // Check if track is downloaded locally for instant offline playback
+    // Check if track is downloaded locally for instant offline playback. The
+    // store verifies the file first, so stale metadata never becomes a silent
+    // 404 or a format error.
     const downloaded = !isOfflineBypassed(item.id)
-      ? useDownloadStore.getState().getDownloadedInfo(item.track)
+      ? await useDownloadStore.getState().getPlayableDownload(item.track)
       : undefined;
     if (downloaded) {
       try {

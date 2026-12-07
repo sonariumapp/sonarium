@@ -62,14 +62,24 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
             />
           </svg>
         </button>
+        <div
+          class="border-border flex h-14 shrink-0 items-center border-b-(length:--border-width) px-4 pr-16 md:hidden"
+          data-testid="settings-panel-header"
+        >
+          <span
+            class="font-heading text-foreground truncate text-base font-extrabold tracking-tight uppercase"
+          >
+            Settings
+          </span>
+        </div>
         <nav
-          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) pr-10 md:w-56 md:border-r-(length:--border-width) md:border-b-0 md:pr-0"
+          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-r-(length:--border-width) md:border-b-0"
         >
           <div
             class="relative h-full w-full"
           >
             <div
-              class="scrollbar-hide flex h-full w-full flex-col overflow-auto gap-1 px-3 py-2 md:gap-4 md:p-4"
+              class="scrollbar-hide flex h-full w-full flex-col overflow-auto gap-2 px-3 py-2 md:gap-4 md:p-4"
               style="scrollbar-width: none;"
             >
               <div
@@ -77,60 +87,86 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                 data-testid="settings-navigation-section-general"
               >
                 <div
-                  class="font-heading text-foreground px-1 pt-1 text-xs font-extrabold tracking-tight uppercase md:px-2 md:pt-3 md:pb-1 md:text-sm"
+                  class="font-heading text-foreground px-1 pt-1 text-xs font-extrabold tracking-tight uppercase md:px-2 md:pt-3 md:pb-1 md:text-sm max-md:hidden"
                 >
                   Settings
                 </div>
                 <div
-                  class="grid gap-2 pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 grid-cols-3"
+                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 flex gap-2 overflow-x-auto max-md:pr-1"
+                  style="scrollbar-width: none;"
                 >
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none max-md:h-11 h-11 w-full shrink-0 gap-2 px-3 py-2 text-sm md:h-10 md:w-full md:px-4 md:py-2 justify-center whitespace-nowrap md:justify-start"
+                    aria-current="true"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:font-bold"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-appearance"
                     type="button"
                   >
-                    Appearance
+                    <span
+                      class=""
+                    >
+                      Appearance
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 gap-2 px-3 py-2 text-sm md:h-10 md:w-full md:px-4 md:py-2 justify-center whitespace-nowrap md:justify-start"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-general"
                     type="button"
                   >
-                    General
+                    <span
+                      class=""
+                    >
+                      General
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 gap-2 px-3 py-2 text-sm md:h-10 md:w-full md:px-4 md:py-2 justify-center whitespace-nowrap md:justify-start"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-playback"
                     type="button"
                   >
-                    Playback
+                    <span
+                      class=""
+                    >
+                      Playback
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 gap-2 px-3 py-2 text-sm md:h-10 md:w-full md:px-4 md:py-2 justify-center whitespace-nowrap md:justify-start"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-history"
                     type="button"
                   >
-                    History
+                    <span
+                      class=""
+                    >
+                      History
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 gap-2 px-3 py-2 text-sm md:h-10 md:w-full md:px-4 md:py-2 justify-center whitespace-nowrap md:justify-start"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-integrations"
                     type="button"
                   >
-                    Integrations
+                    <span
+                      class=""
+                    >
+                      Integrations
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 gap-2 px-3 py-2 text-sm md:h-10 md:w-full md:px-4 md:py-2 justify-center whitespace-nowrap md:justify-start"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-plugins"
                     type="button"
                   >
-                    Plugin settings
+                    <span
+                      class=""
+                    >
+                      Plugin settings
+                    </span>
                   </button>
                 </div>
               </div>
@@ -144,16 +180,17 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                   App
                 </div>
                 <div
-                  class="grid gap-2 pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 grid-cols-5"
+                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 grid grid-cols-5 gap-1"
+                  style="scrollbar-width: none;"
                 >
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 md:h-10 md:w-full md:py-2 min-h-[58px] flex-col justify-center gap-1 px-1 py-2 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:justify-start md:gap-2 md:px-4 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-app-plugins"
                     type="button"
                   >
                     <span
-                      class="shrink-0 [&>svg]:size-5 md:[&>svg]:size-4"
+                      class="flex shrink-0 items-center justify-center [&>svg]:size-4 border-border size-8 rounded-md border-(length:--border-width) md:size-7 text-muted-foreground"
                     >
                       <svg
                         aria-hidden="true"
@@ -180,16 +217,20 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                         />
                       </svg>
                     </span>
-                    Plugins
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      Plugins
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 md:h-10 md:w-full md:py-2 min-h-[58px] flex-col justify-center gap-1 px-1 py-2 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:justify-start md:gap-2 md:px-4 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-themes"
                     type="button"
                   >
                     <span
-                      class="shrink-0 [&>svg]:size-5 md:[&>svg]:size-4"
+                      class="flex shrink-0 items-center justify-center [&>svg]:size-4 border-border size-8 rounded-md border-(length:--border-width) md:size-7 text-muted-foreground"
                     >
                       <svg
                         aria-hidden="true"
@@ -233,20 +274,24 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                         />
                       </svg>
                     </span>
-                    Themes
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      Themes
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 md:h-10 md:w-full md:py-2 min-h-[58px] flex-col justify-center gap-1 px-1 py-2 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:justify-start md:gap-2 md:px-4 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-whats-new"
                     type="button"
                   >
                     <span
-                      class="shrink-0 [&>svg]:size-5 md:[&>svg]:size-4"
+                      class="flex shrink-0 items-center justify-center [&>svg]:size-4 border-border size-8 rounded-md border-(length:--border-width) md:size-7 text-muted-foreground"
                     >
                       <svg
                         aria-hidden="true"
-                        class="lucide lucide-sparkles"
+                        class="lucide lucide-newspaper"
                         fill="none"
                         height="24"
                         stroke="currentColor"
@@ -258,31 +303,37 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                         xmlns="http://www.w3.org/2000/svg"
                       >
                         <path
-                          d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
+                          d="M15 18h-5"
                         />
                         <path
-                          d="M20 2v4"
+                          d="M18 14h-8"
                         />
                         <path
-                          d="M22 4h-4"
+                          d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"
                         />
-                        <circle
-                          cx="4"
-                          cy="20"
-                          r="2"
+                        <rect
+                          height="4"
+                          rx="1"
+                          width="8"
+                          x="10"
+                          y="6"
                         />
                       </svg>
                     </span>
-                    What's New
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      What's New
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 md:h-10 md:w-full md:py-2 min-h-[58px] flex-col justify-center gap-1 px-1 py-2 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:justify-start md:gap-2 md:px-4 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-logs"
                     type="button"
                   >
                     <span
-                      class="shrink-0 [&>svg]:size-5 md:[&>svg]:size-4"
+                      class="flex shrink-0 items-center justify-center [&>svg]:size-4 border-border size-8 rounded-md border-(length:--border-width) md:size-7 text-muted-foreground"
                     >
                       <svg
                         aria-hidden="true"
@@ -311,16 +362,20 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                         />
                       </svg>
                     </span>
-                    Logs
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      Logs
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 md:h-10 md:w-full md:py-2 min-h-[58px] flex-col justify-center gap-1 px-1 py-2 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:justify-start md:gap-2 md:px-4 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-library-health"
                     type="button"
                   >
                     <span
-                      class="shrink-0 [&>svg]:size-5 md:[&>svg]:size-4"
+                      class="flex shrink-0 items-center justify-center [&>svg]:size-4 border-border size-8 rounded-md border-(length:--border-width) md:size-7 text-muted-foreground"
                     >
                       <svg
                         aria-hidden="true"
@@ -340,16 +395,20 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                         />
                       </svg>
                     </span>
-                    Library health
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      Library health
+                    </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 w-full shrink-0 md:h-10 md:w-full md:py-2 min-h-[58px] flex-col justify-center gap-1 px-1 py-2 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:justify-start md:gap-2 md:px-4 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-shortcuts"
                     type="button"
                   >
                     <span
-                      class="shrink-0 [&>svg]:size-5 md:[&>svg]:size-4"
+                      class="flex shrink-0 items-center justify-center [&>svg]:size-4 border-border size-8 rounded-md border-(length:--border-width) md:size-7 text-muted-foreground"
                     >
                       <svg
                         aria-hidden="true"
@@ -397,7 +456,11 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                         />
                       </svg>
                     </span>
-                    Key Shortcuts
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      Key Shortcuts
+                    </span>
                   </button>
                 </div>
               </div>
@@ -520,7 +583,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
             class="surface-background relative flex h-full min-h-0 w-full flex-1 flex-col items-start justify-start px-3 pt-3 md:px-6 md:pt-6"
           >
             <h1
-              class="mb-3 flex w-full flex-0 flex-row text-center text-xl font-bold md:mb-6 md:text-3xl"
+              class="mb-3 flex w-full flex-0 flex-row text-center text-xl font-bold md:mb-6 md:text-3xl max-md:hidden"
               data-testid="title"
             >
               General
@@ -552,7 +615,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
                             >
                               Appearance
                             </h2>
@@ -560,7 +623,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="flex w-full flex-1 flex-col"
                             >
                               <div
-                                class="flex flex-col gap-6"
+                                class="flex flex-col gap-4 md:gap-6"
                               >
                                 <div
                                   class="flex flex-col gap-2"
@@ -745,7 +808,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                           </section>
                         </div>
                         <hr
-                          class="border-foreground/10 my-10"
+                          class="border-foreground/10 my-6"
                         />
                         <div
                           data-testid="settings-section-general"
@@ -754,7 +817,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
                             >
                               General
                             </h2>
@@ -762,7 +825,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="flex w-full flex-1 flex-col"
                             >
                               <div
-                                class="flex flex-col gap-6"
+                                class="flex flex-col gap-4 md:gap-6"
                               >
                                 <div
                                   class="relative flex w-full flex-col gap-2"
@@ -825,7 +888,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                           </section>
                         </div>
                         <hr
-                          class="border-foreground/10 my-10"
+                          class="border-foreground/10 my-6"
                         />
                         <div
                           data-testid="settings-section-playback"
@@ -834,7 +897,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
                             >
                               Playback
                             </h2>
@@ -842,7 +905,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="flex w-full flex-1 flex-col"
                             >
                               <div
-                                class="flex flex-col gap-6"
+                                class="flex flex-col gap-4 md:gap-6"
                               >
                                 <div
                                   class="relative flex w-full flex-col gap-2"
@@ -1233,7 +1296,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                           </section>
                         </div>
                         <hr
-                          class="border-foreground/10 my-10"
+                          class="border-foreground/10 my-6"
                         />
                         <div
                           data-testid="settings-section-history"
@@ -1242,7 +1305,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
                             >
                               History
                             </h2>
@@ -1250,7 +1313,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="flex w-full flex-1 flex-col"
                             >
                               <div
-                                class="flex flex-col gap-6"
+                                class="flex flex-col gap-4 md:gap-6"
                               >
                                 <div
                                   class="flex flex-col gap-2"
@@ -1291,7 +1354,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                           </section>
                         </div>
                         <hr
-                          class="border-foreground/10 my-10"
+                          class="border-foreground/10 my-6"
                         />
                         <div
                           data-testid="settings-section-integrations"
@@ -1300,7 +1363,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
                             >
                               Integrations
                             </h2>
@@ -1308,7 +1371,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="flex w-full flex-1 flex-col"
                             >
                               <div
-                                class="flex flex-col gap-6"
+                                class="flex flex-col gap-4 md:gap-6"
                               >
                                 <div
                                   class="flex flex-col gap-2"
@@ -1578,7 +1641,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                           </section>
                         </div>
                         <hr
-                          class="border-foreground/10 my-10"
+                          class="border-foreground/10 my-6"
                         />
                         <div
                           data-testid="settings-section-plugins"
@@ -1587,7 +1650,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
                             >
                               Plugins
                             </h2>
@@ -1595,7 +1658,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="flex w-full flex-1 flex-col"
                             >
                               <div
-                                class="flex flex-col gap-6"
+                                class="flex flex-col gap-4 md:gap-6"
                               >
                                 <div
                                   class="flex flex-col gap-2"

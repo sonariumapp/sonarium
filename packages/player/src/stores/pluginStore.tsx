@@ -1,7 +1,11 @@
 import { produce } from 'immer';
 import { create } from 'zustand';
 
-import type { NuclearPlugin, PluginMetadata } from '@nuclearplayer/plugin-sdk';
+import type {
+  NuclearPlugin,
+  PluginIcon,
+  PluginMetadata,
+} from '@nuclearplayer/plugin-sdk';
 import { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
 
 import { Logger } from '../services/logger';
@@ -11,6 +15,7 @@ import {
   isManagedPluginPath,
   removeManagedPluginInstall,
 } from '../services/plugins/pluginDir';
+import { withRegistryIcon } from '../services/plugins/pluginIcon';
 import { PluginLoader } from '../services/plugins/PluginLoader';
 import {
   getRegistryEntry,
@@ -48,6 +53,7 @@ type PluginStore = {
   removePlugin: (id: string) => Promise<void>;
   getPlugin: (id: string) => PluginState | undefined;
   getAllPlugins: () => PluginState[];
+  setPluginIcon: (id: string, icon: PluginIcon) => void;
 };
 
 const requireInstance = (id: string) => {
@@ -86,7 +92,13 @@ const loadPluginData = async (
   }
 
   const loader = new PluginLoader(sourcePath);
-  const metadata = await loader.loadMetadata();
+  // The install path writes the registry icon before loading, so it wins over
+  // the icon bundled in the plugin manifest.
+  const registryEntry = await getRegistryEntry(id);
+  const metadata = withRegistryIcon(
+    await loader.loadMetadata(),
+    registryEntry?.icon,
+  );
 
   const permissions = metadata.permissions || [];
   const unknownPermissions = permissions.filter(
@@ -155,6 +167,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
         path: managedPath,
         installationMethod,
         originalPath,
+        icon: existing?.icon,
         enabled,
         installedAt: existing ? existing.installedAt : now,
         lastUpdatedAt: now,
@@ -329,6 +342,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
       const loader = new PluginLoader(originalPath);
       const metadata = await loader.loadMetadata();
       const newVersion = metadata.version;
+      const existingEntry = await getRegistryEntry(id);
 
       const {
         metadata: loadedMetadata,
@@ -339,7 +353,6 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
       } = await loadPluginData(originalPath, id, newVersion);
 
       const now = new Date().toISOString();
-      const existingEntry = await getRegistryEntry(id);
       const installedAt =
         currentVersion === newVersion && existingEntry
           ? existingEntry.installedAt
@@ -351,6 +364,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
         path: managedPath,
         installationMethod: 'dev',
         originalPath,
+        icon: existingEntry?.icon,
         enabled: wasEnabled,
         installedAt,
         lastUpdatedAt: now,
@@ -424,4 +438,14 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
 
   getPlugin: (id: string) => get().plugins[id],
   getAllPlugins: () => Object.values(get().plugins),
+
+  setPluginIcon: (id: string, icon: PluginIcon) => {
+    set(
+      produce((state: PluginStore) => {
+        if (state.plugins[id]) {
+          state.plugins[id].metadata.icon = icon;
+        }
+      }),
+    );
+  },
 }));

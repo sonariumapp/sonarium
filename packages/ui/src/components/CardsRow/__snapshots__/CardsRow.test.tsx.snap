@@ -192,7 +192,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
           class="min-w-0"
         >
           <div
-            class="text-card-foreground truncate text-sm font-bold"
+            class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
             data-testid="card-title"
           >
             Midnight Drive
@@ -276,7 +276,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
           class="min-w-0"
         >
           <div
-            class="text-card-foreground truncate text-sm font-bold"
+            class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
             data-testid="card-title"
           >
             Northern Lights
@@ -360,7 +360,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
           class="min-w-0"
         >
           <div
-            class="text-card-foreground truncate text-sm font-bold"
+            class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
             data-testid="card-title"
           >
             Echoes of Silence

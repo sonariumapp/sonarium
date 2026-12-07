@@ -1,5 +1,6 @@
+import { readDir, remove, stat } from '@tauri-apps/plugin-fs';
 import { LazyStore } from '@tauri-apps/plugin-store';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Track } from '@nuclearplayer/model';
 
@@ -10,15 +11,51 @@ import {
   type DownloadState,
 } from './downloadStore';
 
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  BaseDirectory: { AppData: '/home/user/.local/share/com.nuclearplayer' },
+  readDir: vi.fn(),
+  readFile: vi.fn(),
+  remove: vi.fn(),
+  stat: vi.fn(),
+  writeTextFile: vi.fn(),
+}));
+
+const statMock = vi.mocked(stat);
+const readDirMock = vi.mocked(readDir);
+const removeMock = vi.mocked(remove);
+
+type FileInfo = Awaited<ReturnType<typeof stat>>;
+const fileInfo = (size: number) => ({ size }) as unknown as FileInfo;
+
 const makeTrack = (artist: string, title: string): Track => ({
   title,
   artists: [{ name: artist, roles: [] }],
   source: { provider: 'spotify', id: `${artist}-${title}` },
 });
 
+const downloadedInfo = (
+  track: Track,
+  overrides: Record<string, unknown> = {},
+) => {
+  const key = getTrackDownloadKey(track);
+  return {
+    key,
+    fileName: `${key}.m4a`,
+    title: track.title,
+    artist: track.artists?.[0]?.name ?? 'Unknown Artist',
+    fileSize: 1024,
+    downloadedAtIso: '2026-12-06T00:00:00.000Z',
+    ...overrides,
+  };
+};
+
 describe('downloadStore', () => {
   beforeEach(() => {
     resetInMemoryTauriStore();
+    vi.clearAllMocks();
+    statMock.mockResolvedValue(fileInfo(1024));
+    readDirMock.mockResolvedValue([]);
+    removeMock.mockResolvedValue(undefined);
     useDownloadStore.setState({
       items: {},
       downloadingKeys: {},
@@ -170,5 +207,129 @@ describe('downloadStore', () => {
     expect(state.isBatchDownloading).toBe(false);
     expect(state.batchProgress).toBeNull();
     expect(state.batchCancelRequested).toBe(true);
+  });
+
+  describe('integrity reconciliation', () => {
+    const seededTrack = makeTrack('Trivium', 'Ascendancy');
+    const seededKey = getTrackDownloadKey(seededTrack);
+
+    const seedItem = async (overrides: Record<string, unknown> = {}) => {
+      const store = new LazyStore('downloads.json');
+      const info = downloadedInfo(seededTrack, overrides);
+      await store.set('items', { [seededKey]: info });
+      await useDownloadStore.getState().loadFromDisk();
+      return info;
+    };
+
+    it('keeps a download whose file exists and is complete', async () => {
+      await seedItem();
+      await useDownloadStore.getState().reconcileDownloads();
+
+      expect(useDownloadStore.getState().items[seededKey]).toBeDefined();
+      expect(
+        useDownloadStore.getState().downloadStates[seededKey],
+      ).toBeUndefined();
+      expect(useDownloadStore.getState().isDownloaded(seededTrack)).toBe(true);
+    });
+
+    it('clears stale metadata when the local file is missing', async () => {
+      await seedItem();
+      statMock.mockRejectedValue(new Error('ENOENT'));
+
+      await useDownloadStore.getState().reconcileDownloads();
+
+      expect(useDownloadStore.getState().items[seededKey]).toBeUndefined();
+      expect(useDownloadStore.getState().isDownloaded(seededTrack)).toBe(false);
+      const failed = useDownloadStore.getState().downloadStates[seededKey];
+      expect(failed?.phase).toBe('failed');
+      expect(failed?.error).toMatch(/missing/i);
+      expect(failed?.track.title).toBe('Ascendancy');
+    });
+
+    it('clears metadata and removes the file when its size no longer matches', async () => {
+      await seedItem();
+      statMock.mockResolvedValue(fileInfo(512));
+
+      await useDownloadStore.getState().reconcileDownloads();
+
+      expect(useDownloadStore.getState().items[seededKey]).toBeUndefined();
+      expect(removeMock).toHaveBeenCalledWith(
+        `downloads/${seededKey}.m4a`,
+        expect.objectContaining({ baseDir: expect.any(String) }),
+      );
+    });
+
+    it('removes leftover .part files and never records them as downloads', async () => {
+      readDirMock.mockResolvedValue([
+        { name: `${seededKey}.part`, isDirectory: false },
+      ] as Awaited<ReturnType<typeof readDir>>);
+
+      await useDownloadStore.getState().reconcileDownloads();
+
+      expect(removeMock).toHaveBeenCalledWith(
+        `downloads/${seededKey}.part`,
+        expect.objectContaining({ baseDir: expect.any(String) }),
+      );
+      expect(useDownloadStore.getState().items).toEqual({});
+      expect(useDownloadStore.getState().isDownloaded(seededTrack)).toBe(false);
+    });
+
+    it('keeps the .part file of an active download', async () => {
+      readDirMock.mockResolvedValue([
+        { name: `${seededKey}.part`, isDirectory: false },
+      ] as Awaited<ReturnType<typeof readDir>>);
+      useDownloadStore.setState({
+        downloadingKeys: { [seededKey]: true },
+      });
+
+      await useDownloadStore.getState().reconcileDownloads();
+
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
+    it('drops a stale download at play time instead of returning it', async () => {
+      useDownloadStore.setState({
+        items: { [seededKey]: downloadedInfo(seededTrack) },
+      });
+      statMock.mockRejectedValue(new Error('ENOENT'));
+
+      const playable = await useDownloadStore
+        .getState()
+        .getPlayableDownload(seededTrack);
+
+      expect(playable).toBeUndefined();
+      expect(useDownloadStore.getState().items[seededKey]).toBeUndefined();
+      expect(useDownloadStore.getState().downloadStates[seededKey]?.phase).toBe(
+        'failed',
+      );
+    });
+
+    it('offers a retry that clears the failure and re-downloads', async () => {
+      await seedItem();
+      statMock.mockRejectedValue(new Error('ENOENT'));
+      await useDownloadStore.getState().reconcileDownloads();
+
+      const original = useDownloadStore.getState().downloadTrack;
+      let retried = 0;
+      useDownloadStore.setState({
+        downloadTrack: async () => {
+          retried += 1;
+          return true;
+        },
+      });
+
+      try {
+        const ok = await useDownloadStore
+          .getState()
+          .retryDownloadByKey(seededKey);
+        expect(ok).toBe(true);
+        expect(retried).toBe(1);
+        expect(
+          useDownloadStore.getState().downloadStates[seededKey],
+        ).toBeUndefined();
+      } finally {
+        useDownloadStore.setState({ downloadTrack: original });
+      }
+    });
   });
 });
