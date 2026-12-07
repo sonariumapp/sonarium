@@ -1,6 +1,66 @@
 [
   {
     "date": "2026-12-07",
+    "description": "the stream proxy refuses private and loopback upstream targets, so a local app cannot use it to reach other local services",
+    "type": "security",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the stream picker shows codec, bitrate and quality, and FLAC/WAV/ALAC are marked Lossless",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "fresh installs seed the full default plugin stack: monochrome, soundcloud and youtube streaming, spotify metadata with apple artwork, and the deezer dashboard",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "an experimental media3 exoplayer engine can play audio natively behind `core.playback.nativeAudio`; it is off by default and skips webview dsp",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
     "description": "the built-in adblocker now uses a generated host list from the lists AdNauseam enables by default, with provider allowlists so playback and lyrics keep working",
     "type": "improvement",
     "tags": [

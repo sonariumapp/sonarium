@@ -10,7 +10,7 @@ built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosys
 
 sonarium is an android music player built on the nuclear backend and api ecosystem.
 
-- **android-first playback:** a flat ui with a foreground media service for lock screen, notification, bluetooth/headset buttons and audio focus. audio plays through the webview by default; an experimental native media3 engine (`core.playback.nativeAudio`) can take over and drops the webview dsp.
+- **android-first playback:** a flat ui with a foreground media service for lock screen, notification and bluetooth/headset buttons. audio plays through the webview by default; an experimental native media3 engine (`core.playback.nativeAudio`) can take over decode and audio focus, and drops the webview dsp.
 - **built for phones:** designed for older and newer android devices, with queue and player updates isolated from playback ticks. measurements live in `docs/resource-measurements.md`.
 - **your music:** local files, offline downloads, playlists, lyrics and plugins. a default plugin stack is seeded on first launch.
 - **nuclear backend:** uses the nuclear backend and api packages. no unrelated third-party services.
