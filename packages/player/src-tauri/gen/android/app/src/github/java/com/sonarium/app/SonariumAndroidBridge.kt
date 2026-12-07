@@ -218,7 +218,7 @@ class SonariumAndroidBridge(
 
   @JavascriptInterface
   fun playbackStop() {
-    try { SonariumMediaService.stopPlayback(context) } catch (_: Throwable) {}
+    try { SonariumMediaService.stopNativePlayback(context) } catch (_: Throwable) {}
   }
 
   @JavascriptInterface

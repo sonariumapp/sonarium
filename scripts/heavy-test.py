@@ -520,36 +520,37 @@ class Runner:
             time.sleep(0.3)
 
     def open_drawer(self) -> None:
-        self.tap_ui(desc="Menu", fallback=(0.078, 0.052))
+        self.tap(0.078, 0.052)
 
     def close_drawer(self) -> None:
-        self.key("4")
+        self.tap(0.75, 0.45)
 
     def open_settings(self) -> None:
         self.open_drawer()
-        self.tap_ui(text="Preferences", fallback=(0.25, 0.795))
+        # Preferences is the last drawer item, above the mini player.
+        self.tap(0.25, 0.795)
 
     def close_settings(self) -> None:
-        self.key("4")
+        self.tap(0.915, 0.085)
 
     def open_now_playing(self) -> None:
         self.tap(0.33, 0.86)
 
     def close_now_playing(self) -> None:
-        self.key("4")
+        self.tap(0.078, 0.083)
 
     def go_home(self) -> None:
-        self.tap_nav("Home")
+        self.tap(0.13, 0.925)
 
     def go_playlists(self) -> None:
-        self.tap_nav("Playlists")
+        self.tap(0.38, 0.925)
 
     def go_downloads(self) -> None:
-        self.tap_nav("Downloads")
+        self.tap(0.62, 0.925)
         time.sleep(0.5)
 
     def close_downloads(self) -> None:
-        self.key("4")
+        self.tap(0.89, 0.085)
 
     # ---------- rounds ----------
 
@@ -579,17 +580,18 @@ class Runner:
         content_ms = None
         deadline = content_started + 20
         while time.time() < deadline:
-            if self.content_visible():
+            log = self.logcat()
+            if "sonarium:content-ready" in log:
                 content_ms = int((time.time() - content_started) * 1000)
                 break
-            time.sleep(0.25)
+            time.sleep(0.4)
         self.check(
             result,
             "time to content",
             content_ms is not None and content_ms < self.args.tti_limit_ms,
             f"{content_ms} ms (limit {self.args.tti_limit_ms} ms)"
             if content_ms is not None
-            else "home nav never appeared",
+            else "content marker never appeared",
         )
         self.check(result, "process alive", self.is_running(), self.pid() or "no pid")
         self.check(
@@ -623,35 +625,21 @@ class Runner:
         # settings categories (app row under SETTINGS)
         self.open_settings()
         self.navigate(
-            result,
-            "settings plugins",
-            lambda: self.tap_ui(text="Plugins", fallback=(0.101, 0.368)),
-            0.05,
+            result, "settings plugins", lambda: self.tap(0.101, 0.368), 0.05
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-plugins"))
         self.navigate(
-            result,
-            "settings themes",
-            lambda: self.tap_ui(text="Themes", fallback=(0.28, 0.368)),
-            0.05,
+            result, "settings themes", lambda: self.tap(0.28, 0.368), 0.05
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-themes"))
         self.navigate(
-            result,
-            "settings what's new",
-            lambda: self.tap_ui(
-                text="What's New", contains=True, fallback=(0.456, 0.368)
-            ),
-            0.05,
+            result, "settings what's new", lambda: self.tap(0.456, 0.368), 0.05
         )
         self.wait(0.8)
         self.navigate(
-            result,
-            "settings logs",
-            lambda: self.tap_ui(text="Logs", fallback=(0.612, 0.368)),
-            0.05,
+            result, "settings logs", lambda: self.tap(0.612, 0.368), 0.05
         )
         self.wait(0.8)
         self.close_settings()

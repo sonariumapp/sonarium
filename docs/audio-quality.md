@@ -58,9 +58,10 @@ from codec loss.
 
 ordered by impact and risk.
 
-1. **media3 as the audio owner.** native exoplayer decode, one player, real
-   `PlaybackState`, no webview resampling surprise. this is the 1.0.0
-   workstream, not a patch.
+1. **media3 as the audio owner.** an experimental ExoPlayer path now exists
+   behind `core.playback.nativeAudio` (off by default). it removes the webview
+   decode step but loses DSP until the native chain lands. making it the
+   default is the 1.0.0 workstream.
 2. **sample-rate handling.** negotiate the device rate where android allows it;
    document where it does not. no exclusive mode on stock android.
 3. **format choice on youtube.** opus ~160 kbps usually beats aac 128 kbps.

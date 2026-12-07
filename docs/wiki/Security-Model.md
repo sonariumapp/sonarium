@@ -39,6 +39,22 @@ list defaults are used. regenerate the list with
 `node scripts/update-adblock.mjs`; the generated file is committed so release
 builds stay offline and reproducible.
 
+## stream proxy
+
+the local stream proxy binds `127.0.0.1` only and refuses non-loopback
+cleartext upstreams, ad/tracker hosts, and private or loopback proxy targets.
+that last check matters because any local app can reach the port; without it
+the proxy would be an SSRF bridge into other loopback services. local files are
+served separately and are limited to audio extensions under shared storage.
+
+## media session lyrics
+
+the current track's lyrics are published as MediaSession extras
+(`lyrics.lrc`, `lyrics.plain`, `lyrics.offset_ms`) so controllers can sync
+them. any app with media-control or notification-listener access can read
+them. they stay in the local session and are never uploaded by Sonarium, but
+the privacy model has to say so.
+
 ## scoped writes
 
 the webview downloads things (music, plugin zips). the download

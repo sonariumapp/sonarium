@@ -20,7 +20,27 @@ current tree. links point at the file and line they cite, for example
 > that target is **not implemented** in this tree. every target statement below
 > is explicitly marked.
 
+## experimental native engine
+
+`core.playback.nativeAudio` (off by default) switches audible playback from the
+webview to a Media3 `ExoPlayer` inside `SonariumMediaService`. the service keeps
+the same media session, notification and queue ownership split: the webview
+still owns the queue and resolves stream urls, the native player plays one item,
+and position/ready/ended/error events flow back to the webview through
+`__NUCLEAR_NATIVE_PLAYBACK__`.
+
+limits, on purpose while it is experimental:
+
+- one item at a time, so gapless needs a native queue
+- webview DSP (eq, limiter, replaygain, crossfade) is bypassed
+- local schemes other than http/https may not resolve in ExoPlayer
+- no native sample-rate negotiation yet
+
+turn it off to get the old path back. the migration to make this the default is
+the 1.0.0 audio workstream.
+
 ## current path at a glance
+
 
 ```
 react ui
