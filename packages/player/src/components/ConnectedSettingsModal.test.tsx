@@ -34,6 +34,12 @@ describe('ConnectedSettingsModal', () => {
     expect(
       ConnectedSettingsModalWrapper.appTab('themes').element,
     ).toHaveTextContent('Themes');
+    expect(
+      ConnectedSettingsModalWrapper.category('appearance').element,
+    ).toHaveAttribute('aria-current', 'true');
+    expect(
+      ConnectedSettingsModalWrapper.appTab('themes').element,
+    ).not.toHaveAttribute('aria-current');
   });
 
   it('shows the general view with its sections when opened', async () => {
@@ -55,6 +61,12 @@ describe('ConnectedSettingsModal', () => {
     expect(
       await ConnectedSettingsModalWrapper.viewTitle('Themes'),
     ).toBeInTheDocument();
+    expect(
+      ConnectedSettingsModalWrapper.appTab('themes').element,
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      ConnectedSettingsModalWrapper.category('appearance').element,
+    ).not.toHaveAttribute('aria-current');
   });
 
   it('selecting a category after an App tab returns to the general view with that section', async () => {

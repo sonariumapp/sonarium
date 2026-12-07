@@ -12,6 +12,7 @@ type ViewShellProps = {
   children: ReactNode;
   title?: string;
   subtitle?: string;
+  hideTitleOnMobile?: boolean;
   'data-testid'?: string;
   classes?: ViewShellClasses;
 };
@@ -20,6 +21,7 @@ export const ViewShell: FC<ViewShellProps> = ({
   children,
   title,
   subtitle,
+  hideTitleOnMobile = false,
   'data-testid': dataTestId,
   classes,
 }) => (
@@ -32,7 +34,10 @@ export const ViewShell: FC<ViewShellProps> = ({
   >
     {title && (
       <h1
-        className="mb-3 flex w-full flex-0 flex-row text-center text-xl font-bold md:mb-6 md:text-3xl"
+        className={cn(
+          'mb-3 flex w-full flex-0 flex-row text-center text-xl font-bold md:mb-6 md:text-3xl',
+          hideTitleOnMobile && 'max-md:hidden',
+        )}
         data-testid="title"
       >
         {title}

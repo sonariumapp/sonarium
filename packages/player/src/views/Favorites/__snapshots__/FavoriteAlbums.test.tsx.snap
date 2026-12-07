@@ -192,7 +192,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
                     class="min-w-0"
                   >
                     <div
-                      class="text-card-foreground truncate text-sm font-bold"
+                      class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
                       data-testid="card-title"
                     >
                       Album album-1
@@ -358,7 +358,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
                     class="min-w-0"
                   >
                     <div
-                      class="text-card-foreground truncate text-sm font-bold"
+                      class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
                       data-testid="card-title"
                     >
                       Album album-2

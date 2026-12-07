@@ -69,6 +69,26 @@ fn decode_stream_url(encoded: &str) -> Result<String, String> {
 
 const ALLOWED_ORIGINS: &[&str] = &["tauri://localhost", "http://tauri.localhost"];
 
+/// The stream proxy is reachable by any local app. Never let it become an
+/// SSRF bridge into loopback or private-network services.
+fn is_private_target(host: &str) -> bool {
+    if host.eq_ignore_ascii_case("localhost") {
+        return true;
+    }
+    match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(ip)) => {
+            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
+        }
+        Ok(std::net::IpAddr::V6(ip)) => {
+            ip.is_loopback()
+                || ip.is_unspecified()
+                || ip.is_unique_local()
+                || ip.is_unicast_link_local()
+        }
+        Err(_) => false,
+    }
+}
+
 fn is_allowed_origin(origin: &str) -> bool {
     if ALLOWED_ORIGINS.contains(&origin) {
         return true;
@@ -160,6 +180,18 @@ async fn proxy_stream(
         return error_response(
             StatusCode::FORBIDDEN,
             format!("Blocked cleartext HTTP outside loopback: {host}"),
+            &headers,
+        );
+    }
+
+    if target_url
+        .host_str()
+        .is_some_and(is_private_target)
+    {
+        log::warn!("[StreamServer] Blocked private network target");
+        return error_response(
+            StatusCode::FORBIDDEN,
+            "Blocked private network target".to_string(),
             &headers,
         );
     }

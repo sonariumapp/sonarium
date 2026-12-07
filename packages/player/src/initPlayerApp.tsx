@@ -83,14 +83,20 @@ const registerBuiltInYoutubeProvider = () => {
   });
 };
 
-const initializeStores = () =>
-  initializeSettingsStore()
-    .then(() => initializeShortcutsStore())
-    .then(() => initializeDownloadStore())
-    .then(() => initializeQueueStore())
-    .then(() => initializeFavoritesStore())
-    .then(() => initializePlaylistStore())
-    .then(() => registerBuiltInYoutubeProvider());
+const initializeStores = async (): Promise<void> => {
+  // Settings are read by the other stores, so load them first. The rest are
+  // independent files: running them together avoids a chain of IPC round
+  // trips before the first paint, which is noticeable on low-end phones.
+  await initializeSettingsStore();
+  await Promise.all([
+    initializeShortcutsStore(),
+    initializeDownloadStore(),
+    initializeQueueStore(),
+    initializeFavoritesStore(),
+    initializePlaylistStore(),
+  ]);
+  await registerBuiltInYoutubeProvider();
+};
 
 const initRemoteControl = () => {
   if (isAndroidRuntime()) {
@@ -111,9 +117,8 @@ const initRemoteControl = () => {
 const initLanguage = () =>
   applyLanguageFromSettings().then(() => initLanguageWatcher());
 
-const initThemes = () =>
-  loadMarketplaceThemes()
-    .catch(() => {})
+const initThemes = (marketplaceThemes: Promise<void>) =>
+  marketplaceThemes
     .then(() => {
       try {
         hydrateThemeStore();
@@ -133,20 +138,23 @@ export const initPlayerApp = async (
 ) => {
   initLogStream();
 
-  await initializeStores()
-    .then(() => registerBuiltInCoreSettings())
-    .then(() => initDiscoveryService())
-    .then(() => initRemoteControl())
-    .then(() => {
-      if (!isAndroidRuntime()) {
-        return initDiscordHandler();
-      }
-    })
-    .then(() => initPlaybackEventBridge())
-    .then(() => initHistoryService())
-    .then(() => initLanguage())
-    .then(() => initThemes())
-    .then(() => startBackgroundTasks());
+  // The theme scan only needs app storage, so overlap it with store hydration
+  // instead of adding another serial step before the first paint.
+  const marketplaceThemes = loadMarketplaceThemes().catch(() => {});
+
+  await initializeStores().then(() => registerBuiltInCoreSettings());
+
+  // Nothing below depends on the order of the others, so do not make the
+  // phone wait for each IPC round trip in turn.
+  await Promise.all([
+    initDiscoveryService(),
+    initRemoteControl(),
+    initPlaybackEventBridge(),
+    initHistoryService(),
+    initLanguage(),
+    initThemes(marketplaceThemes),
+    ...(isAndroidRuntime() ? [] : [initDiscordHandler()]),
+  ]);
 
   // Apply the persisted mode before the first React paint so explicit light
   // or dark users do not see the opposite theme flash in.
@@ -164,4 +172,9 @@ export const initPlayerApp = async (
       <App />
     </React.StrictMode>,
   );
+
+  // Plugin hydration and mobile bridge listening are needed for the first
+  // interaction, not for the first frame. Start them once React has been
+  // handed the tree so they no longer sit on the path to first paint.
+  startBackgroundTasks();
 };

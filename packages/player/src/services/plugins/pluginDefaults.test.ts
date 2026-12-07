@@ -39,6 +39,27 @@ const spotify = new MarketplacePluginBuilder()
   .withDownloadUrl('https://example.com/spotify.zip')
   .build();
 
+const youtube = new MarketplacePluginBuilder()
+  .withId('nuclear-plugin-youtube')
+  .withName('YouTube')
+  .withVersion('0.1.3')
+  .withDownloadUrl('https://example.com/youtube.zip')
+  .build();
+
+const soundcloud = new MarketplacePluginBuilder()
+  .withId('nuclear-plugin-soundcloud')
+  .withName('SoundCloud')
+  .withVersion('0.1.3')
+  .withDownloadUrl('https://example.com/soundcloud.zip')
+  .build();
+
+const appleArtwork = new MarketplacePluginBuilder()
+  .withId('nuclear-plugin-apple-artwork')
+  .withName('Apple Music Artwork')
+  .withVersion('1.2.0')
+  .withDownloadUrl('https://example.com/apple-artwork.zip')
+  .build();
+
 const deezer = new MarketplacePluginBuilder()
   .withId('nuclear-plugin-deezer-dashboard')
   .withName('Deezer')
@@ -51,7 +72,14 @@ describe('ensureDefaultPlugins', () => {
     localStorage.clear();
     mocks.getPlugins
       .mockReset()
-      .mockResolvedValue([monochrome, spotify, deezer]);
+      .mockResolvedValue([
+        monochrome,
+        youtube,
+        soundcloud,
+        spotify,
+        appleArtwork,
+        deezer,
+      ]);
     mocks.installMarketplacePlugin.mockReset().mockResolvedValue(undefined);
     mocks.listRegistryEntries.mockReset().mockResolvedValue([]);
     mocks.isAndroidRuntime.mockReset().mockReturnValue(true);
@@ -61,9 +89,12 @@ describe('ensureDefaultPlugins', () => {
   it('installs the streaming, metadata and dashboard defaults on an empty install', async () => {
     await ensureDefaultPlugins();
 
-    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(3);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(6);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(monochrome);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(youtube);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(soundcloud);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(spotify);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(appleArtwork);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(deezer);
     expect(mocks.resolveActiveOnBootstrap).toHaveBeenCalled();
     expect(localStorage.getItem('sonarium.plugins.defaultsSeeded.v1')).toBe(
@@ -108,7 +139,10 @@ describe('ensureDefaultPlugins', () => {
 
     await ensureDefaultPlugins();
 
-    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(1);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(4);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(youtube);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(soundcloud);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(appleArtwork);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(deezer);
     expect(
       localStorage.getItem('sonarium.plugins.defaultsSeeded.v1'),

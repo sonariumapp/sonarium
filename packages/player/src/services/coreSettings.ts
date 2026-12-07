@@ -176,6 +176,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
+    id: 'playback.nativeAudio',
+    title: 'preferences.playback.nativeAudio.title',
+    description: 'preferences.playback.nativeAudio.description',
+    category: 'playback',
+    kind: 'boolean',
+    default: false,
+    widget: { type: 'toggle' },
+  },
+  {
     id: 'playback.discovery',
     title: 'preferences.playback.discovery.title',
     description: 'preferences.playback.discovery.description',

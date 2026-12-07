@@ -4,7 +4,6 @@ import { BaseDirectory, writeFile } from '@tauri-apps/plugin-fs';
 import {
   AlertCircle,
   Check,
-  CheckCircle2,
   ChevronDown,
   Disc,
   Download,
@@ -36,8 +35,13 @@ import { parseBlob } from 'music-metadata';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { pickArtwork, type RepeatMode, type Track } from '@nuclearplayer/model';
-import { MarqueeText } from '@nuclearplayer/ui';
+import {
+  cleanTitle,
+  pickArtwork,
+  type RepeatMode,
+  type Track,
+} from '@nuclearplayer/model';
+import { Button, Dialog, MarqueeText } from '@nuclearplayer/ui';
 
 import { useCoreSetting } from '../hooks/useCoreSetting';
 import { useCurrentQueueItem } from '../hooks/useCurrentQueueItem';
@@ -330,6 +334,7 @@ export const MobileAndroidShell: FC = () => {
   const offlineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.offlineDrawerOpen,
   );
+  const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
   const setOfflineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.setOfflineDrawerOpen,
   );
@@ -877,7 +882,7 @@ export const MobileAndroidShell: FC = () => {
                   className="min-w-0 text-[13px] leading-tight font-semibold"
                   data-testid="mobile-mini-player-title"
                 >
-                  {track.title}
+                  {cleanTitle(track.title)}
                 </MarqueeText>
               </button>
               <div className="mt-0.5 flex items-center gap-1.5 text-[12px] leading-tight opacity-65">
@@ -1071,7 +1076,7 @@ export const MobileAndroidShell: FC = () => {
                     haptic('medium');
                     window.SonariumAndroid?.requestIgnoreBatteryOptimizations?.();
                   }}
-                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-left text-xs text-amber-200 transition active:scale-95"
+                  className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
                 >
                   <div>
                     <div className="font-extrabold">
@@ -1082,58 +1087,59 @@ export const MobileAndroidShell: FC = () => {
                       playback when the screen is off.
                     </div>
                   </div>
-                  <Zap size={18} className="shrink-0 text-amber-400" />
+                  <Zap size={18} className="text-accent-orange shrink-0" />
                 </button>
               )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
-                className="border-border surface-card flex min-h-[44px] items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-bold"
+                className="border-border text-muted-foreground flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-transparent px-2 text-[11px] font-bold active:scale-95"
                 onClick={() => localAudioInputRef.current?.click()}
               >
-                <Disc size={16} />
-                <span>Play local files</span>
+                <Disc size={15} />
+                <span>Local files</span>
               </button>
               <button
-                className="border-border surface-card flex min-h-[44px] items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-bold"
+                className="border-border text-muted-foreground flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-transparent px-2 text-[11px] font-bold active:scale-95"
                 onClick={() =>
                   void downloadTracks(queueItems.map((i) => i.track))
                 }
               >
-                <Download size={16} />
-                <span>Download queue</span>
+                <Download size={15} />
+                <span>Queue</span>
               </button>
               <button
-                className="border-border surface-card col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-bold disabled:opacity-60"
+                className="border-border text-muted-foreground flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-transparent px-2 text-[11px] font-bold active:scale-95 disabled:opacity-60"
                 disabled={isScanningLibrary}
                 onClick={() => void handleScanLocalLibrary()}
               >
                 {isScanningLibrary ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={15} className="animate-spin" />
                 ) : (
-                  <FolderSearch size={16} />
+                  <FolderSearch size={15} />
                 )}
-                <span>
-                  {isScanningLibrary ? 'Scanning device…' : 'Scan device music'}
-                </span>
+                <span>{isScanningLibrary ? 'Scanning…' : 'Scan'}</span>
               </button>
             </div>
 
             {/* Downloaded Songs List */}
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold">
-                  Downloaded songs ({Object.keys(downloadedItems).length})
+                <h3 className="text-base font-bold">
+                  Downloaded songs{' '}
+                  <span className="text-muted-foreground font-mono text-[11px]">
+                    {Object.keys(downloadedItems).length}
+                  </span>
                 </h3>
                 {Object.keys(downloadedItems).length > 0 && (
                   <button
                     onClick={() => {
                       haptic('medium');
-                      void clearAllDownloads();
+                      setClearDownloadsOpen(true);
                     }}
-                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-3 text-[11px] font-bold text-rose-400 active:scale-95"
+                    className="text-accent-red inline-flex min-h-11 shrink-0 items-center gap-1 text-[11px] font-bold active:scale-95"
                   >
-                    <Trash2 size={12} /> Clear All
+                    <Trash2 size={12} /> Clear all
                   </button>
                 )}
               </div>
@@ -1156,7 +1162,7 @@ export const MobileAndroidShell: FC = () => {
                     <div className="truncate font-normal opacity-60">
                       {activeDownloads
                         .slice(0, 2)
-                        .map((state) => state.track.title)
+                        .map((state) => cleanTitle(state.track.title))
                         .join(' · ')}
                       {activeDownloads.length > 2
                         ? ` · +${activeDownloads.length - 2}`
@@ -1174,21 +1180,21 @@ export const MobileAndroidShell: FC = () => {
 
               {failedDownloads.length > 0 && (
                 <div className="mb-3 space-y-1.5">
-                  <h3 className="text-xs font-bold text-rose-400">
+                  <h3 className="text-accent-red text-xs font-bold">
                     Needs attention ({failedDownloads.length})
                   </h3>
                   {failedDownloads.map((state) => (
                     <div
                       key={getTrackDownloadKey(state.track)}
-                      className="flex min-h-[52px] items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/5 px-3 py-2"
+                      className="border-border surface-muted flex min-h-[56px] items-center gap-2 rounded-md border-(length:--border-width) px-3 py-2"
                     >
                       <AlertCircle
                         size={16}
-                        className="shrink-0 text-rose-400"
+                        className="text-accent-red shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold">
-                          {state.track.title}
+                          {cleanTitle(state.track.title)}
                         </div>
                         <div className="truncate text-[10px] opacity-60">
                           {state.error ?? 'Download failed'}
@@ -1212,10 +1218,6 @@ export const MobileAndroidShell: FC = () => {
                 </div>
               )}
 
-              <p className="mb-2 text-[10px] opacity-60">
-                Saved in app storage for offline playback.
-              </p>
-
               {Object.values(downloadedItems).length === 0 ? (
                 <div className="border-border flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center">
                   <FolderDown size={28} className="opacity-40" />
@@ -1226,7 +1228,7 @@ export const MobileAndroidShell: FC = () => {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-1.5">
+                <div className="border-border overflow-hidden rounded-md border-(length:--border-width)">
                   {Object.values(downloadedItems).map((item) => {
                     // The store keys downloads by first artist only, so the
                     // synthetic track must reproduce that (item.artist is the
@@ -1254,9 +1256,9 @@ export const MobileAndroidShell: FC = () => {
                     return (
                       <div
                         key={item.key}
-                        className="border-border flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2"
+                        className="border-border flex min-h-[56px] items-center gap-3 border-b-(length:--border-width) px-3 py-2 last:border-b-0"
                       >
-                        <div className="bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px]">
+                        <div className="bg-muted flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md">
                           {item.artworkUrl ? (
                             <img
                               src={item.artworkUrl}
@@ -1279,28 +1281,31 @@ export const MobileAndroidShell: FC = () => {
                             setOfflineDrawerOpen(false);
                           }}
                         >
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <CheckCircle2
-                              size={12}
-                              className="shrink-0 text-emerald-400"
-                            />
-                            <div className="truncate text-xs font-bold">
-                              {item.title}
-                            </div>
+                          <div className="truncate text-sm font-semibold">
+                            {cleanTitle(item.title)}
                           </div>
-                          <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] opacity-70">
-                            <span className="truncate">
-                              {item.artist} • {item.container?.toUpperCase()}
-                            </span>
+                          <div className="text-muted-foreground/75 mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px]">
+                            <span className="truncate">{item.artist}</span>
+                            {item.container ? (
+                              <>
+                                <span className="opacity-40">·</span>
+                                <span className="shrink-0">
+                                  {item.container.toUpperCase()}
+                                </span>
+                              </>
+                            ) : null}
                             {item.durationMs ? (
-                              <span className="shrink-0 tabular-nums">
-                                {formatSeconds(item.durationMs / 1000)}
-                              </span>
+                              <>
+                                <span className="opacity-40">·</span>
+                                <span className="shrink-0 font-mono tabular-nums">
+                                  {formatSeconds(item.durationMs / 1000)}
+                                </span>
+                              </>
                             ) : null}
                           </div>
                         </button>
                         <button
-                          className="relative flex size-9 shrink-0 items-center justify-center rounded-full opacity-70 after:absolute after:-inset-1.5 after:rounded-full after:content-[''] hover:opacity-100 active:scale-90 active:opacity-100"
+                          className="text-accent-red relative flex size-11 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1 after:rounded-full after:content-[''] active:scale-90"
                           onClick={() => void removeDownload(synthTrack)}
                           aria-label="Remove download"
                         >
@@ -1458,7 +1463,7 @@ export const MobileAndroidShell: FC = () => {
                 <div className="relative w-full max-w-[min(78vw,42vh,400px)] sm:max-w-[min(60vw,42vh,440px)]">
                   <div
                     onClick={handleArtTap}
-                    className={`relative aspect-square w-full overflow-hidden rounded-xl shadow-[0_16px_40px_-12px_rgba(0,0,0,0.55)] transition-transform duration-300 ${isPlaying ? 'scale-100' : 'scale-[0.97]'}`}
+                    className={`border-border shadow-shadow relative aspect-square w-full overflow-hidden rounded-md border-(length:--border-width) transition-transform duration-300 ${isPlaying ? 'scale-100' : 'scale-[0.97]'}`}
                   >
                     <div className="size-full">
                       {coverUrl ? (
@@ -1480,42 +1485,12 @@ export const MobileAndroidShell: FC = () => {
                       >
                         <Heart
                           size={76}
-                          fill="#f43f5e"
-                          className="text-rose-500 drop-shadow-lg"
+                          fill="currentColor"
+                          className="text-accent-red drop-shadow-lg"
                         />
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Status / Stream */}
-                <div className="mt-4 flex w-full max-w-[min(78vw,42vh,400px)] flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium sm:max-w-[min(60vw,42vh,440px)]">
-                  {track && currentItem && (
-                    <button
-                      onClick={() => {
-                        haptic('light');
-                        setStreamPickerOpen(true);
-                      }}
-                      className="flex min-h-[44px] items-center rounded-full bg-white/10 px-3 text-current/90 transition active:scale-95"
-                    >
-                      Source:{' '}
-                      {isTrackDownloaded &&
-                      !isOfflineBypassed(currentItem.id) &&
-                      (track.streamCandidates?.length ?? 0) === 0
-                        ? 'Offline'
-                        : `${track.streamCandidates?.length ?? 0}`}
-                    </button>
-                  )}
-                  {isTrackDownloaded && (
-                    <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-300">
-                      Offline
-                    </span>
-                  )}
-                  {playbackSpeed !== 1 && (
-                    <span className="rounded-full bg-purple-500/15 px-3 py-1 text-purple-300">
-                      {playbackSpeed}x
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -1571,12 +1546,46 @@ export const MobileAndroidShell: FC = () => {
                     >
                       {artistName}
                     </button>
+                    {track && currentItem && (
+                      <div className="mt-1 flex min-h-6 items-center gap-1.5 text-xs text-current/60">
+                        {isTrackDownloaded &&
+                        !isOfflineBypassed(currentItem.id) ? (
+                          <span>Offline</span>
+                        ) : (track.streamCandidates?.length ?? 0) > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('light');
+                              setStreamPickerOpen(true);
+                            }}
+                            className="relative flex items-center gap-1 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
+                          >
+                            {track.source.provider === 'local'
+                              ? 'Local file'
+                              : track.source.provider}
+                            <ChevronDown size={12} />
+                          </button>
+                        ) : (
+                          <span>
+                            {track.source.provider === 'local'
+                              ? 'Local file'
+                              : track.source.provider}
+                          </span>
+                        )}
+                        {playbackSpeed !== 1 && (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <span>{playbackSpeed}x</span>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {track && (
                     <div className="flex shrink-0 items-center gap-0 pt-0.5">
                       <button
-                        className="flex size-9 items-center justify-center rounded-full transition active:scale-90 active:bg-white/10 min-[380px]:size-10"
+                        className="flex size-11 items-center justify-center rounded-full transition active:scale-90 active:bg-white/10"
                         onClick={() => {
                           haptic('medium');
                           trackActions.toggleFavorite(track);
@@ -1585,20 +1594,21 @@ export const MobileAndroidShell: FC = () => {
                           }
                         }}
                         aria-label="Favorite"
+                        aria-pressed={isTrackFavorite}
                       >
                         <Heart
                           size={20}
                           fill={isTrackFavorite ? 'currentColor' : 'none'}
                           className={
                             isTrackFavorite
-                              ? 'text-rose-500'
+                              ? 'text-accent-red'
                               : 'text-current/75'
                           }
                         />
                       </button>
                       {track.source.provider !== 'local' && (
                         <button
-                          className="flex size-9 items-center justify-center rounded-full text-current/75 transition active:scale-90 active:bg-white/10 min-[380px]:size-10"
+                          className="flex size-11 items-center justify-center rounded-full text-current/75 transition active:scale-90 active:bg-white/10"
                           onClick={() => {
                             haptic('light');
                             if (isTrackDownloading) {
@@ -1610,12 +1620,15 @@ export const MobileAndroidShell: FC = () => {
                               void downloadTrack(track);
                             }
                           }}
-                          aria-label="Download"
+                          aria-label={
+                            isTrackDownloaded ? 'Remove download' : 'Download'
+                          }
+                          aria-pressed={isTrackDownloaded}
                         >
                           {isTrackDownloading ? (
                             <Loader2 size={19} className="animate-spin" />
                           ) : isTrackDownloaded ? (
-                            <Check size={19} className="text-emerald-400" />
+                            <Check size={19} className="text-accent-green" />
                           ) : (
                             <Download size={19} />
                           )}
@@ -1630,7 +1643,7 @@ export const MobileAndroidShell: FC = () => {
                 {/* Primary Playback Transport Controls */}
                 <div className="flex items-center justify-between px-1 pb-1">
                   <button
-                    className={`flex size-10 items-center justify-center rounded-full transition active:scale-90 ${
+                    className={`flex size-11 items-center justify-center rounded-full transition active:scale-90 ${
                       shuffleEnabled ? 'text-primary' : 'text-current/60'
                     }`}
                     onClick={handleToggleShuffle}
@@ -1655,7 +1668,7 @@ export const MobileAndroidShell: FC = () => {
                   </button>
 
                   <button
-                    className="flex size-[clamp(56px,16vw,68px)] items-center justify-center rounded-full bg-white text-black shadow-lg transition active:scale-95"
+                    className="shadow-shadow flex size-[clamp(56px,16vw,68px)] items-center justify-center rounded-full bg-white text-black transition active:scale-95"
                     onClick={() => {
                       haptic('medium');
                       playbackManager.toggle();
@@ -1690,7 +1703,7 @@ export const MobileAndroidShell: FC = () => {
                   </button>
 
                   <button
-                    className={`flex size-10 items-center justify-center rounded-full transition active:scale-90 ${
+                    className={`flex size-11 items-center justify-center rounded-full transition active:scale-90 ${
                       repeatMode && repeatMode !== 'off'
                         ? 'text-primary'
                         : 'text-current/60'
@@ -1731,10 +1744,12 @@ export const MobileAndroidShell: FC = () => {
                 <div className="flex h-full flex-col items-center justify-center text-center opacity-70">
                   <MicVocal size={42} className="mb-2 opacity-50" />
                   <p className="text-sm font-bold">
-                    No synced lyrics found for this track
+                    {track ? 'No lyrics for this track' : 'Nothing is playing'}
                   </p>
                   <p className="text-xs opacity-75">
-                    Play a song to pull synced lyrics automatically.
+                    {track
+                      ? 'The lyrics sources did not return a result.'
+                      : 'Play a song to pull synced lyrics automatically.'}
                   </p>
                 </div>
               )}
@@ -1818,7 +1833,7 @@ export const MobileAndroidShell: FC = () => {
                           <span
                             className={`truncate ${isCurrent ? 'text-primary' : ''}`}
                           >
-                            {item.track.title}
+                            {cleanTitle(item.track.title)}
                           </span>
                         </div>
                         <div className="mt-0.5 truncate pl-6 text-[12px] text-current/60">
@@ -1864,7 +1879,7 @@ export const MobileAndroidShell: FC = () => {
                   🔀 Switch Audio Stream
                 </div>
                 <div className="truncate text-[11px] opacity-70">
-                  {track.title} • {artistName}
+                  {cleanTitle(track.title)} • {artistName}
                 </div>
               </div>
               <button
@@ -1926,6 +1941,20 @@ export const MobileAndroidShell: FC = () => {
                     !(isTrackDownloaded && !isOfflineBypassed(currentItem.id));
                   const providerLabel =
                     cand.source?.provider?.replace(/^nuclear:/, '') || 'stream';
+                  const mime = cand.stream?.mimeType?.toLowerCase() ?? '';
+                  const lossless =
+                    mime.includes('flac') ||
+                    mime.includes('wav') ||
+                    mime.includes('alac');
+                  const qualityLabel = [
+                    lossless ? 'Lossless' : cand.stream?.codec?.toUpperCase(),
+                    cand.stream?.bitrateKbps
+                      ? `${cand.stream.bitrateKbps} kbps`
+                      : undefined,
+                    cand.stream?.qualityLabel,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     // min-h-11 keeps single-line candidate rows at the 44px
                     // tap minimum (R-03).
@@ -1939,7 +1968,7 @@ export const MobileAndroidShell: FC = () => {
                         playbackManager.play();
                         setStreamPickerOpen(false);
                         toast.success(
-                          `🔀 Switched stream: ${cand.title || cand.id}`,
+                          `🔀 Switched stream: ${cleanTitle(cand.title) || cand.id}`,
                         );
                       }}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
@@ -1951,12 +1980,17 @@ export const MobileAndroidShell: FC = () => {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold">
                           {isActive ? '▶ ' : ''}
-                          {cand.title || cand.id}
+                          {cleanTitle(cand.title) || cand.id}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] opacity-75">
-                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono uppercase">
+                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-semibold">
                             {providerLabel}
                           </span>
+                          {qualityLabel ? (
+                            <span className="font-semibold">
+                              {qualityLabel}
+                            </span>
+                          ) : null}
                           {cand.durationMs ? (
                             <span className="font-mono">
                               {formatSeconds(cand.durationMs / 1000)}
@@ -1976,6 +2010,29 @@ export const MobileAndroidShell: FC = () => {
           </div>
         </div>
       )}
+
+      <Dialog.Root
+        isOpen={clearDownloadsOpen}
+        onClose={() => setClearDownloadsOpen(false)}
+      >
+        <Dialog.Title>Clear all downloads?</Dialog.Title>
+        <Dialog.Description>
+          Every downloaded song is removed from this device. You can download
+          them again later.
+        </Dialog.Description>
+        <Dialog.Actions>
+          <Dialog.Close>Cancel</Dialog.Close>
+          <Button
+            intent="danger"
+            onClick={() => {
+              setClearDownloadsOpen(false);
+              void clearAllDownloads();
+            }}
+          >
+            Clear all
+          </Button>
+        </Dialog.Actions>
+      </Dialog.Root>
     </>
   );
 };

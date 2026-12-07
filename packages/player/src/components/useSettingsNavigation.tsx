@@ -2,9 +2,9 @@ import {
   ActivityIcon,
   BlocksIcon,
   KeyboardIcon,
+  NewspaperIcon,
   PaletteIcon,
   ScrollTextIcon,
-  SparklesIcon,
 } from 'lucide-react';
 import { ReactNode } from 'react';
 
@@ -38,7 +38,7 @@ const APP_TABS = [
   {
     id: 'whats-new',
     labelKey: 'whats-new.title',
-    icon: <SparklesIcon />,
+    icon: <NewspaperIcon />,
     view: <WhatsNew />,
   },
   {
@@ -75,14 +75,9 @@ export const useSettingsNavigation = (): SettingsNavigation => {
   const visibleAppTabs = isAndroid
     ? APP_TABS.filter((tab) => tab.id !== 'shortcuts')
     : APP_TABS;
-  // On a phone the Appearance section lives at the top of General, so a
-  // separate nav chip just scrolls the same page and costs a row.
-  const navigationGroups = isAndroid
-    ? settingsGroups.filter((group) => group.name !== 'appearance')
-    : settingsGroups;
 
   const activeTab = visibleAppTabs.find((tab) => tab.id === activeItemId);
-  const highlightedItemId = activeItemId ?? navigationGroups[0]?.name ?? null;
+  const highlightedItemId = activeItemId ?? settingsGroups[0]?.name ?? null;
   const selectItemWithHaptic = (id: string) => {
     haptic('light');
     selectItem(id);
@@ -93,7 +88,7 @@ export const useSettingsNavigation = (): SettingsNavigation => {
       {
         id: 'general',
         label: t('navigation.general'),
-        items: navigationGroups.map((group) => ({
+        items: settingsGroups.map((group) => ({
           id: group.name,
           label:
             group.name === 'plugins'

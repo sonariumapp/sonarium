@@ -2,6 +2,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { FC, useMemo } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
+import { cleanTitle } from '@nuclearplayer/model';
 import type { Track } from '@nuclearplayer/model';
 import { Button, Skeleton } from '@nuclearplayer/ui';
 
@@ -124,7 +125,7 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
               onClick={() => playFromTrack(track)}
             >
               <div className="truncate text-sm font-semibold">
-                {track.title}
+                {cleanTitle(track.title)}
               </div>
               <div className="text-muted-foreground/75 truncate text-[11px] leading-tight">
                 {track.artists.map((artist) => artist.name).join(', ')}

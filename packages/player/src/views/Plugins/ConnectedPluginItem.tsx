@@ -35,7 +35,12 @@ export const ConnectedPluginItem: FC<ConnectedPluginItemProps> = ({
 
   return (
     <PluginItem
-      icon={<PluginIconComponent icon={plugin.metadata.icon} />}
+      icon={
+        <PluginIconComponent
+          icon={plugin.metadata.icon}
+          name={plugin.metadata.displayName}
+        />
+      }
       name={plugin.metadata.displayName}
       author={plugin.metadata.author}
       description={plugin.metadata.description}
@@ -47,23 +52,22 @@ export const ConnectedPluginItem: FC<ConnectedPluginItemProps> = ({
       onReload={plugin.installationMethod === 'dev' ? handleReload : undefined}
       onRemove={handleRemove}
       rightAccessory={
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold opacity-60">
-            {plugin.enabled ? t('installed.on') : t('installed.off')}
-          </span>
-          <Toggle
-            data-testid={`toggle-enable-plugin-${plugin.metadata.id}`}
-            data-enabled={plugin.enabled}
-            checked={plugin.enabled}
-            onChange={handleToggle}
-            aria-label={`Toggle ${plugin.metadata.displayName}`}
-          />
-        </div>
+        <Toggle
+          data-testid={`toggle-enable-plugin-${plugin.metadata.id}`}
+          data-enabled={plugin.enabled}
+          checked={plugin.enabled}
+          onChange={handleToggle}
+          aria-label={`${
+            plugin.enabled ? 'Disable' : 'Enable'
+          } ${plugin.metadata.displayName}`}
+        />
       }
       loadTimeMs={startupStore.pluginDurations[plugin.metadata.id]}
       labels={{
         by: t('installed.by'),
         updateAvailable: t('installed.update-available'),
+        off: t('installed.off'),
+        moreActions: t('common:actions.moreActions'),
       }}
     />
   );

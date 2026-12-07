@@ -1,0 +1,90 @@
+# audio quality
+
+what sonarium can actually deliver today, where the ceiling is, and the
+experiments that decide the 1.0.0 audio work. this is a working note, not a
+claim of measurements that have not been made.
+
+## current path
+
+default:
+
+```
+source -> webview <audio> -> chromium decoder -> android mixer -> output
+```
+
+- the webview owns audible playback by default; the media3 service mirrors
+  state and routes transport commands.
+- an experimental ExoPlayer path behind `core.playback.nativeAudio` (off by
+  default) can own the audible stream instead. it plays one item at a time and
+  bypasses the webview dsp.
+- android mixes webview and native output at the system rate (usually 48 kHz).
+  a 44.1 kHz source is resampled before it reaches the DAC.
+- eq, replaygain, limiter and bass run in web audio (32-bit float), so the dsp
+  is real, but it happens before android's mixer and only on the default path.
+- bluetooth adds its own codec (SBC/AAC/aptX/LDAC); usb dacs are detected and
+  reported but there is no exclusive or native output path.
+- result: not bit-perfect, and no hi-res path. any copy that says otherwise is
+  wrong.
+
+## sources and their ceiling
+
+measured from the provider code in this tree and the curated plugins.
+
+| source | codec / bitrate | lossless | notes |
+| --- | --- | --- | --- |
+| local files | flac, wav, alac, mp3, aac, ogg | yes for flac/wav/alac | best path today; replaygain tags read at import |
+| subsonic / navidrome | whatever the server serves, often flac | yes | depends on the server; plugin exists |
+| youtube | aac 128 kbps or opus ~160 kbps | no | android path prefers `mp4a` (aac) over opus, so it usually lands on 128 kbps |
+| soundcloud | aac 128/256 kbps | no | source quality varies per upload |
+| bandcamp | mp3 128 / v0 | no | streaming is lossy; purchases can include flac |
+| deezer (curated plugin) | metadata only | n/a | no stream provider in the curated plugin |
+| khinsider | mp3/flac downloads | sometimes | download path, not a live stream |
+
+the honest summary: the only lossless playback today is local files, a
+subsonic/navidrome server, or a downloaded lossless file. every streaming
+plugin is lossy, the default webview path caps the output rate, and the native
+path has no sample-rate negotiation yet.
+
+## experiments to run on the phone
+
+same track, four ways, with wired headphones:
+
+1. local flac from the device
+2. the same track from youtube
+3. the same track from soundcloud
+4. the same track through the subsonic plugin, if a server is available
+
+record for each: source codec and bitrate (stream picker now shows it), output
+sample rate and channel count (`adb shell dumpsys media.audio_flinger` while
+playing), bluetooth codec if wireless, and a listening note (cymbals, busy
+passages, clipping). repeat one track on bluetooth to separate source quality
+from codec loss. the beta.10 phone run is still in progress; these numbers are
+pending.
+
+## candidate improvements
+
+ordered by impact and risk.
+
+1. **media3 as the audio owner.** an experimental ExoPlayer path now exists
+   behind `core.playback.nativeAudio` (off by default). it removes the webview
+   decode step but loses DSP until the native chain lands. making it the
+   default is the 1.0.0 workstream.
+2. **sample-rate handling.** negotiate the device rate where android allows it;
+   document where it does not. no exclusive mode on stock android.
+3. **format choice on youtube.** opus ~160 kbps usually beats aac 128 kbps.
+   the current ranking prefers `mp4a` before bitrate. test opus/webm on the
+   webview and on bluetooth before changing it; keep the dolby/surround filter.
+4. **lossless streaming source.** a first-party subsonic/navidrome path is the
+   realistic lossless option for people with a library. qobuz/tidal need
+   accounts and are out of scope.
+5. **quality labels.** the stream picker now shows codec, bitrate and quality
+   when the provider supplies them. unresolved candidates show provider and
+   duration only.
+6. **dsp order.** if media3 owns playback, eq/limiter move to a native chain or
+   stay in a web audio graph fed by a native tap; decide before 1.0.0.
+
+## rules
+
+- do not claim hi-res, bit-perfect or "studio quality".
+- do not add a source that requires an account without a clear, optional setup.
+- measure before and after; keep the numbers with the workstream.

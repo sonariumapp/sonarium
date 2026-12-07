@@ -36,7 +36,7 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
   return (
     <div
       className={cn(
-        'border-border surface-card shadow-shadow relative flex flex-row items-center gap-3 rounded-md border-(length:--border-width) p-3 md:items-stretch md:gap-6 md:p-6',
+        'border-border surface-card shadow-shadow relative flex flex-col items-center gap-4 rounded-md border-(length:--border-width) p-4 md:flex-row md:items-stretch md:gap-6 md:p-6',
         className,
       )}
     >
@@ -63,11 +63,11 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
           </Tooltip>
         </div>
       )}
-      <div className="border-border shadow-shadow size-16 shrink-0 overflow-hidden rounded-md border-(length:--border-width) select-none md:h-60 md:w-60">
+      <div className="border-border shadow-shadow size-36 shrink-0 overflow-hidden rounded-md border-(length:--border-width) select-none md:size-60">
         <PlaylistArtwork name={playlist.name} thumbnails={thumbnails} />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-4">
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-3 md:w-auto md:gap-4">
         {isEditing ? (
           <div className="flex flex-col gap-2 md:gap-3">
             <Input
@@ -103,14 +103,14 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
         ) : (
           <div className="flex flex-col gap-1 md:gap-2">
             <h1
-              className="font-heading truncate pr-6 text-xl font-extrabold tracking-tight md:text-5xl"
+              className="font-heading pr-10 text-2xl leading-tight font-extrabold tracking-tight break-words md:pr-0 md:text-5xl"
               data-testid="playlist-detail-title"
             >
               {playlist.name}
             </h1>
             {playlist.description && (
               <p
-                className="text-card-foreground/60 line-clamp-1 text-xs md:line-clamp-none md:text-lg"
+                className="text-card-foreground/60 line-clamp-2 text-sm md:line-clamp-none md:text-lg"
                 data-testid="playlist-detail-description"
               >
                 {playlist.description}

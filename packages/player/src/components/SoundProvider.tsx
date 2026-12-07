@@ -17,6 +17,7 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 import { errorMessage } from '../utils/errorMessage';
 import { isLinuxWebKitRuntime } from '../utils/runtime';
+import { nativePlaybackAvailable, NativeSound } from './NativeSound';
 
 const describePlaybackError = (error: Error, t: TFunction): string => {
   if (error instanceof SoundError) {
@@ -33,6 +34,8 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
   const preload: HTMLAudioElement['preload'] = 'auto';
   const crossOrigin = '' as const;
   const [volume01] = useCoreSetting<number>('playback.volume');
+  const [nativeAudio] = useCoreSetting<boolean>('playback.nativeAudio');
+  const useNativeEngine = Boolean(nativeAudio) && nativePlaybackAvailable();
   const [muted] = useCoreSetting<boolean>('playback.muted');
   const volumePercent = muted ? 0 : Math.round((volume01 ?? 1) * 100);
   const remountOnSeek = isLinuxWebKitRuntime();
@@ -108,7 +111,23 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
 
   return (
     <>
-      {effectiveSrc && soundKey && (
+      {effectiveSrc && soundKey && useNativeEngine && (
+        <NativeSound
+          key={soundKey}
+          src={effectiveSrc}
+          status={status}
+          seek={seek}
+          seekVersion={seekVersion}
+          volume={volumePercent}
+          preload={preload}
+          crossOrigin={crossOrigin}
+          onTimeUpdate={handleTimeUpdate}
+          onEnd={handleEnd}
+          onCanPlay={handleCanPlay}
+          onError={handleError}
+        />
+      )}
+      {effectiveSrc && soundKey && !useNativeEngine && (
         <Sound
           key={soundKey}
           src={effectiveSrc}

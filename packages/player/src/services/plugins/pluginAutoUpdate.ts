@@ -7,8 +7,10 @@ import { errorMessage } from '../../utils/errorMessage';
 import { isAndroidRuntime } from '../../utils/runtime';
 import { Logger } from '../logger';
 import { downloadAndExtractPlugin } from './pluginDownloader';
+import { pluginIconsEqual } from './pluginIcon';
 import {
   listRegistryEntries,
+  setRegistryEntryIcon,
   setRegistryEntryLastUpdatedSha256,
 } from './pluginRegistry';
 
@@ -37,7 +39,17 @@ export const checkAndUpdatePlugins = async (): Promise<void> => {
     }
 
     const remote = marketplacePlugins.find((plugin) => plugin.id === entry.id);
-    if (!remote?.version || !remote?.downloadUrl || !remote?.sha256) {
+    if (!remote) {
+      continue;
+    }
+
+    // Icon fixes should reach existing installs without waiting for a release.
+    if (remote.icon && !pluginIconsEqual(remote.icon, entry.icon)) {
+      await setRegistryEntryIcon(entry.id, remote.icon);
+      usePluginStore.getState().setPluginIcon(entry.id, remote.icon);
+    }
+
+    if (!remote.version || !remote.downloadUrl || !remote.sha256) {
       continue;
     }
 

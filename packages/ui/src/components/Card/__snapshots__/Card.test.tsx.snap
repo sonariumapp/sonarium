@@ -72,7 +72,7 @@ exports[`Card > (Snapshot) renders correctly 1`] = `
         class="min-w-0"
       >
         <div
-          class="text-card-foreground truncate text-sm font-bold"
+          class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
           data-testid="card-title"
         >
           Test album
@@ -161,7 +161,7 @@ exports[`Card > (Snapshot) renders while loading 1`] = `
         class="min-w-0"
       >
         <div
-          class="text-card-foreground truncate text-sm font-bold"
+          class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
           data-testid="card-title"
         >
           Test album
@@ -352,7 +352,7 @@ exports[`Card > (Snapshot) renders with play and menu buttons 1`] = `
         class="min-w-0"
       >
         <div
-          class="text-card-foreground truncate text-sm font-bold"
+          class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
           data-testid="card-title"
         >
           Test album

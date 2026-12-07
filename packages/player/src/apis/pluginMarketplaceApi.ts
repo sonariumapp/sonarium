@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 import { ApiClient } from './ApiClient';
 
+const PluginIconSchema = z
+  .object({ type: z.literal('link'), link: z.string().min(1) })
+  .strict();
+
 const PluginCategorySchema = z.enum([
   'streaming',
   'metadata',
@@ -19,6 +23,7 @@ const MarketplacePluginSchema = z.object({
   description: z.string(),
   author: z.string().min(1),
   repo: z.string().regex(/^[^/]+\/[^/]+$/),
+  icon: PluginIconSchema.optional(),
   // TODO: Remove category after registry migration to categories
   category: PluginCategorySchema.optional(),
   categories: z.array(PluginCategorySchema).optional(),

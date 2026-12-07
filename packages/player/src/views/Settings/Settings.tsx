@@ -16,7 +16,7 @@ export const Settings = () => {
   const clearAllDownloads = useDownloadStore((s) => s.clearAllDownloads);
 
   return (
-    <ViewShell title={t('general.title')}>
+    <ViewShell title={t('general.title')} hideTitleOnMobile>
       <div className="flex w-full min-w-0 flex-1 flex-col items-center overflow-hidden">
         <ScrollableArea
           className="w-full max-w-[696px] flex-1 overflow-hidden md:min-w-[300px]"
@@ -25,7 +25,7 @@ export const Settings = () => {
           <div className="px-2 pb-10 [overflow-wrap:anywhere] break-words">
             {groups.map((group, index) => (
               <Fragment key={group.name}>
-                {index > 0 && <hr className="border-foreground/10 my-10" />}
+                {index > 0 && <hr className="border-foreground/10 my-6" />}
                 <div
                   ref={registerSection(group.name)}
                   data-testid={`settings-section-${group.name}`}

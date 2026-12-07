@@ -2,6 +2,7 @@ import { listen } from '@tauri-apps/api/event';
 import { appDataDir, join } from '@tauri-apps/api/path';
 import {
   BaseDirectory,
+  readDir,
   readFile,
   remove,
   stat,
@@ -58,6 +59,14 @@ declare global {
         durationMs: number,
         hasPrevious: boolean,
         hasNext: boolean,
+        lyricsLrc: string,
+        lyricsPlain: string,
+        lyricsOffsetMs: number,
+      ) => void;
+      updateMediaSessionLyrics?: (
+        lrc: string,
+        plain: string,
+        offsetMs: number,
       ) => void;
       clearMediaSession?: () => void;
       haptic?: (kind: 'light' | 'medium' | 'heavy') => void;
@@ -113,8 +122,11 @@ export type DownloadedTrackInfo = {
   artworkUrl?: string;
   lyricsFileName?: string;
   replayGain?: ReplayGainInfo;
+  fileSize?: number;
   downloadedAtIso: string;
 };
+
+export type DownloadIntegrity = 'ok' | 'missing' | 'incomplete';
 
 export type DownloadedLyrics = {
   version: number;
@@ -153,6 +165,10 @@ type DownloadStoreState = {
     failed: number;
   } | null;
   loadFromDisk: () => Promise<void>;
+  reconcileDownloads: () => Promise<void>;
+  getPlayableDownload: (
+    track: Track,
+  ) => Promise<DownloadedTrackInfo | undefined>;
   isDownloaded: (track: Track) => boolean;
   isDownloading: (track: Track) => boolean;
   getDownloadedInfo: (track: Track) => DownloadedTrackInfo | undefined;
@@ -191,6 +207,95 @@ export const getTrackDownloadKey = (track: Track): string => {
   const slug =
     [safeArtist, safeTitle].filter(Boolean).join('__').slice(0, 48) || 'track';
   return `${slug}_${hex}`;
+};
+
+const downloadFilePath = async (fileName: string): Promise<string> =>
+  join(await getCachedAppDataDir(), DOWNLOADS_DIR_NAME, fileName);
+
+// A download only counts as offline-capable while its file is on disk and, for
+// entries written since fileSize was recorded, exactly the size we finished
+// with. A leftover ".part" from a killed process is never complete.
+export const verifyDownloadedFile = async (
+  entry: Pick<DownloadedTrackInfo, 'fileName' | 'fileSize'>,
+): Promise<DownloadIntegrity> => {
+  if (!entry.fileName || entry.fileName.endsWith('.part')) {
+    return 'missing';
+  }
+  try {
+    const info = await stat(await downloadFilePath(entry.fileName));
+    const size = info.size ?? 0;
+    if (size <= 0) {
+      return 'missing';
+    }
+    if (typeof entry.fileSize === 'number' && size !== entry.fileSize) {
+      return 'incomplete';
+    }
+    return 'ok';
+  } catch {
+    return 'missing';
+  }
+};
+
+// Rebuild a queue track from stored metadata so a failed check can still offer
+// the same re-download the user originally asked for.
+const trackFromDownloadedInfo = (entry: DownloadedTrackInfo): Track => {
+  const firstArtist = entry.artist.split(',')[0]?.trim() || entry.artist;
+  return {
+    title: entry.title,
+    artists: [
+      {
+        name: firstArtist,
+        roles: [],
+        source: { provider: 'offline', id: entry.key },
+      },
+    ],
+    durationMs: entry.durationMs,
+    artwork: entry.artworkUrl
+      ? { items: [{ url: entry.artworkUrl, purpose: 'cover' }] }
+      : undefined,
+    source: {
+      provider: entry.provider || 'offline',
+      id: entry.streamId || entry.key,
+    },
+  };
+};
+
+const describeIntegrityFailure = (verdict: DownloadIntegrity): string =>
+  verdict === 'incomplete'
+    ? 'The offline file is incomplete'
+    : 'The offline file is missing';
+
+const removeFileIfPresent = async (fileName: string): Promise<void> => {
+  try {
+    await remove(`${DOWNLOADS_DIR_NAME}/${fileName}`, {
+      baseDir: BaseDirectory.AppData,
+    });
+  } catch {
+    // The file may already be gone; the metadata is what matters here.
+  }
+};
+
+const removeStalePartialFiles = async (
+  downloadingKeys: Record<string, boolean>,
+): Promise<void> => {
+  try {
+    const entries = await readDir(DOWNLOADS_DIR_NAME, {
+      baseDir: BaseDirectory.AppData,
+    });
+    for (const entry of entries) {
+      const name = entry.name ?? '';
+      if (entry.isDirectory || !name.endsWith('.part')) {
+        continue;
+      }
+      // Never touch a partial that belongs to an active download.
+      if (downloadingKeys[name.slice(0, -'.part'.length)]) {
+        continue;
+      }
+      await removeFileIfPresent(name);
+    }
+  } catch {
+    // No downloads directory yet on a fresh install.
+  }
 };
 
 const resolveDownloadCandidates = async (
@@ -398,6 +503,107 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     } catch {
       // Ignore on fresh install
     }
+  },
+
+  reconcileDownloads: async () => {
+    const { items, downloadStates } = get();
+    const keys = Object.keys(items);
+
+    if (keys.length > 0) {
+      const verdicts = await Promise.all(
+        keys.map(async (key) => {
+          const verdict = await verifyDownloadedFile(items[key]);
+          return { key, verdict };
+        }),
+      );
+
+      const nextItems = { ...items };
+      const nextStates = { ...downloadStates };
+      const invalid: Array<{
+        entry: DownloadedTrackInfo;
+        verdict: DownloadIntegrity;
+      }> = [];
+
+      for (const { key, verdict } of verdicts) {
+        if (verdict === 'ok') {
+          continue;
+        }
+        const entry = items[key];
+        invalid.push({ entry, verdict });
+        delete nextItems[key];
+        const existing = nextStates[key];
+        if (!existing || existing.phase === 'failed') {
+          nextStates[key] = {
+            phase: 'failed',
+            track: trackFromDownloadedInfo(entry),
+            error: describeIntegrityFailure(verdict),
+            startedAtIso: entry.downloadedAtIso,
+            finishedAtIso: new Date().toISOString(),
+          };
+        }
+      }
+
+      if (invalid.length > 0) {
+        set({ items: nextItems, downloadStates: nextStates });
+        await persistItems(nextItems);
+        await persistFailures(nextStates);
+        toast.info(
+          invalid.length === 1
+            ? `"${invalid[0].entry.title}" is no longer available offline. Download it again from Downloads.`
+            : `${invalid.length} offline downloads are no longer available. Download them again from Downloads.`,
+        );
+        for (const { entry, verdict } of invalid) {
+          // A truncated file would otherwise shadow the re-download.
+          if (verdict === 'incomplete') {
+            await removeFileIfPresent(entry.fileName);
+          }
+        }
+      }
+    }
+
+    await removeStalePartialFiles(get().downloadingKeys);
+  },
+
+  getPlayableDownload: async (track: Track) => {
+    const key = getTrackDownloadKey(track);
+    const entry = get().items[key];
+    if (!entry) {
+      return undefined;
+    }
+
+    const verdict = await verifyDownloadedFile(entry);
+    if (verdict === 'ok') {
+      return entry;
+    }
+
+    const nextItems = { ...get().items };
+    delete nextItems[key];
+    const nextStates: Record<string, DownloadState> = {
+      ...get().downloadStates,
+      [key]: {
+        phase: 'failed',
+        track: trackFromDownloadedInfo(entry),
+        error: describeIntegrityFailure(verdict),
+        startedAtIso: entry.downloadedAtIso,
+        finishedAtIso: new Date().toISOString(),
+      },
+    };
+    set({ items: nextItems, downloadStates: nextStates });
+    await persistItems(nextItems);
+    await persistFailures(nextStates);
+    if (verdict === 'incomplete') {
+      await removeFileIfPresent(entry.fileName);
+    }
+    toast.error(
+      `"${entry.title}" could not play from the offline copy. Download it again.`,
+      {
+        action: {
+          label: 'Re-download',
+          onClick: () => void get().downloadTrack(track),
+        },
+      },
+    );
+    return undefined;
   },
 
   isDownloaded: (track: Track) => {
@@ -620,6 +826,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         candidateTitle: downloadedFrom.title,
         artworkUrl,
         lyricsFileName,
+        fileSize: fileInfo.size,
         downloadedAtIso: new Date().toISOString(),
       };
 
@@ -1043,4 +1250,5 @@ const listenForDownloadProgress = () => {
 export const initializeDownloadStore = async (): Promise<void> => {
   listenForDownloadProgress();
   await useDownloadStore.getState().loadFromDisk();
+  await useDownloadStore.getState().reconcileDownloads();
 };

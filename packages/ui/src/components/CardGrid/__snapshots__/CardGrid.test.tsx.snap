@@ -76,7 +76,7 @@ exports[`Card grid > (Snapshot) Renders correctly 1`] = `
           class="min-w-0"
         >
           <div
-            class="text-card-foreground truncate text-sm font-bold"
+            class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
             data-testid="card-title"
           >
             Test album
@@ -170,7 +170,7 @@ exports[`Card grid > (Snapshot) Sortable 1`] = `
               class="min-w-0"
             >
               <div
-                class="text-card-foreground truncate text-sm font-bold"
+                class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
                 data-testid="card-title"
               >
                 First album
@@ -310,7 +310,7 @@ exports[`Card grid > (Snapshot) Sortable 1`] = `
               class="min-w-0"
             >
               <div
-                class="text-card-foreground truncate text-sm font-bold"
+                class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
                 data-testid="card-title"
               >
                 Second album
@@ -477,7 +477,7 @@ exports[`Card grid > (Snapshot) Sortable disabled 1`] = `
               class="min-w-0"
             >
               <div
-                class="text-card-foreground truncate text-sm font-bold"
+                class="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
                 data-testid="card-title"
               >
                 First album

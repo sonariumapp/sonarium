@@ -12,7 +12,10 @@ const SEEDED_KEY = 'sonarium.plugins.defaultsSeeded.v1';
 // fresh install is usable without a trip through the plugin store.
 const DEFAULT_PLUGIN_IDS = [
   'nuclear-plugin-monochrome',
+  'nuclear-plugin-youtube',
+  'nuclear-plugin-soundcloud',
   'nuclear-plugin-something',
+  'nuclear-plugin-apple-artwork',
   'nuclear-plugin-deezer-dashboard',
 ] as const;
 

@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -54,6 +54,91 @@ describe('Dashboard view (100% Personalized)', () => {
 
     await userEvent.click(screen.getByTestId('personalized-empty-search'));
     expect(router.state.location.pathname).toBe('/search');
+  });
+
+  it('caps jump back in at four rows and plays a row on tap', async () => {
+    useQueueStore.getState().clearQueue();
+    vi.mocked(commands.historyTopTracks).mockResolvedValue(
+      Array.from({ length: 6 }, (_, index) => ({
+        title: `History ${index + 1}`,
+        artists: ['Molchat Doma'],
+        artworkUrl: null,
+        plays: 6,
+        msPlayed: 1200000,
+      })),
+    );
+
+    await DashboardWrapper.mount();
+
+    const rows = await screen.findAllByTestId('jump-back-in-row');
+    expect(rows).toHaveLength(4);
+    expect(within(rows[0]).getByText('History 1')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Molchat Doma')).toBeInTheDocument();
+    expect(screen.queryByText('History 5')).not.toBeInTheDocument();
+
+    await userEvent.click(rows[1]);
+
+    expect(useQueueStore.getState().getCurrentItem()?.track.title).toBe(
+      'History 2',
+    );
+  });
+
+  it('opens history from the jump back in header', async () => {
+    vi.mocked(commands.historyTopTracks).mockResolvedValue([
+      {
+        title: 'Sudno',
+        artists: ['Molchat Doma'],
+        artworkUrl: null,
+        plays: 6,
+        msPlayed: 1200000,
+      },
+    ]);
+    const { router } = await DashboardWrapper.mount();
+
+    await userEvent.click(await screen.findByTestId('dashboard-history-link'));
+
+    expect(router.state.location.pathname).toBe('/history');
+  });
+
+  it('opens the full playlist list from the quiet see all action', async () => {
+    usePlaylistStore.setState({
+      index: [
+        {
+          kind: 'playlist',
+          id: 'playlist-1',
+          name: 'First playlist',
+          createdAtIso: '2026-01-01T00:00:00.000Z',
+          lastModifiedIso: '2026-01-01T00:00:00.000Z',
+          isReadOnly: false,
+          itemCount: 3,
+          totalDurationMs: 0,
+          thumbnails: [],
+        },
+        {
+          kind: 'playlist',
+          id: 'playlist-2',
+          name: 'Second playlist',
+          createdAtIso: '2026-01-01T00:00:00.000Z',
+          lastModifiedIso: '2026-01-01T00:00:00.000Z',
+          isReadOnly: false,
+          itemCount: 2,
+          totalDurationMs: 0,
+          thumbnails: [],
+        },
+      ],
+      playlists: new Map(),
+      loaded: true,
+    });
+    const { router } = await DashboardWrapper.mount();
+
+    expect(
+      screen.getByRole('heading', { name: 'Your Playlists' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('First playlist')).toBeInTheDocument();
+    expect(screen.getByText('Second playlist')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('dashboard-see-all'));
+    expect(router.state.location.pathname).toBe('/playlists');
   });
 
   it('never renders generic global chart widgets even when a dashboard provider is registered', async () => {

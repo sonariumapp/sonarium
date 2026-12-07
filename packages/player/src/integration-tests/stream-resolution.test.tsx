@@ -26,6 +26,15 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn().mockResolvedValue(9100),
 }));
 
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  BaseDirectory: { AppData: '/home/user/.local/share/com.nuclearplayer' },
+  readDir: vi.fn().mockResolvedValue([]),
+  readFile: vi.fn(),
+  remove: vi.fn(),
+  stat: vi.fn().mockResolvedValue({ size: 1024 }),
+  writeTextFile: vi.fn(),
+}));
+
 describe('Stream Resolution Integration', () => {
   beforeEach(() => {
     useQueueStore.setState({

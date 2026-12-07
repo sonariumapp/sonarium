@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
+import { useTranslation } from '@nuclearplayer/i18n';
 import {
   pickArtwork,
   type PlaylistIndexEntry,
@@ -50,6 +51,11 @@ import { commands } from '../../../services/tauri/bindings';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
 import { usePlaylistStore } from '../../../stores/playlistStore';
 import { useQueueStore } from '../../../stores/queue/queueStore';
+import {
+  DashboardQuietAction,
+  DashboardSectionHeader,
+} from './DashboardSectionHeader';
+import { JumpBackInSection, type JumpBackItem } from './JumpBackInSection';
 
 const flattenPlaylists = (nodes: PlaylistIndexNode[]): PlaylistIndexEntry[] => {
   const out: PlaylistIndexEntry[] = [];
@@ -61,13 +67,6 @@ const flattenPlaylists = (nodes: PlaylistIndexNode[]): PlaylistIndexEntry[] => {
     }
   }
   return out;
-};
-
-type JumpBackItem = {
-  key: string;
-  title: string;
-  artist: string;
-  coverUrl?: string;
 };
 
 // Matches @nuclearplayer/ui CardGrid (minmax(10rem, 1fr), gap-4 = 16px, pr-2 = 8px)
@@ -90,9 +89,9 @@ type ShelfSectionProps<T> = {
   avatarUrl?: string;
   items: T[];
   containerWidth: number;
-  expanded: boolean;
-  onToggleExpand: (shelfKey: string) => void;
-  headerExtras?: ReactNode;
+  expanded?: boolean;
+  onToggleExpand?: (shelfKey: string) => void;
+  actions?: ReactNode;
   renderCard: (item: T) => ReactNode;
 };
 
@@ -103,51 +102,37 @@ function ShelfSection<T>({
   avatarUrl,
   items,
   containerWidth,
-  expanded,
+  expanded = false,
   onToggleExpand,
-  headerExtras,
+  actions,
   renderCard,
 }: ShelfSectionProps<T>) {
   const rowLimit = computeGridCols(containerWidth, 160, 16);
-  const canExpand = items.length > rowLimit;
+  const canExpand = Boolean(onToggleExpand) && items.length > rowLimit;
   const visibleItems =
     canExpand && !expanded ? items.slice(0, rowLimit) : items;
 
   return (
     <section className="flex w-full flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          {avatarUrl && (
-            <img
-              src={avatarUrl}
-              alt=""
-              className="size-7 shrink-0 rounded-full object-cover"
-            />
-          )}
-          <div className="min-w-0">
-            <h2 className="truncate text-xl font-bold">{titleText}</h2>
-            {subtitleText && (
-              <p className="truncate text-xs opacity-60">{subtitleText}</p>
-            )}
-          </div>
-        </div>
-
-        {(headerExtras || canExpand) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {headerExtras}
-            {canExpand && (
-              <Button
-                variant="tertiary"
-                size="xs"
-                onClick={() => onToggleExpand(shelfKey)}
-              >
-                {expanded ? 'Show less' : `Show all (${items.length})`}
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-
+      <DashboardSectionHeader
+        title={titleText}
+        subtitle={subtitleText}
+        avatarUrl={avatarUrl}
+        actions={
+          (actions || canExpand) && (
+            <>
+              {actions}
+              {canExpand && (
+                <DashboardQuietAction
+                  onClick={() => onToggleExpand?.(shelfKey)}
+                >
+                  {expanded ? 'Show less' : `Show all (${items.length})`}
+                </DashboardQuietAction>
+              )}
+            </>
+          )
+        }
+      />
       <CardGrid>{visibleItems.map((item) => renderCard(item))}</CardGrid>
     </section>
   );
@@ -155,6 +140,7 @@ function ShelfSection<T>({
 
 export const PersonalizedDashboard: FC = () => {
   const navigate = useNavigate();
+  const { t: tNavigation } = useTranslation('navigation');
   const {
     index: playlistIndex,
     loaded: playlistsLoaded,
@@ -438,35 +424,13 @@ export const PersonalizedDashboard: FC = () => {
 
       {/* Jump Back In */}
       {historyTopTracks.length > 0 && (
-        <ShelfSection
-          shelfKey="jump-back-in"
-          titleText="Jump Back In"
+        <JumpBackInSection
           items={historyTopTracks}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves['jump-back-in'])}
-          onToggleExpand={toggleShelfExpanded}
-          renderCard={(t) => {
-            const trackObj = makeStatTrack(t);
-            return (
-              <Card
-                key={t.key}
-                className="w-full"
-                src={t.coverUrl}
-                title={t.title}
-                subtitle={t.artist}
-                onClick={() => playTrackNow(trackObj)}
-                onPlay={() => playTrackNow(trackObj)}
-                labels={{ play: 'Play', menu: 'Track actions' }}
-                menuItems={
-                  <Popover.Item
-                    icon={<Plus size={14} />}
-                    onClick={() => queueSingleTrack(trackObj)}
-                  >
-                    Add to Queue
-                  </Popover.Item>
-                }
-              />
-            );
+          historyLabel={tNavigation('history')}
+          onPlay={(item) => playTrackNow(makeStatTrack(item))}
+          onOpenHistory={() => {
+            haptic('light');
+            void navigate({ to: '/history' });
           }}
         />
       )}
@@ -478,18 +442,16 @@ export const PersonalizedDashboard: FC = () => {
           titleText="Your Playlists"
           items={playlists}
           containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves['your-playlists'])}
-          onToggleExpand={toggleShelfExpanded}
-          headerExtras={
-            <Button
-              variant="tertiary"
-              size="xs"
-              className="gap-1"
-              onClick={() => void navigate({ to: '/playlists' })}
+          actions={
+            <DashboardQuietAction
+              data-testid="dashboard-see-all"
+              onClick={() => {
+                haptic('light');
+                void navigate({ to: '/playlists' });
+              }}
             >
-              <span>See all</span>
-              <ArrowRight size={13} />
-            </Button>
+              See all
+            </DashboardQuietAction>
           }
           renderCard={(pl) => {
             const thumbs = pl.thumbnails ?? [];
@@ -522,7 +484,7 @@ export const PersonalizedDashboard: FC = () => {
       {/* Your Top Artists */}
       {historyTopArtists.length > 0 && (
         <section className="flex w-full flex-col gap-3">
-          <h2 className="text-xl font-bold">Your Top Artists</h2>
+          <DashboardSectionHeader title="Your Top Artists" />
           <div className="flex flex-wrap gap-2">
             {historyTopArtists.map((a) => (
               <Button
@@ -547,7 +509,7 @@ export const PersonalizedDashboard: FC = () => {
 
       {feedLoading && !feed && hasSeeds && (
         <section className="flex w-full flex-col gap-3">
-          <h2 className="text-xl font-bold">Made for You</h2>
+          <DashboardSectionHeader title="Made for You" />
           <CardGrid.Skeleton count={4} />
         </section>
       )}
@@ -590,7 +552,7 @@ export const PersonalizedDashboard: FC = () => {
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['recommended-tracks'])}
           onToggleExpand={toggleShelfExpanded}
-          headerExtras={
+          actions={
             <>
               <Button
                 variant="default"
@@ -666,7 +628,7 @@ export const PersonalizedDashboard: FC = () => {
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves[`shelf:${shelf.seedArtist}`])}
           onToggleExpand={toggleShelfExpanded}
-          headerExtras={
+          actions={
             <Button
               variant="secondary"
               size="xs"

@@ -1,5 +1,6 @@
 import {
   ArrowUpCircle,
+  EllipsisVertical as EllipsisVerticalIcon,
   RotateCw as RotateCwIcon,
   Settings as SettingsIcon,
   Trash as TrashIcon,
@@ -11,6 +12,7 @@ import { cn } from '../../utils';
 import { Badge } from '../Badge';
 import { Box } from '../Box';
 import { Button } from '../Button';
+import { Popover } from '../Popover';
 
 type PluginItemProps = {
   name: string;
@@ -37,6 +39,8 @@ type PluginItemProps = {
     details?: string;
     reload?: string;
     remove?: string;
+    off?: string;
+    moreActions?: string;
   };
 };
 
@@ -61,19 +65,16 @@ export const PluginItem: FC<PluginItemProps> = ({
   isLoading = false,
   labels = {},
 }) => {
-  const hasActions = Boolean(onViewDetails || onReload || onRemove);
+  const hasMenuActions = Boolean(onViewDetails || onReload || onRemove);
 
   return (
     <Box
       data-testid="plugin-item"
+      data-disabled={disabled || undefined}
       variant={warning ? 'warning' : 'tertiary'}
       className={cn(
-        {
-          'ring-accent-orange cursor-default ring-2 select-none ring-inset':
-            warning,
-          'opacity-30': disabled && !isLoading,
-        },
-        'relative flex min-w-0 flex-col gap-3 overflow-hidden p-3 transition-opacity duration-250 md:p-4',
+        'relative flex min-h-[104px] min-w-0 flex-col gap-2 overflow-hidden p-3 select-none md:min-h-[112px] md:p-4',
+        warning && 'cursor-default',
         className,
       )}
       aria-busy={isLoading}
@@ -82,120 +83,157 @@ export const PluginItem: FC<PluginItemProps> = ({
         {icon && (
           <Box
             variant="tertiary"
-            className="h-10 w-10 shrink-0 items-center justify-center overflow-hidden p-0 md:h-12 md:w-12"
+            className="h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-0"
           >
             {icon}
           </Box>
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <h3
                 className="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
                 data-testid="plugin-name"
               >
                 {name}
               </h3>
-              <div className="text-muted-foreground truncate text-xs select-none md:text-sm">
-                <span className="mr-1 opacity-60">{labels.by ?? 'by'}</span>
-                <span data-testid="plugin-author">{author}</span>
+              <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                <span className="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none">
+                  <span className="shrink-0">{labels.by ?? 'by'}</span>
+                  <span
+                    className="min-w-0 truncate"
+                    data-testid="plugin-author"
+                  >
+                    {author}
+                  </span>
+                  {version && (
+                    <>
+                      <span aria-hidden="true" className="shrink-0">
+                        ·
+                      </span>
+                      <span className="shrink-0" data-testid="plugin-version">
+                        v{version}
+                      </span>
+                    </>
+                  )}
+                  {loadTimeMs && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="hidden shrink-0 sm:inline"
+                      >
+                        ·
+                      </span>
+                      <span className="hidden shrink-0 sm:inline">
+                        {loadTimeMs}ms
+                      </span>
+                    </>
+                  )}
+                </span>
+                {updateAvailable && (
+                  <Badge
+                    data-testid="plugin-update-available"
+                    variant="pill"
+                    color="green"
+                    className="shrink-0 gap-1 px-1.5 py-0 text-[10px]"
+                  >
+                    <ArrowUpCircle size={10} />
+                    {labels.updateAvailable ?? 'Update available'}
+                  </Badge>
+                )}
+                {disabled && (
+                  <span
+                    data-testid="plugin-disabled-badge"
+                    className="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tracking-wide uppercase select-none"
+                  >
+                    {labels.off ?? 'OFF'}
+                  </span>
+                )}
               </div>
             </div>
-            {rightAccessory && (
-              <div
-                className={cn(
-                  'flex shrink-0 items-center',
-                  isLoading && 'pointer-events-none',
-                )}
-              >
-                {rightAccessory}
-              </div>
-            )}
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {rightAccessory && (
+                <div
+                  className={cn(
+                    'flex items-center',
+                    isLoading && 'pointer-events-none',
+                  )}
+                >
+                  {rightAccessory}
+                </div>
+              )}
+              {hasMenuActions && (
+                <Popover
+                  className="relative"
+                  panelClassName="surface-background px-0 py-0"
+                  trigger={
+                    <Button
+                      data-testid="plugin-actions-menu"
+                      variant="tertiary"
+                      size="icon"
+                      className="size-11"
+                      aria-label={labels.moreActions ?? 'More actions'}
+                      disabled={isLoading}
+                    >
+                      <EllipsisVerticalIcon size={18} />
+                    </Button>
+                  }
+                  anchor="bottom end"
+                >
+                  <Popover.Menu>
+                    {onViewDetails && (
+                      <Popover.Item
+                        data-testid="plugin-action-view-details"
+                        icon={<SettingsIcon size={16} />}
+                        onClick={onViewDetails}
+                        disabled={disabled || isLoading}
+                        className="disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {labels.details ?? 'Plugin details'}
+                      </Popover.Item>
+                    )}
+                    {onReload && (
+                      <Popover.Item
+                        data-testid="plugin-action-reload"
+                        icon={<RotateCwIcon size={16} />}
+                        onClick={onReload}
+                        disabled={reloadDisabled || disabled || isLoading}
+                        className="disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {labels.reload ?? 'Reload plugin'}
+                      </Popover.Item>
+                    )}
+                    {onRemove && (
+                      <Popover.Item
+                        data-testid="plugin-action-remove"
+                        intent="danger"
+                        icon={<TrashIcon size={16} />}
+                        onClick={onRemove}
+                        disabled={removeDisabled || isLoading}
+                        className="disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {labels.remove ?? 'Remove plugin'}
+                      </Popover.Item>
+                    )}
+                  </Popover.Menu>
+                </Popover>
+              )}
+            </div>
           </div>
 
           <p
             data-testid="plugin-description"
-            className="text-foreground mt-1 line-clamp-2 text-xs leading-relaxed break-words select-none md:text-sm"
+            className="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
           >
             {description}
           </p>
         </div>
       </div>
 
-      {(version || loadTimeMs || updateAvailable || hasActions) && (
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {version && (
-              <span data-testid="plugin-version">
-                <Badge color="inverted" variant="pill">
-                  v{version}
-                </Badge>
-              </span>
-            )}
-            {loadTimeMs && (
-              <span className="hidden sm:inline-flex">
-                <Badge color="purple" variant="pill">
-                  {loadTimeMs}ms
-                </Badge>
-              </span>
-            )}
-            {updateAvailable && (
-              <Badge
-                data-testid="plugin-update-available"
-                variant="pill"
-                color="green"
-                className="flex flex-row gap-1"
-              >
-                <ArrowUpCircle size={12} />
-                {labels.updateAvailable ?? 'Update available'}
-              </Badge>
-            )}
-          </div>
-
-          {hasActions && (
-            <div className="flex shrink-0 items-center gap-1">
-              {onViewDetails && (
-                <Button
-                  data-testid="plugin-action-view-details"
-                  size="icon-sm"
-                  onClick={onViewDetails}
-                  disabled={disabled || isLoading}
-                  aria-label={labels.details ?? 'Plugin details'}
-                >
-                  <SettingsIcon size={18} />
-                </Button>
-              )}
-              {onReload && !isLoading && (
-                <Button
-                  data-testid="plugin-action-reload"
-                  size="icon-sm"
-                  onClick={onReload}
-                  disabled={reloadDisabled || disabled}
-                  aria-label={labels.reload ?? 'Reload plugin'}
-                >
-                  <RotateCwIcon size={18} />
-                </Button>
-              )}
-              {onRemove && !isLoading && (
-                <Button
-                  data-testid="plugin-action-remove"
-                  size="icon-sm"
-                  intent="danger"
-                  onClick={onRemove}
-                  disabled={removeDisabled}
-                  aria-label={labels.remove ?? 'Remove plugin'}
-                >
-                  <TrashIcon size={18} />
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
       {(warning || warningText) && !isLoading && (
-        <div className="flex items-center gap-1 text-xs text-orange-300">
+        <div className="text-foreground flex items-center gap-1 text-xs">
           <TriangleAlertIcon size={16} className="shrink-0" />
           <span className="min-w-0 break-words">{warningText}</span>
         </div>

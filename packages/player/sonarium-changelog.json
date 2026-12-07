@@ -1,5 +1,278 @@
 [
   {
+    "date": "2026-12-07",
+    "description": "the stream proxy refuses private and loopback upstream targets, so a local app cannot use it to reach other local services",
+    "type": "security",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the stream picker shows codec, bitrate and quality, and FLAC/WAV/ALAC are marked Lossless",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "fresh installs seed the full default plugin stack: monochrome, soundcloud and youtube streaming, spotify metadata with apple artwork, and the deezer dashboard",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "an experimental media3 exoplayer engine can play audio natively behind `core.playback.nativeAudio`; it is off by default and skips webview dsp",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the built-in adblocker now uses a generated host list from the lists AdNauseam enables by default, with provider allowlists so playback and lyrics keep working",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "every curated plugin has a real icon in the registry",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "playlist pages lead with one primary action and give the cover and title room",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "playlist rows balance the title, artist, duration and edit controls",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "plugin cards stay compact; version, reload and remove move to the overflow menu",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "settings navigation uses one row of category pills before the content",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the home screen leads with a four-row Jump Back In shelf and quieter section headers",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "now playing shows the provider name and a stream picker instead of the source chip",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the downloads drawer keeps titles readable and clear-all within reach",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "downloads are checked against the local file at startup and at play time, and a missing or partial file clears the offline badge and offers a re-download",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Downloads",
+        "color": "yellow"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the media service survives teardown without the artwork executor crash",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the plugin store asks before installing a plugin",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "release apks ship arm64-v8a and armeabi-v7a in one build",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Releases",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "description": "the current track's lyrics are published in the Android media session for controllers that sync them",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Lyrics",
+        "color": "green"
+      }
+    ],
+    "contributors": [
+      "jecka22lr"
+    ]
+  },
+  {
     "date": "2026-12-06",
     "description": "downloaded songs keep their lyrics for offline playback",
     "type": "feature",

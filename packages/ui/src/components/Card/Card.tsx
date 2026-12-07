@@ -1,6 +1,8 @@
 import { CassetteTape } from 'lucide-react';
 import { FC, ReactNode } from 'react';
 
+import { cleanTitle } from '@nuclearplayer/model';
+
 import { cn } from '../../utils';
 import { Box } from '../Box';
 import { Button } from '../Button';
@@ -73,9 +75,9 @@ const CardBase: FC<CardProps> = ({
           {title && (
             <div
               data-testid="card-title"
-              className="text-card-foreground truncate text-sm font-bold"
+              className="text-card-foreground line-clamp-2 text-sm leading-tight font-bold md:truncate"
             >
-              {title}
+              {cleanTitle(title)}
             </div>
           )}
           {subtitle && (
