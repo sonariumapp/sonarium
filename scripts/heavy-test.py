@@ -418,6 +418,8 @@ class Runner:
     # first and fall back to the old coordinates only if the node is missing.
 
     def ui_nodes(self) -> list[ET.Element]:
+        # A dozing screen returns an empty tree, which looks like a failed tap.
+        self.wake()
         self.shell("uiautomator", "dump", "/sdcard/window.xml", timeout=30)
         xml = self.shell("exec-out", "cat", "/sdcard/window.xml", timeout=30)
         try:
