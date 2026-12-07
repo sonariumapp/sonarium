@@ -528,7 +528,7 @@ class Runner:
     def open_settings(self) -> None:
         self.open_drawer()
         # Preferences is the last drawer item, above the mini player.
-        self.tap(0.25, 0.795)
+        self.tap(0.255, 0.743)
 
     def close_settings(self) -> None:
         self.tap(0.915, 0.085)
@@ -625,21 +625,21 @@ class Runner:
         # settings categories (app row under SETTINGS)
         self.open_settings()
         self.navigate(
-            result, "settings plugins", lambda: self.tap(0.101, 0.368), 0.05
+            result, "settings plugins", lambda: self.tap(0.12, 0.24), 0.05
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-plugins"))
         self.navigate(
-            result, "settings themes", lambda: self.tap(0.28, 0.368), 0.05
+            result, "settings themes", lambda: self.tap(0.31, 0.24), 0.05
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-themes"))
         self.navigate(
-            result, "settings what's new", lambda: self.tap(0.456, 0.368), 0.05
+            result, "settings what's new", lambda: self.tap(0.5, 0.24), 0.05
         )
         self.wait(0.8)
         self.navigate(
-            result, "settings logs", lambda: self.tap(0.612, 0.368), 0.05
+            result, "settings logs", lambda: self.tap(0.69, 0.24), 0.05
         )
         self.wait(0.8)
         self.close_settings()
