@@ -16,6 +16,13 @@ describe('cleanTitle', () => {
     expect(cleanTitle('1 (Remastered 2015)')).toBe('1');
   });
 
+  it('collapses the whitespace before a trailing remaster marker', () => {
+    expect(cleanTitle('Here Comes The Sun   -   Remastered 2009')).toBe(
+      'Here Comes The Sun',
+    );
+    expect(cleanTitle('Abbey Road   (Remastered 2009)')).toBe('Abbey Road');
+  });
+
   it('keeps meaningful edition markers', () => {
     expect(cleanTitle('Blue (Deluxe Edition)')).toBe('Blue (Deluxe Edition)');
     expect(cleanTitle('Live at Wembley')).toBe('Live at Wembley');
