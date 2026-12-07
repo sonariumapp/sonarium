@@ -46,12 +46,12 @@ import kotlin.concurrent.thread
 /**
  * Media3 media session service.
  *
- * Audio stays in the WebView (hifi <audio> + Web Audio DSP). This service is
- * the system-facing mirror: it owns the foreground notification, lock screen,
- * Bluetooth/headset transport, widgets and media buttons, and forwards every
- * transport command to the WebView through [actionListener]. It deliberately
- * has no audio source of its own, so it never competes with the WebView for
- * audio focus or output.
+ * Audio plays in the WebView by default (hifi <audio> + Web Audio DSP); this
+ * service owns the system-facing surfaces and forwards transport commands to
+ * the WebView through [actionListener]. When `core.playback.nativeAudio` is
+ * on, an ExoPlayer inside this service plays the resolved url instead and the
+ * mirror tracks that player. In both modes the session stays the single owner
+ * of the notification, lock screen, Bluetooth/headset transport and widgets.
  */
 class SonariumMediaService : MediaSessionService() {
 
