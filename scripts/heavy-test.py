@@ -523,7 +523,7 @@ class Runner:
         self.tap(0.078, 0.052)
 
     def close_drawer(self) -> None:
-        self.tap(0.75, 0.45)
+        self.key("4")
 
     def open_settings(self) -> None:
         self.open_drawer()
@@ -531,7 +531,7 @@ class Runner:
         self.tap(0.255, 0.743)
 
     def close_settings(self) -> None:
-        self.tap(0.915, 0.085)
+        self.key("4")
 
     def open_now_playing(self) -> None:
         self.tap(0.33, 0.86)
@@ -577,21 +577,24 @@ class Runner:
             f"{startup} ms (limit {self.args.startup_limit_ms} ms)",
         )
         content_started = time.time()
+        baseline = self.screen_signature()
         content_ms = None
-        deadline = content_started + 20
-        while time.time() < deadline:
-            log = self.logcat()
-            if "sonarium:content-ready" in log:
+        deadline = content_started + 25
+        while time.time() < deadline and baseline is not None:
+            time.sleep(0.5)
+            current = self.screen_signature()
+            if current is None:
+                continue
+            if screen_delta(baseline, current) > 0.3:
                 content_ms = int((time.time() - content_started) * 1000)
                 break
-            time.sleep(0.4)
         self.check(
             result,
             "time to content",
             content_ms is not None and content_ms < self.args.tti_limit_ms,
             f"{content_ms} ms (limit {self.args.tti_limit_ms} ms)"
             if content_ms is not None
-            else "content marker never appeared",
+            else "screen never left the launch frame",
         )
         self.check(result, "process alive", self.is_running(), self.pid() or "no pid")
         self.check(
