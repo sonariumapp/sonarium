@@ -807,10 +807,10 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
             transition="[object Object]"
           >
             <div
-              class="relative h-full w-full surface-background [&>*]:shrink-0"
+              class="relative h-full w-full surface-background"
             >
               <div
-                class="scrollbar-hide flex h-full w-full flex-col overflow-auto"
+                class="scrollbar-hide flex h-full w-full flex-col overflow-auto [&>*]:shrink-0"
                 style="scrollbar-width: none;"
               >
                 <div
@@ -2613,10 +2613,10 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
             transition="[object Object]"
           >
             <div
-              class="relative h-full w-full surface-background [&>*]:shrink-0"
+              class="relative h-full w-full surface-background"
             >
               <div
-                class="scrollbar-hide flex h-full w-full flex-col overflow-auto"
+                class="scrollbar-hide flex h-full w-full flex-col overflow-auto [&>*]:shrink-0"
                 style="scrollbar-width: none;"
               >
                 <div
