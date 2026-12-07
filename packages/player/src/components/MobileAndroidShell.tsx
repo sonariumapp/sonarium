@@ -1936,6 +1936,15 @@ export const MobileAndroidShell: FC = () => {
                     !(isTrackDownloaded && !isOfflineBypassed(currentItem.id));
                   const providerLabel =
                     cand.source?.provider?.replace(/^nuclear:/, '') || 'stream';
+                  const qualityLabel = [
+                    cand.stream?.codec?.toUpperCase(),
+                    cand.stream?.bitrateKbps
+                      ? `${cand.stream.bitrateKbps} kbps`
+                      : undefined,
+                    cand.stream?.qualityLabel,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     // min-h-11 keeps single-line candidate rows at the 44px
                     // tap minimum (R-03).
@@ -1964,9 +1973,14 @@ export const MobileAndroidShell: FC = () => {
                           {cand.title || cand.id}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] opacity-75">
-                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono uppercase">
+                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-semibold">
                             {providerLabel}
                           </span>
+                          {qualityLabel ? (
+                            <span className="font-semibold">
+                              {qualityLabel}
+                            </span>
+                          ) : null}
                           {cand.durationMs ? (
                             <span className="font-mono">
                               {formatSeconds(cand.durationMs / 1000)}
