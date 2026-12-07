@@ -441,6 +441,30 @@ class Runner:
                 return node
         return None
 
+    def content_visible(self) -> bool:
+        """Any text above the bottom nav means the page, not just the shell,
+        has painted."""
+        nodes = self.ui_nodes()
+        nav_top = None
+        for node in nodes:
+            if node.get("text") == "Home":
+                match = re.match(r"\[(\d+),(\d+)\]", node.get("bounds", ""))
+                if match:
+                    nav_top = int(match.group(2))
+                    break
+        if nav_top is None:
+            return False
+        for node in nodes:
+            if not node.get("text"):
+                continue
+            match = re.match(r"\[(\d+),(\d+)\]", node.get("bounds", ""))
+            if not match:
+                continue
+            top = int(match.group(2))
+            if int(self.height * 0.05) < top < nav_top - 10:
+                return True
+        return False
+
     def tap_ui(
         self,
         text: str | None = None,
@@ -535,6 +559,22 @@ class Runner:
             "cold start",
             startup is not None and startup < self.args.startup_limit_ms,
             f"{startup} ms (limit {self.args.startup_limit_ms} ms)",
+        )
+        content_started = time.time()
+        content_ms = None
+        deadline = content_started + 20
+        while time.time() < deadline:
+            if self.content_visible():
+                content_ms = int((time.time() - content_started) * 1000)
+                break
+            time.sleep(0.25)
+        self.check(
+            result,
+            "time to content",
+            content_ms is not None and content_ms < self.args.tti_limit_ms,
+            f"{content_ms} ms (limit {self.args.tti_limit_ms} ms)"
+            if content_ms is not None
+            else "home nav never appeared",
         )
         self.check(result, "process alive", self.is_running(), self.pid() or "no pid")
         self.check(
@@ -787,6 +827,7 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--cycles", type=int, default=3)
     parser.add_argument("--startup-limit-ms", type=int, default=2500)
+    parser.add_argument("--tti-limit-ms", type=int, default=6000)
     parser.add_argument(
         "--tap-wait",
         type=float,
