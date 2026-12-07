@@ -175,6 +175,7 @@ class Runner:
         return int(self.width * x), int(self.height * y)
 
     def tap(self, x: float, y: float, wait: float | None = None) -> None:
+        self.wake()
         px, py = self.px(x, y)
         self.shell("input", "tap", str(px), str(py))
         time.sleep(self.args.tap_wait if wait is None else wait)
@@ -204,6 +205,12 @@ class Runner:
         self.shell("input", "keyevent", code)
         time.sleep(wait)
 
+    def wake(self) -> None:
+        """Phones with a short screen timeout doze between steps; a dozing
+        screen silently drops injected taps."""
+        self.shell("input", "keyevent", "KEYCODE_WAKEUP")
+        time.sleep(0.2)
+
     def start(self, wait: bool = True) -> int | None:
         output = self.shell(
             "am",
@@ -232,6 +239,7 @@ class Runner:
         return self.shell("logcat", "-d", "-v", "brief", timeout=90)
 
     def screenshot(self, name: str) -> str:
+        self.wake()
         path = self.out / "screens" / f"{name}.png"
         with path.open("wb") as handle:
             result = subprocess.run(
@@ -270,6 +278,7 @@ class Runner:
     # ---------- screen verification ----------
 
     def screen_signature(self) -> list[int] | None:
+        self.wake()
         """Coarse luminance grid from a raw screencap; stdlib only.
 
         The WebView exposes no text to uiautomator, so a navigation round is
@@ -513,6 +522,8 @@ class Runner:
     def run_round(self, number: int) -> RoundResult:
         result = RoundResult(round=number, started_at=now_iso())
         self.logcat_clear()
+        self.shell("svc", "power", "stayon", "true")
+        self.wake()
 
         self.force_stop()
         startup = self.start()
