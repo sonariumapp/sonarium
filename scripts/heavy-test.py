@@ -209,6 +209,7 @@ class Runner:
         """Phones with a short screen timeout doze between steps; a dozing
         screen silently drops injected taps."""
         self.shell("input", "keyevent", "KEYCODE_WAKEUP")
+        self.shell("wm", "dismiss-keyguard")
         time.sleep(0.2)
 
     def start(self, wait: bool = True) -> int | None:
@@ -223,6 +224,13 @@ class Runner:
         match = re.search(r"TotalTime:\s*(\d+)", output)
         if not wait:
             return None
+        if match is None:
+            devices = self.run([*self.adb, "devices"], timeout=30).stdout
+            if "\tdevice" not in devices:
+                raise RuntimeError(
+                    "the device disconnected during the run; reconnect it and "
+                    "rerun"
+                )
         return int(match.group(1)) if match else None
 
     def force_stop(self) -> None:
@@ -544,6 +552,11 @@ class Runner:
     # ---------- rounds ----------
 
     def run_round(self, number: int) -> RoundResult:
+        devices = self.run([*self.adb, "devices"], timeout=30).stdout
+        if "\tdevice" not in devices:
+            raise RuntimeError(
+                "the device disconnected during the run; reconnect it and rerun"
+            )
         result = RoundResult(round=number, started_at=now_iso())
         self.logcat_clear()
         self.shell("svc", "power", "stayon", "true")
