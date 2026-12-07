@@ -9,7 +9,6 @@
  *   corepack pnpm build:android
  *   corepack pnpm build:android -- --debug
  */
-
 import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
@@ -47,7 +46,9 @@ const commandArgs = [
   ...(debug ? ['--debug'] : []),
 ];
 
-console.log(`building ${debug ? 'debug' : 'release'} APK for ${targets.join(', ')}`);
+console.log(
+  `building ${debug ? 'debug' : 'release'} APK for ${targets.join(', ')}`,
+);
 
 const result = spawnSync(command, commandArgs, {
   stdio: 'inherit',

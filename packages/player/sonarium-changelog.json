@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-07",
+    "description": "the built-in adblocker now uses a generated host list from the lists AdNauseam enables by default, with provider allowlists so playback and lyrics keep working",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "beta.10",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
     "description": "every curated plugin has a real icon in the registry",
     "type": "feature",
     "tags": [

@@ -396,38 +396,117 @@ class Runner:
             Check(name=name, ok=condition, detail=detail, screenshot=screenshot)
         )
 
+    # ---------- ui tree taps ----------
+    # Coordinates move whenever the shell changes; read the accessibility tree
+    # first and fall back to the old coordinates only if the node is missing.
+
+    def ui_nodes(self) -> list[ET.Element]:
+        self.shell("uiautomator", "dump", "/sdcard/window.xml", timeout=30)
+        xml = self.shell("exec-out", "cat", "/sdcard/window.xml", timeout=30)
+        try:
+            return list(ET.fromstring(xml).iter("node"))
+        except ET.ParseError:
+            return []
+
+    def find_ui(
+        self,
+        text: str | None = None,
+        desc: str | None = None,
+        contains: bool = False,
+        bottom_only: bool = False,
+    ) -> ET.Element | None:
+        for node in self.ui_nodes():
+            top = 0
+            match = re.match(r"\[(\d+),(\d+)\]", node.get("bounds", ""))
+            if match:
+                top = int(match.group(2))
+            if bottom_only and top < int(self.height * 0.8):
+                continue
+            value = node.get("text", "") if text is not None else node.get(
+                "content-desc", ""
+            )
+            wanted = text if text is not None else desc
+            if wanted is None:
+                continue
+            if (wanted in value) if contains else (value == wanted):
+                return node
+        return None
+
+    def tap_ui(
+        self,
+        text: str | None = None,
+        desc: str | None = None,
+        contains: bool = False,
+        timeout: float = 4.0,
+        fallback: tuple[float, float] | None = None,
+    ) -> bool:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            node = self.find_ui(text=text, desc=desc, contains=contains)
+            if node is not None:
+                match = re.match(
+                    r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", "")
+                )
+                if match:
+                    left, top, right, bottom = (int(v) for v in match.groups())
+                    self.tap(
+                        (left + right) / 2 / self.width,
+                        (top + bottom) / 2 / self.height,
+                    )
+                    return True
+            time.sleep(0.3)
+        if fallback is not None:
+            self.tap(*fallback)
+        return False
+
+    def tap_nav(self, text: str) -> None:
+        deadline = time.time() + 4
+        while time.time() < deadline:
+            node = self.find_ui(text=text, bottom_only=True)
+            if node is not None:
+                match = re.match(
+                    r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", "")
+                )
+                if match:
+                    left, top, right, bottom = (int(v) for v in match.groups())
+                    self.tap(
+                        (left + right) / 2 / self.width,
+                        (top + bottom) / 2 / self.height,
+                    )
+                    return
+            time.sleep(0.3)
+
     def open_drawer(self) -> None:
-        self.tap(0.078, 0.052)
+        self.tap_ui(desc="Menu", fallback=(0.078, 0.052))
 
     def close_drawer(self) -> None:
-        self.tap(0.75, 0.45)
+        self.key("4")
 
     def open_settings(self) -> None:
         self.open_drawer()
-        # "Preferences" is the last drawer item, above the mini player.
-        self.tap(0.25, 0.795)
+        self.tap_ui(text="Preferences", fallback=(0.25, 0.795))
 
     def close_settings(self) -> None:
-        self.tap(0.915, 0.085)
+        self.key("4")
 
     def open_now_playing(self) -> None:
         self.tap(0.33, 0.86)
 
     def close_now_playing(self) -> None:
-        self.tap(0.078, 0.083)
+        self.key("4")
 
     def go_home(self) -> None:
-        self.tap(0.13, 0.925)
+        self.tap_nav("Home")
 
     def go_playlists(self) -> None:
-        self.tap(0.38, 0.925)
+        self.tap_nav("Playlists")
 
     def go_downloads(self) -> None:
-        self.tap(0.62, 0.925)
+        self.tap_nav("Downloads")
         time.sleep(0.5)
 
     def close_downloads(self) -> None:
-        self.tap(0.89, 0.085)
+        self.key("4")
 
     # ---------- rounds ----------
 
@@ -478,21 +557,35 @@ class Runner:
         # settings categories (app row under SETTINGS)
         self.open_settings()
         self.navigate(
-            result, "settings plugins", lambda: self.tap(0.101, 0.368), 0.05
+            result,
+            "settings plugins",
+            lambda: self.tap_ui(text="Plugins", fallback=(0.101, 0.368)),
+            0.05,
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-plugins"))
         self.navigate(
-            result, "settings themes", lambda: self.tap(0.28, 0.368), 0.05
+            result,
+            "settings themes",
+            lambda: self.tap_ui(text="Themes", fallback=(0.28, 0.368)),
+            0.05,
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-themes"))
         self.navigate(
-            result, "settings what's new", lambda: self.tap(0.456, 0.368), 0.05
+            result,
+            "settings what's new",
+            lambda: self.tap_ui(
+                text="What's New", contains=True, fallback=(0.456, 0.368)
+            ),
+            0.05,
         )
         self.wait(0.8)
         self.navigate(
-            result, "settings logs", lambda: self.tap(0.612, 0.368), 0.05
+            result,
+            "settings logs",
+            lambda: self.tap_ui(text="Logs", fallback=(0.612, 0.368)),
+            0.05,
         )
         self.wait(0.8)
         self.close_settings()

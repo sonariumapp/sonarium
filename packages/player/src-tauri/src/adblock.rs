@@ -13,7 +13,6 @@ const BLOCKED_HOSTS_TEXT: &str = include_str!("adblock_hosts.txt");
 const EXTRA_BLOCKED_HOSTS: &[&str] = &[
     // Explicit ad/tracker hosts the upstream lists do not carry as host rules.
     "adservice.google.com",
-    "googleadservices.com",
     "ads-twitter.com",
     "analytics.twitter.com",
     // AI feature widgets from Stevo's AI Blocklist (network rules only).

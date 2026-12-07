@@ -14,7 +14,6 @@
  * reproducible. Provider APIs that would be broken by a broad privacy list
  * are allowlisted in `adblock.rs`; allow wins over block.
  */
-
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -38,7 +37,12 @@ const extractHosts = (text) => {
   const hosts = new Set();
   for (const raw of text.split('\n')) {
     const line = raw.trim();
-    if (!line || line.startsWith('!') || line.startsWith('#') || line.startsWith('[')) {
+    if (
+      !line ||
+      line.startsWith('!') ||
+      line.startsWith('#') ||
+      line.startsWith('[')
+    ) {
       continue;
     }
     const match = HOST_RULE.exec(line);

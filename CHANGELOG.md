@@ -22,6 +22,10 @@ design pass for the dense mobile screens, plus fixes from the beta.9 phone run.
 - the downloads drawer keeps titles readable and clear-all within reach.
 - release apks ship arm64-v8a and armeabi-v7a in one build.
 
+### changed
+
+- the built-in adblocker now uses a generated host list from the lists AdNauseam enables by default, with provider allowlists so playback and lyrics keep working.
+
 ### fixed
 
 - downloads are checked against the local file at startup and at play time; a missing or partial file clears the offline badge and offers a re-download.
