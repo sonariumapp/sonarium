@@ -36,7 +36,7 @@ import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { pickArtwork, type RepeatMode, type Track } from '@nuclearplayer/model';
-import { MarqueeText } from '@nuclearplayer/ui';
+import { Button, Dialog, MarqueeText } from '@nuclearplayer/ui';
 
 import { useCoreSetting } from '../hooks/useCoreSetting';
 import { useCurrentQueueItem } from '../hooks/useCurrentQueueItem';
@@ -329,6 +329,7 @@ export const MobileAndroidShell: FC = () => {
   const offlineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.offlineDrawerOpen,
   );
+  const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
   const setOfflineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.setOfflineDrawerOpen,
   );
@@ -1128,11 +1129,8 @@ export const MobileAndroidShell: FC = () => {
                 {Object.keys(downloadedItems).length > 0 && (
                   <button
                     onClick={() => {
-                      if (!window.confirm('Clear all downloads?')) {
-                        return;
-                      }
                       haptic('medium');
-                      void clearAllDownloads();
+                      setClearDownloadsOpen(true);
                     }}
                     className="text-accent-red inline-flex min-h-11 shrink-0 items-center gap-1 text-[11px] font-bold active:scale-95"
                   >
@@ -1544,7 +1542,7 @@ export const MobileAndroidShell: FC = () => {
                       {artistName}
                     </button>
                     {track && currentItem && (
-                      <div className="mt-1 flex min-h-6 items-center gap-1.5 font-mono text-[10px] tracking-wide text-current/55 uppercase">
+                      <div className="mt-1 flex min-h-6 items-center gap-1.5 text-xs text-current/60">
                         {isTrackDownloaded &&
                         !isOfflineBypassed(currentItem.id) ? (
                           <span>Offline</span>
@@ -1988,6 +1986,29 @@ export const MobileAndroidShell: FC = () => {
           </div>
         </div>
       )}
+
+      <Dialog.Root
+        isOpen={clearDownloadsOpen}
+        onClose={() => setClearDownloadsOpen(false)}
+      >
+        <Dialog.Title>Clear all downloads?</Dialog.Title>
+        <Dialog.Description>
+          Every downloaded song is removed from this device. You can download
+          them again later.
+        </Dialog.Description>
+        <Dialog.Actions>
+          <Dialog.Close>Cancel</Dialog.Close>
+          <Button
+            intent="danger"
+            onClick={() => {
+              setClearDownloadsOpen(false);
+              void clearAllDownloads();
+            }}
+          >
+            Clear all
+          </Button>
+        </Dialog.Actions>
+      </Dialog.Root>
     </>
   );
 };

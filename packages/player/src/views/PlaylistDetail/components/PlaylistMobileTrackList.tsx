@@ -76,7 +76,7 @@ export const PlaylistMobileTrackList: FC<PlaylistMobileTrackListProps> = ({
               className="min-w-0 flex-1 cursor-pointer py-0.5 text-left"
               onClick={() => playFromTrack(track)}
             >
-              <div className="truncate text-[15px] font-semibold">
+              <div className="line-clamp-2 text-[15px] font-semibold">
                 {track.title}
               </div>
               <div className="text-muted-foreground/75 mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-tight">
