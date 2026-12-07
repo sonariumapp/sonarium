@@ -9,8 +9,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
+    # Tags in forks must not publish into this repository's release flow.
+    if: github.repository == 'sonariumapp/sonarium'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
