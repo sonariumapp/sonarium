@@ -45,9 +45,7 @@ reviewers here are people, not bots: expect to answer questions about your code,
 
 ## ai / vibecoded contributions
 
-no vibecoded PRs. every change must be written and understood by the contributor personally. if you can't explain your code, don't send it.
-
-if you used AI assistance, add `AI-Authored-By: <tool/model>` to the commit message.
+no AI-agent contributions from new contributors. no vibecoded PRs. every change must be written and understood by the contributor personally. if you can't explain your code, don't send it.
 
 ## issues
 
