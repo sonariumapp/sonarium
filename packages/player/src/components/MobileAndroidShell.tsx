@@ -1936,8 +1936,13 @@ export const MobileAndroidShell: FC = () => {
                     !(isTrackDownloaded && !isOfflineBypassed(currentItem.id));
                   const providerLabel =
                     cand.source?.provider?.replace(/^nuclear:/, '') || 'stream';
+                  const mime = cand.stream?.mimeType?.toLowerCase() ?? '';
+                  const lossless =
+                    mime.includes('flac') ||
+                    mime.includes('wav') ||
+                    mime.includes('alac');
                   const qualityLabel = [
-                    cand.stream?.codec?.toUpperCase(),
+                    lossless ? 'Lossless' : cand.stream?.codec?.toUpperCase(),
                     cand.stream?.bitrateKbps
                       ? `${cand.stream.bitrateKbps} kbps`
                       : undefined,
