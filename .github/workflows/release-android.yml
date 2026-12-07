@@ -86,9 +86,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          APK="packages/player/src-tauri/gen/android/app/build/outputs/apk/universalGithub/release/app-universal-github-release.apk"
-          if [ ! -f "$APK" ]; then
-            APK="$(find packages/player/src-tauri/gen/android/app/build/outputs/apk -type f -name '*-release.apk' ! -name '*-unsigned.apk' -print -quit)"
+          APK="$(find packages/player/src-tauri/gen/android/app/build/outputs/apk -type f -name 'Sonarium-*-universalGithub-release.apk' -print -quit)"
+          if [ -z "${APK:-}" ]; then
+            APK="$(find packages/player/src-tauri/gen/android/app/build/outputs/apk -type f -name '*universal*release.apk' ! -name '*unsigned.apk' -print -quit)"
           fi
           if [ -z "${APK:-}" ] || [ ! -f "$APK" ]; then
             echo "::error::No signed release APK was produced."
@@ -107,6 +107,21 @@ jobs:
             echo "::error::APK is signed with the Android debug key."
             exit 1
           fi
+
+          AAPT="$(find "${ANDROID_HOME:?ANDROID_HOME is not set}/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          if ! grep -q "versionName='${VERSION}'" <<< "$BADGING"; then
+            echo "::error::APK versionName does not match ${VERSION}"
+            exit 1
+          fi
+
+          LIBS="$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u)"
+          for abi in arm64-v8a armeabi-v7a; do
+            if ! grep -qx "$abi" <<< "$LIBS"; then
+              echo "::error::APK is missing lib/$abi"
+              exit 1
+            fi
+          done
 
           cp "$APK" "sonarium-${VERSION}.apk"
           echo "Signed APK: sonarium-${VERSION}.apk"
