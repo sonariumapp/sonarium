@@ -45,13 +45,16 @@ allowed cleartext.
 
 ## where audio actually runs
 
-audio plays in the webview. the ui renders one hidden html5 audio
-element and streams into it: hls sources through hls.js and media
+audio plays in the webview by default. the ui renders one hidden html5
+audio element and streams into it: hls sources through hls.js and media
 source extensions, proxied streams through the app's own fmp4 media
-source pipeline, local files directly. the android media service does
-not render audio. it owns the media session: notification, lock
-screen, widget, transport actions and the audio-becoming-noisy pause,
-mirrored from the webview state.
+source pipeline, local files directly. the android media service owns
+the media session: notification, lock screen, widget, transport actions
+and the audio-becoming-noisy pause, mirrored from the webview state.
+
+with the experimental `core.playback.nativeAudio` setting on, the service
+plays one item at a time through media3 exoplayer instead. the webview
+keeps the queue and the ui, and the webview dsp is bypassed.
 
 ## yt-dlp
 

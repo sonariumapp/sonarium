@@ -3,7 +3,7 @@ import { Play, Plus } from 'lucide-react';
 import { FC, useMemo } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
+import { cleanTitle, pickArtwork } from '@nuclearplayer/model';
 import { Button } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
@@ -76,7 +76,7 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
 
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-3xl font-extrabold tracking-tight break-words">
-          {album.title}
+          {cleanTitle(album.title)}
         </h1>
         <div className="text-card-foreground/60 text-base">
           by{' '}

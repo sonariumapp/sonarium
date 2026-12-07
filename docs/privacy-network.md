@@ -6,7 +6,7 @@ sonarium has no telemetry. it is still a network client: search, streams, lyrics
 
 the claim is narrow and testable: the app does not include analytics, crash reporting, or account telemetry. the project states it in the readme ([README.md:17](../README.md#L17)), the faq ([FAQ.md:3-7](./wiki/FAQ.md#L3-L7)), and the security model ([Security-Model.md:8-9](./wiki/Security-Model.md#L8-L9)).
 
-there is no analytics or crash-reporting dependency in the player package ([player/package.json:19-63](../packages/player/package.json#L19-L63)) or in the rust crate ([Cargo.toml:24-58](../packages/player/src-tauri/Cargo.toml#L24-L58)). there is no `google-services.json` in the tree, and the android manifest asks only for internet, wake lock, battery optimization exemption, foreground media playback, notifications and vibration ([AndroidManifest.xml:3-9](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L3-L9)).
+there is no analytics or crash-reporting dependency in the player package ([player/package.json:19-63](../packages/player/package.json#L19-L63)) or in the rust crate ([Cargo.toml:24-58](../packages/player/src-tauri/Cargo.toml#L24-L58)). there is no `google-services.json` in the tree, and the android manifest asks only for internet, wake lock, battery optimization exemption, foreground media playback, notifications, audio library read access and vibration ([AndroidManifest.xml:3-12](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L3-L12)).
 
 ### how to verify it
 
@@ -96,7 +96,7 @@ these are app-private files or in-memory state. the app does not upload them on 
 | installed themes | `themes/store/<id>.json` | [useInstallTheme.ts:25-31](../packages/player/src/hooks/useInstallTheme.ts#L25-L31) |
 | plugin registry and installed code | `plugins.json` and `plugins/` in app data | [pluginRegistry.ts:5-7](../packages/player/src/services/plugins/pluginRegistry.ts#L5-L7), [pluginDir.ts:10-20](../packages/player/src/services/plugins/pluginDir.ts#L10-L20) |
 
-android backup is disabled in the manifest, so these files are not part of the normal android backup flow ([AndroidManifest.xml:15](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L15)).
+android backup is disabled in the manifest, so these files are not part of the normal android backup flow ([AndroidManifest.xml:19](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L19)).
 
 the local library scan is in-memory state from the android bridge, not an uploaded library index ([useLocalLibraryScan.ts:16-103](../packages/player/src/hooks/useLocalLibraryScan.ts#L16-L103)). favorites, playlists and history are the durable local library records.
 

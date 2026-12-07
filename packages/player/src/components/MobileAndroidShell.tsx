@@ -35,7 +35,12 @@ import { parseBlob } from 'music-metadata';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { pickArtwork, type RepeatMode, type Track } from '@nuclearplayer/model';
+import {
+  cleanTitle,
+  pickArtwork,
+  type RepeatMode,
+  type Track,
+} from '@nuclearplayer/model';
 import { Button, Dialog, MarqueeText } from '@nuclearplayer/ui';
 
 import { useCoreSetting } from '../hooks/useCoreSetting';
@@ -877,7 +882,7 @@ export const MobileAndroidShell: FC = () => {
                   className="min-w-0 text-[13px] leading-tight font-semibold"
                   data-testid="mobile-mini-player-title"
                 >
-                  {track.title}
+                  {cleanTitle(track.title)}
                 </MarqueeText>
               </button>
               <div className="mt-0.5 flex items-center gap-1.5 text-[12px] leading-tight opacity-65">
@@ -1157,7 +1162,7 @@ export const MobileAndroidShell: FC = () => {
                     <div className="truncate font-normal opacity-60">
                       {activeDownloads
                         .slice(0, 2)
-                        .map((state) => state.track.title)
+                        .map((state) => cleanTitle(state.track.title))
                         .join(' · ')}
                       {activeDownloads.length > 2
                         ? ` · +${activeDownloads.length - 2}`
@@ -1189,7 +1194,7 @@ export const MobileAndroidShell: FC = () => {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold">
-                          {state.track.title}
+                          {cleanTitle(state.track.title)}
                         </div>
                         <div className="truncate text-[10px] opacity-60">
                           {state.error ?? 'Download failed'}
@@ -1277,7 +1282,7 @@ export const MobileAndroidShell: FC = () => {
                           }}
                         >
                           <div className="truncate text-sm font-semibold">
-                            {item.title}
+                            {cleanTitle(item.title)}
                           </div>
                           <div className="text-muted-foreground/75 mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px]">
                             <span className="truncate">{item.artist}</span>
@@ -1828,7 +1833,7 @@ export const MobileAndroidShell: FC = () => {
                           <span
                             className={`truncate ${isCurrent ? 'text-primary' : ''}`}
                           >
-                            {item.track.title}
+                            {cleanTitle(item.track.title)}
                           </span>
                         </div>
                         <div className="mt-0.5 truncate pl-6 text-[12px] text-current/60">
@@ -1874,7 +1879,7 @@ export const MobileAndroidShell: FC = () => {
                   🔀 Switch Audio Stream
                 </div>
                 <div className="truncate text-[11px] opacity-70">
-                  {track.title} • {artistName}
+                  {cleanTitle(track.title)} • {artistName}
                 </div>
               </div>
               <button
@@ -1963,7 +1968,7 @@ export const MobileAndroidShell: FC = () => {
                         playbackManager.play();
                         setStreamPickerOpen(false);
                         toast.success(
-                          `🔀 Switched stream: ${cand.title || cand.id}`,
+                          `🔀 Switched stream: ${cleanTitle(cand.title) || cand.id}`,
                         );
                       }}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
@@ -1975,7 +1980,7 @@ export const MobileAndroidShell: FC = () => {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-xs font-bold">
                           {isActive ? '▶ ' : ''}
-                          {cand.title || cand.id}
+                          {cleanTitle(cand.title) || cand.id}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] opacity-75">
                           <span className="rounded bg-black/25 px-1.5 py-0.5 font-semibold">

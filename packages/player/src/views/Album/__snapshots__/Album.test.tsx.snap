@@ -987,7 +987,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                         style="scrollbar-width: none;"
                       >
                         <table
-                          class="border-border relative w-full table-fixed border-(length:--border-width)"
+                          class="border-border relative w-full table-auto border-(length:--border-width) md:table-fixed"
                           role="table"
                         >
                           <thead>

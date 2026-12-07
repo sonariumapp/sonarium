@@ -155,3 +155,4 @@ export {
   legacyConfigSchema,
 } from './schemas';
 export type { LegacyTrack, LegacyPlaylist } from './schemas';
+export { cleanTitle } from './title';

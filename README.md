@@ -10,13 +10,13 @@ built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosys
 
 sonarium is an android music player built on the nuclear backend and api ecosystem.
 
-- **android-first playback:** a flat ui with a foreground media service for lock screen, notification, bluetooth/headset buttons and audio focus. audio plays through the webview so local eq and replaygain stay available.
+- **android-first playback:** a flat ui with a foreground media service for lock screen, notification, bluetooth/headset buttons and audio focus. audio plays through the webview by default; an experimental native media3 engine (`core.playback.nativeAudio`) can take over and drops the webview dsp.
 - **built for phones:** designed for older and newer android devices, with queue and player updates isolated from playback ticks. measurements live in `docs/resource-measurements.md`.
-- **your music:** local files, offline downloads, playlists, lyrics and plugins.
+- **your music:** local files, offline downloads, playlists, lyrics and plugins. a default plugin stack is seeded on first launch.
 - **nuclear backend:** uses the nuclear backend and api packages. no unrelated third-party services.
 - **private by default:** no telemetry, no tracking, no accounts, no google play, no microtransactions. a generated host blocklist (EasyList and EasyPrivacy via AdNauseam's defaults) drops known ad and tracker requests, with provider allowlists.
 - **hardened:** no in-app apk sideloading, no p2p or spotify sync server, scoped file access, and stream verification removed.
-- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, and output device info for usb dacs. webview audio is still decoded and mixed by android, so this is not bit-perfect. native dsd is on the roadmap.
+- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, and output device info for usb dacs. webview and native audio are still decoded and mixed by android, so this is not bit-perfect. native dsd is on the roadmap.
 - **works with vpn/proxy:** built to work well on restricted networks.
 
 ## screenshots
@@ -36,8 +36,8 @@ mirrored on [GitHub](https://github.com/sonariumapp/sonarium/releases).
 
 or add `https://github.com/sonariumapp/sonarium` in
 [obtainium](https://obtainium.imranr.dev/). obtainium tracks the GitHub
-mirror and updates the latest signed release apk in place. if a build is ever published
-as a pre-release, enable "include prereleases".
+mirror and updates the latest signed release apk in place. if a build is ever
+published as a pre-release, enable "include prereleases".
 
 ## build it yourself
 
@@ -71,7 +71,9 @@ corepack pnpm build:android
 and `SONARIUM_KEY_PASSWORD` to sign a release build.
 
 apk ends up in `packages/player/src-tauri/gen/android/app/build/outputs/apk/`
-as `Sonarium-<version>-<abi>-<distribution>-<build>.apk`.
+as `Sonarium-<version>-<flavor>-<build>.apk`, for example
+`Sonarium-1.0.0-beta.10-universalGithub-release.apk`. the release workflow
+copies it to `sonarium-<version>.apk` for upload.
 
 ## forking nuclear mobile
 

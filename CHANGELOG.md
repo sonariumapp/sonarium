@@ -8,8 +8,10 @@ design pass for the dense mobile screens, plus fixes from the beta.9 phone run.
 
 ### added
 
+- an experimental media3 exoplayer engine can play audio natively behind `core.playback.nativeAudio` (off by default). it skips the webview dsp and plays one item at a time.
 - the current track's lyrics are published in the Android media session for controllers that sync them. thanks @jecka22lr.
 - every curated plugin has a real icon in the registry.
+- fresh installs seed the full default plugin stack: monochrome, soundcloud and youtube streaming, spotify metadata with apple artwork, and the deezer dashboard.
 
 ### changed
 
@@ -21,9 +23,6 @@ design pass for the dense mobile screens, plus fixes from the beta.9 phone run.
 - now playing shows the provider name and a stream picker instead of the source chip.
 - the downloads drawer keeps titles readable and clear-all within reach.
 - release apks ship arm64-v8a and armeabi-v7a in one build.
-
-### changed
-
 - the built-in adblocker now uses a generated host list from the lists AdNauseam enables by default, with provider allowlists so playback and lyrics keep working.
 
 ### fixed
@@ -31,6 +30,7 @@ design pass for the dense mobile screens, plus fixes from the beta.9 phone run.
 - downloads are checked against the local file at startup and at play time; a missing or partial file clears the offline badge and offers a re-download.
 - the media service survives teardown without the artwork executor crash.
 - the plugin store asks before installing a plugin.
+- the stream proxy refuses private and loopback upstream targets, so a local app cannot use it to reach other local services.
 
 ## [1.0.0-beta.9] - 2026-12-06
 
@@ -421,7 +421,12 @@ first beta. the rebrand release.
 - telemetry remnants, mpd and discord on android, onnx runtime
 - fake bank modal, vinyl mode, desktop leftovers in the bundle
 
-[Unreleased]: https://github.com/sonariumapp/sonarium/compare/v1.0.0-beta.7...HEAD
+[Unreleased]: https://github.com/sonariumapp/sonarium/compare/v1.0.0-beta.10...HEAD
+[1.0.0-beta.10]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.10
+[1.0.0-beta.9]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.9
+[1.0.0-beta.8.2]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.8.2
+[1.0.0-beta.8.1]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.8.1
+[1.0.0-beta.8]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.8
 [1.0.0-beta.7]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.5

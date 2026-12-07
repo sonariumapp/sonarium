@@ -6,16 +6,21 @@ claim of measurements that have not been made.
 
 ## current path
 
+default:
+
 ```
 source -> webview <audio> -> chromium decoder -> android mixer -> output
 ```
 
-- the webview owns audible playback; the media3 service mirrors state and
-  routes transport commands. it is not the audio owner.
-- android mixes the webview output at the system rate (usually 48 kHz). a
-  44.1 kHz source is resampled before it reaches the DAC.
+- the webview owns audible playback by default; the media3 service mirrors
+  state and routes transport commands.
+- an experimental ExoPlayer path behind `core.playback.nativeAudio` (off by
+  default) can own the audible stream instead. it plays one item at a time and
+  bypasses the webview dsp.
+- android mixes webview and native output at the system rate (usually 48 kHz).
+  a 44.1 kHz source is resampled before it reaches the DAC.
 - eq, replaygain, limiter and bass run in web audio (32-bit float), so the dsp
-  is real, but it happens before android's mixer.
+  is real, but it happens before android's mixer and only on the default path.
 - bluetooth adds its own codec (SBC/AAC/aptX/LDAC); usb dacs are detected and
   reported but there is no exclusive or native output path.
 - result: not bit-perfect, and no hi-res path. any copy that says otherwise is
@@ -37,7 +42,8 @@ measured from the provider code in this tree and the curated plugins.
 
 the honest summary: the only lossless playback today is local files, a
 subsonic/navidrome server, or a downloaded lossless file. every streaming
-plugin is lossy, and the webview caps the output rate.
+plugin is lossy, the default webview path caps the output rate, and the native
+path has no sample-rate negotiation yet.
 
 ## experiments to run on the phone
 
@@ -52,7 +58,8 @@ record for each: source codec and bitrate (stream picker now shows it), output
 sample rate and channel count (`adb shell dumpsys media.audio_flinger` while
 playing), bluetooth codec if wireless, and a listening note (cymbals, busy
 passages, clipping). repeat one track on bluetooth to separate source quality
-from codec loss.
+from codec loss. the beta.10 phone run is still in progress; these numbers are
+pending.
 
 ## candidate improvements
 

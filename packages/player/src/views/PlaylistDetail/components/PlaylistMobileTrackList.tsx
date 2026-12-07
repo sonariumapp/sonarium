@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, EllipsisVertical, Trash2 } from 'lucide-react';
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
+import { cleanTitle } from '@nuclearplayer/model';
 import type { PlaylistItem, Track } from '@nuclearplayer/model';
 import { Button, TrackContextMenu } from '@nuclearplayer/ui';
 
@@ -77,7 +78,7 @@ export const PlaylistMobileTrackList: FC<PlaylistMobileTrackListProps> = ({
               onClick={() => playFromTrack(track)}
             >
               <div className="line-clamp-2 text-[15px] font-semibold">
-                {track.title}
+                {cleanTitle(track.title)}
               </div>
               <div className="text-muted-foreground/75 mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-tight">
                 <span className="text-foreground/50 shrink-0 font-mono tabular-nums">

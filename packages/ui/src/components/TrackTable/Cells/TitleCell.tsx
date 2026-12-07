@@ -2,7 +2,7 @@ import { CellContext } from '@tanstack/react-table';
 import { EllipsisVertical, Plus } from 'lucide-react';
 import { FC, forwardRef } from 'react';
 
-import { Track } from '@nuclearplayer/model';
+import { cleanTitle, Track } from '@nuclearplayer/model';
 
 import { Button } from '../../Button';
 import { useTrackTableContext } from '../TrackTableContext';
@@ -97,7 +97,7 @@ export const TitleCell = <T extends Track>({
           }}
         >
           <div className="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal">
-            {getValue()}
+            {cleanTitle(getValue() as string | undefined)}
           </div>
           {artistName && (
             <div

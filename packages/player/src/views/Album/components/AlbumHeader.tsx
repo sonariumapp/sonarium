@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
+import { cleanTitle, pickArtwork } from '@nuclearplayer/model';
 import { StatChip } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
@@ -69,7 +69,7 @@ export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-col gap-2 pr-10 md:pr-0">
           <h1 className="font-heading text-3xl font-extrabold tracking-tight break-words md:text-5xl">
-            {album.title}
+            {cleanTitle(album.title)}
           </h1>
           <div className="text-card-foreground/60 block text-base md:text-lg">
             by{' '}
