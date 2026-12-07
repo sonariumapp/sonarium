@@ -14,12 +14,14 @@ patches from the road between ivan's nuclear mobile and sonarium.
 ## applying the delta to nuclear mobile
 
 the delta was generated against v1.1.4, which is nuclear mobile's
-current head (verified: the two trees are byte-identical). from a clean
-nuclear mobile checkout on that commit:
+current head (verified: the two trees are byte-identical). this revision
+includes the beta.10 ui pass, plugin icons, download integrity, the media
+session lyrics extras and the dual-abi build. from a clean nuclear mobile
+checkout on that commit:
 
 ```sh
-git apply --stat patches/sonarium-delta-2026-12-03.patch   # preview
-git apply patches/sonarium-delta-2026-12-03.patch          # apply
+git apply --stat patches/sonarium-delta-2026-12-07.patch   # preview
+git apply patches/sonarium-delta-2026-12-07.patch          # apply
 git add -A
 git commit -m "apply sonarium delta"
 ```
@@ -28,7 +30,7 @@ if your checkout is on a different base, use three-way mode and git
 will mark the conflicts instead of refusing:
 
 ```sh
-git apply --3way patches/sonarium-delta-2026-12-03.patch
+git apply --3way patches/sonarium-delta-2026-12-07.patch
 ```
 
 ## pulling the commits instead
@@ -51,7 +53,7 @@ the reliable one.
 from the sonarium repo, after meaningful changes:
 
 ```sh
-git diff --binary 46b56e15 master > patches/sonarium-delta-$(date +%F).patch
+git diff --binary 46b56e15 dev > patches/sonarium-delta-$(date +%F).patch
 ```
 
 46b56e15 is sonarium's side of the v1.1.4 base. its tree is identical
