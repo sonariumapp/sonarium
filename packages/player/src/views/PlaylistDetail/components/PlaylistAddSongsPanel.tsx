@@ -74,7 +74,7 @@ const candidateToTrack = (
   candidate: StreamCandidate,
   providerId: string,
 ): Track => {
-  const splitMatch = candidate.title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  const splitMatch = candidate.title.match(/^(.+?)\s[-–—]\s(.+)$/);
   const parsedArtist = splitMatch?.[1]?.trim();
   const parsedTitle = splitMatch?.[2]?.trim() || candidate.title;
   return {

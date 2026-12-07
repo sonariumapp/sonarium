@@ -1,7 +1,7 @@
 const REMASTER_DASH =
-  /\s*[-–—]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\s*$/i;
+  /[-–—]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\s*$/i;
 const REMASTER_PAREN =
-  /\s*\((?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\)\s*$/i;
+  /\((?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\)\s*$/i;
 
 /**
  * Drop a trailing remaster marker for display. The stored title stays intact
