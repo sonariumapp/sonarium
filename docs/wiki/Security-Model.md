@@ -20,13 +20,24 @@ honest list.
 
 ## built-in adblocker
 
-the native http layer and the local stream proxy refuse a short list of
-known ad and tracker hosts (doubleclick, googlesyndication,
-googleadservices, adservice.google.com, twitter ads/analytics and
-scorecardresearch). matching is exact or dot-delimited, so
-`evil-doubleclick.net` is not treated as doubleclick. blocked requests
-never leave the device. the AI widget hosts come from Stevo's AI
-Blocklist, network rules only, not the whole-site list.
+the native http layer and the local stream proxy refuse a generated host list
+compiled from the ad and privacy lists AdNauseam enables by default (EasyList
+and EasyPrivacy), plus explicit ad and AI-widget hosts the lists miss. only
+network host rules are used; path, cosmetic and scriptlet rules do not apply
+to a native host filter. matching is exact or dot-parent, so
+`evil-doubleclick.net` is not treated as doubleclick, and blocked requests
+never leave the device.
+
+provider and media hosts are allowlisted because a broad privacy list would
+otherwise break their APIs: youtube, soundcloud, spotify, deezer, bandcamp,
+discogs, musicbrainz, cover art archive, listenbrainz, last.fm, khinsider,
+lrclib, kugou, qq music, github, the registries and the app itself. allow wins
+over block.
+
+sonarium does not reproduce AdNauseam's click simulation. only the network
+list defaults are used. regenerate the list with
+`node scripts/update-adblock.mjs`; the generated file is committed so release
+builds stay offline and reproducible.
 
 ## scoped writes
 

@@ -36,7 +36,7 @@ these are the parts that exist because this is sonarium on android, not nuclear 
 | android bridge and native playback | media session, notification, widget, audio focus, haptics, exports | `window.SonariumAndroid` and `NativeSound` ([NativeSound.tsx:6-15](../packages/player/src/components/NativeSound.tsx#L6-L15)) |
 | mobile lyrics | lrclib, netease, kugou, genius and ovh fallbacks with a bounded cache | [providers.ts:440-473](../packages/player/src/services/mobileLyrics/providers.ts#L440-L473) |
 | android stream resolver | innertube search and playback, piped fallback, local stream proxy | [ytdlp.rs:237-283](../packages/player/src-tauri/src/ytdlp.rs#L237-L283), [stream_server.rs:12-13](../packages/player/src-tauri/src/stream_server.rs#L12-L13) |
-| adblock | host blocklist in the native http layer and stream proxy | [adblock.rs:1-30](../packages/player/src-tauri/src/adblock.rs#L1-L30) |
+| adblock | generated host blocklist (EasyList/EasyPrivacy via AdNauseam defaults) in the native http layer and stream proxy, with provider allowlists | [adblock.rs:1-70](../packages/player/src-tauri/src/adblock.rs#L1-L70) |
 | jam | lan remote control, kept from nuclear and hardened by the ip and host filter | [http_api/access.rs:14-90](../packages/player/src-tauri/src/http_api/access.rs#L14-L90) |
 | sonarium changelog | product history shown in what's new | [WhatsNew.tsx:6-8](../packages/player/src/views/WhatsNew/WhatsNew.tsx#L6-L8) |
 | release and fdroid work | android release workflow, signing, fdroid metadata | `.github/workflows/release-android.yml`, `fdroid/` |
@@ -103,7 +103,7 @@ this table records the upstream-facing surfaces that are not part of the android
 | peer sync and p2p | removed with the lan sync server and its pairing flow. the remaining `streamingPairingSync` pairs a metadata provider with its streaming provider, not two devices. | [CHANGELOG.md:9-10](../CHANGELOG.md#L9-L10), [Security-Model.md:12-13](./wiki/Security-Model.md#L12-L13), [streamingPairingSync.ts:8-34](../packages/player/src/services/streamingPairingSync.ts#L8-L34) |
 | spotify account sync | removed. the only remaining spotify reference is a share url builder for a track id, not an account handoff. | [CHANGELOG.md:9-10](../CHANGELOG.md#L9-L10), [shareService.ts:38-39](../packages/player/src/services/shareService.ts#L38-L39) |
 | stream verification | removed, including the third-party mapping service. no artist, title, or generated author id is sent to it. | [CHANGELOG.md:14](../CHANGELOG.md#L14), [Security-Model.md:14-15](./wiki/Security-Model.md#L14-L15) |
-| sponsorblock | removed. the external segment lookup is replaced by the local host blocklist in the http layer and stream proxy. | [CHANGELOG.md:11-13](../CHANGELOG.md#L11-L13), [adblock.rs:1-30](../packages/player/src-tauri/src/adblock.rs#L1-L30) |
+| sponsorblock | removed. the external segment lookup is replaced by the local host blocklist in the http layer and stream proxy. | [CHANGELOG.md:11-13](../CHANGELOG.md#L11-L13), [adblock.rs:1-70](../packages/player/src-tauri/src/adblock.rs#L1-L70) |
 | wrapped listening stats | removed. | [CHANGELOG.md:17](../CHANGELOG.md#L17) |
 | vibe cards | removed. | [CHANGELOG.md:17](../CHANGELOG.md#L17) |
 | self-updater | removed. there is no updater plugin, no updater artifact, and no apk installer bridge. android updates through the store or the release page. | [tauri.conf.json:33](../packages/player/src-tauri/tauri.conf.json#L33), [CHANGELOG.md:15-16](../CHANGELOG.md#L15-L16) |

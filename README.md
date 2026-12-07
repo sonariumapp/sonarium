@@ -14,7 +14,7 @@ sonarium is an android music player built on the nuclear backend and api ecosyst
 - **built for phones:** designed for older and newer android devices, with queue and player updates isolated from playback ticks. measurements live in `docs/resource-measurements.md`.
 - **your music:** local files, offline downloads, playlists, lyrics and plugins.
 - **nuclear backend:** uses the nuclear backend and api packages. no unrelated third-party services.
-- **private by default:** no telemetry, no tracking, no accounts, no google play, no microtransactions. a small built-in host blocklist drops known ad and tracker requests.
+- **private by default:** no telemetry, no tracking, no accounts, no google play, no microtransactions. a generated host blocklist (EasyList and EasyPrivacy via AdNauseam's defaults) drops known ad and tracker requests, with provider allowlists.
 - **hardened:** no in-app apk sideloading, no p2p or spotify sync server, scoped file access, and stream verification removed.
 - **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, and output device info for usb dacs. webview audio is still decoded and mixed by android, so this is not bit-perfect. native dsd is on the roadmap.
 - **works with vpn/proxy:** built to work well on restricted networks.
@@ -47,12 +47,28 @@ you'll need: node 24+, pnpm, rust (android targets), jdk 21, android sdk/ndk.
 # deps
 corepack pnpm install
 
-# build apk
+# build apk (linux/macos)
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT=$ANDROID_HOME
 export NDK_HOME=$ANDROID_HOME/ndk-bundle
-corepack pnpm --filter @nuclearplayer/player tauri android build --apk --target aarch64 armv7
+corepack pnpm build:android
 ```
+
+on windows (powershell):
+
+```powershell
+corepack pnpm install
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+$env:NDK_HOME = "$env:ANDROID_HOME\ndk\28.2.13676358"
+corepack pnpm build:android
+```
+
+`build:android` builds one universal APK with `arm64-v8a` and
+`armeabi-v7a`. Pass `-- --debug` for a debug build, or
+`-- --targets aarch64` to build a single ABI. Set
+`SONARIUM_KEYSTORE_PATH`, `SONARIUM_KEYSTORE_PASSWORD`, `SONARIUM_KEY_ALIAS`
+and `SONARIUM_KEY_PASSWORD` to sign a release build.
 
 apk ends up in `packages/player/src-tauri/gen/android/app/build/outputs/apk/`
 as `Sonarium-<version>-<abi>-<distribution>-<build>.apk`.

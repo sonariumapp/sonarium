@@ -64,7 +64,7 @@ android does not download or update yt-dlp. `ytdlp_ensure_installed` returns ear
 
 third-party plugins are code. they can make their own requests. the no-telemetry claim covers the app and its first-party modules, not the behavior of a plugin you install.
 
-the native http host blocks non-loopback cleartext http and the ad and tracker host list before a request leaves the device ([http.rs:129-153](../packages/player/src-tauri/src/http.rs#L129-L153), [adblock.rs:1-30](../packages/player/src-tauri/src/adblock.rs#L1-L30)). the local stream proxy applies the same blocklist ([stream_server.rs:150-164](../packages/player/src-tauri/src/stream_server.rs#L150-L164)).
+the native http layer blocks non-loopback cleartext http and the generated ad and tracker host list before a request leaves the device ([http.rs:129-153](../packages/player/src-tauri/src/http.rs#L129-L153), [adblock.rs:1-70](../packages/player/src-tauri/src/adblock.rs#L1-L70)). the list is generated from EasyList and EasyPrivacy (the defaults AdNauseam enables) and provider APIs are allowlisted so playback and lyrics keep working. the local stream proxy applies the same blocklist ([stream_server.rs:150-164](../packages/player/src-tauri/src/stream_server.rs#L150-L164)).
 
 ### user-initiated links
 
