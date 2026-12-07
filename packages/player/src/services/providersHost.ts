@@ -24,9 +24,10 @@ const PROVIDER_KINDS: ProviderKind[] = [
 
 const PREFERRED_PROVIDER_IDS: Partial<Record<ProviderKind, string[]>> = {
   // The default stack for a new install: lossless audio from Monochrome,
-  // Spotify metadata, and the Deezer dashboard.
-  metadata: ['spotify'],
-  streaming: ['monochrome'],
+  // SoundCloud and YouTube as fallbacks, Spotify metadata with Apple artwork
+  // behind it, and the Deezer dashboard.
+  metadata: ['spotify', 'apple-artwork'],
+  streaming: ['monochrome', 'soundcloud', 'youtube'],
   dashboard: ['deezer'],
 };
 
