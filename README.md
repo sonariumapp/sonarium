@@ -73,6 +73,13 @@ and `SONARIUM_KEY_PASSWORD` to sign a release build.
 apk ends up in `packages/player/src-tauri/gen/android/app/build/outputs/apk/`
 as `Sonarium-<version>-<abi>-<distribution>-<build>.apk`.
 
+## forking nuclear mobile
+
+the delta patch, fork notes and regeneration scripts live in
+[sonarium-patches](https://git.cafe/sonariumapp/sonarium-patches)
+([github mirror](https://github.com/sonariumapp/sonarium-patches)). work on a
+new branch, not on `main`. the repo is archived once 1.0.0 ships.
+
 ## credits
 
 - [nuclear](https://github.com/nukeop/nuclear) backend and API by nukeop and contributors
