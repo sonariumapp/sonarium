@@ -85,7 +85,11 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
         await loader.loadMetadata(),
         entry.icon,
       );
-      const api = createPluginAPI(metadata.id, metadata.displayName);
+      const api = createPluginAPI(
+        metadata.id,
+        metadata.displayName,
+        metadata.permissions,
+      );
       // A plugin with a broken entry can hang its TypeScript compile forever.
       // Time it out so one bad plugin cannot block startup or the rest of the
       // registry.

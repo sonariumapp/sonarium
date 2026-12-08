@@ -118,7 +118,7 @@ const loadPluginData = async (
   // Same api instance for onLoad and the store state, so a plugin's onLoad
   // setup (providers, views, settings) is live right after install, matching
   // the boot-time hydration path.
-  const api = createPluginAPI(id, metadata.displayName);
+  const api = createPluginAPI(id, metadata.displayName, metadata.permissions);
   const managedPluginLoader = new PluginLoader(managedPath);
   const { instance } = await managedPluginLoader.load(api);
 

@@ -331,7 +331,8 @@
       "update-available": "Update available",
       "by": "by",
       "on": "On",
-      "off": "Off"
+      "off": "Off",
+      "permissions": "permissions"
     },
     "store": {
       "searchPlaceholder": "Search plugins...",

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HttpHost } from '@nuclearplayer/plugin-sdk';
 
 import { setSetting } from '../stores/settingsStore';
+import { PluginCapabilityError } from './plugins/pluginPermissions';
 import { STRICT_OFFLINE_SETTING_ID, StrictOfflineError } from './privacyGuard';
 import { createPrivacyHttpHost } from './privacyHttpHost';
 import { clearPrivacyLog, getPrivacyLog } from './privacyLog';
@@ -55,6 +56,22 @@ describe('createPrivacyHttpHost', () => {
     ).rejects.toBeInstanceOf(StrictOfflineError);
     expect(host.fetch).not.toHaveBeenCalled();
     expect(getPrivacyLog()[0]?.blocked).toBe(true);
+  });
+
+  it('keeps requests inside the declared network scope', async () => {
+    const host = createHost();
+    const wrapped = createPrivacyHttpHost('demo', host, [
+      'network:api.example.com',
+    ]);
+
+    await expect(
+      wrapped.fetch('https://evil.example/track'),
+    ).rejects.toBeInstanceOf(PluginCapabilityError);
+    expect(host.fetch).not.toHaveBeenCalled();
+
+    const response = await wrapped.fetch('https://api.example.com/track');
+    expect(response.status).toBe(200);
+    expect(host.fetch).toHaveBeenCalledTimes(1);
   });
 
   it('still allows loopback requests when strict offline is on', async () => {
