@@ -6,6 +6,11 @@
 
 built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosystem.
 
+## desktop
+
+a desktop port using the nuclear desktop codebase is in progress. it is not
+available yet. releases here are android only for now.
+
 ## what it is
 
 sonarium is an android music player built on the nuclear backend and api ecosystem.
