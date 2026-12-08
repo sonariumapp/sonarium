@@ -167,7 +167,7 @@ jobs:
             exit 1
           fi
 
-          SIGNER_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+          SIGNER_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | sed -n -E 's/^(V[0-9]+ Signer|Signer #1) certificate SHA-256 digest: //p' | head -n 1)"
           if [ -z "$SIGNER_SHA256" ]; then
             echo "::error::Could not read the signer certificate digest."
             exit 1
