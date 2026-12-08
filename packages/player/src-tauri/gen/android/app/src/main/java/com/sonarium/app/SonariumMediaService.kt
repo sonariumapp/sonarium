@@ -13,12 +13,20 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioManager
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.BassBoost
+import android.media.audiofx.DynamicsProcessing
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -39,6 +47,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import org.json.JSONArray
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import kotlin.concurrent.thread
@@ -72,6 +81,16 @@ class SonariumMediaService : MediaSessionService() {
     val lyricsOffsetMs: Long = 0L,
   )
 
+  /** One entry of the native ExoPlayer queue. [mediaId] is the JS queue item id. */
+  private data class NativeQueueEntry(
+    val mediaId: String,
+    val url: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val artworkUrl: String,
+  )
+
   companion object {
     private const val CHANNEL_ID = "sonarium_playback"
     private const val NOTIFICATION_ID = 4242
@@ -80,6 +99,9 @@ class SonariumMediaService : MediaSessionService() {
     // Refuse anything above this: real covers compress far smaller, so hitting
     // the cap means the body is not a cover we should spend memory on.
     private const val ARTWORK_MAX_BYTES = 8 * 1024 * 1024
+    // ReplayGain is normally within a few dB; cap the linear gain so a broken
+    // tag cannot ask for an absurd level (the final volume is still 0..1).
+    private const val MAX_NATIVE_GAIN = 4f
     const val ACTION_PLAY = "com.sonarium.app.media.PLAY"
     const val ACTION_PAUSE = "com.sonarium.app.media.PAUSE"
     const val ACTION_NEXT = "com.sonarium.app.media.NEXT"
@@ -95,6 +117,10 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var instance: SonariumMediaService? = null
     @Volatile private var pending: NowPlaying? = null
     @Volatile private var pendingSource: Pair<String, Long>? = null
+    @Volatile private var pendingQueue: Pair<String, Int>? = null
+    @Volatile private var pendingReplayGainLinear: Float? = null
+    @Volatile private var pendingLimiterEnabled: Boolean? = null
+    @Volatile private var pendingUserVolume: Float? = null
 
     private fun start(context: Context, forPlayback: Boolean) {
       if (instance != null) return
@@ -137,6 +163,25 @@ class SonariumMediaService : MediaSessionService() {
       }
     }
 
+    /**
+     * Hands ExoPlayer the current track plus a resolved lookahead window.
+     * [itemsJson] is a JSON array of {id,url,title,artist,album,artworkUrl};
+     * [startIndex] points at the item that should play now.
+     */
+    fun setQueue(context: Context, itemsJson: String, startIndex: Int) {
+      val svc = instance
+      if (svc != null) {
+        svc.mainHandler.post { svc.applyNativeQueue(itemsJson, startIndex) }
+      } else {
+        pendingQueue = itemsJson to startIndex
+        start(context, true)
+      }
+    }
+
+    fun clearQueue(context: Context) {
+      instance?.mainHandler?.post { instance?.clearNativeQueue() }
+    }
+
     fun play(context: Context) {
       val svc = instance
       if (svc != null) {
@@ -158,8 +203,25 @@ class SonariumMediaService : MediaSessionService() {
       instance?.mainHandler?.post { instance?.stopNative() }
     }
 
+    fun setDsp(eqJson: String, bassDb: Float, loudnessDb: Float) {
+      instance?.mainHandler?.post {
+        instance?.applyNativeDsp(eqJson, bassDb, loudnessDb)
+      }
+    }
+
+    fun setReplayGain(gainLinear: Float) {
+      pendingReplayGainLinear = gainLinear
+      instance?.mainHandler?.post { instance?.applyNativeReplayGain(gainLinear) }
+    }
+
+    fun setLimiter(enabled: Boolean) {
+      pendingLimiterEnabled = enabled
+      instance?.mainHandler?.post { instance?.applyNativeLimiter(enabled) }
+    }
+
     fun setVolume(context: Context, volume: Float) {
-      instance?.mainHandler?.post { instance?.nativePlayer?.volume = volume.coerceIn(0f, 1f) }
+      pendingUserVolume = volume
+      instance?.mainHandler?.post { instance?.applyNativeUserVolume(volume) }
     }
 
     fun stopPlayback(context: Context) {
@@ -192,6 +254,18 @@ class SonariumMediaService : MediaSessionService() {
   private var nativePlayer: ExoPlayer? = null
   private var nativeMode = false
   private var nativeSourceUrl: String? = null
+  private var nativeEq: Equalizer? = null
+  private var nativeBass: BassBoost? = null
+  private var nativeLoudness: LoudnessEnhancer? = null
+  private var nativeLimiter: AudioEffect? = null
+  private var dspBandsJson = "[0,0,0,0,0]"
+  private var dspBassDb = 0f
+  private var dspLoudnessDb = 0f
+  // User volume and ReplayGain are kept apart: a gain change must never
+  // overwrite the volume slider, and the product is clamped to full scale.
+  private var userVolume = 1f
+  private var replayGainLinear = 1f
+  private var limiterRequested = false
   private var current: NowPlaying? = null
   private var artworkUrl: String? = null
   private var artwork: Bitmap? = null
@@ -425,7 +499,12 @@ class SonariumMediaService : MediaSessionService() {
         addListener(object : Player.Listener {
           override fun onPlaybackStateChanged(state: Int) {
             when (state) {
-              Player.STATE_READY -> emit("ready")
+              Player.STATE_READY -> {
+                applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
+                applyNativeLimiter(limiterRequested)
+                applyNativeVolume()
+                emit("ready")
+              }
               Player.STATE_ENDED -> {
                 emit("ended")
                 syncMirrorFromNative()
@@ -438,11 +517,36 @@ class SonariumMediaService : MediaSessionService() {
             if (isPlaying) startTicking() else stopTicking()
           }
 
+          override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            // Effects created before the session existed are bound nowhere;
+            // rebuild the limiter once ExoPlayer publishes the real session.
+            if (audioSessionId <= 0) return
+            releaseNativeLimiter()
+            applyNativeLimiter(limiterRequested)
+          }
+
           override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             emit(
               "error",
               "code" to (error.errorCodeName),
               "message" to (error.message ?: "Native playback failed"),
+            )
+            syncMirrorFromNative()
+          }
+
+          override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Only report playback moving on its own. Playlist rewrites (queue
+            // sends, tail appends) also fire this callback but the current
+            // track did not change, and reporting them would advance JS.
+            if (!nativeMode) return
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
+            val exo = nativePlayer ?: return
+            nativeSourceUrl = mediaItem?.localConfiguration?.uri?.toString()
+            emit(
+              "track-changed",
+              "index" to exo.currentMediaItemIndex,
+              "mediaId" to (mediaItem?.mediaId ?: ""),
+              "positionMs" to exo.currentPosition.coerceAtLeast(0),
             )
             syncMirrorFromNative()
           }
@@ -467,6 +571,22 @@ class SonariumMediaService : MediaSessionService() {
     pendingSource?.let { (url, position) ->
       pendingSource = null
       setNativeSource(url, position)
+    }
+    pendingQueue?.let { (json, index) ->
+      pendingQueue = null
+      applyNativeQueue(json, index)
+    }
+    pendingUserVolume?.let { volume ->
+      pendingUserVolume = null
+      applyNativeUserVolume(volume)
+    }
+    pendingReplayGainLinear?.let { gain ->
+      pendingReplayGainLinear = null
+      applyNativeReplayGain(gain)
+    }
+    pendingLimiterEnabled?.let { enabled ->
+      pendingLimiterEnabled = null
+      limiterRequested = enabled
     }
   }
 
@@ -503,6 +623,10 @@ class SonariumMediaService : MediaSessionService() {
         // empty, but never invent a playing state for a null-intent restart.
         val state = pending ?: current
         pending = null
+        // Fulfil the startForegroundService contract before any early return.
+        // A queue-only start has no NowPlaying snapshot yet; without this the
+        // platform kills the process after five seconds.
+        goForeground(buildNotification(state ?: defaultNowPlaying(), session))
         if (state == null) {
           stopSelf()
           return START_NOT_STICKY
@@ -523,6 +647,7 @@ class SonariumMediaService : MediaSessionService() {
     // release the session so media3's unique-id registry frees it; without
     // this the next onCreate throws "Session ID must be unique" and kills
     // the whole app.
+    releaseNativeDsp()
     nativePlayer?.release()
     nativePlayer = null
     session.release()
@@ -633,19 +758,35 @@ class SonariumMediaService : MediaSessionService() {
 
   // ---- JS event pump ------------------------------------------------------
 
-  private fun emit(vararg pairs: Any) {
+  private fun emit(vararg args: Any) {
     // emit("ready") | emit("position", "positionMs" to x, "durationMs" to y) | emit("error", "code" to c, "message" to m)
+    // Accept both pairs and alternating key/value arguments.
     val json = buildString {
       append('{')
       append("\"type\":")
-      val type = pairs[0] as String
+      val type = args[0] as String
       append('"').append(type).append('"')
       var i = 1
-      while (i < pairs.size) {
+      while (i < args.size) {
+        val arg = args[i]
+        val key: String
+        val value: Any?
+        when (arg) {
+          is Pair<*, *> -> {
+            key = arg.first as String
+            value = arg.second
+          }
+          is String -> {
+            key = arg
+            value = args.getOrNull(i + 1)
+            i += 1
+          }
+          else -> break
+        }
         append(',')
-        append('"').append(pairs[i] as String).append("\":")
-        append(jsonValue(pairs[i + 1]))
-        i += 2
+        append('"').append(key).append("\":")
+        append(jsonValue(value ?: ""))
+        i += 1
       }
       append('}')
     }
@@ -663,6 +804,153 @@ class SonariumMediaService : MediaSessionService() {
       .replace("\r", " ") + "\""
   }
 
+  private fun applyNativeDsp(eqJson: String, bassDb: Float, loudnessDb: Float) {
+    dspBandsJson = eqJson
+    dspBassDb = bassDb
+    dspLoudnessDb = loudnessDb
+    val exo = nativePlayer ?: return
+    if (!nativeMode) return
+    val session = exo.audioSessionId
+    if (session <= 0) return
+    try {
+      if (nativeEq == null) nativeEq = Equalizer(0, session)
+      if (nativeBass == null) nativeBass = BassBoost(0, session)
+      if (nativeLoudness == null) nativeLoudness = LoudnessEnhancer(session)
+    } catch (_: Exception) {
+      return
+    }
+
+    val bands = runCatching {
+      val array = JSONArray(eqJson)
+      FloatArray(array.length()) { index -> array.optDouble(index, 0.0).toFloat() }
+    }.getOrElse { FloatArray(0) }
+    val hasBands = bands.any { kotlin.math.abs(it) > 0.01f }
+    val hasBass = bassDb > 0.01f
+    val hasLoudness = loudnessDb > 0.01f
+
+    try {
+      nativeEq?.let { eq ->
+        eq.enabled = hasBands
+        if (hasBands && bands.isNotEmpty()) {
+          val nativeBands = eq.numberOfBands.toInt()
+          for (band in 0 until nativeBands) {
+            val center = eq.getCenterFreq(band.toShort()) / 1000.0
+            val index = when {
+              center < 150 -> 0
+              center < 600 -> 1
+              center < 2000 -> 2
+              center < 8000 -> 3
+              else -> 4
+            }
+            val db = bands.getOrElse(index) { 0f }.coerceIn(-12f, 12f)
+            eq.setBandLevel(band.toShort(), (db * 100).toInt().toShort())
+          }
+        }
+      }
+      nativeBass?.let {
+        it.enabled = hasBass
+        if (hasBass) {
+          it.setStrength((bassDb / 12f * 1000f).toInt().coerceIn(0, 1000).toShort())
+        }
+      }
+      nativeLoudness?.let {
+        it.enabled = hasLoudness
+        if (hasLoudness) it.setTargetGain((loudnessDb * 100).toInt())
+      }
+    } catch (_: Exception) {
+      // effects are best effort; never break playback
+    }
+  }
+
+  private fun releaseNativeDsp() {
+    runCatching { nativeEq?.release() }
+    runCatching { nativeBass?.release() }
+    runCatching { nativeLoudness?.release() }
+    releaseNativeLimiter()
+    nativeEq = null
+    nativeBass = null
+    nativeLoudness = null
+  }
+
+  private fun applyNativeUserVolume(volume: Float) {
+    userVolume = if (volume.isFinite()) volume.coerceIn(0f, 1f) else 1f
+    applyNativeVolume()
+  }
+
+  private fun applyNativeReplayGain(gainLinear: Float) {
+    replayGainLinear = if (gainLinear.isFinite()) {
+      gainLinear.coerceIn(0f, MAX_NATIVE_GAIN)
+    } else {
+      1f
+    }
+    applyNativeVolume()
+  }
+
+  /** ExoPlayer volume is 0..1, so the gain sits on top of the user volume. */
+  private fun applyNativeVolume() {
+    nativePlayer?.volume = (userVolume * replayGainLinear).coerceIn(0f, 1f)
+  }
+
+  private fun applyNativeLimiter(enabled: Boolean) {
+    limiterRequested = enabled
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+    if (!enabled) {
+      runCatching { nativeLimiter?.enabled = false }
+      return
+    }
+    val exo = nativePlayer ?: return
+    if (!nativeMode) return
+    val audioSession = exo.audioSessionId
+    if (audioSession <= 0) return
+    try {
+      val effect = nativeLimiter
+        ?: createNativeLimiter(audioSession)?.also { nativeLimiter = it }
+        ?: return
+      effect.enabled = true
+    } catch (_: Exception) {
+      // A device may reject the effect even on API 28+; playback stays intact.
+      releaseNativeLimiter()
+    }
+  }
+
+  /**
+   * Brickwall-ish tail limiter matching the Web Audio graph: -1 dBFS
+   * threshold, hard ratio, 3 ms attack, 250 ms release. The effect owns its
+   * own audio session; creation failures are silent.
+   */
+  @RequiresApi(Build.VERSION_CODES.P)
+  private fun createNativeLimiter(audioSession: Int): AudioEffect? =
+    try {
+      val limiter = DynamicsProcessing.Limiter(
+        true, // inUse
+        true, // enabled
+        0, // linkGroup
+        3f, // attackTime (ms)
+        250f, // releaseTime (ms)
+        20f, // ratio
+        -1f, // threshold (dBFS)
+        0f, // postGain (dB)
+      )
+      val config = DynamicsProcessing.Config.Builder(
+        DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+        2, // channelCount
+        false, 0, // preEq
+        false, 0, // multiband compressor
+        false, 0, // postEq
+        true, // limiter
+      )
+        .setLimiterAllChannelsTo(limiter)
+        .build()
+      DynamicsProcessing(0, audioSession, config)
+    } catch (_: Exception) {
+      null
+    }
+
+  private fun releaseNativeLimiter() {
+    runCatching { nativeLimiter?.release() }
+    nativeLimiter = null
+  }
+
   private fun setNativeSource(url: String, startPositionMs: Long) {
     val exo = nativePlayer ?: return
     nativeMode = true
@@ -672,6 +960,154 @@ class SonariumMediaService : MediaSessionService() {
       exo.prepare()
     }
     exo.seekTo(startPositionMs.coerceAtLeast(0))
+  }
+
+  /**
+   * Applies a queue window from the webview. The current item is at
+   * [startIndex] and everything after it is already-resolved lookahead.
+   *
+   * When the current track is already loaded we only touch the tail, so a
+   * lookahead that grows while the track plays never restarts it. A different
+   * current track replaces the playlist and keeps playWhenReady, which is what
+   * the JS queue expects after next/previous.
+   */
+  private fun applyNativeQueue(itemsJson: String, startIndex: Int) {
+    val exo = nativePlayer ?: return
+    val items = parseNativeQueue(itemsJson)
+    if (items.isEmpty()) {
+      clearNativeQueue()
+      return
+    }
+
+    nativeMode = true
+    val index = startIndex.coerceIn(0, items.lastIndex)
+    val mediaItems = items.map { it.toMediaItem() }
+    val start = mediaItems[index]
+    val current = exo.currentMediaItem
+
+    if (current == null || current.mediaId != start.mediaId) {
+      nativeSourceUrl = items[index].url
+      exo.setMediaItems(mediaItems, index, 0L)
+      exo.prepare()
+      return
+    }
+
+    nativeSourceUrl = items[index].url
+    val currentIndex = exo.currentMediaItemIndex
+    val currentUri = current.localConfiguration?.uri?.toString()
+    val nextUri = start.localConfiguration?.uri?.toString()
+    val position = exo.currentPosition.coerceAtLeast(0)
+
+    if (currentUri != nextUri) {
+      // Same queue item, re-resolved url. Keep the playback position.
+      exo.replaceMediaItem(currentIndex, start)
+      exo.seekTo(currentIndex, position)
+    }
+    reconcileQueueTail(exo, currentIndex, mediaItems.drop(index + 1))
+  }
+
+  private fun reconcileQueueTail(
+    exo: ExoPlayer,
+    currentIndex: Int,
+    desiredTail: List<MediaItem>,
+  ) {
+    if (currentIndex < 0) return
+    val existingCount = exo.mediaItemCount - currentIndex - 1
+    val existingTail = (0 until existingCount).map {
+      exo.getMediaItemAt(currentIndex + 1 + it)
+    }
+
+    if (sameQueueTail(desiredTail, existingTail)) return
+
+    val shared = minOf(desiredTail.size, existingTail.size)
+    val prefixMatches = (0 until shared).all {
+      sameQueueItem(desiredTail[it], existingTail[it])
+    }
+
+    if (prefixMatches) {
+      if (desiredTail.size > existingTail.size) {
+        exo.addMediaItems(desiredTail.drop(existingTail.size))
+      }
+      // A shorter window just means the lookahead was not resolved yet;
+      // keeping the already-loaded tail is harmless.
+      return
+    }
+
+    if (existingCount == 0) {
+      if (desiredTail.isNotEmpty()) exo.addMediaItems(desiredTail)
+      return
+    }
+
+    exo.replaceMediaItems(
+      currentIndex + 1,
+      exo.mediaItemCount,
+      desiredTail,
+    )
+  }
+
+  private fun sameQueueTail(
+    desired: List<MediaItem>,
+    existing: List<MediaItem>,
+  ): Boolean =
+    desired.size == existing.size &&
+      desired.indices.all { sameQueueItem(desired[it], existing[it]) }
+
+  private fun sameQueueItem(left: MediaItem, right: MediaItem): Boolean =
+    left.mediaId == right.mediaId &&
+      left.localConfiguration?.uri == right.localConfiguration?.uri
+
+  private fun parseNativeQueue(itemsJson: String): List<NativeQueueEntry> =
+    runCatching {
+      val array = JSONArray(itemsJson)
+      val seen = mutableSetOf<String>()
+      buildList {
+        for (i in 0 until array.length()) {
+          val obj = array.optJSONObject(i) ?: continue
+          val url = obj.optString("url").trim()
+          if (url.isEmpty()) continue
+          val id = obj.optString("id").trim().ifEmpty { "$MEDIA_ID-queue-$i" }
+          if (!seen.add(id)) continue
+          add(
+            NativeQueueEntry(
+              mediaId = id,
+              url = url,
+              title = obj.optString("title"),
+              artist = obj.optString("artist"),
+              album = obj.optString("album"),
+              artworkUrl = obj.optString("artworkUrl"),
+            ),
+          )
+        }
+      }
+    }.getOrElse { error ->
+      Log.w("SonariumMediaService", "Ignoring malformed queue: ${error.message}")
+      emptyList()
+    }
+
+  private fun NativeQueueEntry.toMediaItem(): MediaItem {
+    val metadata = MediaMetadata.Builder()
+      .setTitle(title)
+      .setArtist(artist)
+      .setAlbumTitle(album)
+      .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+      .apply {
+        if (artworkUrl.isNotBlank()) {
+          runCatching { setArtworkUri(Uri.parse(artworkUrl)) }
+        }
+      }
+      .build()
+    return MediaItem.Builder()
+      .setMediaId(mediaId)
+      .setUri(url)
+      .setMediaMetadata(metadata)
+      .build()
+  }
+
+  private fun clearNativeQueue() {
+    nativeMode = false
+    nativeSourceUrl = null
+    nativePlayer?.clearMediaItems()
+    stopTicking()
   }
 
   private fun playNow() {

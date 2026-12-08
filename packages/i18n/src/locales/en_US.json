@@ -331,7 +331,8 @@
       "update-available": "Update available",
       "by": "by",
       "on": "On",
-      "off": "Off"
+      "off": "Off",
+      "permissions": "permissions"
     },
     "store": {
       "searchPlaceholder": "Search plugins...",
@@ -363,7 +364,8 @@
       "installError": {
         "title": "Failed to install {{name}}",
         "unverifiedRelease": "The plugin registry has no verified release for this plugin."
-      }
+      },
+      "permissionNote": "Plugins run with the same access as the app. Install only from the curated registry."
     }
   },
   "flatpak": {
@@ -510,6 +512,23 @@
     "layout": {
       "title": "Layout"
     },
+    "privacy": {
+      "title": "Privacy",
+      "strictOffline": {
+        "title": "strict offline mode",
+        "description": "Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet."
+      },
+      "dashboard": {
+        "title": "network activity",
+        "localOnly": "local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.",
+        "strictOfflineOn": "strict offline is on: non-loopback requests are blocked",
+        "strictOfflineOff": "strict offline is off",
+        "empty": "no outgoing requests recorded yet",
+        "blockedCount": "{{count}} blocked",
+        "requestCount": "{{count}} requests",
+        "clear": "clear log"
+      }
+    },
     "integrations": {
       "title": "Integrations",
       "jam": {
@@ -524,6 +543,10 @@
         "apiUrl": {
           "title": "API URL",
           "description": "HTTP API base URL for programmatic access."
+        },
+        "lan": {
+          "title": "LAN access",
+          "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
       "mpd": {
@@ -597,14 +620,14 @@
   "streaming": {
     "ytdlp": {
       "install": {
-        "progress": "Downloading yt-dlp… {{percent}}%",
-        "progressUnknown": "Downloading yt-dlp…",
+        "progress": "Downloading yt-dlp\u2026 {{percent}}%",
+        "progressUnknown": "Downloading yt-dlp\u2026",
         "finished": "yt-dlp downloaded",
         "failed": "Couldn't download yt-dlp"
       },
       "update": {
-        "progress": "Updating yt-dlp… {{percent}}%",
-        "progressUnknown": "Updating yt-dlp…",
+        "progress": "Updating yt-dlp\u2026 {{percent}}%",
+        "progressUnknown": "Updating yt-dlp\u2026",
         "finished": "yt-dlp updated",
         "failed": "Couldn't update yt-dlp"
       }
@@ -620,7 +643,7 @@
         "mseUnavailable": "Streaming is not available because this system lacks MediaSource Extensions. Updating your system web engine may fix this.",
         "appendRejected": "The audio engine rejected the stream data. The codec may be unsupported. Try a different source for this track."
       },
-      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads → Play local files."
+      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads \u2192 Play local files."
     }
   },
   "dsp": {

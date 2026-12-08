@@ -304,6 +304,80 @@ describe('downloadStore', () => {
       );
     });
 
+    it('returns a valid file at play time without touching the download', async () => {
+      const info = downloadedInfo(seededTrack);
+      useDownloadStore.setState({ items: { [seededKey]: info } });
+
+      const playable = await useDownloadStore
+        .getState()
+        .getPlayableDownload(seededTrack);
+
+      expect(playable).toEqual(info);
+      expect(useDownloadStore.getState().items[seededKey]).toEqual(info);
+      expect(
+        useDownloadStore.getState().downloadStates[seededKey],
+      ).toBeUndefined();
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
+    it('never plays a .part file even when the index points at it', async () => {
+      useDownloadStore.setState({
+        items: {
+          [seededKey]: downloadedInfo(seededTrack, {
+            fileName: `${seededKey}.part`,
+          }),
+        },
+      });
+
+      const playable = await useDownloadStore
+        .getState()
+        .getPlayableDownload(seededTrack);
+
+      expect(playable).toBeUndefined();
+      expect(useDownloadStore.getState().items[seededKey]).toBeUndefined();
+      expect(
+        useDownloadStore.getState().downloadStates[seededKey],
+      ).toMatchObject({ phase: 'failed' });
+      expect(statMock).not.toHaveBeenCalled();
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
+    it('treats a zero-byte file as missing instead of playable', async () => {
+      useDownloadStore.setState({
+        items: { [seededKey]: downloadedInfo(seededTrack) },
+      });
+      statMock.mockResolvedValue(fileInfo(0));
+
+      const playable = await useDownloadStore
+        .getState()
+        .getPlayableDownload(seededTrack);
+
+      expect(playable).toBeUndefined();
+      expect(useDownloadStore.getState().items[seededKey]).toBeUndefined();
+      expect(
+        useDownloadStore.getState().downloadStates[seededKey]?.error,
+      ).toMatch(/missing/i);
+    });
+
+    it('does not trust or delete a file whose extension disagrees with the index', async () => {
+      useDownloadStore.setState({
+        items: {
+          [seededKey]: downloadedInfo(seededTrack, {
+            fileName: `${seededKey}.webm`,
+            container: 'm4a',
+          }),
+        },
+      });
+
+      const playable = await useDownloadStore
+        .getState()
+        .getPlayableDownload(seededTrack);
+
+      expect(playable).toBeUndefined();
+      expect(useDownloadStore.getState().items[seededKey]).toBeUndefined();
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
     it('offers a retry that clears the failure and re-downloads', async () => {
       await seedItem();
       statMock.mockRejectedValue(new Error('ENOENT'));

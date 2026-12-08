@@ -15,16 +15,20 @@ const PORT_START: u16 = 9100;
 const PORT_END: u16 = 9109;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
-const IOS_USER_AGENT: &str =
+pub(crate) const IOS_USER_AGENT: &str =
     "com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2_1 like Mac OS X;)";
-const SAFARI_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+pub(crate) const SAFARI_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+pub(crate) const PLAYSTATION_USER_AGENT: &str = "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15";
 
 pub(crate) fn user_agent_for_url(url: &str) -> &'static str {
     if url.contains("googlevideo.com") {
         if url.contains("c=IOS") {
             return IOS_USER_AGENT;
         }
-        if url.contains("c=VISIONOS") || url.contains("c=TVHTML5") {
+        if url.contains("c=TVHTML5") {
+            return PLAYSTATION_USER_AGENT;
+        }
+        if url.contains("c=VISIONOS") {
             return SAFARI_USER_AGENT;
         }
     }
@@ -172,6 +176,11 @@ async fn proxy_stream(
         }
     };
 
+    if let Err(message) = crate::offline::check_url(&target_url) {
+        log::warn!("[StreamServer] {message}");
+        return error_response(StatusCode::FORBIDDEN, message, &headers);
+    }
+
     if target_url.scheme() == "http"
         && !crate::net::is_allowed_cleartext_host(target_url.host_str())
     {
@@ -232,7 +241,22 @@ async fn proxy_stream(
 
     let upstream_status = upstream_response.status();
     if !upstream_status.is_success() && upstream_status != StatusCode::PARTIAL_CONTENT {
-        log::error!("[StreamServer] Streaming service returned: {upstream_status}");
+        let host = target_url.host_str().unwrap_or("<unknown>");
+        let client = target_url
+            .query_pairs()
+            .find(|(key, _)| key == "c")
+            .map(|(_, value)| value.into_owned())
+            .unwrap_or_default();
+        let expire = target_url
+            .query_pairs()
+            .find(|(key, _)| key == "expire")
+            .map(|(_, value)| value.into_owned())
+            .unwrap_or_default();
+        log::error!(
+            "[StreamServer] Streaming service returned: {upstream_status} host={host} c={client} expire={expire} ua={} range={:?}",
+            user_agent_for_url(&url),
+            headers.get(header::RANGE)
+        );
         return error_response(
             StatusCode::from_u16(upstream_status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY),
             format!("Streaming service returned error: {upstream_status}"),
@@ -585,23 +609,39 @@ mod tests {
     use super::*;
 
     #[test]
-    fn picks_matching_user_agent_for_youtube_client_urls() {
+    fn maps_ios_client_urls_to_the_ios_user_agent() {
         assert_eq!(
             user_agent_for_url("https://rr1---sn.googlevideo.com/videoplayback?c=IOS&itag=140"),
             IOS_USER_AGENT
         );
+    }
+
+    #[test]
+    fn maps_tvhtml5_client_urls_to_the_playstation_user_agent() {
+        assert_eq!(
+            user_agent_for_url(
+                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5_SIMPLY_EMBEDDED_PLAYER"
+            ),
+            PLAYSTATION_USER_AGENT
+        );
+        assert_eq!(
+            user_agent_for_url("https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5&itag=140"),
+            PLAYSTATION_USER_AGENT
+        );
+    }
+
+    #[test]
+    fn maps_visionos_client_urls_to_the_safari_user_agent() {
         assert_eq!(
             user_agent_for_url(
                 "https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&itag=140"
             ),
             SAFARI_USER_AGENT
         );
-        assert_eq!(
-            user_agent_for_url(
-                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5_SIMPLY_EMBEDDED_PLAYER"
-            ),
-            SAFARI_USER_AGENT
-        );
+    }
+
+    #[test]
+    fn keeps_the_chrome_user_agent_for_everything_else() {
         assert_eq!(
             user_agent_for_url("https://rr1---sn.googlevideo.com/videoplayback?c=WEB&itag=140"),
             USER_AGENT

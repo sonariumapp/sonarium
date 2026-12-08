@@ -49,6 +49,7 @@ declare global {
         displayName: string,
         mimeType: string,
       ) => string;
+      exportBackup?: (contentBase64: string, displayName: string) => string;
       updateMediaSession?: (
         title: string,
         artist: string,
@@ -81,19 +82,30 @@ declare global {
       getAudioOutputInfo?: () => string;
       isPowerSaveMode?: () => boolean;
       playbackSetSource?: (url: string, startPositionMs: number) => void;
+      playbackSetQueue?: (itemsJson: string, startIndex: number) => void;
+      playbackClearQueue?: () => void;
       playbackPlay?: () => void;
       playbackPause?: () => void;
       playbackSeek?: (positionMs: number) => void;
       playbackStop?: () => void;
       playbackSetVolume?: (volume: number) => void;
+      playbackSetReplayGain?: (gainLinear: number) => void;
+      playbackSetLimiter?: (enabled: boolean) => void;
+      playbackSetDsp?: (
+        eqJson: string,
+        bassDb: number,
+        loudnessDb: number,
+      ) => void;
       playbackPosition?: () => number;
       playbackDuration?: () => number;
     };
     __NUCLEAR_MEDIA_ACTION__?: (action: string, positionMs: number) => void;
     __NUCLEAR_NATIVE_PLAYBACK__?: (event: {
-      type: 'ready' | 'ended' | 'error' | 'position';
+      type: 'ready' | 'ended' | 'error' | 'position' | 'track-changed';
       positionMs?: number;
       durationMs?: number;
+      index?: number;
+      mediaId?: string;
       code?: string;
       message?: string;
     }) => void;
@@ -212,14 +224,24 @@ export const getTrackDownloadKey = (track: Track): string => {
 const downloadFilePath = async (fileName: string): Promise<string> =>
   join(await getCachedAppDataDir(), DOWNLOADS_DIR_NAME, fileName);
 
-// A download only counts as offline-capable while its file is on disk and, for
-// entries written since fileSize was recorded, exactly the size we finished
-// with. A leftover ".part" from a killed process is never complete.
+// A download only counts as offline-capable while its file is on disk, still
+// uses the container the index recorded, and, for entries written since
+// fileSize was recorded, is exactly the size we finished with. A leftover
+// ".part" from a killed process is never complete.
 export const verifyDownloadedFile = async (
-  entry: Pick<DownloadedTrackInfo, 'fileName' | 'fileSize'>,
+  entry: Pick<DownloadedTrackInfo, 'fileName' | 'fileSize' | 'container'>,
 ): Promise<DownloadIntegrity> => {
   if (!entry.fileName || entry.fileName.endsWith('.part')) {
     return 'missing';
+  }
+  const expectedExtension = entry.container?.trim().toLowerCase();
+  if (expectedExtension) {
+    const actualExtension = entry.fileName.split('.').pop()?.toLowerCase();
+    if (actualExtension !== expectedExtension) {
+      // The index and the file on disk disagree about the container. Do not
+      // trust (or delete) the file; it is simply not playable offline.
+      return 'missing';
+    }
   }
   try {
     const info = await stat(await downloadFilePath(entry.fileName));

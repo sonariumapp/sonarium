@@ -26,6 +26,9 @@ const isPlayableLocalUrl = (url: string): boolean =>
 export type ResolveOptions = {
   autoPlay: boolean;
   startPositionSeconds?: number;
+  // Force candidate discovery through a specific provider. Used when the
+  // active provider's stream is rejected (e.g. a dead third-party endpoint).
+  providerId?: string;
 };
 
 export class StreamResolution {
@@ -201,7 +204,7 @@ export class StreamResolution {
       return;
     }
 
-    const candidates = await candidatesForTrack(item.track);
+    const candidates = await candidatesForTrack(item.track, options.providerId);
     if (signal.aborted) {
       return;
     }

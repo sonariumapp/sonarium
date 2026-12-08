@@ -281,6 +281,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
+    id: 'privacy.strictOffline',
+    title: 'preferences.privacy.strictOffline.title',
+    description: 'preferences.privacy.strictOffline.description',
+    category: 'privacy',
+    kind: 'boolean',
+    default: false,
+    widget: { type: 'toggle' },
+  },
+  {
     id: 'layout.leftSidebarWidth',
     title: 'preferences.layout.leftSidebarWidth.title',
     description: 'preferences.layout.leftSidebarWidth.description',
@@ -326,6 +335,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     category: 'integrations',
     kind: 'boolean',
     default: false,
+    widget: { type: 'toggle' },
+  },
+  {
+    id: 'integrations.jam.lan',
+    title: 'preferences.integrations.jam.lan.title',
+    description: 'preferences.integrations.jam.lan.description',
+    category: 'integrations',
+    kind: 'boolean',
+    default: true,
     widget: { type: 'toggle' },
   },
   {

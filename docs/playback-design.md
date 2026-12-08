@@ -34,7 +34,9 @@ and position/ready/ended/error events flow back to the webview through
 limits, on purpose while it is experimental:
 
 - one item at a time, so gapless needs a native queue
-- webview DSP (eq, limiter, replaygain, crossfade) is bypassed
+- the 5-band eq, bass boost and loudness are mirrored onto the native audio
+  session through android audio effects; the limiter, replaygain and crossfade
+  still apply only to the webview path
 - local schemes other than http/https may not resolve in ExoPlayer
 - no native sample-rate negotiation yet
 

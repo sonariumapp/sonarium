@@ -7,6 +7,7 @@ type FetchResponse = {
   status: number;
   statusText: string;
   json: () => Promise<unknown>;
+  text: () => Promise<string>;
 };
 
 type RouteHandler = {
@@ -24,15 +25,40 @@ const createResponse = (
   status: options.status ?? 200,
   statusText: options.statusText ?? 'OK',
   json: async () => body,
+  text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
 });
 
-const findRoute = (url: string): RouteHandler | undefined =>
-  routes.find((route) => {
-    if (typeof route.pattern === 'string') {
-      return url.includes(route.pattern);
-    }
-    return route.pattern.test(url);
-  });
+// Registry tests usually only register the registry document. The signature
+// sidecar gets a default pinned-key record so those tests do not have to
+// repeat it; a test can still register or fail the `.sig` route explicitly.
+const SIGNATURE_PATTERN = 'plugins.json.sig';
+const DEFAULT_SIGNATURE = {
+  algorithm: 'ed25519',
+  keyId: 'test-key',
+  publicKey: '623c15afe670df834582954ee7e3f670b022fa6d22ccaa6dc0f7bc20490172a8',
+  sha256: '0'.repeat(64),
+  signature: '0'.repeat(128),
+};
+
+const matchesRoute = (route: RouteHandler, url: string): boolean => {
+  if (typeof route.pattern === 'string') {
+    return url.includes(route.pattern);
+  }
+  return route.pattern.test(url);
+};
+
+const findRoute = (url: string): RouteHandler | undefined => {
+  if (url.includes(SIGNATURE_PATTERN)) {
+    return routes.find(
+      (route) =>
+        (typeof route.pattern === 'string' &&
+          route.pattern.includes(SIGNATURE_PATTERN)) ||
+        (route.pattern instanceof RegExp &&
+          route.pattern.test(SIGNATURE_PATTERN)),
+    );
+  }
+  return routes.find((route) => matchesRoute(route, url));
+};
 
 const mockFetchImplementation = async (
   input: RequestInfo | URL,
@@ -41,6 +67,9 @@ const mockFetchImplementation = async (
   const route = findRoute(url);
 
   if (!route) {
+    if (url.includes(SIGNATURE_PATTERN)) {
+      return createResponse(DEFAULT_SIGNATURE);
+    }
     throw new Error(`FetchMock: No route matched for URL: ${url}`);
   }
 

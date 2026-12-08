@@ -151,11 +151,33 @@ const isCacheEntryFresh = async (
   return true;
 };
 
+const isJs = (p: string) => p.endsWith('.js') || p.endsWith('.jsx');
+
+/**
+ * ESM plugin zips are valid for other hosts but the app evaluates plugins as
+ * CommonJS. Transform `.js`/`.jsx` to CJS so `export default` and `import`
+ * work instead of failing with "Unexpected token 'export'".
+ */
+async function compileJavaScript(entryPath: string): Promise<string> {
+  const source = await readTextFile(entryPath);
+  const mod = await getEsbuild();
+  const result = await mod.transform(source, {
+    loader: entryPath.endsWith('.jsx') ? 'jsx' : 'js',
+    format: 'cjs',
+    target: 'es2022',
+    sourcefile: entryPath,
+  });
+  return result.code;
+}
+
 export async function compilePlugin(
   entryPath: string,
 ): Promise<string | undefined> {
   if (!isTs(entryPath)) {
-    return undefined;
+    if (!isJs(entryPath)) {
+      return undefined;
+    }
+    return compileJavaScript(entryPath);
   }
 
   const cached = cache.get(entryPath);

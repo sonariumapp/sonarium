@@ -203,6 +203,20 @@ export class PlaybackManager {
     }
   };
 
+  /**
+   * ExoPlayer advanced the queue on its own. The JS queue index is updated by
+   * the native track-changed handler, so only the mounted item bookkeeping
+   * needs to follow; no resolve/startTrack happened.
+   */
+  adoptNativeTrack = (itemId: string): void => {
+    this.mountedItemId = itemId;
+    this.playRequested = false;
+    this.pauseRequested = false;
+    this.pendingAdvance = false;
+    this.lastFinishedItemId = null;
+    this.lastFinishedAt = 0;
+  };
+
   sourceReady = (): void => {
     this.updateMountedItem({ status: 'success' });
   };
@@ -216,7 +230,7 @@ export class PlaybackManager {
     const wasPlaying = useSoundStore.getState().status === 'playing';
 
     const looksLikeExpiredOrBadStream =
-      /403|forbidden|format error|media_element_error|network|src not supported/i.test(
+      /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported/i.test(
         message,
       );
     if (item && looksLikeExpiredOrBadStream) {

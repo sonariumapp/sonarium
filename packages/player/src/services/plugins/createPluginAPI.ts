@@ -12,6 +12,7 @@ import { metadataHost } from '../../services/metadataHost';
 import { navigationHost } from '../../services/navigationHost';
 import { playbackHost } from '../../services/playbackHost';
 import { playlistsHost } from '../../services/playlistsHost';
+import { createPrivacyHttpHost } from '../../services/privacyHttpHost';
 import { providersHost } from '../../services/providersHost';
 import { queueHost } from '../../services/queueHost';
 import { createPluginSettingsHost } from '../../services/settingsHost';
@@ -20,29 +21,60 @@ import { streamingHost } from '../../services/streamingHost';
 import { createViewsHost } from '../../services/viewsHost';
 import { widgetRegistry } from '../../services/widgetRegistry';
 import { ytdlpHost } from '../../services/ytdlpHost';
+import {
+  guardHost,
+  parsePluginPermissions,
+  requireUnrestrictedNetwork,
+} from './pluginPermissions';
 
 export const createPluginAPI = (
   pluginId: string,
   displayName: string,
+  permissions: readonly string[] = [],
 ): NuclearPluginAPI => {
+  const capabilities = parsePluginPermissions(permissions);
+
+  const guardedYtdlp = new Proxy(ytdlpHost, {
+    get(target, property, receiver) {
+      const value = Reflect.get(target, property, receiver);
+      if (typeof value !== 'function') {
+        return value;
+      }
+      return (...args: unknown[]) => {
+        requireUnrestrictedNetwork(pluginId, capabilities);
+        return Reflect.apply(value, target, args);
+      };
+    },
+  });
+
   const api: NuclearPluginAPI = new NuclearPluginAPI({
     settingsHost: createPluginSettingsHost(pluginId, displayName),
     queueHost,
     providersHost,
     streamingHost,
     metadataHost,
-    httpHost,
-    ytdlpHost,
-    favoritesHost,
+    httpHost: createPrivacyHttpHost(pluginId, httpHost, permissions),
+    ytdlpHost: guardedYtdlp,
+    favoritesHost: guardHost(
+      favoritesHost,
+      pluginId,
+      capabilities,
+      'favorites',
+    ),
     playbackHost,
-    playlistsHost,
+    playlistsHost: guardHost(
+      playlistsHost,
+      pluginId,
+      capabilities,
+      'playlists',
+    ),
     dashboardHost,
     discoveryHost,
     eventsHost: eventBus,
-    shellHost,
+    shellHost: guardHost(shellHost, pluginId, capabilities, 'shell'),
     lyricsHost,
     navigationHost,
-    historyHost,
+    historyHost: guardHost(historyHost, pluginId, capabilities, 'history'),
     viewsHost: createViewsHost(pluginId, displayName, () => api),
     widgetRegistry,
     pluginId,

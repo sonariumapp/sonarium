@@ -2,6 +2,30 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.0] - 2026-12-09
+
+first stable release. audio, security and data work on top of beta.10.
+
+### added
+
+- encrypted local backups: argon2id + aes-256-gcm, settings/playlists/queue/favorites/downloads metadata/history, exported to Downloads/Sonarium.
+- privacy dashboard with a local, redacted request log and a clear action.
+- strict offline mode blocks non-loopback requests at the plugin and app api boundaries.
+- native media3 queue window with gapless advance behind `core.playback.nativeAudio`; the webview stays the default.
+- spotify playlist import plugin for public playlists, metadata only.
+- release checksums, `release-manifest.json` and sigstore build provenance.
+
+### changed
+
+- settings category shortcuts show icons above their labels.
+- installed plugins compile in a small parallel pool at startup.
+- the plugin registry audit runs in ci.
+
+### fixed
+
+- git.cafe registry fetches no longer carry a cache buster that returned 400.
+- backup restore reloads the app so in-memory stores cannot overwrite the restored files.
+
 ## [1.0.0-beta.10] - 2026-12-07
 
 design pass for the dense mobile screens, plus the first experimental native playback option and fixes from the beta.9 phone run.

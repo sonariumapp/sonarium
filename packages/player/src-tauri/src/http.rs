@@ -133,6 +133,9 @@ pub async fn http_fetch(request: HttpRequest) -> Result<HttpResponse, String> {
         "http" | "https" => {}
         scheme => return Err(format!("Blocked URL scheme: {}", scheme)),
     }
+
+    crate::offline::check_url(&parsed_url)?;
+
     if parsed_url.scheme() == "http"
         && !crate::net::is_allowed_cleartext_host(parsed_url.host_str())
     {

@@ -38,6 +38,25 @@ export const withTimeout = async <T>(
   }
 };
 
+const runWithConcurrency = async <T>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> => {
+  let next = 0;
+  const runners = Array.from(
+    { length: Math.max(1, Math.min(limit, items.length)) },
+    async () => {
+      while (next < items.length) {
+        const item = items[next];
+        next += 1;
+        await worker(item);
+      }
+    },
+  );
+  await Promise.all(runners);
+};
+
 export const hydratePluginsFromRegistry = async (): Promise<void> => {
   useStartupStore.getState().startStartup();
   const now = Date.now();
@@ -48,13 +67,16 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
 
   const isAndroid = isAndroidRuntime();
 
-  for (const entry of entries) {
+  // Compile in parallel with a small cap: one plugin at a time made startup
+  // scale with the number of installed plugins. Three keeps esbuild-wasm and
+  // the phone's memory in check.
+  await runWithConcurrency(entries, 3, async (entry) => {
     if (isAndroid && entry.id === 'nuclear-mini-player') {
-      continue;
+      return;
     }
     // TODO: Support non-managed paths (dev plugins)
     if (!(await isManagedPluginPath(entry.path))) {
-      continue;
+      return;
     }
     const pluginLoadStartTime = Date.now();
     try {
@@ -63,7 +85,11 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
         await loader.loadMetadata(),
         entry.icon,
       );
-      const api = createPluginAPI(metadata.id, metadata.displayName);
+      const api = createPluginAPI(
+        metadata.id,
+        metadata.displayName,
+        metadata.permissions,
+      );
       // A plugin with a broken entry can hang its TypeScript compile forever.
       // Time it out so one bad plugin cannot block startup or the rest of the
       // registry.
@@ -110,7 +136,7 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
           pluginLoadFinishTime - pluginLoadStartTime,
         );
     }
-  }
+  });
 
   providersHost.resolveActiveOnBootstrap();
 

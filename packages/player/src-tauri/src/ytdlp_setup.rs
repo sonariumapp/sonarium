@@ -343,6 +343,7 @@ async fn download_and_extract(
     binary_path: &Path,
     on_progress: impl Fn(Option<u8>),
 ) -> Result<(), String> {
+    crate::offline::check_network()?;
     let zip_path = ytdlp_dir.join(".download.zip");
 
     fs::create_dir_all(ytdlp_dir)
@@ -399,6 +400,7 @@ async fn download_and_extract(
 }
 
 async fn fetch_latest_release_tag() -> Result<String, String> {
+    crate::offline::check_network()?;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
         .build()
@@ -425,6 +427,11 @@ async fn fetch_latest_release_tag() -> Result<String, String> {
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 async fn check_for_update(app_handle: &AppHandle, ytdlp_dir: &Path, binary_path: &Path) {
+    if crate::offline::is_strict_offline() {
+        debug!("[yt-dlp] Strict offline mode is on, skipping update check");
+        return;
+    }
+
     let existing = read_update_check(ytdlp_dir);
 
     if let Some(ref check) = existing {
@@ -532,6 +539,9 @@ pub async fn ytdlp_ensure_installed(app_handle: AppHandle) -> Result<bool, Strin
     {
         let ytdlp_dir = ytdlp_dir(&app_handle)?;
         let already_installed = ytdlp_dir.join(binary_name()).exists();
+        if !already_installed {
+            crate::offline::check_network()?;
+        }
         let binary_path = ensure_binary(&app_handle).await?;
 
         if already_installed {

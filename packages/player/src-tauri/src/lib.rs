@@ -1,5 +1,6 @@
 pub mod adblock;
 pub mod bridge;
+pub mod backup;
 pub mod commands;
 pub mod db;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -13,8 +14,10 @@ pub mod media_controls;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod mpd;
 pub mod net;
+pub mod offline;
 pub mod pagination;
 pub mod profile;
+pub mod registry_sign;
 mod setup;
 pub mod stream_server;
 #[cfg(windows)]
@@ -47,6 +50,8 @@ macro_rules! specta_commands {
     ($($desktop:tt)*) => {
         tauri_specta::Builder::<tauri::Wry>::new().commands(
             tauri_specta::collect_commands![
+                backup::backup_create,
+                backup::backup_restore,
                 commands::is_flatpak,
                 commands::copy_dir_recursive,
                 commands::extract_zip,
@@ -54,6 +59,8 @@ macro_rules! specta_commands {
                 commands::cancel_download,
                 commands::sha256_file,
                 http::http_fetch,
+                offline::set_strict_offline,
+                registry_sign::verify_registry_signature,
                 ytdlp::ytdlp_search,
                 ytdlp::ytdlp_get_stream,
                 ytdlp::ytdlp_get_playlist,
@@ -96,61 +103,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     {
         specta_commands!()
     }
-}
-
-#[cfg(feature = "seed-user-data")]
-const INITIAL_USER_DATA_ZIP: &[u8] = include_bytes!("../initial_user_data.zip");
-
-#[cfg(feature = "seed-user-data")]
-fn seed_initial_user_data(app_handle: &tauri::AppHandle) {
-    use std::fs;
-    use std::io::Cursor;
-    use tauri::Manager;
-    use zip::ZipArchive;
-
-    let Ok(data_dir) = app_handle.path().app_data_dir() else {
-        return;
-    };
-    let seed_marker = data_dir.join(".seed_v2");
-    if seed_marker.exists() {
-        return;
-    }
-    let plugins_json_path = data_dir.join("plugins.json");
-
-    log::info!(
-        "First launch detected; seeding initial user data into {:?}",
-        data_dir
-    );
-    let _ = fs::create_dir_all(&data_dir);
-
-    let Ok(mut archive) = ZipArchive::new(Cursor::new(INITIAL_USER_DATA_ZIP)) else {
-        return;
-    };
-
-    for i in 0..archive.len() {
-        let Ok(mut entry) = archive.by_index(i) else {
-            continue;
-        };
-        let out_path = data_dir.join(entry.mangled_name());
-        if entry.is_dir() {
-            let _ = fs::create_dir_all(&out_path);
-        } else {
-            if let Some(parent) = out_path.parent() {
-                let _ = fs::create_dir_all(parent);
-            }
-            if let Ok(mut out_file) = fs::File::create(&out_path) {
-                let _ = std::io::copy(&mut entry, &mut out_file);
-            }
-        }
-    }
-
-    if let Ok(contents) = fs::read_to_string(&plugins_json_path) {
-        let new_base = data_dir.to_string_lossy();
-        let rewritten =
-            contents.replace("/home/mustrafa/.local/share/com.nuclearplayer", &new_base);
-        let _ = fs::write(&plugins_json_path, rewritten);
-    }
-    let _ = fs::write(&seed_marker, b"ok");
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -211,8 +163,7 @@ pub fn run() {
             if let Some(name) = &profile {
                 log::info!("Using profile {name}");
             }
-            #[cfg(feature = "seed-user-data")]
-            seed_initial_user_data(app.handle());
+            offline::sync_from_settings(app.handle());
             logging::mark_startup_complete();
             bridge::init_bridge(app.handle().clone());
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

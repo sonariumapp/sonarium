@@ -45,6 +45,7 @@ export const ConnectedPluginItem: FC<ConnectedPluginItemProps> = ({
       author={plugin.metadata.author}
       description={plugin.metadata.description}
       version={plugin.metadata.version}
+      permissions={plugin.metadata.permissions}
       disabled={!plugin.enabled}
       warning={plugin.warning}
       warningText={plugin.warnings.length > 0 ? plugin.warnings[0] : undefined}
@@ -66,6 +67,7 @@ export const ConnectedPluginItem: FC<ConnectedPluginItemProps> = ({
       labels={{
         by: t('installed.by'),
         updateAvailable: t('installed.update-available'),
+        permissions: t('installed.permissions'),
         off: t('installed.off'),
         moreActions: t('common:actions.moreActions'),
       }}

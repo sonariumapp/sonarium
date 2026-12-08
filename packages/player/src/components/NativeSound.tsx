@@ -2,6 +2,18 @@ import { useEffect, useRef } from 'react';
 
 import type { SoundProps } from '@nuclearplayer/hifi';
 
+import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
+import { nativeDspWiringFor } from '../services/nativeDsp';
+import {
+  applyNativeTrackChange,
+  buildNativeQueueWindow,
+  NATIVE_QUEUE_LOOKAHEAD,
+  nativeQueueWindowSignature,
+} from '../services/nativeQueue';
+import { playbackSettings } from '../services/playbackSettings';
+import { useQueueStore } from '../stores/queue/queueStore';
+import { useSettingsStore } from '../stores/settingsStore';
+
 /**
  * Native Android audio output (Media3/ExoPlayer inside SonariumMediaService).
  *
@@ -28,13 +40,85 @@ export const NativeSound: React.FC<SoundProps> = ({
   const eventsRef = useRef({ onTimeUpdate, onEnd, onCanPlay, onError });
   eventsRef.current = { onTimeUpdate, onEnd, onCanPlay, onError };
 
-  // Load the source whenever the URL or requested start position changes.
+  // Hand the current track and a small resolved lookahead to ExoPlayer. When
+  // the bridge has no queue support, or the next url is not resolved, this
+  // degrades to today's single-source behaviour.
   useEffect(() => {
     const android = window.SonariumAndroid;
-    if (!android?.playbackSetSource) {
+    if (!android) {
       return;
     }
-    android.playbackSetSource(src.url, (src.startPositionSeconds ?? 0) * 1000);
+
+    let lastSignature: string | null = null;
+    let syncedUrl: string | null = null;
+    let syncedItemId: string | null = null;
+
+    const sync = (force: boolean): void => {
+      const state = useQueueStore.getState();
+      const item = state.getCurrentItem();
+      if (!item) {
+        return;
+      }
+
+      const srcChanged = syncedUrl !== src.url;
+      // A native auto advance changes the current queue item but leaves
+      // src.url on the previous track until JS resolves the new one. Do not
+      // rebuild a window from that stale url.
+      if (!srcChanged && !force && syncedItemId !== item.id) {
+        return;
+      }
+
+      const window = buildNativeQueueWindow(
+        state.items,
+        state.currentIndex,
+        src.url,
+        {
+          maxAhead: NATIVE_QUEUE_LOOKAHEAD,
+          shuffleEnabled: playbackSettings.shuffleEnabled,
+          repeatMode: playbackSettings.repeatMode,
+        },
+      );
+
+      if (window && android.playbackSetQueue) {
+        const signature = nativeQueueWindowSignature(window);
+        if (!srcChanged && signature === lastSignature) {
+          return;
+        }
+        lastSignature = signature;
+        syncedUrl = src.url;
+        syncedItemId = item.id;
+        android.playbackSetQueue(
+          JSON.stringify(window.items),
+          window.startIndex,
+        );
+        return;
+      }
+
+      if (!srcChanged) {
+        return;
+      }
+      syncedUrl = src.url;
+      syncedItemId = item.id;
+      android.playbackSetSource?.(
+        src.url,
+        (src.startPositionSeconds ?? 0) * 1000,
+      );
+    };
+
+    sync(true);
+    const unsubscribe = useQueueStore.subscribe(() => sync(false));
+    return () => {
+      unsubscribe();
+      try {
+        if (android.playbackClearQueue) {
+          android.playbackClearQueue();
+        } else {
+          android.playbackStop?.();
+        }
+      } catch {
+        // bridge may already be gone during reload
+      }
+    };
   }, [src.url, src.startPositionSeconds]);
 
   // Play / pause mirror.
@@ -66,6 +150,51 @@ export const NativeSound: React.FC<SoundProps> = ({
     window.SonariumAndroid?.playbackSeek?.(seek * 1000);
   }, [seekVersion, seek]);
 
+  // Keep the native effects in step with the DSP settings.
+  useEffect(() => {
+    const push = () => {
+      const state = useMobileEnhancementsStore.getState();
+      window.SonariumAndroid?.playbackSetDsp?.(
+        JSON.stringify(state.eqBands),
+        state.bassBoostDb,
+        state.loudnessBoostDb,
+      );
+    };
+    push();
+    return useMobileEnhancementsStore.subscribe(push);
+  }, [src.url]);
+
+  // ReplayGain follows the current track, the gain setting and the DSP state;
+  // the limiter follows the same signal. Native engine only: NativeSound is
+  // only mounted when that engine is selected.
+  useEffect(() => {
+    const android = window.SonariumAndroid;
+    if (!android) {
+      return;
+    }
+    const push = () => {
+      const dsp = useMobileEnhancementsStore.getState();
+      const track = useQueueStore.getState().getCurrentItem()?.track;
+      const wiring = nativeDspWiringFor({
+        track,
+        eqBands: dsp.eqBands,
+        bassBoostDb: dsp.bassBoostDb,
+        loudnessBoostDb: dsp.loudnessBoostDb,
+      });
+      android.playbackSetReplayGain?.(wiring.replayGainLinear);
+      android.playbackSetLimiter?.(wiring.limiterEnabled);
+    };
+    push();
+    const unsubscribeDsp = useMobileEnhancementsStore.subscribe(push);
+    const unsubscribeQueue = useQueueStore.subscribe(push);
+    const unsubscribeSettings = useSettingsStore.subscribe(push);
+    return () => {
+      unsubscribeDsp();
+      unsubscribeQueue();
+      unsubscribeSettings();
+    };
+  }, [src.url]);
+
   // Volume (0-100 in props, 0-1 for ExoPlayer).
   useEffect(() => {
     if (volume === undefined) {
@@ -94,6 +223,9 @@ export const NativeSound: React.FC<SoundProps> = ({
             duration: (event.durationMs ?? 0) / 1000,
           });
           break;
+        case 'track-changed':
+          applyNativeTrackChange(event.index, event.mediaId);
+          break;
         case 'error':
           handlers.onError?.(
             new Error(event.message || event.code || 'Playback error'),
@@ -105,18 +237,6 @@ export const NativeSound: React.FC<SoundProps> = ({
       delete window.__NUCLEAR_NATIVE_PLAYBACK__;
     };
   }, []);
-
-  // Release the native player when this source unmounts (new source or route
-  // teardown). The service itself keeps running for the system controls.
-  useEffect(() => {
-    return () => {
-      try {
-        window.SonariumAndroid?.playbackStop?.();
-      } catch {
-        // bridge may already be gone during reload
-      }
-    };
-  }, [src.url]);
 
   return null;
 };

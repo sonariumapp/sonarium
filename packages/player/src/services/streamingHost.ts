@@ -157,9 +157,18 @@ const withRetry = async <T>(
   throw new Error('Unreachable');
 };
 
-export const createStreamingHost = (): StreamingHost => ({
-  resolveCandidatesForTrack: async (track: Track) => {
-    const provider = getActiveStreamingProvider();
+export type SonariumStreamingHost = StreamingHost & {
+  resolveCandidatesForTrack(
+    track: Track,
+    providerId?: string,
+  ): Promise<StreamResolutionResult>;
+};
+
+export const createStreamingHost = (): SonariumStreamingHost => ({
+  resolveCandidatesForTrack: async (track: Track, providerId?: string) => {
+    const provider = providerId
+      ? providersHost.get<StreamingProvider>(providerId, 'streaming')
+      : getActiveStreamingProvider();
 
     if (!provider) {
       Logger.streaming.warn('No streaming provider available');
@@ -275,7 +284,7 @@ export const createStreamingHost = (): StreamingHost => ({
   },
 });
 
-export const streamingHost = createStreamingHost();
+export const streamingHost: SonariumStreamingHost = createStreamingHost();
 
 /**
  * Queries ALL installed streaming providers (e.g., YouTube, SoundCloud, Bandcamp, etc.)

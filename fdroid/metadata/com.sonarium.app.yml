@@ -23,7 +23,30 @@ Description: |-
 RepoType: git
 Repo: https://git.cafe/sonariumapp/sonarium.git
 
+# The 1.0.0 commit is a placeholder for the dev tree at audit time (2026-12-09).
+# Replace it with the tag commit before submitting to fdroiddata:
+#   git rev-parse v1.0.0^{}
+# Nothing is submitted and f-droid has not built or shipped 1.0.0.
 Builds:
+  - versionName: 1.0.0
+    versionCode: 1000019
+    commit: b07671441781b51d5463697e560278ce5cc47965
+    subdir: packages/player/src-tauri
+    sudo:
+      - apt-get install -y curl ca-certificates gnupg
+      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - apt-get install -y nodejs
+    output: gen/android/app/build/outputs/apk/universalFoss/release/Sonarium-1.0.0-universalFoss-release.apk
+    build:
+      - cd ../..
+      - corepack pnpm install --frozen-lockfile
+      - corepack pnpm --filter @nuclearplayer/player build:frontend
+      - cd packages/player/src-tauri
+      - rustup target add aarch64-linux-android armv7-linux-androideabi
+      - cargo install --locked tauri-cli --version 2.12.6
+      - cargo tauri android build --apk --target aarch64 armv7 --flavor foss
+    ndk: '28.2.13676358'
+
   - versionName: 1.0.0-beta.10
     versionCode: 1000018
     commit: 4aabba68bbb79d870cd2b8c7087db370903eb9ca
@@ -38,7 +61,7 @@ Builds:
       - corepack pnpm install --frozen-lockfile
       - corepack pnpm --filter @nuclearplayer/player build:frontend
       - cd packages/player/src-tauri
-      - rustup target add aarch64-linux-android
+      - rustup target add aarch64-linux-android armv7-linux-androideabi
       - cargo install --locked tauri-cli --version 2.12.6
       - cargo tauri android build --apk --target aarch64 armv7 --flavor foss
     ndk: '28.2.13676358'
@@ -57,12 +80,12 @@ Builds:
       - corepack pnpm install --frozen-lockfile
       - corepack pnpm --filter @nuclearplayer/player build:frontend
       - cd packages/player/src-tauri
-      - rustup target add aarch64-linux-android
+      - rustup target add aarch64-linux-android armv7-linux-androideabi
       - cargo install --locked tauri-cli --version 2.12.6
       - cargo tauri android build --apk --target aarch64 armv7 --flavor foss
     ndk: '28.2.13676358'
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.0-beta.10
-CurrentVersionCode: 1000018
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1000019

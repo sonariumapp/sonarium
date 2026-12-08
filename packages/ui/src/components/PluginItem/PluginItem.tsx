@@ -19,6 +19,7 @@ type PluginItemProps = {
   author: string;
   description: string;
   version?: string;
+  permissions?: string[];
   updateAvailable?: boolean;
   icon?: ReactNode;
   onViewDetails?: () => void;
@@ -35,6 +36,7 @@ type PluginItemProps = {
   isLoading?: boolean;
   labels?: {
     by?: string;
+    permissions?: string;
     updateAvailable?: string;
     details?: string;
     reload?: string;
@@ -49,6 +51,7 @@ export const PluginItem: FC<PluginItemProps> = ({
   author,
   description,
   version,
+  permissions,
   updateAvailable = false,
   icon,
   onViewDetails,
@@ -229,6 +232,14 @@ export const PluginItem: FC<PluginItemProps> = ({
           >
             {description}
           </p>
+          {permissions && permissions.length > 0 && (
+            <p
+              data-testid="plugin-permissions"
+              className="text-muted-foreground mt-1 font-mono text-[10px] leading-tight break-words select-none"
+            >
+              {labels.permissions ?? 'permissions'}: {permissions.join(', ')}
+            </p>
+          )}
         </div>
       </div>
 

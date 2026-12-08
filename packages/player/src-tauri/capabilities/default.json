@@ -26,6 +26,9 @@
         },
         {
           "path": "$APPDATA/downloads/**/*"
+        },
+        {
+          "path": "$APPDATA/backups/**"
         }
       ]
     },
@@ -105,6 +108,12 @@
         },
         {
           "path": "$APPDATA/downloads/**/*"
+        },
+        {
+          "path": "$APPDATA/backups"
+        },
+        {
+          "path": "$APPDATA/backups/**"
         }
       ]
     },
@@ -214,6 +223,9 @@
         },
         {
           "path": "$APPDATA/downloads/**/*"
+        },
+        {
+          "path": "$APPDATA/backups/**"
         }
       ]
     }

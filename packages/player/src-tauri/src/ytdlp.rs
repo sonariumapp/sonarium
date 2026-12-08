@@ -7,6 +7,7 @@ use log::debug;
 use log::error;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use std::process::{Command, Stdio};
+use std::time::Duration;
 use tauri::{command, AppHandle};
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -150,6 +151,11 @@ fn normalize_album_artists(info: &YtdlpJson) -> Vec<String> {
 
 static VISITOR_DATA: tokio::sync::OnceCell<String> = tokio::sync::OnceCell::const_new();
 
+// Keep a single bad candidate from stalling playback: one short probe per
+// client, and short requests for the player/fallback lookups themselves.
+const INNERTUBE_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+const STREAM_PROBE_TIMEOUT: Duration = Duration::from_secs(8);
+
 fn parse_duration_text(text: &str) -> Option<f64> {
     let parts: Vec<f64> = text
         .trim()
@@ -239,6 +245,7 @@ async fn get_visitor_data(client: &reqwest::Client) -> String {
         .get_or_init(|| async {
             if let Ok(resp) = client
                 .get("https://www.youtube.com/sw.js_data")
+                .timeout(INNERTUBE_REQUEST_TIMEOUT)
                 .send()
                 .await
             {
@@ -441,32 +448,22 @@ fn select_best_piped_audio_stream<'a>(
     valid.into_iter().last()
 }
 
-async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
-    let video_id = extract_video_id(target);
-    let client = crate::net::http_client_builder()
-        .timeout(std::time::Duration::from_secs(20))
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let visitor_data = get_visitor_data(&client).await;
-
-    let clients = [
+fn innertube_clients(visitor_data: &str) -> [(&'static str, &'static str, serde_json::Value); 3] {
+    [
         (
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+            "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            crate::stream_server::PLAYSTATION_USER_AGENT,
             serde_json::json!({
-                "clientName": "VISIONOS",
-                "clientVersion": "0.1",
-                "deviceMake": "Apple",
-                "deviceModel": "RealityDevice14,1",
-                "osName": "visionOS",
-                "osVersion": "1.3.21O771",
+                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+                "clientVersion": "2.0",
                 "hl": "en",
                 "gl": "US",
                 "visitorData": visitor_data
             }),
         ),
         (
-            "com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2_1 like Mac OS X;)",
+            "IOS",
+            crate::stream_server::IOS_USER_AGENT,
             serde_json::json!({
                 "clientName": "IOS",
                 "clientVersion": "20.03.02",
@@ -480,18 +477,64 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
             }),
         ),
         (
-            "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15",
+            "VISIONOS",
+            crate::stream_server::SAFARI_USER_AGENT,
             serde_json::json!({
-                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-                "clientVersion": "2.0",
+                "clientName": "VISIONOS",
+                "clientVersion": "0.1",
+                "deviceMake": "Apple",
+                "deviceModel": "RealityDevice14,1",
+                "osName": "visionOS",
+                "osVersion": "1.3.21O771",
                 "hl": "en",
                 "gl": "US",
                 "visitorData": visitor_data
             }),
         ),
-    ];
+    ]
+}
 
-    for (ua, client_ctx) in clients {
+fn is_accepted_stream_status(status: reqwest::StatusCode) -> bool {
+    status == reqwest::StatusCode::OK || status == reqwest::StatusCode::PARTIAL_CONTENT
+}
+
+// The stream proxy replays the URL with the client-specific User-Agent, so the
+// only useful check is one that uses the same UA. A 401 here means the URL is
+// already dead and the caller should move on to the next client.
+async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
+    let user_agent = crate::stream_server::user_agent_for_url(url);
+    match client
+        .get(url)
+        .header(reqwest::header::USER_AGENT, user_agent)
+        .header(reqwest::header::RANGE, "bytes=0-1")
+        .timeout(STREAM_PROBE_TIMEOUT)
+        .send()
+        .await
+    {
+        Ok(response) if is_accepted_stream_status(response.status()) => true,
+        Ok(response) => {
+            debug!("[yt-dlp] Stream URL rejected with {}", response.status());
+            false
+        }
+        Err(error) => {
+            debug!("[yt-dlp] Stream URL probe failed: {}", error);
+            false
+        }
+    }
+}
+
+async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
+    let video_id = extract_video_id(target);
+    let client = crate::net::http_client_builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let visitor_data = get_visitor_data(&client).await;
+
+    let clients = innertube_clients(&visitor_data);
+
+    for (client_name, ua, client_ctx) in clients {
         let body = serde_json::json!({
             "context": { "client": client_ctx },
             "videoId": video_id,
@@ -501,6 +544,7 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
 
         let mut req = client
             .post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+            .timeout(INNERTUBE_REQUEST_TIMEOUT)
             .header("User-Agent", ua);
         if !visitor_data.is_empty() {
             req = req.header("X-Goog-Visitor-Id", &visitor_data);
@@ -528,6 +572,13 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
             .and_then(|u| u.as_str())
             .unwrap()
             .to_string();
+
+        if !is_playable_stream_url(&client, &stream_url).await {
+            log::warn!("[yt-dlp] {client_name} stream is unplayable, trying next client");
+            continue;
+        }
+        log::info!("[yt-dlp] {client_name} stream accepted");
+
         let mime = chosen
             .get("mimeType")
             .and_then(|m| m.as_str())
@@ -578,6 +629,7 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
     }
 
     // Automatic failover to public Piped API instances if InnerTube is rate-limited
+    log::warn!("[yt-dlp] all InnerTube clients failed, falling back to Piped");
     let piped_instances = [
         "https://pipedapi.kavin.rocks",
         "https://api.piped.private.coffee",
@@ -585,7 +637,12 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
     ];
     for base in piped_instances {
         let url = format!("{base}/streams/{video_id}");
-        let Ok(resp) = client.get(&url).send().await else {
+        let Ok(resp) = client
+            .get(&url)
+            .timeout(INNERTUBE_REQUEST_TIMEOUT)
+            .send()
+            .await
+        else {
             continue;
         };
         if !resp.status().is_success() {
@@ -605,6 +662,12 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
             .and_then(|u| u.as_str())
             .unwrap()
             .to_string();
+
+        if !is_playable_stream_url(&client, &stream_url).await {
+            debug!("[yt-dlp] Piped stream from {base} is unplayable, trying next instance");
+            continue;
+        }
+
         let mime_lower = chosen
             .get("mimeType")
             .and_then(|m| m.as_str())
@@ -760,6 +823,7 @@ pub async fn ytdlp_search(
     query: String,
     max_results: Option<u32>,
 ) -> Result<Vec<YtdlpSearchResult>, String> {
+    crate::offline::check_network()?;
     let limit = max_results.unwrap_or(10);
     debug!("[yt-dlp] Searching: {} (limit: {})", query, limit);
 
@@ -829,6 +893,7 @@ pub async fn ytdlp_get_stream(
     };
 
     debug!("[yt-dlp] Getting stream for: {}", resolved_url);
+    crate::offline::check_network()?;
 
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
@@ -894,6 +959,7 @@ pub async fn ytdlp_get_playlist(
     app_handle: AppHandle,
     url: String,
 ) -> Result<YtdlpPlaylistInfo, String> {
+    crate::offline::check_network()?;
     debug!("[yt-dlp] Getting playlist: {}", url);
 
     #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -1252,6 +1318,64 @@ not json
 
             let chosen = select_best_innertube_audio_format(&formats).unwrap();
             assert_eq!(chosen["url"], "https://example.com/opus");
+        }
+    }
+
+    mod innertube_client_tests {
+        use super::*;
+
+        #[test]
+        fn tries_tvhtml5_then_ios_then_visionos() {
+            let clients = innertube_clients("");
+            let names: Vec<&str> = clients.iter().map(|(name, _, _)| *name).collect();
+            assert_eq!(
+                names,
+                vec!["TVHTML5_SIMPLY_EMBEDDED_PLAYER", "IOS", "VISIONOS"]
+            );
+        }
+
+        #[test]
+        fn carries_visitor_data_on_every_client() {
+            let clients = innertube_clients("visitor-123");
+            for (_, _, context) in &clients {
+                assert_eq!(context["visitorData"], "visitor-123");
+            }
+        }
+
+        #[test]
+        fn client_user_agents_match_the_stream_proxy_mapping() {
+            let clients = innertube_clients("");
+            let expected = [
+                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5&itag=140",
+                "https://rr1---sn.googlevideo.com/videoplayback?c=IOS&itag=140",
+                "https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&itag=140",
+            ];
+            for ((_, user_agent, _), url) in clients.iter().zip(expected) {
+                assert_eq!(*user_agent, crate::stream_server::user_agent_for_url(url));
+            }
+        }
+    }
+
+    mod stream_probe_tests {
+        use super::*;
+
+        #[test]
+        fn accepts_ok_and_partial_content() {
+            assert!(is_accepted_stream_status(reqwest::StatusCode::OK));
+            assert!(is_accepted_stream_status(
+                reqwest::StatusCode::PARTIAL_CONTENT
+            ));
+        }
+
+        #[test]
+        fn rejects_auth_and_server_errors() {
+            assert!(!is_accepted_stream_status(
+                reqwest::StatusCode::UNAUTHORIZED
+            ));
+            assert!(!is_accepted_stream_status(reqwest::StatusCode::FORBIDDEN));
+            assert!(!is_accepted_stream_status(
+                reqwest::StatusCode::INTERNAL_SERVER_ERROR
+            ));
         }
     }
 }

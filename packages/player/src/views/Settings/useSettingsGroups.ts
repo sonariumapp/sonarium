@@ -16,13 +16,15 @@ export const useSettingsGroups = (): CategoryGroup[] => {
   return useMemo(() => {
     const visibleSettings = Object.values(definitions).filter((d) => !d.hidden);
 
-    const grouped = groupBy(visibleSettings, (d) => d.category);
+    const grouped = groupBy(visibleSettings, (d) => d.category || 'general');
     const groupOrder = [
       'appearance',
       'general',
       'playback',
       'history',
       'integrations',
+      'plugins',
+      'privacy',
       'layout',
     ];
     const rank = (name: string) => {
@@ -32,7 +34,10 @@ export const useSettingsGroups = (): CategoryGroup[] => {
 
     return Object.entries(grouped)
       .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-      .map(([name, settings]) => ({ name, settings }));
+      .map(([name, settings]) => ({
+        name: name === 'undefined' ? 'general' : name,
+        settings,
+      }));
   }, [definitions]);
 };
 

@@ -112,6 +112,9 @@ export const PluginStore: FC = () => {
           selected={category}
           onChange={setCategory}
         />
+        <p className="text-muted-foreground text-[11px] leading-snug">
+          {t('store.permissionNote')}
+        </p>
       </div>
 
       {isLoading && <PluginStoreSkeletonList />}
