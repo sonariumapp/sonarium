@@ -4,6 +4,7 @@ import { useTranslation } from '@nuclearplayer/i18n';
 import { Button, ScrollableArea, ViewShell } from '@nuclearplayer/ui';
 
 import { useDownloadStore } from '../../stores/downloadStore';
+import { BackupPanel } from './BackupPanel';
 import { SettingsSection } from './SettingsSection';
 import { useSettingsGroups } from './useSettingsGroups';
 import { useSettingsScrollSpy } from './useSettingsScrollSpy';
@@ -52,6 +53,7 @@ export const Settings = () => {
                 </div>
               </Fragment>
             ))}
+            <BackupPanel />
           </div>
         </ScrollableArea>
       </div>

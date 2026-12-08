@@ -1,5 +1,6 @@
 package com.sonarium.app
 
+import android.util.Base64
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -187,6 +188,44 @@ class SonariumAndroidBridge(
       }
       context.startActivity(intent)
     } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun exportBackup(contentBase64: String, displayName: String): String {
+    return try {
+      val bytes = Base64.decode(contentBase64, Base64.DEFAULT)
+      val safeName = displayName
+        .replace(Regex("[/\\\\:*?\"<>|]"), "_")
+        .trim()
+        .ifEmpty { "sonarium-backup.snb" }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+          put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+          put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+          put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Sonarium")
+          put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+          ?: return "ERROR: MediaStore insert returned null"
+        resolver.openOutputStream(uri)?.use { it.write(bytes) }
+          ?: return "ERROR: failed to open MediaStore output stream"
+        resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        "OK:$uri"
+      } else {
+        @Suppress("DEPRECATION")
+        val pubDir = File(
+          Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+          "Sonarium",
+        )
+        pubDir.mkdirs()
+        val dest = File(pubDir, safeName)
+        dest.writeBytes(bytes)
+        "OK:${dest.absolutePath}"
+      }
+    } catch (e: Exception) {
+      "ERROR:${e.message ?: e.toString()}"
+    }
   }
 
   @JavascriptInterface

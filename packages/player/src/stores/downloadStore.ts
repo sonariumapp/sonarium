@@ -49,6 +49,7 @@ declare global {
         displayName: string,
         mimeType: string,
       ) => string;
+      exportBackup?: (contentBase64: string, displayName: string) => string;
       updateMediaSession?: (
         title: string,
         artist: string,

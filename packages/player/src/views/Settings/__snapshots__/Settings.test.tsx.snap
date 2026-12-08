@@ -1731,6 +1731,43 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             </div>
                           </section>
                         </div>
+                        <div
+                          class="border-border bg-muted/40 mt-6 rounded-lg border px-4 py-4 text-sm"
+                        >
+                          <div
+                            class="mb-1 font-bold"
+                          >
+                            encrypted backup
+                          </div>
+                          <p
+                            class="text-muted-foreground mb-4"
+                          >
+                            settings, playlists, queue, favorites, downloads metadata and history. audio files and plugin code stay out. argon2id + aes-256-gcm.
+                          </p>
+                          <div
+                            class="flex flex-wrap gap-2"
+                          >
+                            <button
+                              class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-9 px-3 max-md:h-11"
+                              data-headlessui-state=""
+                              type="button"
+                            >
+                              Export backup
+                            </button>
+                            <button
+                              class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-background border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-9 px-3 max-md:h-11"
+                              data-headlessui-state=""
+                              type="button"
+                            >
+                              Restore backup
+                            </button>
+                          </div>
+                          <input
+                            accept=".snb,application/octet-stream"
+                            class="hidden"
+                            type="file"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
