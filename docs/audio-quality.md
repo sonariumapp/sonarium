@@ -67,7 +67,9 @@ ordered by impact and risk.
 
 1. **media3 as the audio owner.** an experimental ExoPlayer path now exists
    behind `core.playback.nativeAudio` (off by default). it removes the webview
-   decode step but loses DSP until the native chain lands. making it the
+   decode step and now mirrors the 5-band eq, bass boost and loudness onto the
+   native audio session. limiter, replaygain and crossfade are still webview
+   only. making it the
    default is the 1.0.0 workstream.
 2. **sample-rate handling.** negotiate the device rate where android allows it;
    document where it does not. no exclusive mode on stock android.

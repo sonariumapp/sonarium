@@ -13,6 +13,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioManager
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -39,6 +42,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import org.json.JSONArray
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import kotlin.concurrent.thread
@@ -158,6 +162,12 @@ class SonariumMediaService : MediaSessionService() {
       instance?.mainHandler?.post { instance?.stopNative() }
     }
 
+    fun setDsp(eqJson: String, bassDb: Float, loudnessDb: Float) {
+      instance?.mainHandler?.post {
+        instance?.applyNativeDsp(eqJson, bassDb, loudnessDb)
+      }
+    }
+
     fun setVolume(context: Context, volume: Float) {
       instance?.mainHandler?.post { instance?.nativePlayer?.volume = volume.coerceIn(0f, 1f) }
     }
@@ -192,6 +202,12 @@ class SonariumMediaService : MediaSessionService() {
   private var nativePlayer: ExoPlayer? = null
   private var nativeMode = false
   private var nativeSourceUrl: String? = null
+  private var nativeEq: Equalizer? = null
+  private var nativeBass: BassBoost? = null
+  private var nativeLoudness: LoudnessEnhancer? = null
+  private var dspBandsJson = "[0,0,0,0,0]"
+  private var dspBassDb = 0f
+  private var dspLoudnessDb = 0f
   private var current: NowPlaying? = null
   private var artworkUrl: String? = null
   private var artwork: Bitmap? = null
@@ -425,7 +441,10 @@ class SonariumMediaService : MediaSessionService() {
         addListener(object : Player.Listener {
           override fun onPlaybackStateChanged(state: Int) {
             when (state) {
-              Player.STATE_READY -> emit("ready")
+              Player.STATE_READY -> {
+                applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
+                emit("ready")
+              }
               Player.STATE_ENDED -> {
                 emit("ended")
                 syncMirrorFromNative()
@@ -523,6 +542,7 @@ class SonariumMediaService : MediaSessionService() {
     // release the session so media3's unique-id registry frees it; without
     // this the next onCreate throws "Session ID must be unique" and kills
     // the whole app.
+    releaseNativeDsp()
     nativePlayer?.release()
     nativePlayer = null
     session.release()
@@ -661,6 +681,73 @@ class SonariumMediaService : MediaSessionService() {
       .replace("\"", "\\\"")
       .replace("\n", " ")
       .replace("\r", " ") + "\""
+  }
+
+  private fun applyNativeDsp(eqJson: String, bassDb: Float, loudnessDb: Float) {
+    dspBandsJson = eqJson
+    dspBassDb = bassDb
+    dspLoudnessDb = loudnessDb
+    val exo = nativePlayer ?: return
+    if (!nativeMode) return
+    val session = exo.audioSessionId
+    if (session <= 0) return
+    try {
+      if (nativeEq == null) nativeEq = Equalizer(0, session)
+      if (nativeBass == null) nativeBass = BassBoost(0, session)
+      if (nativeLoudness == null) nativeLoudness = LoudnessEnhancer(session)
+    } catch (_: Exception) {
+      return
+    }
+
+    val bands = runCatching {
+      val array = JSONArray(eqJson)
+      FloatArray(array.length()) { index -> array.optDouble(index, 0.0).toFloat() }
+    }.getOrElse { FloatArray(0) }
+    val hasBands = bands.any { kotlin.math.abs(it) > 0.01f }
+    val hasBass = bassDb > 0.01f
+    val hasLoudness = loudnessDb > 0.01f
+
+    try {
+      nativeEq?.let { eq ->
+        eq.enabled = hasBands
+        if (hasBands && bands.isNotEmpty()) {
+          val nativeBands = eq.numberOfBands.toInt()
+          for (band in 0 until nativeBands) {
+            val center = eq.getCenterFreq(band.toShort()) / 1000.0
+            val index = when {
+              center < 150 -> 0
+              center < 600 -> 1
+              center < 2000 -> 2
+              center < 8000 -> 3
+              else -> 4
+            }
+            val db = bands.getOrElse(index) { 0f }.coerceIn(-12f, 12f)
+            eq.setBandLevel(band.toShort(), (db * 100).toInt().toShort())
+          }
+        }
+      }
+      nativeBass?.let {
+        it.enabled = hasBass
+        if (hasBass) {
+          it.setStrength((bassDb / 12f * 1000f).toInt().coerceIn(0, 1000).toShort())
+        }
+      }
+      nativeLoudness?.let {
+        it.enabled = hasLoudness
+        if (hasLoudness) it.setTargetGain((loudnessDb * 100).toInt())
+      }
+    } catch (_: Exception) {
+      // effects are best effort; never break playback
+    }
+  }
+
+  private fun releaseNativeDsp() {
+    runCatching { nativeEq?.release() }
+    runCatching { nativeBass?.release() }
+    runCatching { nativeLoudness?.release() }
+    nativeEq = null
+    nativeBass = null
+    nativeLoudness = null
   }
 
   private fun setNativeSource(url: String, startPositionMs: Long) {

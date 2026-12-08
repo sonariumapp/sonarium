@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 
 import type { SoundProps } from '@nuclearplayer/hifi';
 
+import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
+
 /**
  * Native Android audio output (Media3/ExoPlayer inside SonariumMediaService).
  *
@@ -65,6 +67,20 @@ export const NativeSound: React.FC<SoundProps> = ({
     }
     window.SonariumAndroid?.playbackSeek?.(seek * 1000);
   }, [seekVersion, seek]);
+
+  // Keep the native effects in step with the DSP settings.
+  useEffect(() => {
+    const push = () => {
+      const state = useMobileEnhancementsStore.getState();
+      window.SonariumAndroid?.playbackSetDsp?.(
+        JSON.stringify(state.eqBands),
+        state.bassBoostDb,
+        state.loudnessBoostDb,
+      );
+    };
+    push();
+    return useMobileEnhancementsStore.subscribe(push);
+  }, [src.url]);
 
   // Volume (0-100 in props, 0-1 for ExoPlayer).
   useEffect(() => {

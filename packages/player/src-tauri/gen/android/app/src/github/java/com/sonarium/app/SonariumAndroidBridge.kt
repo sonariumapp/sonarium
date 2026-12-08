@@ -261,6 +261,13 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun playbackSetDsp(eqJson: String, bassDb: Double, loudnessDb: Double) {
+    try {
+      SonariumMediaService.setDsp(eqJson, bassDb.toFloat(), loudnessDb.toFloat())
+    } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
   fun playbackSetVolume(volume: Double) {
     try { SonariumMediaService.setVolume(context, volume.toFloat()) } catch (_: Throwable) {}
   }
