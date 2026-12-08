@@ -5,6 +5,7 @@ import { Button, ScrollableArea, ViewShell } from '@nuclearplayer/ui';
 
 import { useDownloadStore } from '../../stores/downloadStore';
 import { BackupPanel } from './BackupPanel';
+import { PrivacyDashboard } from './PrivacyDashboard';
 import { SettingsSection } from './SettingsSection';
 import { useSettingsGroups } from './useSettingsGroups';
 import { useSettingsScrollSpy } from './useSettingsScrollSpy';
@@ -50,6 +51,7 @@ export const Settings = () => {
                       </Button>
                     </div>
                   )}
+                  {group.name === 'privacy' && <PrivacyDashboard />}
                 </div>
               </Fragment>
             ))}

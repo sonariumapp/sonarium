@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 import { Logger } from '../services/logger';
+import {
+  guardOutgoingRequest,
+  isStrictOfflineError,
+} from '../services/privacyGuard';
 
 export type ApiSource = {
   name: string;
@@ -24,6 +28,9 @@ export class ApiClient {
       try {
         return await this.fetchFrom(source, path, schema);
       } catch (error) {
+        if (isStrictOfflineError(error)) {
+          throw error;
+        }
         failures.push({ source: source.name, error });
         Logger.http.warn(
           `Source ${source.name} failed for ${path}: ${
@@ -49,6 +56,8 @@ export class ApiClient {
       url.searchParams.set('t', Date.now().toString());
     }
     const href = url.toString();
+
+    guardOutgoingRequest(href, { kind: 'app-api' });
 
     Logger.http.debug(`GET ${href} (${source.name})`);
 

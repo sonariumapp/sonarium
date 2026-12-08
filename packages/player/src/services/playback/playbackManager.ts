@@ -203,6 +203,20 @@ export class PlaybackManager {
     }
   };
 
+  /**
+   * ExoPlayer advanced the queue on its own. The JS queue index is updated by
+   * the native track-changed handler, so only the mounted item bookkeeping
+   * needs to follow; no resolve/startTrack happened.
+   */
+  adoptNativeTrack = (itemId: string): void => {
+    this.mountedItemId = itemId;
+    this.playRequested = false;
+    this.pauseRequested = false;
+    this.pendingAdvance = false;
+    this.lastFinishedItemId = null;
+    this.lastFinishedAt = 0;
+  };
+
   sourceReady = (): void => {
     this.updateMountedItem({ status: 'success' });
   };

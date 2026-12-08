@@ -92,80 +92,92 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                   Settings
                 </div>
                 <div
-                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 flex gap-2 overflow-x-auto max-md:pr-1"
+                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 flex gap-1 overflow-x-auto max-md:pr-1"
                   style="scrollbar-width: none;"
                 >
                   <button
                     aria-current="true"
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:font-bold"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-appearance"
                     type="button"
                   >
                     <span
-                      class=""
+                      class="min-w-0 text-foreground font-bold"
                     >
                       Appearance
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-general"
                     type="button"
                   >
                     <span
-                      class=""
+                      class="min-w-0 text-muted-foreground"
                     >
                       General
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-playback"
                     type="button"
                   >
                     <span
-                      class=""
+                      class="min-w-0 text-muted-foreground"
                     >
                       Playback
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-history"
                     type="button"
                   >
                     <span
-                      class=""
+                      class="min-w-0 text-muted-foreground"
                     >
                       History
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-integrations"
                     type="button"
                   >
                     <span
-                      class=""
+                      class="min-w-0 text-muted-foreground"
                     >
                       Integrations
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 gap-2 text-sm md:h-10 md:justify-start md:px-4 md:py-2 w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full max-md:text-muted-foreground"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-plugins"
                     type="button"
                   >
                     <span
-                      class=""
+                      class="min-w-0 text-muted-foreground"
                     >
                       Plugin settings
+                    </span>
+                  </button>
+                  <button
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
+                    data-headlessui-state=""
+                    data-testid="settings-navigation-item-privacy"
+                    type="button"
+                  >
+                    <span
+                      class="min-w-0 text-muted-foreground"
+                    >
+                      Privacy
                     </span>
                   </button>
                 </div>
@@ -1730,6 +1742,117 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               </div>
                             </div>
                           </section>
+                        </div>
+                        <hr
+                          class="border-foreground/10 my-6"
+                        />
+                        <div
+                          data-testid="settings-section-privacy"
+                        >
+                          <section
+                            class="flex w-full flex-col items-start justify-start mb-0"
+                          >
+                            <h2
+                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                            >
+                              Privacy
+                            </h2>
+                            <div
+                              class="flex w-full flex-1 flex-col"
+                            >
+                              <div
+                                class="flex flex-col gap-4 md:gap-6"
+                              >
+                                <div
+                                  class="flex flex-col gap-2"
+                                >
+                                  <div
+                                    class="flex items-center gap-3"
+                                  >
+                                    <button
+                                      aria-checked="false"
+                                      aria-label="strict offline mode"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      data-headlessui-state=""
+                                      id="headlessui-switch-:r20:"
+                                      role="switch"
+                                      tabindex="0"
+                                      type="button"
+                                    >
+                                      <span
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        data-testid="toggle-knob"
+                                      />
+                                    </button>
+                                    <span
+                                      class="text-foreground text-sm font-semibold"
+                                    >
+                                      strict offline mode
+                                    </span>
+                                  </div>
+                                  <p
+                                    class="text-foreground/60 text-sm select-none"
+                                  >
+                                    Block requests to non-loopback hosts from plugins and the app's own API clients. loopback is still allowed. native networking and media playback are not covered yet.
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </section>
+                          <div
+                            class="border-border bg-muted/40 mt-6 rounded-lg border px-4 py-3 text-sm"
+                          >
+                            <div
+                              class="flex flex-wrap items-center justify-between gap-3"
+                            >
+                              <div
+                                class="flex items-center gap-2"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  class="inline-block size-2 rounded-full bg-emerald-500"
+                                />
+                                <span
+                                  class="font-semibold"
+                                >
+                                  network activity
+                                </span>
+                              </div>
+                              <span
+                                class="text-foreground/60 text-xs"
+                              >
+                                strict offline is off
+                              </span>
+                            </div>
+                            <p
+                              class="text-foreground/60 mt-1 text-xs"
+                            >
+                              local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.
+                            </p>
+                            <p
+                              class="text-foreground/60 mt-3 text-xs"
+                            >
+                              no outgoing requests recorded yet
+                            </p>
+                            <div
+                              class="mt-3 flex flex-wrap items-center justify-between gap-3"
+                            >
+                              <span
+                                class="text-foreground/60 text-xs"
+                              >
+                                0 requests
+                              </span>
+                              <button
+                                class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-background border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-9 px-3 max-md:h-11"
+                                data-disabled=""
+                                data-headlessui-state="disabled"
+                                disabled=""
+                                type="button"
+                              >
+                                clear log
+                              </button>
+                            </div>
+                          </div>
                         </div>
                         <div
                           class="border-border bg-muted/40 mt-6 rounded-lg border px-4 py-4 text-sm"

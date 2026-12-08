@@ -12,6 +12,7 @@ import { metadataHost } from '../../services/metadataHost';
 import { navigationHost } from '../../services/navigationHost';
 import { playbackHost } from '../../services/playbackHost';
 import { playlistsHost } from '../../services/playlistsHost';
+import { createPrivacyHttpHost } from '../../services/privacyHttpHost';
 import { providersHost } from '../../services/providersHost';
 import { queueHost } from '../../services/queueHost';
 import { createPluginSettingsHost } from '../../services/settingsHost';
@@ -31,7 +32,7 @@ export const createPluginAPI = (
     providersHost,
     streamingHost,
     metadataHost,
-    httpHost,
+    httpHost: createPrivacyHttpHost(pluginId, httpHost),
     ytdlpHost,
     favoritesHost,
     playbackHost,

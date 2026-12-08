@@ -511,6 +511,23 @@
     "layout": {
       "title": "Layout"
     },
+    "privacy": {
+      "title": "Privacy",
+      "strictOffline": {
+        "title": "strict offline mode",
+        "description": "Block requests to non-loopback hosts from plugins and the app's own API clients. loopback is still allowed. native networking and media playback are not covered yet."
+      },
+      "dashboard": {
+        "title": "network activity",
+        "localOnly": "local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.",
+        "strictOfflineOn": "strict offline is on: non-loopback requests are blocked",
+        "strictOfflineOff": "strict offline is off",
+        "empty": "no outgoing requests recorded yet",
+        "blockedCount": "{{count}} blocked",
+        "requestCount": "{{count}} requests",
+        "clear": "clear log"
+      }
+    },
     "integrations": {
       "title": "Integrations",
       "jam": {
