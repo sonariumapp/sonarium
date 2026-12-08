@@ -623,6 +623,10 @@ class SonariumMediaService : MediaSessionService() {
         // empty, but never invent a playing state for a null-intent restart.
         val state = pending ?: current
         pending = null
+        // Fulfil the startForegroundService contract before any early return.
+        // A queue-only start has no NowPlaying snapshot yet; without this the
+        // platform kills the process after five seconds.
+        goForeground(buildNotification(state ?: defaultNowPlaying(), session))
         if (state == null) {
           stopSelf()
           return START_NOT_STICKY
