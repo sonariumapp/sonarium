@@ -2,7 +2,7 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
-## [1.0.0] - 2026-12-08
+## [1.0.0] - 2026-12-09
 
 first stable release. audio, security and data work on top of beta.10.
 
