@@ -263,4 +263,13 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           APK_PATH: sonarium-${{ steps.version.outputs.version }}.apk
           RELEASE_NOTES: release-notes.md
+          GITCAFE_PUBLISH: '1'
         run: node scripts/upload-gitcafe-release.mjs
+
+      # Publish only after both forges have the signed APK. The draft release
+      # above keeps a failed build from going live.
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --draft=false --latest

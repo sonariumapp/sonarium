@@ -143,3 +143,12 @@ if (uploaded.state !== 'uploaded') {
 console.log(
   `uploaded ${assetName} to GitCafe: ${API}/releases/${release.id}/assets/${asset.id}/download`,
 );
+
+if (process.env.GITCAFE_PUBLISH === '1') {
+  await request(
+    'PATCH',
+    `/releases/${release.id}`,
+    JSON.stringify({ draft: false }),
+  );
+  console.log(`published GitCafe release ${release.id}`);
+}
