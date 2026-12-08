@@ -16,8 +16,9 @@ checksum you can compare with the published one.
 | `release-manifest.json` | version, versionCode, tag, commit, size, sha256, abis, signer certificate digest, workflow run url |
 | build provenance attestation | github artifact attestation for the apk, verifiable with `gh attestation verify` |
 
-the github draft release gets all three files. the gitcafe mirror currently
-gets the apk only; see [limits](#limits).
+from 1.0.0, the github draft release gets all three files. beta.10 predates
+them and has only the apk. the gitcafe mirror currently gets the apk only;
+see [limits](#limits).
 
 ## toolchain
 
@@ -161,9 +162,11 @@ provenance:
 gh attestation verify sonarium-<version>.apk --repo sonariumapp/sonarium
 ```
 
-compare the certificate digest with the fingerprint published with the release;
-a match means the apk came from this repository's workflow and the recorded
-commit, not just from someone with a copy of the file.
+compare the certificate digest with `signerCertificateSha256` in
+`release-manifest.json`; from 1.0.0 that value is part of the signed release
+metadata. beta.10 has no manifest. a match means the apk came from this
+repository's workflow and the recorded commit, not just from someone with a
+copy of the file.
 
 ## limits
 

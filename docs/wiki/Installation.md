@@ -11,8 +11,8 @@ get the apk from
    file manager. grant it once
 3. install
 
-universal apk, all four abis. arm64 phones use the arm64 slice, the
-app is fat but installs fine either way.
+universal apk, arm64-v8a and armeabi-v7a. arm64 phones use the arm64 slice,
+the app is fat but installs fine either way.
 
 if your file manager refuses, rename the download so it ends in .apk.
 some browsers rename it.

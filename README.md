@@ -44,8 +44,9 @@ or add `https://github.com/sonariumapp/sonarium` in
 mirror and updates the latest signed release apk in place. if a build is ever
 published as a pre-release, enable "include prereleases".
 
-each github release also ships `sonarium-<version>.apk.sha256` and
-`release-manifest.json`, plus a build provenance attestation. rebuild and
+from 1.0.0, each github release also ships `sonarium-<version>.apk.sha256`
+and `release-manifest.json`, plus a build provenance attestation. beta.10
+predates these files. rebuild and
 verification steps are in [`docs/reproducible-builds.md`](docs/reproducible-builds.md).
 
 ## build it yourself
