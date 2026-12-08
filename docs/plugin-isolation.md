@@ -6,14 +6,28 @@ context. this note is the threat model and the 1.0.0 target.
 ## today
 
 - `PluginLoader.evaluateModule` runs the compiled plugin with
-  `new Function('exports', 'module', 'require', code)`.
+  `new Function('exports', 'module', 'require', ...sandbox, code)`.
 - `require` is allowlisted to the plugin sdk, `@nuclearplayer/ui`, react and
   the jsx runtime.
-- everything else is the page: `window`, `document`, `localStorage`,
-  `indexedDB`, global `fetch`, and the `SonariumAndroid` tauri bridge.
-- `nuclear.permissions` is informational. nothing checks it.
+- logic plugins are evaluated with shadowed globals from
+  `services/plugins/pluginSandbox.ts`: `window`, `document`, `globalThis`,
+  `localStorage`, `indexedDB`, `fetch`, `XMLHttpRequest`, `WebSocket`,
+  `EventSource`, `Worker`, `Function`, `location` and the bridge names are
+  either a narrow shim or a throwing accessor.
+- the window shim keeps only timers, `URL`, `TextEncoder`/`TextDecoder`,
+  `AbortController`, `crypto.getRandomValues`, `performance.now`, `atob`,
+  `btoa`, `structuredClone` and `console`.
+- raw network is blocked. plugins must use `api.Http`, which is logged and
+  passes the strict offline check.
+- custom view sources (`hydrateView`) still evaluate in the page, because
+  they render React trees into the app and there is no iframe host yet.
+- `nuclear.permissions` is still informational. nothing checks it.
+- this is **not isolation**. the plugin runs in the webview realm and can
+  still reach the real global through realm tricks such as
+  `({}).constructor.constructor('return globalThis')()`. the shadowing stops
+  accidental and low-effort escapes only.
 - registry entries are curated and hash-pinned, and the store asks before
-  installing, but a malicious plugin that gets in is equivalent to app
+  installing, but a malicious plugin that gets in is still close to app
   compromise.
 
 ## threat model
@@ -47,9 +61,9 @@ a plugin must not be able to, without an explicit capability:
 
 ## phases
 
-- phase 1: wrap the plugin api in a host object, stop handing plugins raw
-  `window`; add network host allowlists and a denial test. this is a partial
-  gate, not isolation.
+- phase 1: shadow the page globals, block raw network and dynamic code, add a
+  denial test. done, see `pluginSandbox.ts` and `pluginSandbox.test.ts`. this
+  is a partial gate, not isolation.
 - phase 2: move logic plugins to workers with an rpc host. keep a compatibility
   shim for the current sdk surface.
 - phase 3: move view plugins to iframes.

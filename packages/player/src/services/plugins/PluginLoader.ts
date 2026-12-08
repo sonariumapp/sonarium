@@ -16,6 +16,7 @@ import { errorMessage } from '../../utils/errorMessage';
 import { Logger } from '../logger';
 import { compilePlugin } from './pluginCompiler';
 import { safeParsePluginManifest } from './pluginManifest';
+import { createPluginSandbox, type PluginSandbox } from './pluginSandbox';
 
 const ALLOWED_MODULES: Record<string, unknown> = {
   '@nuclearplayer/plugin-sdk': { NuclearPluginAPI },
@@ -32,12 +33,21 @@ const requireAllowedModule = (id: string) => {
   throw new Error(`Module ${id} not found`);
 };
 
-export const evaluateModule = (code: string): unknown => {
+/**
+ * Evaluate a compiled plugin module. Passing a sandbox shadows the page
+ * globals a plugin must not use; omitting it keeps the old page-context
+ * behaviour for custom view sources (see docs/plugin-isolation.md).
+ */
+export const evaluateModule = (
+  code: string,
+  sandbox?: PluginSandbox,
+): unknown => {
   const module: { exports: unknown } = { exports: {} };
-  new Function('exports', 'module', 'require', code)(
+  new Function('exports', 'module', 'require', ...(sandbox?.names ?? []), code)(
     module.exports,
     module,
     requireAllowedModule,
+    ...(sandbox?.values ?? []),
   );
   return module.exports;
 };
@@ -138,11 +148,11 @@ export class PluginLoader {
     return this.pluginCode;
   }
 
-  private evaluatePlugin(code: string): NuclearPlugin {
+  private evaluatePlugin(code: string, sandbox: PluginSandbox): NuclearPlugin {
     Logger.plugins.debug('Evaluating plugin code');
     let moduleExports: unknown;
     try {
-      moduleExports = evaluateModule(code);
+      moduleExports = evaluateModule(code, sandbox);
     } catch (error) {
       Logger.plugins.error(`Plugin evaluation failed: ${errorMessage(error)}`);
       throw error;
@@ -170,7 +180,10 @@ export class PluginLoader {
     const metadata = this.buildMetadata(manifest);
     this.entryPath = await this.resolveEntryPath(manifest);
     const code = await this.readPluginCode(this.entryPath);
-    const instance = this.evaluatePlugin(code);
+    const instance = this.evaluatePlugin(
+      code,
+      createPluginSandbox(metadata.id),
+    );
     if (instance.onLoad && api) {
       Logger.plugins.debug(`Calling onLoad for ${metadata.id}`);
       await instance.onLoad(api);
