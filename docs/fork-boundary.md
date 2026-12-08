@@ -2,7 +2,7 @@
 
 sonarium is an android fork of nuclear, not a clean-room player. the boundary is deliberate: keep the nuclear backend contract, change the product around it, and port upstream only when it earns its place.
 
-this page records what is inherited, what is sonarium's, how upstream sync works, and which upstream surfaces are deliberately not carried into the android runtime.
+this page records what is inherited, what is sonarium's, how upstream sync works, and which upstream surfaces are deliberately not carried into the android runtime. the product rationale for the removals is in [removed-features](./wiki/Removed-Features.md).
 
 ## inherited from nuclear
 

@@ -14,6 +14,17 @@ fetch lyrics and artwork. the app does not update itself; updates come
 from the store or the release page. if you only play local files you
 can use it offline.
 
+## why are p2p sync, spotify sync and stream verification gone?
+
+they were removed on purpose. p2p/lan sync duplicated jam's listener and kept
+peer state for a feature that does not help one phone. spotify account sync
+needed cookies or a loopback oauth handoff, which breaks the no-accounts rule.
+stream verification sent artist, title and a generated id to a third-party
+mapping service. the self-updater, sponsorblock, telemetry, wrapped stats, mcp
+and lsp are gone for the same kind of reason: less attack surface, no hidden
+accounts or external lookups. the full list with evidence is in
+[[removed-features]].
+
 ## will it be on f-droid?
 
 planned, not yet. see [[installation]] and [[roadmap]].
