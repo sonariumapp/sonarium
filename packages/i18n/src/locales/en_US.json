@@ -515,7 +515,7 @@
       "title": "Privacy",
       "strictOffline": {
         "title": "strict offline mode",
-        "description": "Block requests to non-loopback hosts from plugins and the app's own API clients. loopback is still allowed. native networking and media playback are not covered yet."
+        "description": "Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet."
       },
       "dashboard": {
         "title": "network activity",
@@ -615,14 +615,14 @@
   "streaming": {
     "ytdlp": {
       "install": {
-        "progress": "Downloading yt-dlp… {{percent}}%",
-        "progressUnknown": "Downloading yt-dlp…",
+        "progress": "Downloading yt-dlp\u2026 {{percent}}%",
+        "progressUnknown": "Downloading yt-dlp\u2026",
         "finished": "yt-dlp downloaded",
         "failed": "Couldn't download yt-dlp"
       },
       "update": {
-        "progress": "Updating yt-dlp… {{percent}}%",
-        "progressUnknown": "Updating yt-dlp…",
+        "progress": "Updating yt-dlp\u2026 {{percent}}%",
+        "progressUnknown": "Updating yt-dlp\u2026",
         "finished": "yt-dlp updated",
         "failed": "Couldn't update yt-dlp"
       }
@@ -638,7 +638,7 @@
         "mseUnavailable": "Streaming is not available because this system lacks MediaSource Extensions. Updating your system web engine may fix this.",
         "appendRejected": "The audio engine rejected the stream data. The codec may be unsupported. Try a different source for this track."
       },
-      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads → Play local files."
+      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads \u2192 Play local files."
     }
   },
   "dsp": {
