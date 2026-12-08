@@ -25,20 +25,20 @@
     "@ianvs/prettier-plugin-sort-imports": "^4.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^5.1.1",
-    "eslint": "^10.15.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
     "husky": "^9.1.7",
     "jsdom": "^26.1.0",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "tailwindcss": "^4.3.5",
     "turbo": "^2.11.13",
     "typescript": "^5.9.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-dts": "^5.1.2",
     "vite-plugin-svgr": "^5.0.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
