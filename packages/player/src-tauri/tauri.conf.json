@@ -27,7 +27,7 @@
     "active": true,
     "category": "Music",
     "shortDescription": "Sonarium is a privacy-first music player for Android, built on the Nuclear backend and API ecosystem.",
-    "longDescription": "Sonarium is a FOSS mobile-first music player for Android, built on the Nuclear backend and API ecosystem. Local files, downloads, lyrics, plugins and themes, with no telemetry and no accounts.",
+    "longDescription": "Sonarium is a FOSS mobile and desktop first music player. Local files, downloads, playlists, lyrics, plugins and themes. Built on the Nuclear backend and API ecosystem, with no telemetry and no accounts.",
     "copyright": "Copyright 2025-2026 visadaking",
     "homepage": "https://sonariumapp.github.io",
     "createUpdaterArtifacts": false,
