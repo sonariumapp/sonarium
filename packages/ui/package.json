@@ -56,7 +56,7 @@
     "luxon": "^3.7.1",
     "react-activity-calendar": "3.2.1",
     "recharts": "^3.11.1",
-    "tailwind-merge": "^3.7.1",
+    "tailwind-merge": "3.7.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
