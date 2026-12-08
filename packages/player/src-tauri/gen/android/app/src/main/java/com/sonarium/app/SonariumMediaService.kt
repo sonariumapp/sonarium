@@ -758,19 +758,35 @@ class SonariumMediaService : MediaSessionService() {
 
   // ---- JS event pump ------------------------------------------------------
 
-  private fun emit(vararg pairs: Any) {
+  private fun emit(vararg args: Any) {
     // emit("ready") | emit("position", "positionMs" to x, "durationMs" to y) | emit("error", "code" to c, "message" to m)
+    // Accept both pairs and alternating key/value arguments.
     val json = buildString {
       append('{')
       append("\"type\":")
-      val type = pairs[0] as String
+      val type = args[0] as String
       append('"').append(type).append('"')
       var i = 1
-      while (i < pairs.size) {
+      while (i < args.size) {
+        val arg = args[i]
+        val key: String
+        val value: Any?
+        when (arg) {
+          is Pair<*, *> -> {
+            key = arg.first as String
+            value = arg.second
+          }
+          is String -> {
+            key = arg
+            value = args.getOrNull(i + 1)
+            i += 1
+          }
+          else -> break
+        }
         append(',')
-        append('"').append(pairs[i] as String).append("\":")
-        append(jsonValue(pairs[i + 1]))
-        i += 2
+        append('"').append(key).append("\":")
+        append(jsonValue(value ?: ""))
+        i += 1
       }
       append('}')
     }
