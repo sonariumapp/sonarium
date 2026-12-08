@@ -683,6 +683,11 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                   Other
                                 </button>
                               </div>
+                              <p
+                                class="text-muted-foreground text-[11px] leading-snug"
+                              >
+                                Plugins run with the same access as the app. Install only from the curated registry.
+                              </p>
                             </div>
                             <div
                               class="relative h-full w-full min-h-0 flex-1 overflow-hidden"

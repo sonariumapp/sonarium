@@ -363,7 +363,8 @@
       "installError": {
         "title": "Failed to install {{name}}",
         "unverifiedRelease": "The plugin registry has no verified release for this plugin."
-      }
+      },
+      "permissionNote": "Plugins run with the same access as the app. Install only from the curated registry."
     }
   },
   "flatpak": {
