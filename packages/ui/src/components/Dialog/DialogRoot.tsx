@@ -1,6 +1,6 @@
 import { DialogPanel, Dialog as HeadlessDialog } from '@headlessui/react';
 import { AnimatePresence, motion } from 'motion/react';
-import React, { FC, PropsWithChildren } from 'react';
+import React, { FC, PropsWithChildren, useEffect } from 'react';
 
 import { cn } from '../../utils';
 import { DialogContext } from './context';
@@ -23,6 +23,18 @@ export const DialogRoot: FC<DialogRootProps> = ({
   showCloseButton = true,
   children,
 }) => {
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const onBack = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('sonarium:back', onBack);
+    return () => window.removeEventListener('sonarium:back', onBack);
+  }, [isOpen, onClose]);
+
   return (
     <DialogContext.Provider value={{ onClose }}>
       <AnimatePresence>

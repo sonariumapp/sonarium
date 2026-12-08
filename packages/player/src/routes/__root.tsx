@@ -92,6 +92,12 @@ const RootComponent = () => {
       const mobileState = useMobileEnhancementsStore.getState();
       // Topmost overlays first: the multi-source stream switcher sits above
       // everything (z-60), then the full-screen sheets (z-50).
+      const dialogEvent = new CustomEvent('sonarium:back', {
+        cancelable: true,
+      });
+      if (!window.dispatchEvent(dialogEvent)) {
+        return true;
+      }
       if (mobileState.mobileStreamPickerOpen) {
         mobileState.setMobileStreamPickerOpen(false);
         return true;
