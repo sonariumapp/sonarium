@@ -44,15 +44,15 @@ RepoType: git
 Repo: https://git.cafe/sonariumapp/sonarium.git
 
 Builds:
-  - versionName: 1.0.0-beta.8.2
-    versionCode: 1000016
-    commit: a340cb3ab2b254bebd1d0d0c084600082534aeed
+  - versionName: 1.0.0-beta.9
+    versionCode: 1000017
+    commit: 8edd64c1a1f013cfe94dd35aa3e29e4f47b1dfdd
     subdir: packages/player/src-tauri
     sudo:
       - apt-get install -y curl ca-certificates gnupg
       - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
       - apt-get install -y nodejs
-    output: gen/android/app/build/outputs/apk/universalFoss/release/Sonarium-1.0.0-beta.8.2-universalFoss-release.apk
+    output: gen/android/app/build/outputs/apk/universalFoss/release/Sonarium-1.0.0-beta.9-universalFoss-release.apk
     build:
       - cd ../..
       - corepack pnpm install --frozen-lockfile
@@ -65,8 +65,8 @@ Builds:
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.0-beta.8.2
-CurrentVersionCode: 1000016
+CurrentVersion: 1.0.0-beta.9
+CurrentVersionCode: 1000017
 ```
 
 why the recipe looks the way it does:

@@ -85,6 +85,16 @@ the delta patch, fork notes and regeneration scripts live in
 
 work on a new branch, not on `main`. the repo is archived once 1.0.0 ships.
 
+## forking nuclear mobile
+
+the delta patch, fork notes and regeneration scripts live in
+[sonarium-patches](https://git.cafe/sonariumapp/sonarium-patches):
+
+- github: https://github.com/sonariumapp/sonarium-patches
+- git.cafe: https://git.cafe/sonariumapp/sonarium-patches
+
+work on a new branch, not on `main`. the repo is archived once 1.0.0 ships.
+
 ## credits
 
 - [nuclear](https://github.com/nukeop/nuclear) backend and API by nukeop and contributors
