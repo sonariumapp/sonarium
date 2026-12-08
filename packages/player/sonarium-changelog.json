@@ -1,5 +1,170 @@
 [
   {
+    "date": "2026-12-08",
+    "description": "encrypted local backups with argon2id and aes-256-gcm for settings, playlists, queue, favorites, downloads metadata and history",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "a privacy dashboard shows the last local requests and strict offline mode blocks non-loopback requests at the plugin and app api boundaries",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "an experimental native media3 queue window plays contiguous resolved tracks gaplessly behind `core.playback.nativeAudio`",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "the native engine mirrors the 5-band eq, bass boost and loudness onto the android audio session",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "public spotify playlists can be imported by url without an account",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Library",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "release builds publish a sha256 file, a release manifest and sigstore provenance",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Releases",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "settings category shortcuts show icons above their labels",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "installed plugins compile in a small parallel pool at startup",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "the plugin registry audit checks icons and pinned hashes in ci",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "git.cafe registry fetches no longer carry a cache buster that returned 400",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Networking",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "description": "restoring a backup reloads the app so in-memory stores cannot overwrite the restored files",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
     "date": "2026-12-07",
     "description": "the stream proxy refuses private and loopback upstream targets, so a local app cannot use it to reach other local services",
     "type": "security",
@@ -268,7 +433,9 @@
         "color": "green"
       }
     ],
-    "contributors": ["jecka22lr"]
+    "contributors": [
+      "jecka22lr"
+    ]
   },
   {
     "date": "2026-12-06",
