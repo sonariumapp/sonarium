@@ -155,7 +155,7 @@ jobs:
           EOF
 
       - name: Upload APK to draft release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: Sonarium ${{ steps.version.outputs.version }}
