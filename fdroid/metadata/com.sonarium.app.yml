@@ -40,7 +40,7 @@ Builds:
       - cd packages/player/src-tauri
       - rustup target add aarch64-linux-android
       - cargo install --locked tauri-cli --version 2.12.6
-      - cargo tauri android build --apk --target aarch64-linux-android --flavor foss
+      - cargo tauri android build --apk --target aarch64 armv7 --flavor foss
     ndk: '28.2.13676358'
 
   - versionName: 1.0.0-beta.9
@@ -59,7 +59,7 @@ Builds:
       - cd packages/player/src-tauri
       - rustup target add aarch64-linux-android
       - cargo install --locked tauri-cli --version 2.12.6
-      - cargo tauri android build --apk --target aarch64-linux-android --flavor foss
+      - cargo tauri android build --apk --target aarch64 armv7 --flavor foss
     ndk: '28.2.13676358'
 
 AutoUpdateMode: Version v%v
