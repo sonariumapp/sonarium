@@ -241,6 +241,18 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun playbackSetQueue(itemsJson: String, startIndex: Int) {
+    try {
+      SonariumMediaService.setQueue(context, itemsJson, startIndex)
+    } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun playbackClearQueue() {
+    try { SonariumMediaService.clearQueue(context) } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
   fun playbackPlay() {
     try { SonariumMediaService.play(context) } catch (_: Throwable) {}
   }

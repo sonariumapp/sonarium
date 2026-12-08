@@ -82,6 +82,8 @@ declare global {
       getAudioOutputInfo?: () => string;
       isPowerSaveMode?: () => boolean;
       playbackSetSource?: (url: string, startPositionMs: number) => void;
+      playbackSetQueue?: (itemsJson: string, startIndex: number) => void;
+      playbackClearQueue?: () => void;
       playbackPlay?: () => void;
       playbackPause?: () => void;
       playbackSeek?: (positionMs: number) => void;
@@ -97,9 +99,11 @@ declare global {
     };
     __NUCLEAR_MEDIA_ACTION__?: (action: string, positionMs: number) => void;
     __NUCLEAR_NATIVE_PLAYBACK__?: (event: {
-      type: 'ready' | 'ended' | 'error' | 'position';
+      type: 'ready' | 'ended' | 'error' | 'position' | 'track-changed';
       positionMs?: number;
       durationMs?: number;
+      index?: number;
+      mediaId?: string;
       code?: string;
       message?: string;
     }) => void;

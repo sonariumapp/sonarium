@@ -1,6 +1,7 @@
 package com.sonarium.app
 
 import android.util.Base64
+import android.util.Log
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -240,6 +241,18 @@ class SonariumAndroidBridge(
     try {
       SonariumMediaService.setSource(context, url, startPositionMs.toLong())
     } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun playbackSetQueue(itemsJson: String, startIndex: Int) {
+    try {
+      SonariumMediaService.setQueue(context, itemsJson, startIndex)
+    } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun playbackClearQueue() {
+    try { SonariumMediaService.clearQueue(context) } catch (_: Throwable) {}
   }
 
   @JavascriptInterface

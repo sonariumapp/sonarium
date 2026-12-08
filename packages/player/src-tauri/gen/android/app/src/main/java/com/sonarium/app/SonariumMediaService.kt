@@ -16,12 +16,14 @@ import android.media.AudioManager
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -76,6 +78,16 @@ class SonariumMediaService : MediaSessionService() {
     val lyricsOffsetMs: Long = 0L,
   )
 
+  /** One entry of the native ExoPlayer queue. [mediaId] is the JS queue item id. */
+  private data class NativeQueueEntry(
+    val mediaId: String,
+    val url: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val artworkUrl: String,
+  )
+
   companion object {
     private const val CHANNEL_ID = "sonarium_playback"
     private const val NOTIFICATION_ID = 4242
@@ -99,6 +111,7 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var instance: SonariumMediaService? = null
     @Volatile private var pending: NowPlaying? = null
     @Volatile private var pendingSource: Pair<String, Long>? = null
+    @Volatile private var pendingQueue: Pair<String, Int>? = null
 
     private fun start(context: Context, forPlayback: Boolean) {
       if (instance != null) return
@@ -139,6 +152,25 @@ class SonariumMediaService : MediaSessionService() {
         pendingSource = url to startPositionMs
         start(context, true)
       }
+    }
+
+    /**
+     * Hands ExoPlayer the current track plus a resolved lookahead window.
+     * [itemsJson] is a JSON array of {id,url,title,artist,album,artworkUrl};
+     * [startIndex] points at the item that should play now.
+     */
+    fun setQueue(context: Context, itemsJson: String, startIndex: Int) {
+      val svc = instance
+      if (svc != null) {
+        svc.mainHandler.post { svc.applyNativeQueue(itemsJson, startIndex) }
+      } else {
+        pendingQueue = itemsJson to startIndex
+        start(context, true)
+      }
+    }
+
+    fun clearQueue(context: Context) {
+      instance?.mainHandler?.post { instance?.clearNativeQueue() }
     }
 
     fun play(context: Context) {
@@ -465,6 +497,23 @@ class SonariumMediaService : MediaSessionService() {
             )
             syncMirrorFromNative()
           }
+
+          override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Only report playback moving on its own. Playlist rewrites (queue
+            // sends, tail appends) also fire this callback but the current
+            // track did not change, and reporting them would advance JS.
+            if (!nativeMode) return
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
+            val exo = nativePlayer ?: return
+            nativeSourceUrl = mediaItem?.localConfiguration?.uri?.toString()
+            emit(
+              "track-changed",
+              "index" to exo.currentMediaItemIndex,
+              "mediaId" to (mediaItem?.mediaId ?: ""),
+              "positionMs" to exo.currentPosition.coerceAtLeast(0),
+            )
+            syncMirrorFromNative()
+          }
         })
       }
     val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -486,6 +535,10 @@ class SonariumMediaService : MediaSessionService() {
     pendingSource?.let { (url, position) ->
       pendingSource = null
       setNativeSource(url, position)
+    }
+    pendingQueue?.let { (json, index) ->
+      pendingQueue = null
+      applyNativeQueue(json, index)
     }
   }
 
@@ -759,6 +812,154 @@ class SonariumMediaService : MediaSessionService() {
       exo.prepare()
     }
     exo.seekTo(startPositionMs.coerceAtLeast(0))
+  }
+
+  /**
+   * Applies a queue window from the webview. The current item is at
+   * [startIndex] and everything after it is already-resolved lookahead.
+   *
+   * When the current track is already loaded we only touch the tail, so a
+   * lookahead that grows while the track plays never restarts it. A different
+   * current track replaces the playlist and keeps playWhenReady, which is what
+   * the JS queue expects after next/previous.
+   */
+  private fun applyNativeQueue(itemsJson: String, startIndex: Int) {
+    val exo = nativePlayer ?: return
+    val items = parseNativeQueue(itemsJson)
+    if (items.isEmpty()) {
+      clearNativeQueue()
+      return
+    }
+
+    nativeMode = true
+    val index = startIndex.coerceIn(0, items.lastIndex)
+    val mediaItems = items.map { it.toMediaItem() }
+    val start = mediaItems[index]
+    val current = exo.currentMediaItem
+
+    if (current == null || current.mediaId != start.mediaId) {
+      nativeSourceUrl = items[index].url
+      exo.setMediaItems(mediaItems, index, 0L)
+      exo.prepare()
+      return
+    }
+
+    nativeSourceUrl = items[index].url
+    val currentIndex = exo.currentMediaItemIndex
+    val currentUri = current.localConfiguration?.uri?.toString()
+    val nextUri = start.localConfiguration?.uri?.toString()
+    val position = exo.currentPosition.coerceAtLeast(0)
+
+    if (currentUri != nextUri) {
+      // Same queue item, re-resolved url. Keep the playback position.
+      exo.replaceMediaItem(currentIndex, start)
+      exo.seekTo(currentIndex, position)
+    }
+    reconcileQueueTail(exo, currentIndex, mediaItems.drop(index + 1))
+  }
+
+  private fun reconcileQueueTail(
+    exo: ExoPlayer,
+    currentIndex: Int,
+    desiredTail: List<MediaItem>,
+  ) {
+    if (currentIndex < 0) return
+    val existingCount = exo.mediaItemCount - currentIndex - 1
+    val existingTail = (0 until existingCount).map {
+      exo.getMediaItemAt(currentIndex + 1 + it)
+    }
+
+    if (sameQueueTail(desiredTail, existingTail)) return
+
+    val shared = minOf(desiredTail.size, existingTail.size)
+    val prefixMatches = (0 until shared).all {
+      sameQueueItem(desiredTail[it], existingTail[it])
+    }
+
+    if (prefixMatches) {
+      if (desiredTail.size > existingTail.size) {
+        exo.addMediaItems(desiredTail.drop(existingTail.size))
+      }
+      // A shorter window just means the lookahead was not resolved yet;
+      // keeping the already-loaded tail is harmless.
+      return
+    }
+
+    if (existingCount == 0) {
+      if (desiredTail.isNotEmpty()) exo.addMediaItems(desiredTail)
+      return
+    }
+
+    exo.replaceMediaItems(
+      currentIndex + 1,
+      exo.mediaItemCount,
+      desiredTail,
+    )
+  }
+
+  private fun sameQueueTail(
+    desired: List<MediaItem>,
+    existing: List<MediaItem>,
+  ): Boolean =
+    desired.size == existing.size &&
+      desired.indices.all { sameQueueItem(desired[it], existing[it]) }
+
+  private fun sameQueueItem(left: MediaItem, right: MediaItem): Boolean =
+    left.mediaId == right.mediaId &&
+      left.localConfiguration?.uri == right.localConfiguration?.uri
+
+  private fun parseNativeQueue(itemsJson: String): List<NativeQueueEntry> =
+    runCatching {
+      val array = JSONArray(itemsJson)
+      val seen = mutableSetOf<String>()
+      buildList {
+        for (i in 0 until array.length()) {
+          val obj = array.optJSONObject(i) ?: continue
+          val url = obj.optString("url").trim()
+          if (url.isEmpty()) continue
+          val id = obj.optString("id").trim().ifEmpty { "$MEDIA_ID-queue-$i" }
+          if (!seen.add(id)) continue
+          add(
+            NativeQueueEntry(
+              mediaId = id,
+              url = url,
+              title = obj.optString("title"),
+              artist = obj.optString("artist"),
+              album = obj.optString("album"),
+              artworkUrl = obj.optString("artworkUrl"),
+            ),
+          )
+        }
+      }
+    }.getOrElse { error ->
+      Log.w("SonariumMediaService", "Ignoring malformed queue: ${error.message}")
+      emptyList()
+    }
+
+  private fun NativeQueueEntry.toMediaItem(): MediaItem {
+    val metadata = MediaMetadata.Builder()
+      .setTitle(title)
+      .setArtist(artist)
+      .setAlbumTitle(album)
+      .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+      .apply {
+        if (artworkUrl.isNotBlank()) {
+          runCatching { setArtworkUri(Uri.parse(artworkUrl)) }
+        }
+      }
+      .build()
+    return MediaItem.Builder()
+      .setMediaId(mediaId)
+      .setUri(url)
+      .setMediaMetadata(metadata)
+      .build()
+  }
+
+  private fun clearNativeQueue() {
+    nativeMode = false
+    nativeSourceUrl = null
+    nativePlayer?.clearMediaItems()
+    stopTicking()
   }
 
   private fun playNow() {

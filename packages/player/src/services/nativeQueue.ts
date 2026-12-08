@@ -1,0 +1,282 @@
+import type { QueueItem, RepeatMode } from '@nuclearplayer/model';
+import { pickArtwork } from '@nuclearplayer/model';
+
+import { withPersistence } from '../stores/queue/persistence';
+import { useQueueStore } from '../stores/queue/queueStore';
+import { eventBus } from './eventBus';
+import { Logger } from './logger';
+import { playbackManager } from './playback';
+import { isStreamExpired } from './streamingHost';
+
+/**
+ * Native queue support for the experimental ExoPlayer engine.
+ *
+ * The webview queue stays the source of truth. This module builds the
+ * "current + lookahead" window that is handed to SonariumMediaService, and
+ * reconciles `track-changed` events from ExoPlayer back into the JS queue.
+ */
+
+/** How many already-resolved items after the current one we hand to native. */
+export const NATIVE_QUEUE_LOOKAHEAD = 2;
+
+export type NativeQueueEntry = {
+  id: string;
+  url: string;
+  title?: string;
+  artist?: string;
+  album?: string;
+  artworkUrl?: string;
+};
+
+export type NativeQueueWindow = {
+  items: NativeQueueEntry[];
+  startIndex: number;
+};
+
+export type NativeQueueWindowOptions = {
+  maxAhead?: number;
+  /** Override the proxy origin derived from the current url (tests). */
+  proxyOrigin?: string;
+  shuffleEnabled?: boolean;
+  repeatMode?: RepeatMode;
+};
+
+const LOCAL_SCHEMES = new Set(['blob:', 'data:', 'file:', 'tauri:', 'asset:']);
+
+const parseUrl = (raw: string | undefined): URL | null => {
+  if (!raw) {
+    return null;
+  }
+  try {
+    return new URL(raw);
+  } catch {
+    return null;
+  }
+};
+
+export const isLocalStreamUrl = (raw: string): boolean => {
+  const url = parseUrl(raw);
+  if (!url) {
+    return false;
+  }
+  if (LOCAL_SCHEMES.has(url.protocol)) {
+    return true;
+  }
+  return url.protocol === 'http:' && url.host === 'asset.localhost';
+};
+
+/**
+ * The stream proxy origin for a url that already went through
+ * AudioSourceFactory. This mirrors the factory's proxying rules without
+ * re-invoking the Tauri port lookup.
+ */
+export const proxyOriginFor = (raw: string | undefined): string | undefined => {
+  const url = parseUrl(raw);
+  if (!url) {
+    return undefined;
+  }
+  const loopback = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
+  const proxied =
+    url.pathname.startsWith('/stream/') ||
+    url.pathname.startsWith('/local/') ||
+    url.pathname.startsWith('/media/');
+  return loopback && proxied ? url.origin : undefined;
+};
+
+const proxiedUrl = (raw: string, origin: string): string | undefined => {
+  try {
+    const encoded = btoa(raw)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    return `${origin}/stream/${encoded}`;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Turns a provider stream url into one ExoPlayer can use. Local/blob urls are
+ * used as-is. Remote urls need the same proxy the current track uses; without
+ * it we return undefined so the lookahead stops instead of handing ExoPlayer a
+ * url that may not have CORS/range handling.
+ */
+export const playableNativeUrl = (
+  raw: string | undefined,
+  proxyOrigin: string | undefined,
+): string | undefined => {
+  if (!raw) {
+    return undefined;
+  }
+  if (isLocalStreamUrl(raw)) {
+    return raw;
+  }
+  if (/^https?:\/\//i.test(raw)) {
+    return proxyOrigin ? proxiedUrl(raw, proxyOrigin) : undefined;
+  }
+  return undefined;
+};
+
+const firstResolvedCandidateUrl = (item: QueueItem): string | undefined => {
+  const candidates = item.track.streamCandidates ?? [];
+  const candidate = candidates.find(
+    (entry) =>
+      !entry.failed && Boolean(entry.stream?.url) && !isStreamExpired(entry),
+  );
+  return candidate?.stream?.url;
+};
+
+export const nativeQueueEntry = (
+  item: QueueItem,
+  url: string,
+): NativeQueueEntry => ({
+  id: item.id,
+  url,
+  title: item.track.title,
+  artist:
+    item.track.artists
+      ?.map((artist) => artist.name)
+      .filter(Boolean)
+      .join(', ') ?? '',
+  album: item.track.album?.title ?? '',
+  artworkUrl:
+    pickArtwork(item.track.artwork, 'cover', 512)?.url ??
+    pickArtwork(item.track.album?.artwork, 'cover', 512)?.url ??
+    '',
+});
+
+/**
+ * Current item plus up to `maxAhead` following items whose urls are already
+ * resolved. Lookahead stops at the first unresolved/expired item so ExoPlayer
+ * never skips a track. Shuffle and repeat-one keep a single-item window: the
+ * JS queue owns those orders, native must not invent them.
+ *
+ * Returns null when there is no current item or no playable current url.
+ */
+export const buildNativeQueueWindow = (
+  items: QueueItem[],
+  currentIndex: number,
+  currentUrl: string | undefined,
+  options: NativeQueueWindowOptions = {},
+): NativeQueueWindow | null => {
+  const current = items[currentIndex];
+  if (!current || !currentUrl) {
+    return null;
+  }
+
+  const maxAhead = options.maxAhead ?? NATIVE_QUEUE_LOOKAHEAD;
+  const proxyOrigin = options.proxyOrigin ?? proxyOriginFor(currentUrl);
+  const linear =
+    !(options.shuffleEnabled ?? false) &&
+    (options.repeatMode ?? 'off') !== 'one';
+
+  const entries = [nativeQueueEntry(current, currentUrl)];
+  if (!linear || maxAhead <= 0) {
+    return { items: entries, startIndex: 0 };
+  }
+
+  for (let offset = 1; offset <= maxAhead; offset += 1) {
+    const next = items[currentIndex + offset];
+    if (!next) {
+      break;
+    }
+    const url = playableNativeUrl(firstResolvedCandidateUrl(next), proxyOrigin);
+    if (!url) {
+      break;
+    }
+    entries.push(nativeQueueEntry(next, url));
+  }
+
+  return { items: entries, startIndex: 0 };
+};
+
+export const nativeQueueWindowSignature = (
+  window: NativeQueueWindow | null,
+): string =>
+  window
+    ? JSON.stringify([
+        window.startIndex,
+        window.items.map((item) => [item.id, item.url]),
+      ])
+    : '';
+
+/**
+ * Resolve a native transition to a JS queue index. Media id wins because the
+ * native playlist may contain items before the current one; the raw index is
+ * only a fallback for older bridges.
+ */
+export const reconcileNativeTrackIndex = (
+  items: Pick<QueueItem, 'id'>[],
+  index: number | undefined,
+  mediaId: string | undefined,
+): number => {
+  if (mediaId) {
+    const byId = items.findIndex((item) => item.id === mediaId);
+    if (byId !== -1) {
+      return byId;
+    }
+  }
+  if (
+    Number.isInteger(index) &&
+    index !== undefined &&
+    index >= 0 &&
+    index < items.length
+  ) {
+    return index;
+  }
+  return -1;
+};
+
+/**
+ * Applies an ExoPlayer auto-advance to the JS queue without resolving the new
+ * track again. The item's status is briefly flipped to `loading` because
+ * useStreamResolution skips loading items on queue subscription; without that
+ * the index change would trigger a fresh resolve and restart playback.
+ */
+export const applyNativeTrackChange = (
+  index: number | undefined,
+  mediaId: string | undefined,
+): boolean => {
+  const state = useQueueStore.getState();
+  const targetIndex = reconcileNativeTrackIndex(state.items, index, mediaId);
+  if (targetIndex === -1 || targetIndex === state.currentIndex) {
+    return false;
+  }
+
+  const previous = state.items[state.currentIndex];
+  const target = state.items[targetIndex];
+  const previousStatus = target.status;
+
+  const commit = withPersistence(
+    () => useQueueStore.getState(),
+    () => {
+      useQueueStore.setState((current) => ({
+        currentIndex: targetIndex,
+        items: current.items.map((item, itemIndex) =>
+          itemIndex === targetIndex
+            ? { ...item, status: 'loading' as const }
+            : item,
+        ),
+      }));
+      useQueueStore.setState((current) => ({
+        items: current.items.map((item, itemIndex) =>
+          itemIndex === targetIndex && item.status === 'loading'
+            ? { ...item, status: previousStatus }
+            : item,
+        ),
+      }));
+    },
+  );
+  commit();
+
+  playbackManager.adoptNativeTrack(target.id);
+
+  if (previous) {
+    eventBus.emit('trackFinished', previous.track);
+  }
+  eventBus.emit('trackStarted', target.track);
+  Logger.playback.debug(
+    `Native auto-advance to ${target.id} (index ${targetIndex})`,
+  );
+  return true;
+};
