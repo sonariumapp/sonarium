@@ -224,14 +224,24 @@ export const getTrackDownloadKey = (track: Track): string => {
 const downloadFilePath = async (fileName: string): Promise<string> =>
   join(await getCachedAppDataDir(), DOWNLOADS_DIR_NAME, fileName);
 
-// A download only counts as offline-capable while its file is on disk and, for
-// entries written since fileSize was recorded, exactly the size we finished
-// with. A leftover ".part" from a killed process is never complete.
+// A download only counts as offline-capable while its file is on disk, still
+// uses the container the index recorded, and, for entries written since
+// fileSize was recorded, is exactly the size we finished with. A leftover
+// ".part" from a killed process is never complete.
 export const verifyDownloadedFile = async (
-  entry: Pick<DownloadedTrackInfo, 'fileName' | 'fileSize'>,
+  entry: Pick<DownloadedTrackInfo, 'fileName' | 'fileSize' | 'container'>,
 ): Promise<DownloadIntegrity> => {
   if (!entry.fileName || entry.fileName.endsWith('.part')) {
     return 'missing';
+  }
+  const expectedExtension = entry.container?.trim().toLowerCase();
+  if (expectedExtension) {
+    const actualExtension = entry.fileName.split('.').pop()?.toLowerCase();
+    if (actualExtension !== expectedExtension) {
+      // The index and the file on disk disagree about the container. Do not
+      // trust (or delete) the file; it is simply not playable offline.
+      return 'missing';
+    }
   }
   try {
     const info = await stat(await downloadFilePath(entry.fileName));

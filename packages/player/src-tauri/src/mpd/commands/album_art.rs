@@ -43,12 +43,20 @@ impl AlbumArt {
     }
 }
 
+fn check_artwork_url(url: &str, strict_offline: bool) -> Result<reqwest::Url, MpdError> {
+    let parsed = reqwest::Url::parse(url).map_err(|err| error(ACK_ERROR_ARG, &err.to_string()))?;
+    crate::offline::check_url_with(&parsed, strict_offline)
+        .map_err(|err| error(ACK_ERROR_SYSTEM, &err))?;
+    Ok(parsed)
+}
+
 async fn fetch_image(bridge: &Bridge, uri: &str) -> Result<Vec<u8>, MpdError> {
     let queue = call(bridge, "albumart", "Queue.getQueue", json!({})).await?;
     let url =
         artwork_url(&queue, uri).ok_or_else(|| error(ACK_ERROR_NO_EXIST, "No file exists"))?;
+    let artwork_url = check_artwork_url(url, crate::offline::is_strict_offline())?;
     let response = reqwest::Client::new()
-        .get(url)
+        .get(artwork_url)
         .timeout(Duration::from_secs(10))
         .send()
         .await
@@ -80,5 +88,36 @@ fn error(code: u32, message: &str) -> MpdError {
         command: "albumart".to_string(),
         list_index: 0,
         message: message.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blocks_remote_artwork_when_strict_offline() {
+        let err = check_artwork_url("https://i.scdn.co/image/cover", true)
+            .expect_err("remote artwork must be blocked");
+        assert_eq!(err.code, ACK_ERROR_SYSTEM);
+        assert!(err.message.contains("strict offline mode"));
+        assert!(err.message.contains("i.scdn.co"));
+    }
+
+    #[test]
+    fn allows_loopback_artwork_when_strict_offline() {
+        assert!(check_artwork_url("http://127.0.0.1:9100/local/cover.jpg", true).is_ok());
+        assert!(check_artwork_url("http://localhost:6600/cover", true).is_ok());
+    }
+
+    #[test]
+    fn allows_remote_artwork_when_offline_mode_is_off() {
+        assert!(check_artwork_url("https://i.scdn.co/image/cover", false).is_ok());
+    }
+
+    #[test]
+    fn rejects_invalid_artwork_urls() {
+        let err = check_artwork_url("not a url", true).expect_err("invalid URL must fail");
+        assert_eq!(err.code, ACK_ERROR_ARG);
     }
 }

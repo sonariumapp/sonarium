@@ -191,6 +191,15 @@ fn emit_download_progress(
     );
 }
 
+/// Downloads are a network boundary of their own: the frontend passes the URL
+/// straight through, so strict offline has to reject remote hosts here too.
+/// Loopback stays usable for the local stream server.
+fn check_download_url(url: &str, strict_offline: bool) -> Result<reqwest::Url, String> {
+    let parsed = reqwest::Url::parse(url).map_err(|e| format!("Invalid URL: {e}"))?;
+    crate::offline::check_url_with(&parsed, strict_offline)?;
+    Ok(parsed)
+}
+
 #[command]
 #[specta::specta]
 pub async fn download_file(
@@ -208,6 +217,8 @@ pub async fn download_file(
 
     const CHUNK_SIZE: u64 = 4 * 1024 * 1024;
     const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
+
+    check_download_url(&url, crate::offline::is_strict_offline())?;
 
     async fn stream_body_to_file(
         app: &AppHandle,
@@ -565,6 +576,37 @@ mod tests {
             let result = extract_zip(zip_path, dest_path);
 
             assert!(result.is_err());
+        }
+    }
+
+    mod download_file {
+        use super::*;
+
+        #[test]
+        fn blocks_remote_downloads_when_strict_offline() {
+            let error = check_download_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ", true)
+                .expect_err("remote download must be blocked");
+            assert!(error.contains("strict offline mode"));
+            assert!(error.contains("www.youtube.com"));
+        }
+
+        #[test]
+        fn allows_loopback_downloads_when_strict_offline() {
+            assert!(check_download_url("http://127.0.0.1:9100/stream/x", true).is_ok());
+            assert!(check_download_url("http://localhost:9100/local/x", true).is_ok());
+            assert!(check_download_url("http://[::1]:9100/local/x", true).is_ok());
+        }
+
+        #[test]
+        fn allows_remote_downloads_when_offline_mode_is_off() {
+            assert!(
+                check_download_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ", false).is_ok()
+            );
+        }
+
+        #[test]
+        fn rejects_unparseable_urls() {
+            assert!(check_download_url("not a url", false).is_err());
         }
     }
 }
