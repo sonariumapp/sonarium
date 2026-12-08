@@ -280,6 +280,18 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun playbackSetReplayGain(gainLinear: Double) {
+    try {
+      SonariumMediaService.setReplayGain(gainLinear.toFloat())
+    } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun playbackSetLimiter(enabled: Boolean) {
+    try { SonariumMediaService.setLimiter(enabled) } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
   fun playbackSetVolume(volume: Double) {
     try { SonariumMediaService.setVolume(context, volume.toFloat()) } catch (_: Throwable) {}
   }

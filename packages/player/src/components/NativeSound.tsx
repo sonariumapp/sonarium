@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { SoundProps } from '@nuclearplayer/hifi';
 
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
+import { nativeDspWiringFor } from '../services/nativeDsp';
 import {
   applyNativeTrackChange,
   buildNativeQueueWindow,
@@ -11,6 +12,7 @@ import {
 } from '../services/nativeQueue';
 import { playbackSettings } from '../services/playbackSettings';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { useSettingsStore } from '../stores/settingsStore';
 
 /**
  * Native Android audio output (Media3/ExoPlayer inside SonariumMediaService).
@@ -160,6 +162,37 @@ export const NativeSound: React.FC<SoundProps> = ({
     };
     push();
     return useMobileEnhancementsStore.subscribe(push);
+  }, [src.url]);
+
+  // ReplayGain follows the current track, the gain setting and the DSP state;
+  // the limiter follows the same signal. Native engine only: NativeSound is
+  // only mounted when that engine is selected.
+  useEffect(() => {
+    const android = window.SonariumAndroid;
+    if (!android) {
+      return;
+    }
+    const push = () => {
+      const dsp = useMobileEnhancementsStore.getState();
+      const track = useQueueStore.getState().getCurrentItem()?.track;
+      const wiring = nativeDspWiringFor({
+        track,
+        eqBands: dsp.eqBands,
+        bassBoostDb: dsp.bassBoostDb,
+        loudnessBoostDb: dsp.loudnessBoostDb,
+      });
+      android.playbackSetReplayGain?.(wiring.replayGainLinear);
+      android.playbackSetLimiter?.(wiring.limiterEnabled);
+    };
+    push();
+    const unsubscribeDsp = useMobileEnhancementsStore.subscribe(push);
+    const unsubscribeQueue = useQueueStore.subscribe(push);
+    const unsubscribeSettings = useSettingsStore.subscribe(push);
+    return () => {
+      unsubscribeDsp();
+      unsubscribeQueue();
+      unsubscribeSettings();
+    };
   }, [src.url]);
 
   // Volume (0-100 in props, 0-1 for ExoPlayer).

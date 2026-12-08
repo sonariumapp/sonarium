@@ -89,6 +89,8 @@ declare global {
       playbackSeek?: (positionMs: number) => void;
       playbackStop?: () => void;
       playbackSetVolume?: (volume: number) => void;
+      playbackSetReplayGain?: (gainLinear: number) => void;
+      playbackSetLimiter?: (enabled: boolean) => void;
       playbackSetDsp?: (
         eqJson: string,
         bassDb: number,

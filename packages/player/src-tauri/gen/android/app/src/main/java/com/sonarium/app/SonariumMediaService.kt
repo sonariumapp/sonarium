@@ -13,7 +13,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioManager
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
+import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
@@ -24,6 +26,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -96,6 +99,9 @@ class SonariumMediaService : MediaSessionService() {
     // Refuse anything above this: real covers compress far smaller, so hitting
     // the cap means the body is not a cover we should spend memory on.
     private const val ARTWORK_MAX_BYTES = 8 * 1024 * 1024
+    // ReplayGain is normally within a few dB; cap the linear gain so a broken
+    // tag cannot ask for an absurd level (the final volume is still 0..1).
+    private const val MAX_NATIVE_GAIN = 4f
     const val ACTION_PLAY = "com.sonarium.app.media.PLAY"
     const val ACTION_PAUSE = "com.sonarium.app.media.PAUSE"
     const val ACTION_NEXT = "com.sonarium.app.media.NEXT"
@@ -112,6 +118,9 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pending: NowPlaying? = null
     @Volatile private var pendingSource: Pair<String, Long>? = null
     @Volatile private var pendingQueue: Pair<String, Int>? = null
+    @Volatile private var pendingReplayGainLinear: Float? = null
+    @Volatile private var pendingLimiterEnabled: Boolean? = null
+    @Volatile private var pendingUserVolume: Float? = null
 
     private fun start(context: Context, forPlayback: Boolean) {
       if (instance != null) return
@@ -200,8 +209,19 @@ class SonariumMediaService : MediaSessionService() {
       }
     }
 
+    fun setReplayGain(gainLinear: Float) {
+      pendingReplayGainLinear = gainLinear
+      instance?.mainHandler?.post { instance?.applyNativeReplayGain(gainLinear) }
+    }
+
+    fun setLimiter(enabled: Boolean) {
+      pendingLimiterEnabled = enabled
+      instance?.mainHandler?.post { instance?.applyNativeLimiter(enabled) }
+    }
+
     fun setVolume(context: Context, volume: Float) {
-      instance?.mainHandler?.post { instance?.nativePlayer?.volume = volume.coerceIn(0f, 1f) }
+      pendingUserVolume = volume
+      instance?.mainHandler?.post { instance?.applyNativeUserVolume(volume) }
     }
 
     fun stopPlayback(context: Context) {
@@ -237,9 +257,15 @@ class SonariumMediaService : MediaSessionService() {
   private var nativeEq: Equalizer? = null
   private var nativeBass: BassBoost? = null
   private var nativeLoudness: LoudnessEnhancer? = null
+  private var nativeLimiter: AudioEffect? = null
   private var dspBandsJson = "[0,0,0,0,0]"
   private var dspBassDb = 0f
   private var dspLoudnessDb = 0f
+  // User volume and ReplayGain are kept apart: a gain change must never
+  // overwrite the volume slider, and the product is clamped to full scale.
+  private var userVolume = 1f
+  private var replayGainLinear = 1f
+  private var limiterRequested = false
   private var current: NowPlaying? = null
   private var artworkUrl: String? = null
   private var artwork: Bitmap? = null
@@ -475,6 +501,8 @@ class SonariumMediaService : MediaSessionService() {
             when (state) {
               Player.STATE_READY -> {
                 applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
+                applyNativeLimiter(limiterRequested)
+                applyNativeVolume()
                 emit("ready")
               }
               Player.STATE_ENDED -> {
@@ -487,6 +515,14 @@ class SonariumMediaService : MediaSessionService() {
           override fun onIsPlayingChanged(isPlaying: Boolean) {
             syncMirrorFromNative()
             if (isPlaying) startTicking() else stopTicking()
+          }
+
+          override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            // Effects created before the session existed are bound nowhere;
+            // rebuild the limiter once ExoPlayer publishes the real session.
+            if (audioSessionId <= 0) return
+            releaseNativeLimiter()
+            applyNativeLimiter(limiterRequested)
           }
 
           override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -539,6 +575,18 @@ class SonariumMediaService : MediaSessionService() {
     pendingQueue?.let { (json, index) ->
       pendingQueue = null
       applyNativeQueue(json, index)
+    }
+    pendingUserVolume?.let { volume ->
+      pendingUserVolume = null
+      applyNativeUserVolume(volume)
+    }
+    pendingReplayGainLinear?.let { gain ->
+      pendingReplayGainLinear = null
+      applyNativeReplayGain(gain)
+    }
+    pendingLimiterEnabled?.let { enabled ->
+      pendingLimiterEnabled = null
+      limiterRequested = enabled
     }
   }
 
@@ -798,9 +846,89 @@ class SonariumMediaService : MediaSessionService() {
     runCatching { nativeEq?.release() }
     runCatching { nativeBass?.release() }
     runCatching { nativeLoudness?.release() }
+    releaseNativeLimiter()
     nativeEq = null
     nativeBass = null
     nativeLoudness = null
+  }
+
+  private fun applyNativeUserVolume(volume: Float) {
+    userVolume = if (volume.isFinite()) volume.coerceIn(0f, 1f) else 1f
+    applyNativeVolume()
+  }
+
+  private fun applyNativeReplayGain(gainLinear: Float) {
+    replayGainLinear = if (gainLinear.isFinite()) {
+      gainLinear.coerceIn(0f, MAX_NATIVE_GAIN)
+    } else {
+      1f
+    }
+    applyNativeVolume()
+  }
+
+  /** ExoPlayer volume is 0..1, so the gain sits on top of the user volume. */
+  private fun applyNativeVolume() {
+    nativePlayer?.volume = (userVolume * replayGainLinear).coerceIn(0f, 1f)
+  }
+
+  private fun applyNativeLimiter(enabled: Boolean) {
+    limiterRequested = enabled
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+    if (!enabled) {
+      runCatching { nativeLimiter?.enabled = false }
+      return
+    }
+    val exo = nativePlayer ?: return
+    if (!nativeMode) return
+    val audioSession = exo.audioSessionId
+    if (audioSession <= 0) return
+    try {
+      val effect = nativeLimiter
+        ?: createNativeLimiter(audioSession)?.also { nativeLimiter = it }
+        ?: return
+      effect.enabled = true
+    } catch (_: Exception) {
+      // A device may reject the effect even on API 28+; playback stays intact.
+      releaseNativeLimiter()
+    }
+  }
+
+  /**
+   * Brickwall-ish tail limiter matching the Web Audio graph: -1 dBFS
+   * threshold, hard ratio, 3 ms attack, 250 ms release. The effect owns its
+   * own audio session; creation failures are silent.
+   */
+  @RequiresApi(Build.VERSION_CODES.P)
+  private fun createNativeLimiter(audioSession: Int): AudioEffect? =
+    try {
+      val limiter = DynamicsProcessing.Limiter(
+        true, // inUse
+        true, // enabled
+        0, // linkGroup
+        3f, // attackTime (ms)
+        250f, // releaseTime (ms)
+        20f, // ratio
+        -1f, // threshold (dBFS)
+        0f, // postGain (dB)
+      )
+      val config = DynamicsProcessing.Config.Builder(
+        DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+        2, // channelCount
+        false, 0, // preEq
+        false, 0, // multiband compressor
+        false, 0, // postEq
+        true, // limiter
+      )
+        .setLimiterAllChannelsTo(limiter)
+        .build()
+      DynamicsProcessing(0, audioSession, config)
+    } catch (_: Exception) {
+      null
+    }
+
+  private fun releaseNativeLimiter() {
+    runCatching { nativeLimiter?.release() }
+    nativeLimiter = null
   }
 
   private fun setNativeSource(url: String, startPositionMs: Long) {
