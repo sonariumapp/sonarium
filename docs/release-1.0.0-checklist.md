@@ -12,6 +12,9 @@ audited tree: `dev` at `c4ec2edd` (the head moved from `9ac3f335` during the
 audit with a readme-only commit). `master` is the default branch and is still
 beta.10 at `7d64e4f5`.
 
+re-audited 2026-12-09: `dev` at `897d1136`. the dependency/license evidence and
+the plugin-seeding fix are in [release-audit-1.0.0.md](release-audit-1.0.0.md).
+
 ## beta.10 is not a full artifact set
 
 the release workflow gained checksums, `release-manifest.json` and build
@@ -134,6 +137,14 @@ either align `dev` to the versions beta.10 shipped, or accept 2.12.6 and let
 the dry run in gate 5 prove `--target aarch64 armv7` still builds two abis.
 `Cargo.lock` is in sync with `Cargo.toml` (`cargo metadata --locked` passes).
 
+re-audited 2026-12-09 at `897d1136`: `corepack pnpm audit --prod` reports
+`No known vulnerabilities found`. the javascript production tree is 244
+packages, all permissive or font/data licenses, with `MPL-2.0` on
+`lightningcss`. the rust graph is 796 reachable crates, all permissive plus
+`MPL-2.0` on seven cssparser/selectors crates. `cargo audit` was not run, so
+the rust advisory database is still open. exact commands and counts are in
+[release-audit-1.0.0.md](release-audit-1.0.0.md).
+
 ### 4. generated webview assets are tracked
 
 `packages/player/src-tauri/gen/android/app/.gitignore` line 6 is missing a
@@ -213,11 +224,21 @@ these were corrected in the audit follow-up; keep them accurate at tag time:
 
 ### 8. fdroid
 
-`fdroid/metadata/com.sonarium.app.yml` is still at beta.9 (`1000017`), builds
-`aarch64-linux-android` only, and points at the beta.9 apk. if 1.0.0 is
-submitted, add a 1.0.0 build with both targets and the `universalFoss` output.
-fdroid signs with its own key, so that build is a separate install lineage and
-not an upgrade over the github apk. not required for the tag.
+`fdroid/metadata/com.sonarium.app.yml` now has a 1.0.0 entry
+(`1.0.0` / `1000019`) with both targets and the `universalFoss` output, plus
+the historical beta.10 (`1000018`) and beta.9 (`1000017`) entries. the 1.0.0
+commit is the audit tree `897d1136` as a placeholder and must be replaced with
+`git rev-parse v1.0.0^{}` before submitting. nothing has been submitted and
+f-droid has not built or shipped 1.0.0. fdroid signs with its own key, so that
+build is a separate install lineage and not an upgrade over the github apk. not
+required for the tag.
+
+```sh
+# replace the placeholder commit first, then:
+fdroid lint com.sonarium.app
+fdroid readmeta
+fdroid build com.sonarium.app:1000019
+```
 
 ### 9. workflow footguns
 
@@ -237,6 +258,23 @@ not an upgrade over the github apk. not required for the tag.
 - `generate-release` defaults to `../nuclear-music-player.keystore` and the
   alias `nuclear`, not the sonarium release key. do not use it for 1.0.0
   without overriding both, or it breaks upgrades.
+
+### 10. plugin seeding in apks
+
+the `seed-user-data` cargo feature embedded a local, untracked
+`initial_user_data.zip` with `include_bytes!` and unpacked it into the app data
+dir on first launch. that zip was a developer data dir and carried third-party
+plugins, so a local or test apk built with the feature was not a clean release
+artifact. the feature and its seeding code were removed on 2026-12-09. the
+intended default plugin stack is unchanged: `pluginDefaults.ts` still seeds the
+six marketplace defaults on a fresh android install.
+
+the release apk must not contain seeded data. after the build:
+
+```sh
+unzip -l sonarium-1.0.0.apk | grep -Ei 'initial_user|plugins\.json|/plugins/'
+# no output
+```
 
 ## clean signed build from a tagged commit
 
@@ -360,7 +398,10 @@ not done, not verified, do not claim them:
 - usb dac: detection, hotplug and routing on hardware. not run.
 - offline mode, encrypted backup restore and the plugin sandbox at runtime.
   unit tests exist, no 1.0.0 device run.
-- fdroid build of the foss flavor with both abis.
+- fdroid build of the 1.0.0 recipe with both abis: replace the placeholder
+  commit, then lint, readmeta and build `1000019`. not run.
+- `cargo audit`: the javascript production tree is clean, the rust advisory
+  database was not checked. run it at tag time.
 - gitcafe still gets the apk only. the checksum and manifest are github only.
 - the beta.10 tag is annotated and unsigned. decide whether `v1.0.0` should
   have a signed tag and record the verification command.
