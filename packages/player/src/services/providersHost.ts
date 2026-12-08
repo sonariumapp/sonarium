@@ -27,7 +27,7 @@ const PREFERRED_PROVIDER_IDS: Partial<Record<ProviderKind, string[]>> = {
   // SoundCloud and YouTube as fallbacks, Spotify metadata with Apple artwork
   // behind it, and the Deezer dashboard.
   metadata: ['spotify', 'apple-artwork'],
-  streaming: ['monochrome', 'soundcloud', 'youtube'],
+  streaming: ['youtube', 'soundcloud', 'monochrome'],
   dashboard: ['deezer'],
 };
 

@@ -1,6 +1,21 @@
 [
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
+    "description": "playback falls back to youtube when the active streaming provider returns 401 or 403, so a dead provider no longer blocks the track",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.0",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-09",
     "description": "encrypted local backups with argon2id and aes-256-gcm for settings, playlists, queue, favorites, downloads metadata and history",
     "type": "feature",
     "tags": [
@@ -15,7 +30,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "a privacy dashboard shows the last local requests and strict offline mode blocks non-loopback requests at the plugin and app api boundaries",
     "type": "feature",
     "tags": [
@@ -30,7 +45,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "an experimental native media3 queue window plays contiguous resolved tracks gaplessly behind `core.playback.nativeAudio`",
     "type": "feature",
     "tags": [
@@ -45,7 +60,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "the native engine mirrors the 5-band eq, bass boost and loudness onto the android audio session",
     "type": "feature",
     "tags": [
@@ -60,7 +75,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "public spotify playlists can be imported by url without an account",
     "type": "feature",
     "tags": [
@@ -75,7 +90,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "release builds publish a sha256 file, a release manifest and sigstore provenance",
     "type": "feature",
     "tags": [
@@ -90,7 +105,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "settings category shortcuts show icons above their labels",
     "type": "improvement",
     "tags": [
@@ -105,7 +120,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "installed plugins compile in a small parallel pool at startup",
     "type": "improvement",
     "tags": [
@@ -120,7 +135,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "the plugin registry audit checks icons and pinned hashes in ci",
     "type": "improvement",
     "tags": [
@@ -135,7 +150,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "git.cafe registry fetches no longer carry a cache buster that returned 400",
     "type": "fix",
     "tags": [
@@ -150,7 +165,7 @@
     ]
   },
   {
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "description": "restoring a backup reloads the app so in-memory stores cannot overwrite the restored files",
     "type": "fix",
     "tags": [
@@ -433,7 +448,9 @@
         "color": "green"
       }
     ],
-    "contributors": ["jecka22lr"]
+    "contributors": [
+      "jecka22lr"
+    ]
   },
   {
     "date": "2026-12-06",
