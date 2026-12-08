@@ -760,6 +760,7 @@ pub async fn ytdlp_search(
     query: String,
     max_results: Option<u32>,
 ) -> Result<Vec<YtdlpSearchResult>, String> {
+    crate::offline::check_network()?;
     let limit = max_results.unwrap_or(10);
     debug!("[yt-dlp] Searching: {} (limit: {})", query, limit);
 
@@ -829,6 +830,7 @@ pub async fn ytdlp_get_stream(
     };
 
     debug!("[yt-dlp] Getting stream for: {}", resolved_url);
+    crate::offline::check_network()?;
 
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
@@ -894,6 +896,7 @@ pub async fn ytdlp_get_playlist(
     app_handle: AppHandle,
     url: String,
 ) -> Result<YtdlpPlaylistInfo, String> {
+    crate::offline::check_network()?;
     debug!("[yt-dlp] Getting playlist: {}", url);
 
     #[cfg(any(target_os = "android", target_os = "ios"))]

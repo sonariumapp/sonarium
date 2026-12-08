@@ -14,6 +14,7 @@ pub mod media_controls;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod mpd;
 pub mod net;
+pub mod offline;
 pub mod pagination;
 pub mod profile;
 mod setup;
@@ -57,6 +58,7 @@ macro_rules! specta_commands {
                 commands::cancel_download,
                 commands::sha256_file,
                 http::http_fetch,
+                offline::set_strict_offline,
                 ytdlp::ytdlp_search,
                 ytdlp::ytdlp_get_stream,
                 ytdlp::ytdlp_get_playlist,
@@ -216,6 +218,7 @@ pub fn run() {
             }
             #[cfg(feature = "seed-user-data")]
             seed_initial_user_data(app.handle());
+            offline::sync_from_settings(app.handle());
             logging::mark_startup_complete();
             bridge::init_bridge(app.handle().clone());
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

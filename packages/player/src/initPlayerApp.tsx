@@ -17,6 +17,7 @@ import {
 import { loadMarketplaceThemes } from './services/marketplaceThemeDirService';
 import { initMobileEnhancements } from './services/mobileEnhancements';
 import { initMpdHandler } from './services/mpd';
+import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
 import { hydratePluginsFromRegistry } from './services/plugins/pluginBootstrap';
 import { providersHost } from './services/providersHost';
@@ -143,6 +144,7 @@ export const initPlayerApp = async (
   const marketplaceThemes = loadMarketplaceThemes().catch(() => {});
 
   await initializeStores().then(() => registerBuiltInCoreSettings());
+  await initNativeOfflineGate();
 
   // Nothing below depends on the order of the others, so do not make the
   // phone wait for each IPC round trip in turn.

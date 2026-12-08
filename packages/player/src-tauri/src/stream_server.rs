@@ -172,6 +172,11 @@ async fn proxy_stream(
         }
     };
 
+    if let Err(message) = crate::offline::check_url(&target_url) {
+        log::warn!("[StreamServer] {message}");
+        return error_response(StatusCode::FORBIDDEN, message, &headers);
+    }
+
     if target_url.scheme() == "http"
         && !crate::net::is_allowed_cleartext_host(target_url.host_str())
     {
