@@ -22,11 +22,26 @@ export class ApiClient {
   constructor(protected readonly sources: ApiSource[]) {}
 
   protected async fetch<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+    const result = await this.fetchWithText(path, schema);
+    return result.data;
+  }
+
+  /**
+   * Fetch and validate a JSON document, keeping the raw text and the source
+   * that served it. Registry signing needs the exact bytes, and the signature
+   * file must come from the same forge as the payload.
+   */
+  protected async fetchWithText<T>(
+    path: string,
+    schema: z.ZodType<T>,
+  ): Promise<{ data: T; text: string; source: ApiSource }> {
     const failures: SourceError[] = [];
 
     for (const source of this.sources) {
       try {
-        return await this.fetchFrom(source, path, schema);
+        const text = await this.readSource(source, path);
+        const data = this.parseResponse(text, schema, source, path);
+        return { data, text, source };
       } catch (error) {
         if (isStrictOfflineError(error)) {
           throw error;
@@ -46,11 +61,73 @@ export class ApiClient {
       : new Error(`Every source failed for ${path}`);
   }
 
-  private async fetchFrom<T>(
+  /**
+   * Fetch a JSON document plus its signature sidecar from the same source and
+   * run the verifier before returning anything. Any failure (bad signature,
+   * missing sidecar, malformed JSON) moves on to the next source.
+   */
+  protected async fetchSigned<T>(
+    path: string,
+    signaturePath: string,
+    schema: z.ZodType<T>,
+    verify: (payload: string, signature: string) => Promise<void>,
+  ): Promise<T> {
+    const failures: SourceError[] = [];
+
+    for (const source of this.sources) {
+      try {
+        const text = await this.readSource(source, path);
+        const data = this.parseResponse(text, schema, source, path);
+        const signature = await this.readSource(source, signaturePath);
+        await verify(text, signature);
+        return data;
+      } catch (error) {
+        if (isStrictOfflineError(error)) {
+          throw error;
+        }
+        failures.push({ source: source.name, error });
+        Logger.http.warn(
+          `Source ${source.name} failed for signed ${path}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+
+    const last = failures.at(-1)?.error;
+    throw last instanceof Error
+      ? last
+      : new Error(`Every source failed for signed ${path}`);
+  }
+
+  private parseResponse<T>(
+    text: string,
+    schema: z.ZodType<T>,
     source: ApiSource,
     path: string,
-    schema: z.ZodType<T>,
-  ): Promise<T> {
+  ): T {
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new Error(`Invalid JSON from ${source.name} for ${path}`);
+    }
+
+    try {
+      return schema.parse(json);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        Logger.http.error(
+          `Schema validation failed for ${path}: ${error.issues
+            .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+            .join(', ')}`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async readSource(source: ApiSource, path: string): Promise<string> {
     const url = new URL(source.url(path));
     if (source.cacheBust !== false) {
       url.searchParams.set('t', Date.now().toString());
@@ -70,19 +147,6 @@ export class ApiClient {
 
     Logger.http.debug(`GET ${href} -> ${response.status}`);
 
-    const json = await response.json();
-
-    try {
-      return schema.parse(json);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        Logger.http.error(
-          `Schema validation failed for ${href}: ${error.issues
-            .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-            .join(', ')}`,
-        );
-      }
-      throw error;
-    }
+    return response.text();
   }
 }

@@ -17,6 +17,7 @@ pub mod net;
 pub mod offline;
 pub mod pagination;
 pub mod profile;
+pub mod registry_sign;
 mod setup;
 pub mod stream_server;
 #[cfg(windows)]
@@ -59,6 +60,7 @@ macro_rules! specta_commands {
                 commands::sha256_file,
                 http::http_fetch,
                 offline::set_strict_offline,
+                registry_sign::verify_registry_signature,
                 ytdlp::ytdlp_search,
                 ytdlp::ytdlp_get_stream,
                 ytdlp::ytdlp_get_playlist,

@@ -4477,6 +4477,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "discord-rich-presence",
+ "ed25519-dalek",
  "fix-path-env",
  "futures",
  "glib 0.22.11",

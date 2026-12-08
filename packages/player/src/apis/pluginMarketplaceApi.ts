@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { verifySignedRegistry } from '../services/plugins/registrySigning';
 import { ApiClient } from './ApiClient';
 
 const PluginIconSchema = z
@@ -69,11 +70,16 @@ class PluginRegistryApi extends ApiClient {
   }
 
   async getPlugins(): Promise<MarketplacePlugin[]> {
-    const registry = await this.fetch('/plugins.json', RegistrySchema);
+    const data = await this.fetchSigned(
+      '/plugins.json',
+      '/plugins.json.sig',
+      RegistrySchema,
+      verifySignedRegistry,
+    );
     // Hide desktop-only plugins (e.g. floating mini player) on android.
     const isAndroid =
       typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-    return registry.plugins.filter(
+    return data.plugins.filter(
       (p) => !isAndroid || !p.platforms || p.platforms.includes('android'),
     );
   }

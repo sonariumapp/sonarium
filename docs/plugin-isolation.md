@@ -67,7 +67,11 @@ a plugin must not be able to, without an explicit capability:
 - phase 2: move logic plugins to workers with an rpc host. keep a compatibility
   shim for the current sdk surface.
 - phase 3: move view plugins to iframes.
-- phase 4: signed registry, rollback protection, security scan in ci.
+- phase 4: signed registry. done: `sonarium-plugins` signs `plugins.json`
+  into `plugins.json.sig`, and the app verifies the ed25519 signature against a
+  pinned key before it trusts any `downloadUrl` or `sha256`. the registry
+  refuses a lower version on auto-update. rollback protection for manual
+  installs and a security scan in ci are still open.
 
 ## rules
 
