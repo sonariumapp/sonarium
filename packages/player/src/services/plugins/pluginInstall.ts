@@ -2,7 +2,8 @@ import { type MarketplacePlugin } from '../../apis/pluginMarketplaceApi';
 import { usePluginStore } from '../../stores/pluginStore';
 import { providersHost } from '../providersHost';
 import { cleanupDownload, downloadAndExtractPlugin } from './pluginDownloader';
-import { upsertRegistryEntry } from './pluginRegistry';
+import { getRegistryEntry, upsertRegistryEntry } from './pluginRegistry';
+import { assertNoDowngrade } from './pluginVersion';
 
 export const installMarketplacePlugin = async (
   plugin: MarketplacePlugin,
@@ -13,6 +14,9 @@ export const installMarketplacePlugin = async (
       'plugin release is missing version, download url or sha256',
     );
   }
+
+  const installed = await getRegistryEntry(plugin.id);
+  assertNoDowngrade(plugin.id, installed?.version, version);
 
   const extractedPath = await downloadAndExtractPlugin({
     pluginId: plugin.id,
