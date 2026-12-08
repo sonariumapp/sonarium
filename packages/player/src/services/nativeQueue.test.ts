@@ -52,6 +52,17 @@ const queueItem = (
   },
 });
 
+const queueItemWithCandidates = (
+  id: string,
+  candidates: StreamCandidate[],
+): QueueItem => {
+  const item = queueItem(id);
+  return {
+    ...item,
+    track: { ...item.track, streamCandidates: candidates },
+  };
+};
+
 const b64url = (value: string): string =>
   btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -130,6 +141,16 @@ describe('buildNativeQueueWindow', () => {
     ).toEqual(['a']);
   });
 
+  it('keeps the lookahead for repeat-all because the order stays linear', () => {
+    const items = [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')];
+
+    expect(
+      buildNativeQueueWindow(items, 0, currentUrl, {
+        repeatMode: 'all',
+      })?.items.map((item) => item.id),
+    ).toEqual(['a', 'b']);
+  });
+
   it('does not guess a proxy for remote lookahead when the current url is direct', () => {
     const items = [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')];
 
@@ -149,6 +170,133 @@ describe('buildNativeQueueWindow', () => {
 
     expect(window?.items.map((item) => item.id)).toEqual(['a', 'b']);
     expect(window?.items[1].url).toBe('file:///music/b.flac');
+  });
+
+  it('starts the window at a non-zero current index', () => {
+    const items = [
+      queueItem('a'),
+      queueItem('b', 'https://cdn.example/b.mp3'),
+      queueItem('c', 'https://cdn.example/c.mp3'),
+      queueItem('d', 'https://cdn.example/d.mp3'),
+    ];
+
+    const window = buildNativeQueueWindow(
+      items,
+      2,
+      `${origin}/stream/${b64url('https://cdn.example/c.mp3')}`,
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['c', 'd']);
+  });
+
+  it('keeps only the current item at the end of the queue', () => {
+    const items = [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')];
+
+    const window = buildNativeQueueWindow(
+      items,
+      1,
+      `${origin}/stream/${b64url('https://cdn.example/b.mp3')}`,
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['b']);
+  });
+
+  it('skips failed and empty candidates when resolving the lookahead', () => {
+    const next = queueItemWithCandidates('b', [
+      candidate('empty', ''),
+      { ...candidate('failed', 'https://cdn.example/bad.mp3'), failed: true },
+      candidate('good', 'https://cdn.example/b.mp3'),
+    ]);
+
+    const window = buildNativeQueueWindow(
+      [queueItem('a'), next],
+      0,
+      currentUrl,
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(window?.items[1].url).toBe(
+      `${origin}/stream/${b64url('https://cdn.example/b.mp3')}`,
+    );
+  });
+
+  it('uses a later candidate when the first resolved one is expired', () => {
+    const fresh = 'https://cdn.example/b.mp3?expire=9999999999';
+    const next = queueItemWithCandidates('b', [
+      candidate('expired', 'https://cdn.example/b.mp3?expire=1'),
+      candidate('fresh', fresh),
+    ]);
+
+    const window = buildNativeQueueWindow(
+      [queueItem('a'), next],
+      0,
+      currentUrl,
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(window?.items[1].url).toBe(`${origin}/stream/${b64url(fresh)}`);
+  });
+
+  it('includes a loopback stream-server lookahead without a proxy origin', () => {
+    const local = 'http://127.0.0.1:9100/local/downloaded.flac';
+    const items = [queueItem('a'), queueItem('b', local)];
+
+    const window = buildNativeQueueWindow(
+      items,
+      0,
+      'https://cdn.example/a.mp3',
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(window?.items[1].url).toBe(local);
+  });
+
+  it('keeps a single item for a direct HLS current url', () => {
+    const items = [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')];
+
+    const window = buildNativeQueueWindow(
+      items,
+      0,
+      'https://cdn.example/live.m3u8',
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['a']);
+  });
+
+  it('keeps a single item when maxAhead is zero', () => {
+    const items = [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')];
+
+    const window = buildNativeQueueWindow(items, 0, currentUrl, {
+      maxAhead: 0,
+    });
+
+    expect(window?.items.map((item) => item.id)).toEqual(['a']);
+  });
+
+  it('keeps the signature stable when the same window is rebuilt', () => {
+    const build = () =>
+      buildNativeQueueWindow(
+        [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')],
+        0,
+        currentUrl,
+      );
+
+    expect(nativeQueueWindowSignature(build())).toBe(
+      nativeQueueWindowSignature(build()),
+    );
+  });
+
+  it('changes the signature when the current url is re-resolved', () => {
+    const items = [queueItem('a'), queueItem('b', 'https://cdn.example/b.mp3')];
+    const reResolved = `${origin}/stream/${b64url(
+      'https://cdn.example/a2.mp3',
+    )}`;
+
+    expect(
+      nativeQueueWindowSignature(buildNativeQueueWindow(items, 0, currentUrl)),
+    ).not.toBe(
+      nativeQueueWindowSignature(buildNativeQueueWindow(items, 0, reResolved)),
+    );
   });
 
   it('signature changes when the resolved lookahead changes', () => {
@@ -190,6 +338,22 @@ describe('playableNativeUrl', () => {
       playableNativeUrl('https://cdn.example/a.mp3', undefined),
     ).toBeUndefined();
   });
+
+  it('uses an already-proxied loopback url as-is', () => {
+    const proxied = 'http://127.0.0.1:9100/stream/abc';
+    const local = 'http://127.0.0.1:9100/local/downloaded.flac';
+
+    expect(playableNativeUrl(proxied, undefined)).toBe(proxied);
+    expect(playableNativeUrl(local, undefined)).toBe(local);
+  });
+
+  it('proxies a remote url through the current origin', () => {
+    expect(
+      playableNativeUrl('https://cdn.example/a.mp3', 'http://127.0.0.1:9100'),
+    ).toBe(
+      `http://127.0.0.1:9100/stream/${b64url('https://cdn.example/a.mp3')}`,
+    );
+  });
 });
 
 describe('reconcileNativeTrackIndex', () => {
@@ -206,6 +370,27 @@ describe('reconcileNativeTrackIndex', () => {
   it('returns -1 when neither the id nor the index resolves', () => {
     expect(reconcileNativeTrackIndex(items, 9, 'gone')).toBe(-1);
     expect(reconcileNativeTrackIndex(items, undefined, undefined)).toBe(-1);
+  });
+
+  it('offsets a fallback index by the native window start', () => {
+    const four = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+
+    expect(reconcileNativeTrackIndex(four, 1, 'gone', 2)).toBe(3);
+    expect(reconcileNativeTrackIndex(four, 2, 'gone', 2)).toBe(-1);
+  });
+
+  it('rejects non-integer, negative and out-of-range indexes', () => {
+    expect(reconcileNativeTrackIndex(items, -1, undefined)).toBe(-1);
+    expect(reconcileNativeTrackIndex(items, 1.5, undefined)).toBe(-1);
+    expect(reconcileNativeTrackIndex(items, 2, undefined, 1)).toBe(-1);
+  });
+
+  it('prefers the occurrence the native index points at for duplicate ids', () => {
+    const duplicate = [{ id: 'a' }, { id: 'b' }, { id: 'b' }, { id: 'c' }];
+
+    expect(reconcileNativeTrackIndex(duplicate, 2, 'b')).toBe(2);
+    expect(reconcileNativeTrackIndex(duplicate, 1, 'b')).toBe(1);
+    expect(reconcileNativeTrackIndex(duplicate, 3, 'b')).toBe(1);
   });
 });
 
@@ -245,5 +430,46 @@ describe('applyNativeTrackChange', () => {
   it('ignores a transition to the item that is already current', () => {
     expect(applyNativeTrackChange(0, 'a')).toBe(false);
     expect(useQueueStore.getState().currentIndex).toBe(0);
+  });
+
+  it('maps an unknown media id through the native window offset', () => {
+    const four = [
+      queueItem('a'),
+      queueItem('b'),
+      queueItem('c'),
+      queueItem('d'),
+    ];
+    useQueueStore.setState({ items: four, currentIndex: 2 });
+    const adopt = vi.spyOn(playbackManager, 'adoptNativeTrack');
+
+    expect(applyNativeTrackChange(1, 'gone')).toBe(true);
+
+    expect(useQueueStore.getState().currentIndex).toBe(3);
+    expect(adopt).toHaveBeenCalledWith('d');
+  });
+
+  it('ignores a fallback index that runs past the queue end', () => {
+    useQueueStore.setState({ items, currentIndex: 2 });
+
+    expect(applyNativeTrackChange(1, 'gone')).toBe(false);
+    expect(useQueueStore.getState().currentIndex).toBe(2);
+  });
+
+  it('ignores a transition that resolves to the current item at a non-zero index', () => {
+    useQueueStore.setState({ items, currentIndex: 2 });
+
+    expect(applyNativeTrackChange(0, 'c')).toBe(false);
+    expect(useQueueStore.getState().currentIndex).toBe(2);
+  });
+
+  it('restores a non-success status after the loading tick', () => {
+    const pending = { ...items[1], status: 'idle' as const };
+    useQueueStore.setState({
+      items: [items[0], pending, items[2]],
+      currentIndex: 0,
+    });
+
+    expect(applyNativeTrackChange(1, 'b')).toBe(true);
+    expect(useQueueStore.getState().items[1].status).toBe('idle');
   });
 });

@@ -153,27 +153,46 @@ fn safe_relative(path: &str) -> Option<PathBuf> {
 pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, String> {
     let mut archive = ZipArchive::new(std::io::Cursor::new(zip_bytes))
         .map_err(|error| format!("open archive: {error}"))?;
-    let mut files = 0usize;
-    let mut bytes = 0usize;
 
+    // Decode and validate every entry before touching the target directory so a
+    // corrupt or tampered archive cannot leave a partial restore behind.
+    let mut staged = Vec::with_capacity(archive.len());
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
-        let name = entry.name().to_string();
-        let Some(relative) = safe_relative(&name) else {
+        if entry.is_dir() {
             continue;
-        };
-        let target = root.join(&relative);
+        }
+        let name = entry.name().to_string();
+        let relative =
+            safe_relative(&name).ok_or_else(|| format!("unsafe path in archive: {name}"))?;
+        let mut contents = Vec::new();
+        entry
+            .read_to_end(&mut contents)
+            .map_err(|error| format!("read {name}: {error}"))?;
+        staged.push((relative, contents));
+    }
+
+    if staged.is_empty() {
+        // The format has no manifest: the invariant is that at least one
+        // restorable settings/playlist/database file must be present.
+        return Err("backup archive contains no files".to_string());
+    }
+
+    let mut bytes = 0usize;
+    for (relative, contents) in &staged {
+        let target = root.join(relative);
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
-        let mut contents = Vec::new();
-        entry.read_to_end(&mut contents).map_err(|error| error.to_string())?;
-        fs::write(&target, &contents).map_err(|error| format!("write {}: {error}", target.display()))?;
-        files += 1;
+        fs::write(&target, contents)
+            .map_err(|error| format!("write {}: {error}", target.display()))?;
         bytes += contents.len();
     }
 
-    Ok(BackupInfo { files, bytes })
+    Ok(BackupInfo {
+        files: staged.len(),
+        bytes,
+    })
 }
 
 fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -256,5 +275,142 @@ mod tests {
         assert!(safe_relative("../escape.json").is_none());
         assert!(safe_relative("/etc/passwd").is_none());
         assert!(safe_relative("ok/settings.json").is_some());
+    }
+
+    fn zip_from(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut buffer = std::io::Cursor::new(Vec::new());
+        {
+            let mut zip = ZipWriter::new(&mut buffer);
+            let options =
+                SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            for (name, contents) in entries {
+                zip.start_file(*name, options).unwrap();
+                zip.write_all(contents).unwrap();
+            }
+            zip.finish().unwrap();
+        }
+        buffer.into_inner()
+    }
+
+    #[test]
+    fn rejects_truncated_ciphertext() {
+        let encrypted = encrypt("correct horse battery", b"data").unwrap();
+        let header = MAGIC.len() + SALT_LEN + NONCE_LEN;
+        for length in [0, MAGIC.len(), header, header + 1, encrypted.len() - 1] {
+            assert!(
+                decrypt("correct horse battery", &encrypted[..length]).is_err(),
+                "accepted ciphertext truncated to {length} bytes"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_tampered_ciphertext_and_auth_tag() {
+        let encrypted = encrypt("correct horse battery", b"plain data").unwrap();
+        let header = MAGIC.len() + SALT_LEN + NONCE_LEN;
+
+        let mut ciphertext = encrypted.clone();
+        ciphertext[header] ^= 0x01;
+        assert!(decrypt("correct horse battery", &ciphertext).is_err());
+
+        let mut tag = encrypted.clone();
+        let last = tag.len() - 1;
+        tag[last] ^= 0x01;
+        assert!(decrypt("correct horse battery", &tag).is_err());
+    }
+
+    #[test]
+    fn rejects_files_with_foreign_magic() {
+        let mut data = encrypt("correct horse battery", b"data").unwrap();
+        data[0] = b'X';
+        let error = decrypt("correct horse battery", &data).unwrap_err();
+        assert_eq!(error, "not a sonarium backup");
+    }
+
+    #[test]
+    fn restore_rejects_a_truncated_archive_without_writing() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("settings.json"), b"existing").unwrap();
+
+        let archive = zip_from(&[("a.json", b"alpha"), ("b.json", b"bravo")]);
+        let truncated = &archive[..archive.len() / 2];
+
+        assert!(restore_archive(root.path(), truncated).is_err());
+        assert_eq!(
+            fs::read(root.path().join("settings.json")).unwrap(),
+            b"existing"
+        );
+        assert!(!root.path().join("a.json").exists());
+    }
+
+    #[test]
+    fn restore_rejects_a_corrupt_entry_without_partial_state() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("settings.json"), b"existing").unwrap();
+
+        // "a.json" decodes fine; "b.json" has a flipped byte and must fail its
+        // CRC check. Nothing may be written if any entry is corrupt.
+        let mut archive = zip_from(&[("a.json", b"alpha"), ("b.json", b"bravo")]);
+        let needle = b"bravo";
+        let position = archive
+            .windows(needle.len())
+            .position(|window| window == &needle[..])
+            .expect("stored payload not found");
+        archive[position] ^= 0xff;
+
+        assert!(restore_archive(root.path(), &archive).is_err());
+        assert_eq!(
+            fs::read(root.path().join("settings.json")).unwrap(),
+            b"existing"
+        );
+        assert!(!root.path().join("a.json").exists());
+        assert!(!root.path().join("b.json").exists());
+    }
+
+    #[test]
+    fn restore_rejects_path_traversal_entries_without_writing() {
+        let base = tempfile::tempdir().unwrap();
+        let root = base.path().join("app");
+        fs::create_dir_all(&root).unwrap();
+
+        let archive = zip_from(&[("settings.json", b"ok"), ("../escape.json", b"pwned")]);
+
+        assert!(restore_archive(&root, &archive).is_err());
+        assert!(!root.join("settings.json").exists());
+        assert!(!base.path().join("escape.json").exists());
+    }
+
+    #[test]
+    fn restore_rejects_an_empty_archive() {
+        let root = tempfile::tempdir().unwrap();
+        let archive = zip_from(&[]);
+
+        let error = restore_archive(root.path(), &archive).unwrap_err();
+        assert_eq!(error, "backup archive contains no files");
+    }
+
+    #[test]
+    fn restore_rejects_an_archive_without_restorable_files() {
+        // The format has no manifest. The guard is that at least one allowed
+        // settings/playlist/database file has to be present.
+        let root = tempfile::tempdir().unwrap();
+        let archive = zip_from(&[("README.txt", b"not a backup")]);
+
+        assert!(restore_archive(root.path(), &archive).is_err());
+        assert!(!root.path().join("README.txt").exists());
+    }
+
+    #[test]
+    fn restore_ignores_explicit_directory_entries() {
+        let root = tempfile::tempdir().unwrap();
+        let archive = zip_from(&[("playlists/", b""), ("playlists/index.json", b"{\"p\":1}")]);
+
+        let info = restore_archive(root.path(), &archive).unwrap();
+
+        assert_eq!(info.files, 1);
+        assert_eq!(
+            fs::read(root.path().join("playlists/index.json")).unwrap(),
+            b"{\"p\":1}"
+        );
     }
 }

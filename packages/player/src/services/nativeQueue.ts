@@ -96,10 +96,13 @@ const proxiedUrl = (raw: string, origin: string): string | undefined => {
 };
 
 /**
- * Turns a provider stream url into one ExoPlayer can use. Local/blob urls are
- * used as-is. Remote urls need the same proxy the current track uses; without
- * it we return undefined so the lookahead stops instead of handing ExoPlayer a
- * url that may not have CORS/range handling.
+ * Turns a provider stream url into one ExoPlayer can use. Local/blob urls and
+ * urls that already point at the loopback stream server (proxied downloads,
+ * imported files) are used as-is: ExoPlayer can reach the device's own server
+ * without the current track's proxy origin. Remote urls need the same proxy
+ * the current track uses; without it we return undefined so the lookahead
+ * stops instead of handing ExoPlayer a url that may not have CORS/range
+ * handling.
  */
 export const playableNativeUrl = (
   raw: string | undefined,
@@ -108,7 +111,7 @@ export const playableNativeUrl = (
   if (!raw) {
     return undefined;
   }
-  if (isLocalStreamUrl(raw)) {
+  if (isLocalStreamUrl(raw) || proxyOriginFor(raw)) {
     return raw;
   }
   if (/^https?:\/\//i.test(raw)) {
@@ -204,25 +207,39 @@ export const nativeQueueWindowSignature = (
  * Resolve a native transition to a JS queue index. Media id wins because the
  * native playlist may contain items before the current one; the raw index is
  * only a fallback for older bridges.
+ *
+ * [windowStartIndex] is the JS index the native window was built from. The
+ * bridge reports an index relative to that window, not an absolute queue
+ * index, so an unknown media id must be offset before it is trusted.
  */
 export const reconcileNativeTrackIndex = (
   items: Pick<QueueItem, 'id'>[],
   index: number | undefined,
   mediaId: string | undefined,
+  windowStartIndex = 0,
 ): number => {
+  const relativeIndex =
+    Number.isInteger(index) && windowStartIndex >= 0
+      ? windowStartIndex + (index as number)
+      : Number.NaN;
+  const relativeValid =
+    Number.isInteger(relativeIndex) &&
+    relativeIndex >= 0 &&
+    relativeIndex < items.length;
+
   if (mediaId) {
     const byId = items.findIndex((item) => item.id === mediaId);
     if (byId !== -1) {
+      // Duplicate media ids cannot be told apart by id alone; prefer the
+      // occurrence the native index points at.
+      if (relativeValid && items[relativeIndex].id === mediaId) {
+        return relativeIndex;
+      }
       return byId;
     }
   }
-  if (
-    Number.isInteger(index) &&
-    index !== undefined &&
-    index >= 0 &&
-    index < items.length
-  ) {
-    return index;
+  if (relativeValid) {
+    return relativeIndex;
   }
   return -1;
 };
@@ -238,7 +255,12 @@ export const applyNativeTrackChange = (
   mediaId: string | undefined,
 ): boolean => {
   const state = useQueueStore.getState();
-  const targetIndex = reconcileNativeTrackIndex(state.items, index, mediaId);
+  const targetIndex = reconcileNativeTrackIndex(
+    state.items,
+    index,
+    mediaId,
+    state.currentIndex,
+  );
   if (targetIndex === -1 || targetIndex === state.currentIndex) {
     return false;
   }
