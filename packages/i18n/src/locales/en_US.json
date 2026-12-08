@@ -543,6 +543,10 @@
         "apiUrl": {
           "title": "API URL",
           "description": "HTTP API base URL for programmatic access."
+        },
+        "lan": {
+          "title": "LAN access",
+          "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
       "mpd": {

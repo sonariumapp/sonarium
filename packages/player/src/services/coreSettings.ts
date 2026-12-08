@@ -338,6 +338,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
+    id: 'integrations.jam.lan',
+    title: 'preferences.integrations.jam.lan.title',
+    description: 'preferences.integrations.jam.lan.description',
+    category: 'integrations',
+    kind: 'boolean',
+    default: true,
+    widget: { type: 'toggle' },
+  },
+  {
     id: 'integrations.jam.remoteUrl',
     title: 'preferences.integrations.jam.remoteUrl.title',
     description: 'preferences.integrations.jam.remoteUrl.description',

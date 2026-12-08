@@ -29,8 +29,8 @@ export const commands = {
   ytdlpGetPlaylist: (url: string) =>
     __TAURI_INVOKE<YtdlpPlaylistInfo_Serialize>('ytdlp_get_playlist', { url }),
   getStartupLogs: () => __TAURI_INVOKE<StartupLogEntry[]>('get_startup_logs'),
-  httpApiStart: () =>
-    __TAURI_INVOKE<HttpApiStartResult_Serialize>('http_api_start'),
+  httpApiStart: (lan: boolean) =>
+    __TAURI_INVOKE<HttpApiStartResult_Serialize>('http_api_start', { lan }),
   httpApiStop: () => __TAURI_INVOKE<null>('http_api_stop'),
   mpdStart: () => __TAURI_INVOKE<number>('mpd_start'),
   mpdStop: () => __TAURI_INVOKE<null>('mpd_stop'),

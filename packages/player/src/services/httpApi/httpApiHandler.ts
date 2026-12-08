@@ -16,6 +16,7 @@ import { playbackSettings } from '../playbackSettings';
 import { getEffectiveDark } from '../themePreference';
 
 const JAM_ENABLED_SETTING = 'core.integrations.jam.enabled';
+const JAM_LAN_SETTING = 'core.integrations.jam.lan';
 const JAM_REMOTE_URL_SETTING = 'core.integrations.jam.remoteUrl';
 const JAM_API_URL_SETTING = 'core.integrations.jam.apiUrl';
 
@@ -73,8 +74,12 @@ let activeUnsubscribers: Unsubscribe[] = [];
 
 const DEV_VITE_PORT = 5173;
 
+const isLanEnabled = () => getSetting(JAM_LAN_SETTING) !== false;
+
 const startServer = async () => {
-  const result = await invoke<HttpApiStartResult>('http_api_start');
+  const result = await invoke<HttpApiStartResult>('http_api_start', {
+    lan: isLanEnabled(),
+  });
   const host = result.lan_address ?? '127.0.0.1';
   const apiBaseUrl = `http://${host}:${result.port}`;
   const remotePort = import.meta.env.DEV ? DEV_VITE_PORT : result.port;
@@ -105,9 +110,25 @@ const stopServer = async () => {
 
 const watchEnabledSetting = () => {
   let previouslyEnabled = getSetting(JAM_ENABLED_SETTING) === true;
+  let previouslyLan = isLanEnabled();
 
   useSettingsStore.subscribe((state) => {
     const enabled = state.getValue(JAM_ENABLED_SETTING) === true;
+    const lan = state.getValue(JAM_LAN_SETTING) !== false;
+    if (enabled) {
+      if (lan !== previouslyLan) {
+        previouslyLan = lan;
+        stopServer()
+          .then(() => startServer())
+          .catch((err) =>
+            Logger['http-api'].error(
+              `Failed to restart HTTP API server: ${errorMessage(err)}`,
+            ),
+          );
+      }
+    } else {
+      previouslyLan = lan;
+    }
     if (enabled === previouslyEnabled) {
       return;
     }

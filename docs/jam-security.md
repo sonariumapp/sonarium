@@ -23,8 +23,8 @@ enforces and what is still open.
 
 - no read-only vs control token scopes yet; a paired device can control
   playback and manage tokens.
-- the listener binds `0.0.0.0` when Jam is on. add a loopback-only mode that
-  binds `127.0.0.1`.
+- the listener binds `127.0.0.1` when LAN access is off, so only this device
+  can reach Jam. on for LAN pairing, off for this-device-only.
 - no explicit `Origin` allowlist on state-changing requests beyond the token
   requirement and Host check.
 - no audit log of remote commands.

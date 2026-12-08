@@ -51,7 +51,16 @@ struct RunningServer {
     task: tauri::async_runtime::JoinHandle<()>,
     cancellation_token: CancellationToken,
     port: u16,
+    lan: bool,
     auth: std::sync::Arc<auth::AuthState>,
+}
+
+pub fn bind_host(lan: bool) -> &'static str {
+    if lan {
+        "0.0.0.0"
+    } else {
+        "127.0.0.1"
+    }
 }
 
 pub struct HttpApiState {
@@ -80,13 +89,15 @@ async fn start_server(
     bridge: crate::bridge::bridge::Bridge,
     events_tx: broadcast::Sender<RemoteEvent>,
     auth: std::sync::Arc<auth::AuthState>,
+    lan: bool,
     ct: CancellationToken,
     ready: oneshot::Sender<Result<HttpApiStartResult, String>>,
 ) {
     let router = routes::router(bridge, events_tx, auth.clone());
 
+    let bind_address = bind_host(lan);
     let tcp_listener =
-        match crate::net::bind_first_available_port("0.0.0.0", REMOTE_PORT_START, REMOTE_PORT_END)
+        match crate::net::bind_first_available_port(bind_address, REMOTE_PORT_START, REMOTE_PORT_END)
             .await
         {
             Ok(listener) => listener,
@@ -98,8 +109,12 @@ async fn start_server(
         };
 
     let bound_port = tcp_listener.local_addr().unwrap().port();
-    let lan_address = crate::net::local_lan_ip().map(|ip| ip.to_string());
-    log::info!("HTTP API server listening on http://0.0.0.0:{bound_port}/api/health");
+    let lan_address = if lan {
+        crate::net::local_lan_ip().map(|ip| ip.to_string())
+    } else {
+        None
+    };
+    log::info!("HTTP API server listening on http://{bind_address}:{bound_port}/api/health");
     let _ = ready.send(Ok(HttpApiStartResult {
         port: bound_port,
         lan_address,
@@ -147,11 +162,16 @@ pub fn init_http_api(app_handle: AppHandle) {
 pub async fn http_api_start(
     state: tauri::State<'_, HttpApiState>,
     bridge: tauri::State<'_, crate::bridge::bridge::Bridge>,
+    lan: bool,
 ) -> Result<HttpApiStartResult, String> {
     let mut guard = state.running.lock().await;
     if let Some(server) = guard.as_ref() {
         log::info!("HTTP API server already running on port {}", server.port);
-        let lan_address = crate::net::local_lan_ip().map(|ip| ip.to_string());
+        let lan_address = if server.lan {
+            crate::net::local_lan_ip().map(|ip| ip.to_string())
+        } else {
+            None
+        };
         return Ok(HttpApiStartResult {
             port: server.port,
             lan_address,
@@ -167,6 +187,7 @@ pub async fn http_api_start(
         bridge.inner().clone(),
         state.events_tx.clone(),
         auth.clone(),
+        lan,
         ct.clone(),
         ready_tx,
     ));
@@ -177,6 +198,7 @@ pub async fn http_api_start(
                 task,
                 cancellation_token: ct,
                 port: result.port,
+                lan,
                 auth,
             });
             Ok(result)
@@ -234,4 +256,16 @@ pub async fn http_api_clear_tokens(
         .await
         .map(|_| ())
         .map_err(|error| error.to_string())
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::bind_host;
+
+    #[test]
+    fn lan_mode_binds_all_interfaces() {
+        assert_eq!(bind_host(true), "0.0.0.0");
+        assert_eq!(bind_host(false), "127.0.0.1");
+    }
 }
