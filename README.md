@@ -1,19 +1,14 @@
 <div align="center">
   <img src="assets/sonarium.svg" width="120" alt="sonarium logo" />
-  <h1>sonarium</h1>
-  <p>a mobile and desktop first music player. local files, downloads, playlists, lyrics, plugins.</p>
+  <h1>sonarium (mobile)</h1>
+  <p>a mobile first music player. local files, downloads, playlists, lyrics, plugins.</p>
 </div>
 
 built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosystem.
 
-## desktop
-
-a desktop port using the nuclear desktop codebase is in progress. it is not
-available yet. releases here are android only for now.
-
 ## what it is
 
-sonarium is a mobile and desktop first music player. local files, downloads, playlists, lyrics, plugins. built on the nuclear backend and api ecosystem.
+sonarium (mobile) is an android music player built on the nuclear backend and api ecosystem. local files, downloads, playlists, lyrics, plugins.
 
 - **android-first playback:** a flat ui with a foreground media service for lock screen, notification and bluetooth/headset buttons. audio plays through the webview by default; an experimental native media3 engine (`core.playback.nativeAudio`) can take over decode and audio focus, and drops the webview dsp.
 - **built for phones:** designed for older and newer android devices, with queue and player updates isolated from playback ticks. measurements live in `docs/resource-measurements.md`.
