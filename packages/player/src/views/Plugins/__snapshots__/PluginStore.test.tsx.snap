@@ -92,7 +92,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                   Settings
                 </div>
                 <div
-                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 flex gap-2 overflow-x-auto max-md:pr-1"
+                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 flex gap-1 overflow-x-auto max-md:pr-1"
                   style="scrollbar-width: none;"
                 />
               </div>
