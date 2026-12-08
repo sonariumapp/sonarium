@@ -33,6 +33,16 @@ jobs:
           VERSION="$(node -p "require('./packages/player/src-tauri/tauri.conf.json').version")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match app version v${VERSION}"
+            exit 1
+          fi
+
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
@@ -69,10 +79,15 @@ jobs:
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Require signing secrets for tags
-        if: startsWith(github.ref, 'refs/tags/') && steps.keystore.outputs.signed != 'true'
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "::error::Tagged releases must be signed. Set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD."
-          exit 1
+          if [ "${{ steps.keystore.outputs.signed }}" != "true" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Tagged releases must be signed. Set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
 
       - name: Build Android APK
         env:
@@ -234,6 +249,7 @@ jobs:
             sonarium-${{ steps.version.outputs.version }}.apk.sha256
             release-manifest.json
           draft: true
+          fail_on_unmatched_files: true
           body_path: release-notes.md
 
       # The GitCafe upload script publishes a single APK asset; the checksum
@@ -242,7 +258,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
-          GITCAFE_REPLACE_RELEASE: '1'
+          GITCAFE_REPLACE_RELEASE: '0'
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           APK_PATH: sonarium-${{ steps.version.outputs.version }}.apk

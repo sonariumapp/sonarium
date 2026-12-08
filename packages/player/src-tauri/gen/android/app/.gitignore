@@ -3,6 +3,6 @@
 /src/main/assets/tauri.conf.json
 /tauri.build.gradle.kts
 /proguard-tauri.pro
-/tauri.properties/src/main/assets/assets/
+/src/main/assets/assets/
 /src/main/assets/index.html
 /src/main/assets/logo-icon-on-white.png
