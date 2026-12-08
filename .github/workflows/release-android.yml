@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: release-android-${{ github.ref }}
@@ -126,12 +128,80 @@ jobs:
           cp "$APK" "sonarium-${VERSION}.apk"
           echo "Signed APK: sonarium-${VERSION}.apk"
 
-      - name: Upload signed APK artifact
+      - name: Generate checksums and release manifest
+        if: steps.keystore.outputs.signed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          APK="sonarium-${VERSION}.apk"
+          SHA256="$(sha256sum "$APK" | cut -d' ' -f1)"
+          printf '%s  %s\n' "$SHA256" "$APK" > "${APK}.sha256"
+
+          APKSIGNER="$(find "${ANDROID_HOME:?ANDROID_HOME is not set}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "${ANDROID_HOME:?ANDROID_HOME is not set}/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ] || [ -z "$AAPT" ]; then
+            echo "::error::apksigner or aapt2 was not found in the Android SDK."
+            exit 1
+          fi
+
+          VERSION_CODE="$("$AAPT" dump badging "$APK" | grep -o "versionCode='[0-9]*'" | head -n 1 | tr -cd '0-9')"
+          if [ -z "$VERSION_CODE" ]; then
+            echo "::error::Could not read versionCode from the APK."
+            exit 1
+          fi
+
+          SIGNER_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+          if [ -z "$SIGNER_SHA256" ]; then
+            echo "::error::Could not read the signer certificate digest."
+            exit 1
+          fi
+
+          ABIS="$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u | paste -sd, -)"
+
+          export APK SHA256 VERSION_CODE SIGNER_SHA256 ABIS
+          node <<'EOF'
+          const { statSync, writeFileSync } = require('node:fs');
+
+          const manifest = {
+            schemaVersion: 1,
+            product: 'Sonarium',
+            packageName: 'com.sonarium.app',
+            version: process.env.VERSION,
+            versionCode: Number(process.env.VERSION_CODE),
+            tag: process.env.RELEASE_TAG || null,
+            commit: process.env.GITHUB_SHA,
+            apk: process.env.APK,
+            sizeBytes: statSync(process.env.APK).size,
+            sha256: process.env.SHA256,
+            abis: process.env.ABIS.split(',').filter(Boolean),
+            signerCertificateSha256: process.env.SIGNER_SHA256,
+            workflowRunUrl: `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+          };
+
+          writeFileSync(
+            'release-manifest.json',
+            `${JSON.stringify(manifest, null, 2)}\n`,
+          );
+          console.log(`wrote release-manifest.json for ${manifest.apk}`);
+          EOF
+
+      - name: Attest APK build provenance
+        if: steps.keystore.outputs.signed == 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: sonarium-${{ steps.version.outputs.version }}.apk
+
+      - name: Upload signed APK and release metadata artifact
         if: steps.keystore.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: sonarium-${{ steps.version.outputs.version }}-apk
-          path: sonarium-${{ steps.version.outputs.version }}.apk
+          path: |
+            sonarium-${{ steps.version.outputs.version }}.apk
+            sonarium-${{ steps.version.outputs.version }}.apk.sha256
+            release-manifest.json
           if-no-files-found: error
           retention-days: 30
 
@@ -159,10 +229,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: Sonarium ${{ steps.version.outputs.version }}
-          files: sonarium-${{ steps.version.outputs.version }}.apk
+          files: |
+            sonarium-${{ steps.version.outputs.version }}.apk
+            sonarium-${{ steps.version.outputs.version }}.apk.sha256
+            release-manifest.json
           draft: true
           body_path: release-notes.md
 
+      # The GitCafe upload script publishes a single APK asset; the checksum
+      # and manifest are GitHub-only until it learns to take extra assets.
       - name: Upload APK to GitCafe draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
