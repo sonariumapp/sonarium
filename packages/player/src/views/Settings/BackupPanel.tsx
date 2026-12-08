@@ -113,9 +113,12 @@ export const BackupPanel: FC = () => {
         data: pendingImport,
       });
       toast.success(
-        `Restored ${info.files} file${info.files === 1 ? '' : 's'}. Restart Sonarium to apply.`,
+        `Restored ${info.files} file${info.files === 1 ? '' : 's'}. Reloading.`,
       );
       close();
+      // Reload immediately so in-memory stores cannot flush over the restored
+      // files.
+      window.setTimeout(() => window.location.reload(), 800);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
