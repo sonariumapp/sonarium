@@ -241,7 +241,22 @@ async fn proxy_stream(
 
     let upstream_status = upstream_response.status();
     if !upstream_status.is_success() && upstream_status != StatusCode::PARTIAL_CONTENT {
-        log::error!("[StreamServer] Streaming service returned: {upstream_status}");
+        let host = target_url.host_str().unwrap_or("<unknown>");
+        let client = target_url
+            .query_pairs()
+            .find(|(key, _)| key == "c")
+            .map(|(_, value)| value.into_owned())
+            .unwrap_or_default();
+        let expire = target_url
+            .query_pairs()
+            .find(|(key, _)| key == "expire")
+            .map(|(_, value)| value.into_owned())
+            .unwrap_or_default();
+        log::error!(
+            "[StreamServer] Streaming service returned: {upstream_status} host={host} c={client} expire={expire} ua={} range={:?}",
+            user_agent_for_url(&url),
+            headers.get(header::RANGE)
+        );
         return error_response(
             StatusCode::from_u16(upstream_status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY),
             format!("Streaming service returned error: {upstream_status}"),

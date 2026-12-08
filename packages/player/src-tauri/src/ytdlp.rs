@@ -574,9 +574,10 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
             .to_string();
 
         if !is_playable_stream_url(&client, &stream_url).await {
-            debug!("[yt-dlp] {client_name} stream is unplayable, trying next client");
+            log::warn!("[yt-dlp] {client_name} stream is unplayable, trying next client");
             continue;
         }
+        log::info!("[yt-dlp] {client_name} stream accepted");
 
         let mime = chosen
             .get("mimeType")
@@ -628,6 +629,7 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
     }
 
     // Automatic failover to public Piped API instances if InnerTube is rate-limited
+    log::warn!("[yt-dlp] all InnerTube clients failed, falling back to Piped");
     let piped_instances = [
         "https://pipedapi.kavin.rocks",
         "https://api.piped.private.coffee",
