@@ -1,5 +1,6 @@
 pub mod adblock;
 pub mod bridge;
+pub mod backup;
 pub mod commands;
 pub mod db;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -47,6 +48,8 @@ macro_rules! specta_commands {
     ($($desktop:tt)*) => {
         tauri_specta::Builder::<tauri::Wry>::new().commands(
             tauri_specta::collect_commands![
+                backup::backup_create,
+                backup::backup_restore,
                 commands::is_flatpak,
                 commands::copy_dir_recursive,
                 commands::extract_zip,
