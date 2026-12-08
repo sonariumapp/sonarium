@@ -15,16 +15,20 @@ const PORT_START: u16 = 9100;
 const PORT_END: u16 = 9109;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
-const IOS_USER_AGENT: &str =
+pub(crate) const IOS_USER_AGENT: &str =
     "com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2_1 like Mac OS X;)";
-const SAFARI_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+pub(crate) const SAFARI_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+pub(crate) const PLAYSTATION_USER_AGENT: &str = "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15";
 
 pub(crate) fn user_agent_for_url(url: &str) -> &'static str {
     if url.contains("googlevideo.com") {
         if url.contains("c=IOS") {
             return IOS_USER_AGENT;
         }
-        if url.contains("c=VISIONOS") || url.contains("c=TVHTML5") {
+        if url.contains("c=TVHTML5") {
+            return PLAYSTATION_USER_AGENT;
+        }
+        if url.contains("c=VISIONOS") {
             return SAFARI_USER_AGENT;
         }
     }
@@ -590,23 +594,39 @@ mod tests {
     use super::*;
 
     #[test]
-    fn picks_matching_user_agent_for_youtube_client_urls() {
+    fn maps_ios_client_urls_to_the_ios_user_agent() {
         assert_eq!(
             user_agent_for_url("https://rr1---sn.googlevideo.com/videoplayback?c=IOS&itag=140"),
             IOS_USER_AGENT
         );
+    }
+
+    #[test]
+    fn maps_tvhtml5_client_urls_to_the_playstation_user_agent() {
+        assert_eq!(
+            user_agent_for_url(
+                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5_SIMPLY_EMBEDDED_PLAYER"
+            ),
+            PLAYSTATION_USER_AGENT
+        );
+        assert_eq!(
+            user_agent_for_url("https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5&itag=140"),
+            PLAYSTATION_USER_AGENT
+        );
+    }
+
+    #[test]
+    fn maps_visionos_client_urls_to_the_safari_user_agent() {
         assert_eq!(
             user_agent_for_url(
                 "https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&itag=140"
             ),
             SAFARI_USER_AGENT
         );
-        assert_eq!(
-            user_agent_for_url(
-                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5_SIMPLY_EMBEDDED_PLAYER"
-            ),
-            SAFARI_USER_AGENT
-        );
+    }
+
+    #[test]
+    fn keeps_the_chrome_user_agent_for_everything_else() {
         assert_eq!(
             user_agent_for_url("https://rr1---sn.googlevideo.com/videoplayback?c=WEB&itag=140"),
             USER_AGENT
