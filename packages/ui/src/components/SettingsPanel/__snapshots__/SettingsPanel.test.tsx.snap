@@ -92,30 +92,30 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
                   Settings
                 </div>
                 <div
-                  class="pb-1 md:flex md:flex-col md:flex-wrap md:gap-1 md:overflow-visible md:pb-0 flex gap-1 overflow-x-auto max-md:pr-1"
+                  class="pb-1 md:flex md:gap-1 md:overflow-visible md:pb-0 flex flex-wrap gap-1.5 md:flex-col md:flex-nowrap"
                   style="scrollbar-width: none;"
                 >
                   <button
                     aria-current="true"
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
+                    class="inline-flex cursor-pointer items-center transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary shadow-shadow hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none py-2 max-md:h-11 gap-2 md:py-2 h-9 shrink-0 justify-center rounded-md border-(length:--border-width) px-3 text-[13px] font-semibold whitespace-nowrap md:h-10 md:w-full md:justify-start md:border-0 md:px-3 md:text-sm border-primary bg-primary text-primary-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-appearance"
                     type="button"
                   >
                     <span
-                      class="min-w-0 text-foreground font-bold"
+                      class=""
                     >
                       Appearance
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start md:px-4 md:py-2 min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal"
+                    class="inline-flex cursor-pointer items-center transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 py-2 max-md:h-11 gap-2 md:py-2 h-9 shrink-0 justify-center rounded-md border-(length:--border-width) px-3 text-[13px] font-semibold whitespace-nowrap md:h-10 md:w-full md:justify-start md:border-0 md:px-3 md:text-sm border-border/60 text-muted-foreground"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-general"
                     type="button"
                   >
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class=""
                     >
                       General
                     </span>
