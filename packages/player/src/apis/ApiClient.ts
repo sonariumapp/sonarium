@@ -5,6 +5,8 @@ import { Logger } from '../services/logger';
 export type ApiSource = {
   name: string;
   url: (path: string) => string;
+  /** Append a timestamp; GitCafe's raw endpoint rejects unknown params. */
+  cacheBust?: boolean;
 };
 
 type SourceError = {
@@ -43,7 +45,9 @@ export class ApiClient {
     schema: z.ZodType<T>,
   ): Promise<T> {
     const url = new URL(source.url(path));
-    url.searchParams.set('t', Date.now().toString());
+    if (source.cacheBust !== false) {
+      url.searchParams.set('t', Date.now().toString());
+    }
     const href = url.toString();
 
     Logger.http.debug(`GET ${href} (${source.name})`);

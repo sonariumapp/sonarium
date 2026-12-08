@@ -80,4 +80,22 @@ describe('ApiClient', () => {
     await expect(client.get('/plugins.json')).rejects.toThrow('HTTP 502');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('does not add a cache buster when the source opts out', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(ok());
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new TestClient([
+      {
+        name: 'git.cafe',
+        cacheBust: false,
+        url: (path) => `https://git.cafe/api/raw${path}`,
+      },
+    ]);
+
+    await client.get('/plugins.json');
+
+    const href = String(fetchMock.mock.calls[0]?.[0]);
+    expect(href).not.toContain('t=');
+  });
 });

@@ -50,6 +50,7 @@ class PluginRegistryApi extends ApiClient {
     super([
       {
         name: 'git.cafe',
+        cacheBust: false,
         url: (path) => {
           const url = new URL(
             'https://git.cafe/api/repos/sonariumapp/sonarium-plugins/raw',
