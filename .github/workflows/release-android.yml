@@ -273,3 +273,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "${{ github.ref_name }}" --draft=false --latest
+
+      # The site has its own scheduled refresh, but this makes a release show
+      # up immediately. Configure SITE_DISPATCH_TOKEN (a token with access to
+      # the site repo) to enable it.
+      - name: Refresh the website
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "SITE_DISPATCH_TOKEN is not set; the site will refresh on its schedule."
+            exit 0
+          fi
+          gh api repos/sonariumapp/sonariumapp.github.io/dispatches \
+            -f event_type=sonarium-release

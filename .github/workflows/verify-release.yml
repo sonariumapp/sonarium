@@ -1,0 +1,59 @@
+name: Verify Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    if: github.repository == 'sonariumapp/sonarium'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ github.event.release.tag_name }}" \
+            --pattern '*.apk' --pattern '*.apk.sha256' --pattern 'release-manifest.json'
+
+      - name: Verify checksum, signature, manifest and ABIs
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          set -euo pipefail
+          APK="$(ls *.apk | head -n 1)"
+          sha256sum -c "${APK}.sha256"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs "$APK"
+          if "$APKSIGNER" verify --print-certs "$APK" | grep -qi 'CN=Android Debug'; then
+            echo "::error::release APK is signed with the debug key"
+            exit 1
+          fi
+          node - <<'JS'
+          const { readFileSync } = require('node:fs');
+          const manifest = JSON.parse(readFileSync('release-manifest.json', 'utf8'));
+          if (manifest.tag !== process.env.GITHUB_REF_NAME) {
+            console.error(`manifest tag ${manifest.tag} != ${process.env.GITHUB_REF_NAME}`);
+            process.exit(1);
+          }
+          if (!manifest.abis?.includes('arm64-v8a') || !manifest.abis?.includes('armeabi-v7a')) {
+            console.error('release APK is missing an ABI');
+            process.exit(1);
+          }
+          console.log('manifest ok:', manifest.apk, manifest.abis.join(','));
+          JS
+
+      - name: Open an issue when verification fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "Release ${{ github.event.release.tag_name }} failed verification" \
+            --body "The published APK did not match its checksum, signature, manifest or ABI set. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
