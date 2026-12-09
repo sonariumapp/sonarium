@@ -34,6 +34,8 @@ result-*
 
 __pycache__/
 *.pyc
+
+# local release artifacts
 release-manifest.json
 sonarium-*.apk
 sonarium-*.apk.sha256
