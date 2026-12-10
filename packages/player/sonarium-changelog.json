@@ -1,5 +1,80 @@
 [
   {
+    "date": "2026-12-10",
+    "description": "youtube playback resolves through the newpipe extractor and the visionos client, which is not throttled",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.1",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "description": "monochrome metadata skips the legacy redirect and caches responses for five minutes",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.1",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "description": "the last.fm plugin is removed from the registry",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.1",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "description": "community plugin registry hashes are corrected and the registry is re-signed",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.1",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "description": "upstream sync keeps dismissed issues closed and ignores tooling-only commits",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.1",
+        "color": "blue"
+      },
+      {
+        "label": "Releases",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
     "date": "2026-12-09",
     "description": "playback falls back to youtube when the active streaming provider returns 401 or 403, so a dead provider no longer blocks the track",
     "type": "fix",
