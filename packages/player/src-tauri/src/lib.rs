@@ -25,6 +25,7 @@ mod win_mixer;
 pub mod ytdlp;
 pub mod ytdlp_setup;
 pub mod ytdlp_verify;
+pub mod youtube_plugin;
 
 // Maximizes the window when running as a non-steam app in steam
 #[cfg(target_os = "linux")]
@@ -143,6 +144,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_upload::init())
+        .plugin(youtube_plugin::init())
         .plugin(setup::log_plugin());
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
