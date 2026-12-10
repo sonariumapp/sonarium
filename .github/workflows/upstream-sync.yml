@@ -48,11 +48,12 @@ jobs:
               }
             }
 
-            async function hasOpenIssue(marker) {
+            async function hasTrackedIssue(marker) {
+              // Closed issues are dismissals: do not reopen the same marker.
               const issues = await github.paginate(github.rest.issues.listForRepo, {
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                state: 'open',
+                state: 'all',
                 labels: label,
                 per_page: 100,
               });
@@ -74,7 +75,7 @@ jobs:
 
             const { data: release } = await github.rest.repos.getLatestRelease({ owner, repo });
             const releaseMarker = `<!-- upstream-release:${release.tag_name} -->`;
-            if (!(await hasOpenIssue(releaseMarker))) {
+            if (!(await hasTrackedIssue(releaseMarker))) {
               const body = [
                 releaseMarker,
                 `Upstream [${upstream}](${release.html_url}) published a new release: **${release.tag_name}**.`,
@@ -108,9 +109,17 @@ jobs:
                 core.info(`No recent upstream changes in ${path}`);
                 continue;
               }
+              const tooling = /\b(oxlint|oxfmt|eslint|prettier|reformat|format|lint)\b/i;
+              const functional = commits.filter(
+                (commit) => !tooling.test(commit.commit.message.split('\n')[0]),
+              );
+              if (!functional.length) {
+                core.info(`Only tooling commits in ${path}; skipping`);
+                continue;
+              }
               const latest = commits[0];
               const marker = `<!-- upstream-path:${path}:${latest.sha} -->`;
-              if (await hasOpenIssue(marker)) {
+              if (await hasTrackedIssue(marker)) {
                 core.info(`Path ${path} already tracked at ${latest.sha}`);
                 continue;
               }
