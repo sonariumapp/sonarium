@@ -32,35 +32,37 @@
 }
 
 :root[data-theme-id='nuclear:arctic-moss'][data-theme='dark'] {
-  --background: oklch(0.2 0.02 175);
-  --muted: oklch(0.25 0.025 175);
-  --input: oklch(0.13 0.012 175);
-  --card: oklch(0.58 0.09 175);
-  --popover: oklch(0.58 0.09 175);
+  /* Near-black teal surfaces with hairline separation; the accent stays on
+     controls so lists do not read as neon outlines. */
+  --background: oklch(0.15 0.015 175);
+  --muted: oklch(0.19 0.02 175);
+  --input: oklch(0.11 0.012 175);
+  --card: oklch(0.22 0.035 175);
+  --popover: oklch(0.22 0.035 175);
   --primary: oklch(0.58 0.09 175);
-  --foreground: oklch(0.9 0.006 175);
-  --muted-foreground: oklch(0.9 0.006 175);
-  --border: oklch(0.68 0.11 175);
+  --foreground: oklch(0.92 0.006 175);
+  --muted-foreground: oklch(0.82 0.012 175);
+  --border: oklch(0.36 0.045 175);
 
   --background-gradient: linear-gradient(
     180deg,
-    oklch(0.22 0.02 175),
-    oklch(0.18 0.02 175)
+    oklch(0.17 0.015 175),
+    oklch(0.13 0.013 175)
   );
   --muted-gradient: linear-gradient(
     180deg,
-    oklch(0.27 0.025 175),
-    oklch(0.23 0.025 175)
+    oklch(0.21 0.02 175),
+    oklch(0.17 0.018 175)
   );
   --card-gradient: linear-gradient(
     180deg,
-    oklch(0.61 0.09 175),
-    oklch(0.55 0.09 175)
+    oklch(0.24 0.035 175),
+    oklch(0.2 0.03 175)
   );
   --popover-gradient: linear-gradient(
     180deg,
-    oklch(0.61 0.09 175),
-    oklch(0.55 0.09 175)
+    oklch(0.24 0.035 175),
+    oklch(0.2 0.03 175)
   );
   --primary-gradient: linear-gradient(
     180deg,

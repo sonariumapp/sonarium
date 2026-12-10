@@ -63,6 +63,16 @@ const RootComponent = () => {
   const router = useRouter();
   const openSettings = useSettingsModalStore((state) => state.open);
   useStartupStore((state) => state.isStartingUp);
+  // First painted frame, independent of which route was restored. The heavy
+  // harness measures time-to-content from this marker.
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() =>
+        console.info('sonarium:content-ready'),
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   useEffect(() => {
     if (
       typeof navigator !== 'undefined' &&

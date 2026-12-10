@@ -1,5 +1,140 @@
 [
   {
+    "date": "2026-12-11",
+    "description": "settings is full-bleed behind the system bars, plugin store metadata is readable, and the artwork is larger",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Quality of life",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "theme mode only offers light on themes that ship a light palette",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Themes",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "spotify and apple music themes, a spotify light palette, and apple word-by-word lyrics",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Themes",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "android 8.1 is the floor; performance mode defaults on below android 10",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "performance mode flattens shadows, gradients and motion, and now wins over theme gradients",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "end of queue pauses at zero so play restarts the track, and a single-item queue stops instead of looping",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "archive.org joins the signed registry and prefers flac",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "a failed stream falls through the other installed streaming providers instead of ending playback, and the picker shows lossless, codec and bitrate",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "description": "native monochrome lossless streams without the downloaded plugin: source picker, turnstile session and flac mapping verified on the phone",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.2",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "green"
+      }
+    ]
+  },
+  {
     "date": "2026-12-10",
     "description": "youtube playback resolves through the newpipe extractor and the visionos client, which is not throttled",
     "type": "fix",

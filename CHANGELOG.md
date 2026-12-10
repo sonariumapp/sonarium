@@ -2,6 +2,37 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.2] - 2026-12-11
+
+fixes, quality of life, and a stronger streaming and audio path.
+
+### streaming
+
+- native monochrome lossless streaming without the downloaded plugin: built-in provider, source picker, turnstile session and flac mapping, verified on the phone.
+- a failed stream candidate now falls through the other installed streaming providers instead of ending playback.
+- the stream picker lists the provider, lossless warning, codec and bitrate so a fallback is visible before switching.
+- archive.org joins the signed registry, flac preferred, credited to Sonarium.
+
+### audio
+
+- end of queue pauses at zero and keeps the track loaded, so play restarts it instead of unloading or looping the last item.
+- a single-item queue stops cleanly at the end instead of replaying forever.
+- flac and opus streams keep their codec through the proxy and the now playing diagnostics.
+
+### quality of life
+
+- spotify and apple music themes, including a spotify light palette and apple word-by-word lyrics timed from line-synced lyrics.
+- performance mode flattens shadows, gradients and motion, and now wins over theme gradients.
+- theme mode only offers light on themes that ship a light palette. aurora, ember, lagoon and moss stay dark-only for now.
+- settings is full-bleed behind the status and gesture bars.
+- plugin store metadata is one readable line instead of tiny tags.
+- larger now playing artwork and a splash mark that scales with the screen.
+
+### fixed
+
+- the prepaint background follows the active theme instead of leaving a pink strip behind the system bars.
+- android 8.1 is the minimum; performance mode defaults on below android 10.
+
 ## [1.0.1] - 2026-12-10
 
 hotfix for playback and registry hygiene.

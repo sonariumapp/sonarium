@@ -13,7 +13,9 @@ export const PlayerShell: FC<PlayerShellProps> = ({
   return (
     <div
       className={cn(
-        'grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
+        // The bottom nav owns the gesture inset (its surface must paint behind
+        // the handle); only the status bar stays as shell padding.
+        'grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]',
         className,
       )}
       {...props}

@@ -520,7 +520,7 @@ class Runner:
             time.sleep(0.3)
 
     def open_drawer(self) -> None:
-        self.tap(0.078, 0.052)
+        self.tap(0.072, 0.0725)
 
     def close_drawer(self) -> None:
         self.key("4")
@@ -528,25 +528,25 @@ class Runner:
     def open_settings(self) -> None:
         self.open_drawer()
         # Preferences is the last drawer item, above the mini player.
-        self.tap(0.255, 0.743)
+        self.tap(0.255, 0.781)
 
     def close_settings(self) -> None:
         self.key("4")
 
     def open_now_playing(self) -> None:
-        self.tap(0.33, 0.86)
+        self.tap(0.33, 0.842)
 
     def close_now_playing(self) -> None:
-        self.tap(0.078, 0.083)
+        self.tap(0.089, 0.094)
 
     def go_home(self) -> None:
-        self.tap(0.13, 0.925)
+        self.tap(0.13, 0.935)
 
     def go_playlists(self) -> None:
-        self.tap(0.38, 0.925)
+        self.tap(0.39, 0.935)
 
     def go_downloads(self) -> None:
-        self.tap(0.62, 0.925)
+        self.tap(0.64, 0.935)
         time.sleep(0.5)
 
     def close_downloads(self) -> None:
@@ -566,8 +566,19 @@ class Runner:
         self.wake()
 
         self.force_stop()
+        content_started = time.time()
         startup = self.start()
         result.startup_ms = startup
+        # Measure from the launcher until the webview reports painted content.
+        # A pixel diff starts after the splash is already gone and always
+        # reads as "content was already on screen".
+        content_ms = None
+        deadline = content_started + 25
+        while time.time() < deadline:
+            if "sonarium:content-ready" in self.logcat():
+                content_ms = int((time.time() - content_started) * 1000)
+                break
+            time.sleep(0.2)
         self.wait_for_stable_screen()
         result.screenshots.append(self.screenshot(f"{number}-launch"))
         self.check(
@@ -576,25 +587,13 @@ class Runner:
             startup is not None and startup < self.args.startup_limit_ms,
             f"{startup} ms (limit {self.args.startup_limit_ms} ms)",
         )
-        content_started = time.time()
-        baseline = self.screen_signature()
-        content_ms = None
-        deadline = content_started + 25
-        while time.time() < deadline and baseline is not None:
-            time.sleep(0.5)
-            current = self.screen_signature()
-            if current is None:
-                continue
-            if screen_delta(baseline, current) > 0.3:
-                content_ms = int((time.time() - content_started) * 1000)
-                break
         self.check(
             result,
             "time to content",
             content_ms is not None and content_ms < self.args.tti_limit_ms,
             f"{content_ms} ms (limit {self.args.tti_limit_ms} ms)"
             if content_ms is not None
-            else "screen never left the launch frame",
+            else "content-ready marker never appeared",
         )
         self.check(result, "process alive", self.is_running(), self.pid() or "no pid")
         self.check(
@@ -628,21 +627,21 @@ class Runner:
         # settings categories (app row under SETTINGS)
         self.open_settings()
         self.navigate(
-            result, "settings plugins", lambda: self.tap(0.12, 0.24), 0.05
+            result, "settings plugins", lambda: self.tap(0.13, 0.277), 0.05
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-plugins"))
         self.navigate(
-            result, "settings themes", lambda: self.tap(0.31, 0.24), 0.05
+            result, "settings themes", lambda: self.tap(0.34, 0.277), 0.05
         )
         self.wait(0.8)
         result.screenshots.append(self.screenshot(f"{number}-themes"))
         self.navigate(
-            result, "settings what's new", lambda: self.tap(0.5, 0.24), 0.05
+            result, "settings what's new", lambda: self.tap(0.51, 0.277), 0.05
         )
         self.wait(0.8)
         self.navigate(
-            result, "settings logs", lambda: self.tap(0.69, 0.24), 0.05
+            result, "settings logs", lambda: self.tap(0.69, 0.277), 0.05
         )
         self.wait(0.8)
         self.close_settings()

@@ -238,7 +238,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
           </div>
         </nav>
         <div
-          class="flex min-h-0 flex-1 flex-col overflow-hidden [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]"
+          class="flex min-h-0 flex-1 flex-col overflow-hidden [&_.surface-background]:bg-transparent [&_.surface-background]:bg-none [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]"
         >
           <div>
             General content

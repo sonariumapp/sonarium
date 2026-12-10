@@ -36,15 +36,15 @@ export const SplashIntro: FC = () => {
       aria-hidden="true"
       className="bg-background pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center"
     >
-      <div className="relative flex size-40 items-center justify-center">
-        <span className="sonarium-sonar absolute size-24 rounded-full border-2 border-white/20" />
-        <span className="sonarium-sonar sonarium-sonar-delay absolute size-24 rounded-full border-2 border-white/10" />
+      <div className="relative flex size-[clamp(9rem,36vw,15rem)] items-center justify-center">
+        <span className="sonarium-sonar absolute size-[clamp(5.5rem,22vw,9rem)] rounded-full border-2 border-white/20" />
+        <span className="sonarium-sonar sonarium-sonar-delay absolute size-[clamp(5.5rem,22vw,9rem)] rounded-full border-2 border-white/10" />
         <img
           src="/sonarium-logo.svg"
           alt=""
           width={96}
           height={96}
-          className="relative size-24 drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+          className="relative size-[clamp(5rem,20vw,8rem)] drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
         />
       </div>
     </div>

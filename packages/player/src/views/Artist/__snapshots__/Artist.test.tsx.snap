@@ -3,7 +3,7 @@
 exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
   >
     <div
       aria-hidden="true"
@@ -1803,7 +1803,7 @@ exports[`Artist view > with bio provider > adds artist to favorites when clickin
 exports[`Artist view > with social stats provider > (Snapshot) renders the artist view with social stats 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
   >
     <div
       aria-hidden="true"

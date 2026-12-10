@@ -504,7 +504,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
           </div>
         </nav>
         <div
-          class="flex min-h-0 flex-1 flex-col overflow-hidden [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]"
+          class="flex min-h-0 flex-1 flex-col overflow-hidden [&_.surface-background]:bg-transparent [&_.surface-background]:bg-none [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]"
         >
           <div
             class="surface-background relative flex h-full min-h-0 w-full flex-1 flex-col items-start justify-start px-3 pt-3 md:px-6 md:pt-6"

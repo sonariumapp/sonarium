@@ -3,7 +3,7 @@
 exports[`Album view > (Snapshot) renders the album view 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
   >
     <div
       aria-hidden="true"
@@ -1624,7 +1624,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
 exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layout 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
   >
     <div
       aria-hidden="true"

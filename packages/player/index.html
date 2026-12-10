@@ -24,13 +24,16 @@
       })();
     </script>
     <style>
+      /* Pre-paint colours only. Once the theme tokens load, the page follows
+         the active theme instead of leaving a hardcoded pink strip behind the
+         status bar and gesture bar. */
       html,
       body {
-        background: #f7d6e0;
+        background: var(--background, #f7d6e0);
       }
       html[data-theme='dark'],
       html[data-theme='dark'] body {
-        background: #1b1018;
+        background: var(--background, #1b1018);
       }
     </style>
 </head>

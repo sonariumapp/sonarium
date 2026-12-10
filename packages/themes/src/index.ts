@@ -16,16 +16,22 @@ import './basic/arctic-moss.css';
 import './basic/spotify.css';
 import './basic/apple-music.css';
 
+export type ThemeModeSupport = 'light' | 'dark';
+
 export type BasicThemeMeta = {
   id: string;
   name: string;
   palette: [string, string, string, string];
+  // Modes the theme actually ships. A dark-only theme must not pretend to
+  // have a white palette.
+  modes: ThemeModeSupport[];
 };
 
 const BUILT_INS: BasicThemeMeta[] = [
   {
     id: DEFAULT_THEME_ID,
     name: 'Default',
+    modes: ['light', 'dark'],
     palette: [
       'oklch(0.8 0.12 5)',
       'oklch(0.92 0.036 7)',
@@ -36,6 +42,7 @@ const BUILT_INS: BasicThemeMeta[] = [
   {
     id: 'nuclear:aurora',
     name: 'Aurora',
+    modes: ['dark'],
     palette: [
       'oklch(0.74 0.15 305)',
       'oklch(0.98 0.01 340)',
@@ -46,6 +53,7 @@ const BUILT_INS: BasicThemeMeta[] = [
   {
     id: 'nuclear:ember',
     name: 'Ember',
+    modes: ['dark'],
     palette: [
       'oklch(0.76 0.14 30)',
       'oklch(0.97 0.02 70)',
@@ -56,6 +64,7 @@ const BUILT_INS: BasicThemeMeta[] = [
   {
     id: 'nuclear:lagoon',
     name: 'Lagoon',
+    modes: ['dark'],
     palette: [
       'oklch(0.67 0.16 205)',
       'oklch(0.985 0.018 210)',
@@ -66,6 +75,7 @@ const BUILT_INS: BasicThemeMeta[] = [
   {
     id: 'nuclear:arctic-moss',
     name: 'Moss',
+    modes: ['dark'],
     palette: [
       'oklch(0.70 0.12 175)',
       'oklch(0.97 0.008 200)',
@@ -76,14 +86,20 @@ const BUILT_INS: BasicThemeMeta[] = [
   {
     id: 'nuclear:spotify',
     name: 'Spotify',
+    modes: ['light', 'dark'],
     palette: ['#121212', '#1db954', '#181818', '#ffffff'],
   },
   {
     id: 'nuclear:apple-music',
     name: 'Apple Music',
+    modes: ['light', 'dark'],
     palette: ['#f5f5f7', '#fa233b', '#ffffff', '#1d1d1f'],
   },
 ];
+
+export function getBasicThemeModes(id: string): ThemeModeSupport[] {
+  return BUILT_INS.find((theme) => theme.id === id)?.modes ?? ['light', 'dark'];
+}
 
 export function listBasicThemes(): BasicThemeMeta[] {
   const allowed = new Set<string>(BUILTIN_BASIC_THEME_IDS as readonly string[]);

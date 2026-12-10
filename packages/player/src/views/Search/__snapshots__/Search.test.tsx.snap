@@ -3,7 +3,7 @@
 exports[`Search view > (Snapshot) renders the search view 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
   >
     <div
       aria-hidden="true"
