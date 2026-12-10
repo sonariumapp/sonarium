@@ -12,6 +12,7 @@ type DialogRootProps = PropsWithChildren<{
   onClose: () => void;
   initialFocus?: React.RefObject<HTMLElement | null>;
   className?: string;
+  closeButtonClassName?: string;
   showCloseButton?: boolean;
 }>;
 
@@ -20,6 +21,7 @@ export const DialogRoot: FC<DialogRootProps> = ({
   onClose,
   initialFocus,
   className,
+  closeButtonClassName,
   showCloseButton = true,
   children,
 }) => {
@@ -67,7 +69,9 @@ export const DialogRoot: FC<DialogRootProps> = ({
                 )}
               >
                 <DialogPanel className="contents">
-                  {showCloseButton && <DialogXClose />}
+                  {showCloseButton && (
+                    <DialogXClose className={closeButtonClassName} />
+                  )}
                   {children}
                 </DialogPanel>
               </motion.div>

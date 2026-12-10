@@ -1460,7 +1460,7 @@ export const MobileAndroidShell: FC = () => {
                   }
                 }}
               >
-                <div className="relative w-full max-w-[min(78vw,42vh,400px)] sm:max-w-[min(60vw,42vh,440px)]">
+                <div className="relative w-full max-w-[min(86vw,46vh,440px)] sm:max-w-[min(66vw,46vh,480px)]">
                   <div
                     onClick={handleArtTap}
                     className={`border-border shadow-shadow relative aspect-square w-full overflow-hidden rounded-md border-(length:--border-width) transition-transform duration-300 ${isPlaying ? 'scale-100' : 'scale-[0.97]'}`}

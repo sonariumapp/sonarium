@@ -7,5 +7,7 @@ type SettingsPanelContentProps = {
 export const SettingsPanelContent: FC<SettingsPanelContentProps> = ({
   children,
 }) => (
-  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+  <div className="flex min-h-0 flex-1 flex-col overflow-hidden [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]">
+    {children}
+  </div>
 );

@@ -38,7 +38,10 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.sonarium.app"
-        minSdk = 24
+        // Android 8.1 (Oreo) is the floor. The app relies on notification
+        // channels, adaptive icons and java.time, so 8.0/7.x are not a
+        // supported target even though Tauri itself can go lower.
+        minSdk = 27
         targetSdk = 36
         // Tauri derives versionCode from the semver version but ignores
         // prerelease suffixes, so beta.1 and beta.2 both shipped 1000000.

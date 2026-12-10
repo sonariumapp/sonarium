@@ -23,7 +23,7 @@ exports[`Plugins view > (Snapshot) renders the plugins view 1`] = `
   >
     <div
       animate="[object Object]"
-      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:top-[max(1.75rem,env(safe-area-inset-top))] [html[data-android='true']_&]:bottom-[max(3.25rem,env(safe-area-inset-bottom))]"
+      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
       exit="[object Object]"
       initial="[object Object]"
       transition="[object Object]"
@@ -36,7 +36,7 @@ exports[`Plugins view > (Snapshot) renders the plugins view 1`] = `
       >
         <button
           aria-label="Close"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20"
+          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20 [html[data-android='true']_&]:top-[calc(env(safe-area-inset-top)+0.75rem)]"
           data-headlessui-state=""
           data-testid="dialog-x-close"
           type="button"
@@ -63,7 +63,7 @@ exports[`Plugins view > (Snapshot) renders the plugins view 1`] = `
           </svg>
         </button>
         <div
-          class="border-border flex h-14 shrink-0 items-center border-b-(length:--border-width) px-4 pr-16 md:hidden"
+          class="border-border flex h-14 shrink-0 items-center border-b-(length:--border-width) px-4 pr-16 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[env(safe-area-inset-top)]"
           data-testid="settings-panel-header"
         >
           <span
@@ -505,7 +505,7 @@ exports[`Plugins view > (Snapshot) renders the plugins view 1`] = `
           </div>
         </nav>
         <div
-          class="flex min-h-0 flex-1 flex-col overflow-hidden"
+          class="flex min-h-0 flex-1 flex-col overflow-hidden [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]"
         >
           <div
             class="surface-background relative flex h-full min-h-0 w-full flex-1 flex-col items-start justify-start px-3 pt-3 md:px-6 md:pt-6"

@@ -19,6 +19,7 @@ import { initMobileEnhancements } from './services/mobileEnhancements';
 import { registerBuiltInMonochromeProvider } from './services/monochromeProvider';
 import { initMpdHandler } from './services/mpd';
 import { initNativeOfflineGate } from './services/nativeOfflineGate';
+import { initPerformanceMode } from './services/performanceMode';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
 import { hydratePluginsFromRegistry } from './services/plugins/pluginBootstrap';
 import { providersHost } from './services/providersHost';
@@ -134,6 +135,7 @@ const initThemes = (marketplaceThemes: Promise<void>) =>
     .then(() => applyThemeFromSettingsIfAny().catch(() => {}));
 
 const startBackgroundTasks = () => {
+  initPerformanceMode();
   initMobileEnhancements();
   void hydratePluginsFromRegistry();
 };

@@ -204,9 +204,10 @@ export class PlaybackManager {
     }
 
     // Nothing else to play (single-item queue or end of the queue with repeat
-    // off). Stop instead of restarting the same item forever.
-    useSoundStore.getState().stop();
-    useSoundStore.getState().setSrc(null);
+    // off). Keep the track loaded at zero so Play restarts it, like a normal
+    // music player, instead of unloading the source or looping the track.
+    useSoundStore.getState().pause();
+    useSoundStore.getState().seekTo(0);
   };
 
   /**

@@ -5,6 +5,32 @@ import { registerCoreSettings } from '../stores/settingsStore';
 const isAndroidMobile =
   typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
+// Oreo and Pie phones still render the WebView UI, but their GPUs and WebView
+// builds are slow enough that the calm defaults need the flattened path from
+// the first launch. Modern phones keep the full shading.
+const isOlderAndroid = (() => {
+  if (!isAndroidMobile) {
+    return false;
+  }
+  const match = navigator.userAgent.match(/Android\s+(\d+)/i);
+  return match ? Number(match[1]) < 10 : false;
+})();
+
+const isLowEndDevice = (() => {
+  if (!isAndroidMobile) {
+    return false;
+  }
+  const deviceMemory = (navigator as Navigator & { deviceMemory?: number })
+    .deviceMemory;
+  if (deviceMemory !== undefined && deviceMemory <= 4) {
+    return true;
+  }
+  return (
+    navigator.hardwareConcurrency !== undefined &&
+    navigator.hardwareConcurrency <= 4
+  );
+})();
+
 const LANGUAGE_OPTIONS = [
   { value: 'en_US', label: 'English' },
   { value: 'de_DE', label: 'Deutsch' },
@@ -37,6 +63,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     kind: 'boolean',
     default: false,
     hidden: isAndroidMobile,
+    widget: { type: 'toggle' },
+  },
+  {
+    id: 'appearance.performanceMode',
+    title: 'preferences.appearance.performanceMode.title',
+    description: 'preferences.appearance.performanceMode.description',
+    category: 'appearance',
+    kind: 'boolean',
+    default: isOlderAndroid || isLowEndDevice,
     widget: { type: 'toggle' },
   },
   {

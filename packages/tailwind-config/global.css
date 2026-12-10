@@ -539,3 +539,34 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
     width: calc(100% - var(--mobile-offset-left) * 2);
   }
 }
+
+/* Performance mode: flatten shading, gradients and non-essential motion for
+   older phones and low-memory devices. */
+:root[data-performance='true'] {
+  --shadow-x: 0px;
+  --shadow-y: 0px;
+  --shadow-blur: 0px;
+  --shadow-nav: none;
+  --wallpaper: none;
+  --background-gradient: none;
+  --muted-gradient: none;
+  --card-gradient: none;
+  --popover-gradient: none;
+  --primary-gradient: none;
+  --accent-green-gradient: none;
+  --accent-yellow-gradient: none;
+  --accent-purple-gradient: none;
+  --accent-blue-gradient: none;
+  --accent-orange-gradient: none;
+  --accent-cyan-gradient: none;
+  --accent-red-gradient: none;
+}
+
+:root[data-performance='true'] *,
+:root[data-performance='true'] *::before,
+:root[data-performance='true'] *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  backdrop-filter: none !important;
+}

@@ -441,6 +441,10 @@
       "themeMode": {
         "title": "Theme mode",
         "description": "Follow the system dark or light setting, or pick a fixed theme."
+      },
+      "performanceMode": {
+        "title": "Performance mode",
+        "description": "Flatten shadows and gradients and disable non-essential animations. Recommended on older phones."
       }
     },
     "lyrics": {

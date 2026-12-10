@@ -110,8 +110,8 @@ describe('PlaybackManager.finishTrack safeguards', () => {
     manager.finishTrack();
 
     expect(useQueueStore.getState().getCurrentItem()?.id).toBe(item.id);
-    expect(useSoundStore.getState().status).toBe('stopped');
-    expect(useSoundStore.getState().src).toBeNull();
+    expect(useSoundStore.getState().status).toBe('paused');
+    expect(useSoundStore.getState().seek).toBe(0);
   });
 
   it('debounces rapid duplicate finishTrack within 1000ms in repeat-one mode, then allows loop after 1000ms', () => {
