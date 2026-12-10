@@ -145,10 +145,16 @@ console.log(
 );
 
 if (process.env.GITCAFE_PUBLISH === '1') {
+  // GitCafe uses optimistic concurrency on release updates; the asset upload
+  // advances the release version, so read it back before publishing.
+  const current = await request('GET', `/releases/${release.id}`);
   await request(
     'PATCH',
     `/releases/${release.id}`,
-    JSON.stringify({ draft: false }),
+    JSON.stringify({
+      draft: false,
+      expectedVersion: current.version ?? release.version ?? 0,
+    }),
   );
   console.log(`published GitCafe release ${release.id}`);
 }
