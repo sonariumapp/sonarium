@@ -200,7 +200,13 @@ export class PlaybackManager {
     const nextItem = useQueueStore.getState().getCurrentItem();
     if (nextItem && nextItem.id !== item.id) {
       this.pendingAdvance = true;
+      return;
     }
+
+    // Nothing else to play (single-item queue or end of the queue with repeat
+    // off). Stop instead of restarting the same item forever.
+    useSoundStore.getState().stop();
+    useSoundStore.getState().setSrc(null);
   };
 
   /**

@@ -97,6 +97,23 @@ describe('PlaybackManager.finishTrack safeguards', () => {
     }
   });
 
+  it('stops when the only queue item finishes instead of replaying it', () => {
+    const manager = new PlaybackManager();
+    useSettingsStore.setState({ values: { 'core.playback.repeat': 'off' } });
+    const only = createQueueItem('Only Track');
+    useQueueStore.getState().addToQueue([only.track]);
+
+    const item = useQueueStore.getState().items[0];
+    manager.startTrack(item, DUMMY_SOURCE, { autoPlay: true });
+    expect(useSoundStore.getState().status).toBe('playing');
+
+    manager.finishTrack();
+
+    expect(useQueueStore.getState().getCurrentItem()?.id).toBe(item.id);
+    expect(useSoundStore.getState().status).toBe('stopped');
+    expect(useSoundStore.getState().src).toBeNull();
+  });
+
   it('debounces rapid duplicate finishTrack within 1000ms in repeat-one mode, then allows loop after 1000ms', () => {
     const manager = new PlaybackManager();
     useSettingsStore.setState({ values: { 'core.playback.repeat': 'one' } });
