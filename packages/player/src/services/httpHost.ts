@@ -13,6 +13,12 @@ import { Logger } from './logger';
 // a redirect and a TLS handshake off every metadata request.
 const MONOCHROME_LEGACY_HOST = 'https://tracks.monochrome.st';
 const MONOCHROME_API = 'https://apiv2.monochrome.st/default';
+const PROVIDER_CACHE_TTL_MS = 5 * 60 * 1000;
+const PROVIDER_CACHE_MAX_ENTRIES = 64;
+const providerCache = new Map<
+  string,
+  { expiresAt: number; response: HttpResponseData }
+>();
 
 const rewriteLegacyProviderUrl = (url: string): string => {
   if (!url.startsWith(`${MONOCHROME_LEGACY_HOST}/`)) {
@@ -33,6 +39,19 @@ export const httpHost: HttpHost = {
   ): Promise<HttpResponseData> => {
     const method = init?.method ?? 'GET';
     const requestUrl = rewriteLegacyProviderUrl(url);
+    const cacheable =
+      method === 'GET' && requestUrl.startsWith(`${MONOCHROME_API}/`);
+
+    if (cacheable) {
+      const cached = providerCache.get(requestUrl);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.response;
+      }
+      if (cached) {
+        providerCache.delete(requestUrl);
+      }
+    }
+
     Logger.http.debug(`${method} ${requestUrl}`);
 
     const response = await invoke<HttpResponseData>('http_fetch', {
@@ -45,6 +64,19 @@ export const httpHost: HttpHost = {
     });
 
     Logger.http.debug(`${method} ${requestUrl} -> ${response.status}`);
+
+    if (cacheable && response.status >= 200 && response.status < 300) {
+      if (providerCache.size >= PROVIDER_CACHE_MAX_ENTRIES) {
+        const oldest = providerCache.keys().next().value;
+        if (oldest !== undefined) {
+          providerCache.delete(oldest);
+        }
+      }
+      providerCache.set(requestUrl, {
+        expiresAt: Date.now() + PROVIDER_CACHE_TTL_MS,
+        response,
+      });
+    }
 
     return response;
   },
