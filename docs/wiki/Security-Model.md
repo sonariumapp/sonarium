@@ -3,6 +3,13 @@
 this fork drops or hardens a few things from nuclear. here is the
 honest list.
 
+## not a rat
+
+sonarium is not a remote access tool. it has no accessibility service,
+device admin, overlay windows, screen capture, sms or contacts access, no
+remote shell and no self-updater. the antivirus/play protect question, the
+permission table and the apk verification steps are in [[trust]].
+
 ## removed
 
 - telemetry. there is none here. no analytics or crash reporting

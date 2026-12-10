@@ -45,7 +45,10 @@ describe('SettingsPanel', () => {
     expect(screen.getByTestId('settings-panel-header')).toHaveTextContent(
       'Settings',
     );
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.getByTestId('settings-panel-close')).toHaveAttribute(
+      'aria-label',
+      'Close',
+    );
   });
 
   it('marks the active category and app tab for assistive tech', () => {

@@ -36,7 +36,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
       >
         <button
           aria-label="Close"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20 [html[data-android='true']_&]:top-[calc(env(safe-area-inset-top)+0.75rem)]"
+          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20 max-md:hidden"
           data-headlessui-state=""
           data-testid="dialog-x-close"
           type="button"
@@ -63,7 +63,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
           </svg>
         </button>
         <div
-          class="border-border flex h-14 shrink-0 items-center border-b-(length:--border-width) px-4 pr-16 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[env(safe-area-inset-top)]"
+          class="border-border flex h-14 shrink-0 items-center justify-between border-b-(length:--border-width) px-4 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[env(safe-area-inset-top)]"
           data-testid="settings-panel-header"
         >
           <span
@@ -71,6 +71,34 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
           >
             Settings
           </span>
+          <button
+            aria-label="Close"
+            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
+            data-headlessui-state=""
+            data-testid="settings-panel-close"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-x"
+              fill="none"
+              height="16"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M18 6 6 18"
+              />
+              <path
+                d="m6 6 12 12"
+              />
+            </svg>
+          </button>
         </div>
         <nav
           class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-r-(length:--border-width) md:border-b-0"

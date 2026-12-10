@@ -6,6 +6,19 @@ no. no analytics, no crash reporting, no tracking libraries in the
 build. listening history is stored locally on your device for the
 stats pages and goes nowhere.
 
+## is it a rat or malware? why did my antivirus warn me?
+
+no. sonarium is an agpl music player, not a remote access tool. it is not on
+the play store yet, so every sideloaded build triggers the same play protect
+"unknown app" prompt that f-droid apps get. an antivirus can also flag a
+self-signed player that uses a webview and a media service; that is a
+heuristic, not evidence.
+
+it does not request accessibility, device admin, overlay, sms, contacts,
+location, camera or screen capture, and it has no remote shell or self-updater.
+the source and the apk hashes are public. the full explanation, permission
+table and verification steps are in [trust](TRUST.md).
+
 ## why does it need internet?
 
 because it is a streaming player. the app talks to the nuclear
