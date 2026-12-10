@@ -1947,7 +1947,15 @@ export const MobileAndroidShell: FC = () => {
                     mime.includes('wav') ||
                     mime.includes('alac');
                   const qualityLabel = [
-                    lossless ? 'Lossless' : cand.stream?.codec?.toUpperCase(),
+                    lossless
+                      ? `Lossless${cand.stream?.container ? ` ${cand.stream.container.toUpperCase()}` : ''}`
+                      : cand.stream?.codec?.toUpperCase(),
+                    cand.stream?.bitDepth
+                      ? `${cand.stream.bitDepth}-bit`
+                      : undefined,
+                    cand.stream?.sampleRateHz
+                      ? `${Math.round(cand.stream.sampleRateHz / 1000)} kHz`
+                      : undefined,
                     cand.stream?.bitrateKbps
                       ? `${cand.stream.bitrateKbps} kbps`
                       : undefined,

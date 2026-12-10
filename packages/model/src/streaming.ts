@@ -5,6 +5,8 @@ export type Stream = {
   protocol: 'file' | 'http' | 'https' | 'hls';
   mimeType?: string;
   bitrateKbps?: number;
+  bitDepth?: number;
+  sampleRateHz?: number;
   codec?: string;
   container?: string;
   qualityLabel?: string;

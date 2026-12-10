@@ -20,6 +20,8 @@ export type MonochromeStreamInfo = {
   upload_date: string | null;
   source?: string | null;
   bitrate?: number | null;
+  bit_depth?: number | null;
+  sample_rate?: number | null;
   lossless?: boolean | null;
 };
 

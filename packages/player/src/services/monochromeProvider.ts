@@ -105,6 +105,8 @@ export const registerBuiltInMonochromeProvider = (): void => {
         durationMs:
           info.duration === null ? undefined : Math.round(info.duration * 1000),
         bitrateKbps: info.bitrate ?? undefined,
+        bitDepth: info.bit_depth ?? undefined,
+        sampleRateHz: info.sample_rate ?? undefined,
         source: { provider: MONOCHROME_PROVIDER_ID, id: candidateId },
       };
     },

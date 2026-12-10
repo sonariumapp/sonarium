@@ -73,6 +73,8 @@ object MonochromeService {
     val format: String?,
     val lossless: Boolean,
     val bitrate: Int?,
+    val bitDepth: Int?,
+    val sampleRateHz: Int?,
   )
   private data class TrackMeta(
     val title: String?,
@@ -297,6 +299,7 @@ object MonochromeService {
             "ogg" -> "vorbis"
             else -> null
           }
+          val flacInfo = if (container == "flac") fetchFlacInfo(streamUrl) else null
           return mapOf(
             "stream_url" to streamUrl,
             "duration" to meta.durationSeconds,
@@ -310,6 +313,8 @@ object MonochromeService {
             "source" to pick.source,
             "bitrate" to pick.bitrate,
             "lossless" to pick.lossless,
+            "bit_depth" to (pick.bitDepth ?: flacInfo?.second),
+            "sample_rate" to (pick.sampleRateHz ?: flacInfo?.first),
           )
         }
 
@@ -386,11 +391,55 @@ object MonochromeService {
         format = body.optString("format").takeIf { it.isNotBlank() },
         lossless = body.optBoolean("lossless", true),
         bitrate = body.optInt("bitrate", 0).takeIf { it > 0 },
+        bitDepth = body.optInt("bit_depth", 0).takeIf { it > 0 }
+          ?: body.optInt("bits_per_sample", 0).takeIf { it > 0 },
+        sampleRateHz = body.optInt("sample_rate", 0).takeIf { it > 0 }
+          ?: body.optInt("sampleRate", 0).takeIf { it > 0 },
       ),
     )
   }
 
   private enum class ProbeResult { OK, UNAUTHORIZED, FAILED }
+
+  /** Read FLAC STREAMINFO so the UI can show the real depth and rate. */
+  private fun fetchFlacInfo(streamUrl: String): Pair<Int, Int>? {
+    return try {
+      client
+        .newCall(
+          Request.Builder()
+            .url(streamUrl)
+            .header("Range", "bytes=0-63")
+            .build(),
+        )
+        .execute()
+        .use { response ->
+          if (response.code !in 200..299) return null
+          val bytes = response.body?.bytes() ?: return null
+          if (bytes.size < 26) return null
+          if (bytes[0] != 'f'.code.toByte() ||
+            bytes[1] != 'L'.code.toByte() ||
+            bytes[2] != 'a'.code.toByte() ||
+            bytes[3] != 'C'.code.toByte()
+          ) {
+            return null
+          }
+          val sampleRate =
+            ((bytes[18].toInt() and 0xFF) shl 12) or
+              ((bytes[19].toInt() and 0xFF) shl 4) or
+              ((bytes[20].toInt() and 0xF0) ushr 4)
+          val bitDepth =
+            (((bytes[20].toInt() and 0x01) shl 4) or
+              ((bytes[21].toInt() and 0xF0) ushr 4)) + 1
+          if (sampleRate in 1..384000 && bitDepth in 8..32) {
+            sampleRate to bitDepth
+          } else {
+            null
+          }
+        }
+    } catch (_: Exception) {
+      null
+    }
+  }
 
   private fun probeStream(streamUrl: String): ProbeResult {
     return try {
