@@ -293,8 +293,12 @@ export const streamingHost: SonariumStreamingHost = createStreamingHost();
 export const resolveAllProviderCandidates = async (
   track: Track,
   timeoutMs = 8_000,
+  excludeProviderIds: string[] = [],
 ): Promise<StreamCandidate[]> => {
-  const providers = providersHost.list('streaming') as StreamingProvider[];
+  const excluded = new Set(excludeProviderIds);
+  const providers = (
+    providersHost.list('streaming') as StreamingProvider[]
+  ).filter((provider) => !excluded.has(provider.id));
   if (providers.length === 0) {
     return [];
   }

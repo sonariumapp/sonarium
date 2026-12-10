@@ -42,23 +42,27 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
         `Stream for '${item.track.title}' became invalid; resolving a fresh URL (attempt ${attemptsRef.current})`,
       );
 
-      // A dead stream usually means the active provider is broken (a 401/403
-      // from its endpoint), not that the track is gone. Retry through YouTube
-      // when it is not already the active streaming provider.
+      // A dead stream usually means one provider is broken (a 401/403 from
+      // its endpoint), not that the track is gone. Try every other streaming
+      // provider and keep the one that actually plays.
+      const failedProvider =
+        item.track.streamCandidates?.find((candidate) => candidate.stream)
+          ?.source?.provider ?? item.track.source?.provider;
       const activeStreamingProvider = providersHost.getActive('streaming');
-      const fallbackProviderId =
-        activeStreamingProvider === 'youtube'
-          ? undefined
-          : providersHost
-              .list('streaming')
-              .find((provider) => provider.id === 'youtube')?.id;
 
       await streamResolution.resolveWithFreshStreams(item, {
         autoPlay:
           useSoundStore.getState().status === 'playing' ||
           playbackManager.hasPendingPlayRequest(),
         startPositionSeconds: useSoundStore.getState().seek,
-        providerId: fallbackProviderId,
+        allProviders: true,
+        excludeProviders: [
+          ...(failedProvider ? [failedProvider] : []),
+          ...(activeStreamingProvider &&
+          activeStreamingProvider !== failedProvider
+            ? [activeStreamingProvider]
+            : []),
+        ],
       });
     });
   }, [maxAttemptsPerItem]);

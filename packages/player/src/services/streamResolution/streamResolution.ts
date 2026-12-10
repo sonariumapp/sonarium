@@ -7,7 +7,11 @@ import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { playbackManager } from '../playback';
-import { hasActiveStreamingProvider, streamingHost } from '../streamingHost';
+import {
+  hasActiveStreamingProvider,
+  resolveAllProviderCandidates,
+  streamingHost,
+} from '../streamingHost';
 import { AudioSourceFactory } from './audioSource';
 import { candidatesForTrack } from './candidateSource';
 import { isOfflineBypassed } from './offlineBypass';
@@ -29,6 +33,9 @@ export type ResolveOptions = {
   // Force candidate discovery through a specific provider. Used when the
   // active provider's stream is rejected (e.g. a dead third-party endpoint).
   providerId?: string;
+  // Recovery: query every streaming provider and skip the one that failed.
+  allProviders?: boolean;
+  excludeProviders?: string[];
 };
 
 export class StreamResolution {
@@ -204,11 +211,17 @@ export class StreamResolution {
       return;
     }
 
-    const candidates = await candidatesForTrack(item.track, options.providerId);
+    const candidates = options.allProviders
+      ? await resolveAllProviderCandidates(
+          item.track,
+          5_000,
+          options.excludeProviders,
+        )
+      : await candidatesForTrack(item.track, options.providerId);
     if (signal.aborted) {
       return;
     }
-    if (!candidates) {
+    if (!candidates || candidates.length === 0) {
       this.failItem(item.id, 'streaming:errors.noCandidatesFound');
       return;
     }
