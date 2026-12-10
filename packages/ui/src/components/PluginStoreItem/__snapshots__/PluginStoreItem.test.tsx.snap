@@ -39,12 +39,12 @@ exports[`PluginStoreItem > (Snapshot) renders default state 1`] = `
           </p>
         </h3>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Streaming
         </span>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Metadata
         </span>
@@ -137,12 +137,12 @@ exports[`PluginStoreItem > (Snapshot) renders installed state 1`] = `
           </p>
         </h3>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Streaming
         </span>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Metadata
         </span>
@@ -231,12 +231,12 @@ exports[`PluginStoreItem > (Snapshot) renders installing state 1`] = `
           </p>
         </h3>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Streaming
         </span>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Metadata
         </span>
@@ -312,12 +312,12 @@ exports[`PluginStoreItem > (Snapshot) renders with custom labels 1`] = `
           </p>
         </h3>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Streaming
         </span>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Metadata
         </span>
@@ -410,12 +410,12 @@ exports[`PluginStoreItem > (Snapshot) renders with long description 1`] = `
           </p>
         </h3>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Streaming
         </span>
         <span
-          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+          class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
         >
           Metadata
         </span>

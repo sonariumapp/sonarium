@@ -750,7 +750,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                             </p>
                                           </h3>
                                           <span
-                                            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+                                            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
                                           >
                                             streaming
                                           </span>
@@ -852,7 +852,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                             </p>
                                           </h3>
                                           <span
-                                            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+                                            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
                                           >
                                             scrobbling
                                           </span>
@@ -954,7 +954,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                             </p>
                                           </h3>
                                           <span
-                                            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold surface-accent-cyan"
+                                            class="border-border inline-flex items-center justify-center border-(length:--border-width) whitespace-nowrap rounded-full font-semibold surface-accent-cyan px-2.5 py-1 text-[13px]"
                                           >
                                             metadata
                                           </span>

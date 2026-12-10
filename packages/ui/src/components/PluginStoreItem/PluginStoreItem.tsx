@@ -89,12 +89,18 @@ const PluginStoreItemBase: FC<PluginStoreItemProps> = ({
                 data-testid="plugin-store-item-version"
                 color="inverted"
                 variant="pill"
+                className="px-2.5 py-1 text-[13px]"
               >
                 v{version}
               </Badge>
             )}
             {(categories ?? (category ? [category] : [])).map((cat) => (
-              <Badge key={cat} variant="pill" color="cyan">
+              <Badge
+                key={cat}
+                variant="pill"
+                color="cyan"
+                className="px-2.5 py-1 text-[13px]"
+              >
                 {cat}
               </Badge>
             ))}
