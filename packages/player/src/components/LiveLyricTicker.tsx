@@ -92,7 +92,7 @@ export const LiveLyricTicker: FC<LiveLyricTickerProps> = ({ variant }) => {
         onClick={() => setFloatingLyricsEnabled(false)}
         aria-label="Hide live lyric bar"
         title="Hide live lyric bar"
-        className="hover:bg-foreground/10 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded opacity-55 transition hover:opacity-100"
+        className="hover:bg-foreground/10 relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded opacity-55 transition after:absolute after:-inset-2 after:content-[''] hover:opacity-100"
       >
         <X size={11} />
       </button>

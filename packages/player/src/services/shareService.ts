@@ -53,7 +53,7 @@ export const buildTrackSharePayload = (track: Track) => {
   const artist = formatArtists(track);
   const title = `${artist} - ${track.title}`;
   const url = getTrackShareUrl(track);
-  const text = `🎵 ${title}\n${url}`;
+  const text = `${title}\n${url}`;
   return { title, url, text };
 };
 
@@ -66,7 +66,7 @@ export const buildPlaylistSharePayload = (name: string, tracks: Track[]) => {
     .join('\n');
   const overflow =
     tracks.length > 25 ? `\n...and ${tracks.length - 25} more` : '';
-  const text = `🎶 ${title}\n${preview}${overflow}`;
+  const text = `${title}\n${preview}${overflow}`;
   return { title, text };
 };
 
@@ -122,7 +122,7 @@ export const shareTextContent = async (opts: {
     try {
       await navigator.share({
         title: opts.title,
-        text: opts.url ? `🎵 ${opts.title}` : opts.text,
+        text: opts.url ? opts.title : opts.text,
         ...(opts.url ? { url: opts.url } : {}),
       });
       return true;
@@ -137,11 +137,11 @@ export const shareTextContent = async (opts: {
   // 3. Universal Desktop Clipboard (Linux / Windows / macOS fallback)
   const copied = await copyTextToClipboard(opts.text);
   if (copied) {
-    toast.success(opts.successLabel ?? `🔗 Copied to clipboard: ${opts.title}`);
+    toast.success(opts.successLabel ?? `copied to clipboard: ${opts.title}`);
     return true;
   }
 
-  toast.error('Could not share or copy to clipboard');
+  toast.error('could not share or copy to clipboard');
   return false;
 };
 
@@ -151,7 +151,7 @@ export const shareTrack = async (track: Track): Promise<boolean> => {
     title,
     text,
     url,
-    successLabel: `🔗 Share link copied: ${title}`,
+    successLabel: `share link copied: ${title}`,
   });
 };
 
@@ -167,6 +167,6 @@ export const sharePlaylist = async (
   return shareTextContent({
     title,
     text,
-    successLabel: `🔗 Copied playlist to clipboard: ${title}`,
+    successLabel: `copied playlist to clipboard: ${title}`,
   });
 };

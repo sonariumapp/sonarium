@@ -2,6 +2,18 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.1] - 2026-12-10
+
+hotfix for playback and registry hygiene.
+
+### fixed
+
+- youtube playback on android resolves through newpipe extractor and the visionos client, which is not throttled. the old innerTube path stopped after the first megabyte.
+- monochrome metadata skips the legacy redirect and caches responses for five minutes.
+- the last.fm plugin is removed from the registry.
+- community plugin registry hashes are corrected and the registry is re-signed.
+- upstream sync keeps dismissed issues closed and ignores tooling-only commits.
+
 ## [1.0.0] - 2026-12-09
 
 first stable release. audio, security and data work on top of beta.10.

@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "core:default",
+    "sonarium-youtube:default",
     "dialog:allow-open",
     "dialog:allow-save",
     {
