@@ -64,7 +64,7 @@ export const shuffleRemainingQueue = (): void => {
     return;
   }
   shuffleQueue(false);
-  toast.info('🔀 Shuffled upcoming queue');
+  toast.info('shuffled upcoming queue');
 };
 
 type MobileEnhancementsState = {
@@ -161,17 +161,17 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
         if (!currentEnd) {
           const mins = presets[0];
           set({ sleepEndAt: Date.now() + mins * 60_000 });
-          toast.info(`🌙 Sleep timer: ${mins} min`);
+          toast.info(`sleep timer: ${mins} min`);
           return;
         }
         const rem = Math.ceil((currentEnd - Date.now()) / 60_000);
         const next = presets.find((p) => p > rem + 2);
         if (next) {
           set({ sleepEndAt: Date.now() + next * 60_000 });
-          toast.info(`🌙 Sleep timer: ${next} min`);
+          toast.info(`sleep timer: ${next} min`);
         } else {
           set({ sleepEndAt: null });
-          toast.info('🌙 Sleep timer off');
+          toast.info('sleep timer off');
         }
       },
       setOledBlackMode: (oledBlackMode) => set({ oledBlackMode }),
@@ -877,7 +877,7 @@ export const initMobileEnhancements = () => {
       }
       haptic('heavy');
       useQueueStore.getState().goToNext();
-      toast.info('📳 Shake to skip!');
+      toast.info('shake to skip');
     };
   }
 
@@ -1128,7 +1128,7 @@ export const initMobileEnhancements = () => {
       if (endAt && Date.now() >= endAt) {
         playbackManager.pause();
         useMobileEnhancementsStore.getState().setSleepEndAt(null);
-        toast.info('🌙 Sleep timer finished, playback paused');
+        toast.info('sleep timer finished, playback paused');
       }
     }, 5000);
   }

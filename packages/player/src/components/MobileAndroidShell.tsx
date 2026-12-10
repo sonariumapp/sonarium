@@ -1876,7 +1876,7 @@ export const MobileAndroidShell: FC = () => {
             <div className="border-border flex items-center justify-between border-b px-4 py-3">
               <div className="min-w-0 flex-1 pr-2">
                 <div className="text-sm font-extrabold">
-                  🔀 Switch Audio Stream
+                  Switch audio stream
                 </div>
                 <div className="truncate text-[11px] opacity-70">
                   {cleanTitle(track.title)} • {artistName}
@@ -1968,7 +1968,7 @@ export const MobileAndroidShell: FC = () => {
                         playbackManager.play();
                         setStreamPickerOpen(false);
                         toast.success(
-                          `🔀 Switched stream: ${cleanTitle(cand.title) || cand.id}`,
+                          `Switched stream: ${cleanTitle(cand.title) || cand.id}`,
                         );
                       }}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
