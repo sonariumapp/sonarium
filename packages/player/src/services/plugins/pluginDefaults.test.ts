@@ -89,8 +89,8 @@ describe('ensureDefaultPlugins', () => {
   it('installs the streaming, metadata and dashboard defaults on an empty install', async () => {
     await ensureDefaultPlugins();
 
-    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(6);
-    expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(monochrome);
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(5);
+    expect(mocks.installMarketplacePlugin).not.toHaveBeenCalledWith(monochrome);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(youtube);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(soundcloud);
     expect(mocks.installMarketplacePlugin).toHaveBeenCalledWith(spotify);

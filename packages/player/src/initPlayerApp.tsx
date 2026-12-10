@@ -16,6 +16,7 @@ import {
 } from './services/languageService';
 import { loadMarketplaceThemes } from './services/marketplaceThemeDirService';
 import { initMobileEnhancements } from './services/mobileEnhancements';
+import { registerBuiltInMonochromeProvider } from './services/monochromeProvider';
 import { initMpdHandler } from './services/mpd';
 import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
@@ -97,6 +98,9 @@ const initializeStores = async (): Promise<void> => {
     initializePlaylistStore(),
   ]);
   await registerBuiltInYoutubeProvider();
+  if (isAndroidRuntime()) {
+    registerBuiltInMonochromeProvider();
+  }
 };
 
 const initRemoteControl = () => {

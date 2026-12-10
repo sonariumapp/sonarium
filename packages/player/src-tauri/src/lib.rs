@@ -11,6 +11,7 @@ pub mod http_api;
 pub mod logging;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod media_controls;
+pub mod monochrome_plugin;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod mpd;
 pub mod net;
@@ -145,6 +146,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_upload::init())
         .plugin(youtube_plugin::init())
+        .plugin(monochrome_plugin::init())
         .plugin(setup::log_plugin());
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -8,6 +8,7 @@
   "permissions": [
     "core:default",
     "sonarium-youtube:default",
+    "sonarium-monochrome:default",
     "dialog:allow-open",
     "dialog:allow-save",
     {

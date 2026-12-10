@@ -220,5 +220,23 @@ describe('Providers service', () => {
 
       expect(useProvidersStore.getState().active.streaming).toBe('stream-b');
     });
+
+    it('moves the old downloaded Monochrome provider to the built-in one', () => {
+      providersHost.register(
+        createProvider('sonarium-monochrome', 'streaming', 'Monochrome'),
+      );
+      providersHost.register(
+        createProvider('monochrome-stream', 'streaming', 'Monochrome'),
+      );
+      useProvidersStore.setState({
+        active: { streaming: 'monochrome-stream' },
+      });
+
+      providersHost.resolveActiveOnBootstrap();
+
+      expect(useProvidersStore.getState().active.streaming).toBe(
+        'sonarium-monochrome',
+      );
+    });
   });
 });

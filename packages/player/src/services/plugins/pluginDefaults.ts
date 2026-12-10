@@ -9,15 +9,24 @@ const SEEDED_KEY = 'sonarium.plugins.defaultsSeeded.v1';
 
 // A metadata provider is required before search works, and a streaming
 // provider is required before anything can play. Ship both as defaults so a
-// fresh install is usable without a trip through the plugin store.
+// fresh install is usable without a trip through the plugin store. Monochrome
+// streaming is built in now, so its old downloaded plugin is no longer seeded.
 const DEFAULT_PLUGIN_IDS = [
-  'nuclear-plugin-monochrome',
   'nuclear-plugin-youtube',
   'nuclear-plugin-soundcloud',
   'nuclear-plugin-something',
   'nuclear-plugin-apple-artwork',
   'nuclear-plugin-deezer-dashboard',
 ] as const;
+
+// The old downloaded Monochrome plugin is no longer seeded, but installs that
+// still have it should not be treated as "user plugins" for default seeding.
+const LEGACY_PLUGIN_IDS = ['nuclear-plugin-monochrome'] as const;
+
+const KNOWN_PLUGIN_IDS = new Set<string>([
+  ...DEFAULT_PLUGIN_IDS,
+  ...LEGACY_PLUGIN_IDS,
+]);
 
 const hasSeeded = (): boolean => {
   try {
@@ -38,13 +47,7 @@ const markSeeded = (): void => {
 
 const alreadyHasUserPlugins = (
   entries: Awaited<ReturnType<typeof listRegistryEntries>>,
-): boolean =>
-  entries.some(
-    (entry) =>
-      !DEFAULT_PLUGIN_IDS.includes(
-        entry.id as (typeof DEFAULT_PLUGIN_IDS)[number],
-      ),
-  );
+): boolean => entries.some((entry) => !KNOWN_PLUGIN_IDS.has(entry.id));
 
 export const ensureDefaultPlugins = async (): Promise<void> => {
   if (!isAndroidRuntime() || hasSeeded()) {

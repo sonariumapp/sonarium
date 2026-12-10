@@ -23,11 +23,13 @@ const PROVIDER_KINDS: ProviderKind[] = [
 ];
 
 const PREFERRED_PROVIDER_IDS: Partial<Record<ProviderKind, string[]>> = {
-  // The default stack for a new install: lossless audio from Monochrome,
-  // SoundCloud and YouTube as fallbacks, Spotify metadata with Apple artwork
-  // behind it, and the Deezer dashboard.
+  // The default stack for a new install: lossless audio from the built-in
+  // Monochrome provider, with YouTube and SoundCloud as fallbacks, Spotify
+  // metadata with Apple artwork behind it, and the Deezer dashboard. The old
+  // downloaded `monochrome` id stays listed as a last resort for installs that
+  // still have it; `resolveActiveOnBootstrap` migrates it to the built-in one.
   metadata: ['spotify', 'apple-artwork'],
-  streaming: ['youtube', 'soundcloud', 'monochrome'],
+  streaming: ['sonarium-monochrome', 'youtube', 'soundcloud', 'monochrome'],
   dashboard: ['deezer'],
 };
 
@@ -215,6 +217,16 @@ const createProvidersHost = (): ProvidersHost => {
         !keepPreferredStreaming
       ) {
         store.setActive('streaming', pairedStreamingProviderId);
+      }
+
+      // The downloaded Monochrome plugin used `monochrome-stream`. Move those
+      // installs onto the built-in provider, which owns the native session and
+      // keeps lossless playback working without the old plugin's challenge.
+      if (
+        store.getActive('streaming') === 'monochrome-stream' &&
+        isRegistered('sonarium-monochrome')
+      ) {
+        store.setActive('streaming', 'sonarium-monochrome');
       }
 
       notify();
