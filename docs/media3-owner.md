@@ -1,8 +1,8 @@
 # media3 as the audio owner
 
 the 1.0.0 audio gate. today the webview owns audible playback and an
-experimental ExoPlayer path runs behind `core.playback.nativeAudio` (off by
-default). this note is the migration plan and its acceptance gates.
+native ExoPlayer path runs behind `core.playback.nativeAudio` (opt-in,
+on by choice). this note is the migration plan and its acceptance gates.
 
 ## phases
 

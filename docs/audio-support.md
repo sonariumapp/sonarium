@@ -21,7 +21,7 @@ status meanings:
 | replaygain | partial | tag reading for local files and finished downloads, track/album gain, peak clamp, applied through web audio |
 | dsp | partial | preamp, five-band eq, bass, loudness, limiter and clip light on the webview `<audio>` path |
 | usb dac | partial | output device detection and sample-rate reporting; no exclusive or native output |
-| media3 / exoplayer | partial | an experimental native exoplayer path exists behind `core.playback.nativeAudio` (off by default). the default path still plays in the webview and the media session mirrors it |
+| media3 / exoplayer | partial | a native media3/exoplayer path runs behind `playback.nativeAudio` (opt-in) with a gapless queue window. the default path still plays in the webview and the media session mirrors it |
 | bluetooth / headset controls | partial | notification, lock-screen and headset play/pause, seek and next/previous reach the webview player; no android instrumentation test |
 | dsd | not supported | no dsd, dsf or dff decode path |
 

@@ -6,17 +6,18 @@ claim of measurements that have not been made.
 
 ## current path
 
-default:
+two engines, one media session:
 
 ```
-source -> webview <audio> -> chromium decoder -> android mixer -> output
+webview:  source -> <audio>/mse -> chromium decoder -> android mixer -> output
+native:   source -> media3 exoplayer -> android mixer -> output
 ```
 
-- the webview owns audible playback by default; the media3 service mirrors
-  state and routes transport commands.
-- an experimental ExoPlayer path behind `core.playback.nativeAudio` (off by
-  default) can own the audible stream instead. it plays one item at a time and
-  bypasses the webview dsp.
+- the webview owns audible playback by default; the media3 service owns the
+  system session, notification, lock screen and widget either way.
+- the native media3/exoplayer engine behind `playback.nativeAudio` can own the
+  audible stream instead. it gives gapless advance, native audio focus and
+  transport without the webview dsp.
 - android mixes webview and native output at the system rate (usually 48 kHz).
   a 44.1 kHz source is resampled before it reaches the DAC.
 - eq, replaygain, limiter and bass run in web audio (32-bit float), so the dsp
@@ -32,9 +33,11 @@ measured from the provider code in this tree and the curated plugins.
 
 | source | codec / bitrate | lossless | notes |
 | --- | --- | --- | --- |
+| monochrome | flac 16/24-bit, up to 96 khz | yes | native provider; depth and rate read from the flac streaminfo header |
 | local files | flac, wav, alac, mp3, aac, ogg | yes for flac/wav/alac | best path today; replaygain tags read at import |
 | subsonic / navidrome | whatever the server serves, often flac | yes | depends on the server; plugin exists |
-| youtube | aac 128 kbps or opus ~160 kbps | no | android path prefers `mp4a` (aac) over opus, so it usually lands on 128 kbps |
+| archive.org | flac or the uploaded format | yes when flac | community plugin; flac preferred |
+| youtube | opus ~160 kbps, aac fallback | no | android newpipe path prefers opus |
 | soundcloud | aac 128/256 kbps | no | source quality varies per upload |
 | bandcamp | mp3 128 / v0 | no | streaming is lossy; purchases can include flac |
 | deezer (curated plugin) | metadata only | n/a | no stream provider in the curated plugin |

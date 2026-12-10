@@ -52,9 +52,17 @@ source pipeline, local files directly. the android media service owns
 the media session: notification, lock screen, widget, transport actions
 and the audio-becoming-noisy pause, mirrored from the webview state.
 
-with the experimental `core.playback.nativeAudio` setting on, the service
-plays one item at a time through media3 exoplayer instead. the webview
-keeps the queue and the ui, and the webview dsp is bypassed.
+with the `core.playback.nativeAudio` setting on, the service owns audible
+playback through media3 exoplayer: a native queue window for gapless
+advance, native audio focus and transport. the webview keeps the queue
+and the ui, and the webview dsp is bypassed.
+
+## lossless
+
+the built-in monochrome provider streams flac, including 24-bit / 96 khz
+masters. before playback, sonarium reads the flac streaminfo header and
+shows the real bit depth and sample rate in the stream picker. a failed
+lossless candidate falls through the other installed streaming providers.
 
 ## yt-dlp
 

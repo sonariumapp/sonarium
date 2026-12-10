@@ -158,7 +158,7 @@ media3 is declared in gradle only:
 - `androidx.media3:media3-common:1.8.0`
 
 evidence: [app/build.gradle.kts:120](../packages/player/src-tauri/gen/android/app/build.gradle.kts#L120).
-the app uses `compileSdk = 36`, `minSdk = 24`, `targetSdk = 36`
+the app uses `compileSdk = 36`, `minSdk = 27`, `targetSdk = 36`
 ([app/build.gradle.kts:36](../packages/player/src-tauri/gen/android/app/build.gradle.kts#L36)).
 the hls extension is included, and the default webview path also has its own
 hls and fmp4 handling.
