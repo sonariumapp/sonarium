@@ -25,7 +25,6 @@ import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeStreamLi
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import com.sonarium.app.youtube.potoken.PoTokenProviderImpl
 
 /**
  * NewPipe Extractor facade used by the Tauri plugin.
@@ -51,12 +50,6 @@ object YoutubeService {
       ContentCountry.DEFAULT,
     )
 
-    // The current extractor wires poTokens internally for clients that need
-    // them. Keep the provider installed so future extractor versions use it,
-    // and so we can generate tokens explicitly if needed.
-    PoTokenProviderImpl.init(appContext)
-    YoutubeStreamExtractor.setPoTokenProvider(PoTokenProviderImpl)
-
     initialized = true
     Log.i(TAG, "NewPipe Extractor initialized")
   }
@@ -66,13 +59,7 @@ object YoutubeService {
     val limit = maxResults.coerceIn(1, 50)
 
     val queryHandler =
-      SearchQueryHandler(
-        "",
-        "",
-        query,
-        emptyList(),
-        "",
-      )
+      ServiceList.YouTube.getSearchQHFactory().fromQuery(query, emptyList(), "")
 
     val extractor =
       ServiceList.YouTube.getSearchExtractor(queryHandler) as YoutubeSearchExtractor

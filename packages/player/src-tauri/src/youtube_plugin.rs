@@ -27,6 +27,7 @@ pub async fn search<R: Runtime>(
     {
         use tauri::Manager;
 
+        crate::offline::check_network()?;
         let plugin = app.state::<Youtube<R>>();
         plugin
             .0
@@ -58,6 +59,7 @@ pub async fn get_stream<R: Runtime>(
     {
         use tauri::Manager;
 
+        crate::offline::check_network()?;
         let plugin = app.state::<Youtube<R>>();
         plugin
             .0

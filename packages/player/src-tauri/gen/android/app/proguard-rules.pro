@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# NewPipeExtractor uses Rhino for signature deciphering. The javax.script
+# bridge it references is not present on Android.
+-dontwarn javax.script.**
+-dontwarn jdk.dynalink.**
+-dontwarn java.lang.invoke.**
+-keep class org.mozilla.javascript.** { *; }
+
+-dontwarn java.beans.**
