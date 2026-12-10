@@ -18,6 +18,9 @@ import app.tauri.plugin.Plugin
 import com.sonarium.app.youtube.YoutubeService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
+import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 
 @InvokeArg
 class YoutubeSearchArgs {
@@ -29,6 +32,11 @@ class YoutubeSearchArgs {
 class YoutubeStreamArgs {
   var url: String? = null
   var videoId: String? = null
+}
+
+@InvokeArg
+class YoutubePlaylistArgs {
+  lateinit var url: String
 }
 
 @TauriPlugin
@@ -57,7 +65,7 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolveObject(results)
       } catch (error: Throwable) {
         Log.e(TAG, "YouTube search failed", error)
-        invoke.reject(error.message ?: error.toString(), error.asException())
+        invoke.reject(error.userMessage(), error.asException())
       }
     }
   }
@@ -78,7 +86,28 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolveObject(info)
       } catch (error: Throwable) {
         Log.e(TAG, "YouTube stream extraction failed", error)
-        invoke.reject(error.message ?: error.toString(), error.asException())
+        invoke.reject(error.userMessage(), error.asException())
+      }
+    }
+  }
+
+  @Command
+  fun getPlaylist(invoke: Invoke) {
+    val args =
+      try {
+        invoke.parseArgs(YoutubePlaylistArgs::class.java)
+      } catch (error: Throwable) {
+        invoke.reject("Invalid playlist arguments: ${error.message}")
+        return
+      }
+
+    executor.execute {
+      try {
+        val info = YoutubeService.getPlaylist(activity, args.url)
+        invoke.resolveObject(info)
+      } catch (error: Throwable) {
+        Log.e(TAG, "YouTube playlist extraction failed", error)
+        invoke.reject(error.userMessage(), error.asException())
       }
     }
   }
@@ -86,6 +115,17 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
   companion object {
     private const val TAG = "SonariumYoutube"
   }
+}
+
+/**
+ * Keep user-facing errors short. NewPipe's raw messages can include parser
+ * details and request URLs, which are not helpful in the UI.
+ */
+private fun Throwable.userMessage(): String = when (this) {
+  is ReCaptchaException -> "YouTube is asking for a captcha; please try again later"
+  is AgeRestrictedContentException -> "This video is age-restricted and cannot be played here"
+  is ContentNotAvailableException -> "This content is not available on YouTube"
+  else -> message?.takeIf { it.isNotBlank() } ?: toString()
 }
 
 private fun Throwable.asException(): Exception = this as? Exception ?: Exception(this)

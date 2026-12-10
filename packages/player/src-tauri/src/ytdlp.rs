@@ -1,3 +1,12 @@
+//! YouTube / yt-dlp extraction.
+//!
+//! Desktop runs the bundled yt-dlp binary and falls back to InnerTube when it
+//! is unavailable. Android has no yt-dlp binary: the Kotlin NewPipe plugin
+//! (`youtube_plugin.rs` / `SonariumYoutubePlugin`) is the primary path, and the
+//! `innertube_*` helpers below are the JS-level fallback used by
+//! `ytdlpHost.ts` when the plugin rejects (live streams, age gates, extractor
+//! regressions). Keep both audio-selection paths in sync.
+
 use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
     Engine,
@@ -80,6 +89,12 @@ struct YtdlpJson {
     creators: Option<Vec<String>>,
     upload_date: Option<String>,
 }
+
+// Prefer Opus/WebM audio, then fall back to AAC/m4a. yt-dlp picks the first
+// selector that matches, so the order is the preference order. The final bare
+// `bestaudio` keeps playback working when neither container is offered.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const AUDIO_FORMAT_SELECTOR: &str = "bestaudio[ext=webm][acodec^=opus]/bestaudio[acodec^=opus]/bestaudio[ext=m4a][acodec^=mp4a]/bestaudio[ext=webm]/bestaudio[acodec^=mp4a]/bestaudio";
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn build_args<'a>(options: &[&'a str], target: &'a str) -> Vec<&'a str> {
@@ -170,10 +185,20 @@ fn parse_duration_text(text: &str) -> Option<f64> {
     }
 }
 
+fn is_youtube_video_id(value: &str) -> bool {
+    value.len() == 11
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 fn extract_video_id(input: &str) -> String {
     let trimmed = input.trim();
     if let Some(id) = trimmed.strip_prefix("yt:") {
-        return id.trim().to_string();
+        let id = id.trim();
+        if is_youtube_video_id(id) {
+            return id.to_string();
+        }
     }
     if let Some(idx) = trimmed.find("v=") {
         let rest = &trimmed[idx + 2..];
@@ -191,7 +216,10 @@ fn extract_video_id(input: &str) -> String {
 fn normalize_stream_url(input: &str) -> String {
     let trimmed = input.trim();
     if let Some(id) = trimmed.strip_prefix("yt:") {
-        return format!("https://www.youtube.com/watch?v={}", id.trim());
+        let id = id.trim();
+        if is_youtube_video_id(id) {
+            return format!("https://www.youtube.com/watch?v={id}");
+        }
     }
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         return trimmed.to_string();
@@ -381,9 +409,13 @@ fn select_best_innertube_audio_format<'a>(
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
         );
-        let codec_tier = if mime_lower.contains("audio/mp4") && mime_lower.contains("mp4a") {
+        // Prefer Opus/WebM, then any WebM, then AAC/m4a. Lower tiers remain so
+        // a client without WebM support still gets a playable stream.
+        let codec_tier = if mime_lower.contains("audio/webm") && mime_lower.contains("opus") {
+            4u8
+        } else if mime_lower.contains("audio/webm") {
             3u8
-        } else if mime_lower.contains("audio/webm") && mime_lower.contains("opus") {
+        } else if mime_lower.contains("audio/mp4") && mime_lower.contains("mp4a") {
             2u8
         } else if mime_lower.contains("audio/mp4") {
             1u8
@@ -431,12 +463,14 @@ fn select_best_piped_audio_stream<'a>(
             !is_unsupported_surround_codec(&mime_lower)
                 && !is_unsupported_surround_codec(&codec_lower),
         );
-        let codec_tier = if mime_lower.contains("mp4")
+        // Same preference as the InnerTube selector: Opus/WebM first, AAC as
+        // the fallback for clients without WebM decoding.
+        let codec_tier = if mime_lower.contains("webm") || codec_lower.contains("opus") {
+            2u8
+        } else if mime_lower.contains("mp4")
             || mime_lower.contains("m4a")
             || codec_lower.contains("mp4a")
         {
-            2u8
-        } else if mime_lower.contains("webm") || codec_lower.contains("opus") {
             1u8
         } else {
             0u8
@@ -523,6 +557,15 @@ async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
     }
 }
 
+// Live player responses only expose segmented DASH/OTF manifests; the audio
+// element cannot play those, so fail fast with a message the UI can show
+// instead of a generic "no audio stream".
+fn is_live_player_response(json: &serde_json::Value) -> bool {
+    json.pointer("/videoDetails/isLive")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
+}
+
 async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
     let video_id = extract_video_id(target);
     let client = crate::net::http_client_builder()
@@ -556,6 +599,10 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
         let Ok(json) = resp.json::<serde_json::Value>().await else {
             continue;
         };
+
+        if is_live_player_response(&json) {
+            return Err("Live streams are not supported".to_string());
+        }
 
         let Some(formats) = json
             .pointer("/streamingData/adaptiveFormats")
@@ -895,6 +942,9 @@ pub async fn ytdlp_get_stream(
     debug!("[yt-dlp] Getting stream for: {}", resolved_url);
     crate::offline::check_network()?;
 
+    // Android/iOS have no yt-dlp binary. This is the fallback behind the
+    // Kotlin NewPipe plugin (see the module doc), not a second primary
+    // extraction path, so it must stay compiled.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         let _ = app_handle;
@@ -907,7 +957,7 @@ pub async fn ytdlp_get_stream(
             &app_handle,
             &[
                 "-f",
-                "bestaudio[ext=m4a][acodec^=mp4a]/bestaudio[ext=webm]/bestaudio[acodec^=mp4a]/bestaudio",
+                AUDIO_FORMAT_SELECTOR,
                 "--dump-json",
                 "--no-playlist",
                 "--no-warnings",
@@ -1156,6 +1206,41 @@ not json
         }
     }
 
+    mod audio_format_selector_tests {
+        use super::*;
+
+        #[test]
+        fn prefers_webm_opus_before_m4a_aac() {
+            let first = AUDIO_FORMAT_SELECTOR.split('/').next().unwrap();
+            assert!(first.contains("ext=webm"));
+            assert!(first.contains("acodec^=opus"));
+
+            let webm = AUDIO_FORMAT_SELECTOR.find("[ext=webm]").unwrap();
+            let m4a = AUDIO_FORMAT_SELECTOR.find("[ext=m4a]").unwrap();
+            assert!(webm < m4a);
+        }
+    }
+
+    mod live_response_tests {
+        use super::*;
+        use serde_json::json;
+
+        #[test]
+        fn detects_live_video_details() {
+            assert!(is_live_player_response(&json!({
+                "videoDetails": { "isLive": true }
+            })));
+        }
+
+        #[test]
+        fn ignores_vod_and_missing_flags() {
+            assert!(!is_live_player_response(&json!({
+                "videoDetails": { "isLive": false }
+            })));
+            assert!(!is_live_player_response(&json!({})));
+        }
+    }
+
     mod build_args_tests {
         use super::*;
 
@@ -1184,6 +1269,17 @@ not json
                 "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
             );
             assert_eq!(extract_video_id("yt:dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+        }
+
+        #[test]
+        fn leaves_invalid_yt_scheme_payload_untouched() {
+            assert_eq!(
+                normalize_stream_url("yt:not-a-video-id"),
+                "yt:not-a-video-id"
+            );
+            assert_eq!(normalize_stream_url("yt:"), "yt:");
+            assert!(!is_youtube_video_id("short"));
+            assert!(is_youtube_video_id("dQw4w9WgXcQ"));
         }
 
         #[test]
@@ -1300,7 +1396,49 @@ not json
         }
 
         #[test]
-        fn falls_back_to_opus_webm_when_no_mp4a_is_available() {
+        fn prefers_opus_webm_over_aac() {
+            let formats = vec![
+                json!({
+                    "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
+                    "bitrate": 128000,
+                    "audioChannels": 2,
+                    "url": "https://example.com/aac"
+                }),
+                json!({
+                    "mimeType": "audio/webm; codecs=\"opus\"",
+                    "bitrate": 160000,
+                    "audioChannels": 2,
+                    "url": "https://example.com/opus"
+                }),
+            ];
+
+            let chosen = select_best_innertube_audio_format(&formats).unwrap();
+            assert_eq!(chosen["url"], "https://example.com/opus");
+        }
+
+        #[test]
+        fn prefers_opus_webm_over_aac_even_with_lower_bitrate() {
+            let formats = vec![
+                json!({
+                    "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
+                    "bitrate": 256000,
+                    "audioChannels": 2,
+                    "url": "https://example.com/aac"
+                }),
+                json!({
+                    "mimeType": "audio/webm; codecs=\"opus\"",
+                    "bitrate": 96000,
+                    "audioChannels": 2,
+                    "url": "https://example.com/opus"
+                }),
+            ];
+
+            let chosen = select_best_innertube_audio_format(&formats).unwrap();
+            assert_eq!(chosen["url"], "https://example.com/opus");
+        }
+
+        #[test]
+        fn prefers_opus_webm_over_unplayable_dolby_surround() {
             let formats = vec![
                 json!({
                     "mimeType": "audio/mp4; codecs=\"ec-3\"",
@@ -1318,6 +1456,53 @@ not json
 
             let chosen = select_best_innertube_audio_format(&formats).unwrap();
             assert_eq!(chosen["url"], "https://example.com/opus");
+        }
+    }
+
+    mod select_best_piped_audio_stream_tests {
+        use super::*;
+        use serde_json::json;
+
+        #[test]
+        fn prefers_opus_over_aac() {
+            let streams = vec![
+                json!({
+                    "mimeType": "audio/mp4",
+                    "codec": "mp4a.40.2",
+                    "bitrate": 128000,
+                    "url": "https://example.com/aac"
+                }),
+                json!({
+                    "mimeType": "audio/webm",
+                    "codec": "opus",
+                    "bitrate": 160000,
+                    "url": "https://example.com/opus"
+                }),
+            ];
+
+            let chosen = select_best_piped_audio_stream(&streams).unwrap();
+            assert_eq!(chosen["url"], "https://example.com/opus");
+        }
+
+        #[test]
+        fn skips_streams_without_a_url() {
+            let streams = vec![
+                json!({
+                    "mimeType": "audio/webm",
+                    "codec": "opus",
+                    "bitrate": 160000,
+                    "url": ""
+                }),
+                json!({
+                    "mimeType": "audio/mp4",
+                    "codec": "mp4a.40.2",
+                    "bitrate": 128000,
+                    "url": "https://example.com/aac"
+                }),
+            ];
+
+            let chosen = select_best_piped_audio_stream(&streams).unwrap();
+            assert_eq!(chosen["url"], "https://example.com/aac");
         }
     }
 

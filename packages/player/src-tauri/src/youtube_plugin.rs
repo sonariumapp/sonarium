@@ -81,9 +81,39 @@ pub async fn get_stream<R: Runtime>(
     }
 }
 
+#[tauri::command]
+pub async fn get_playlist<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    url: String,
+) -> Result<Value, String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri::Manager;
+
+        crate::offline::check_network()?;
+        let plugin = app.state::<Youtube<R>>();
+        plugin
+            .0
+            .run_mobile_plugin_async(
+                "getPlaylist",
+                serde_json::json!({
+                    "url": url,
+                }),
+            )
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, url);
+        Err("sonarium-youtube is only available on Android".to_string())
+    }
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("sonarium-youtube")
-        .invoke_handler(tauri::generate_handler![search, get_stream])
+        .invoke_handler(tauri::generate_handler![search, get_stream, get_playlist])
         .setup(|app, api| {
             #[cfg(target_os = "android")]
             {

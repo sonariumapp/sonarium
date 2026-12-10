@@ -3,6 +3,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { AudioSource } from '@nuclearplayer/hifi';
 import type { StreamCandidate } from '@nuclearplayer/model';
 
+import { isAndroidRuntime } from '../../utils/runtime';
+
 type ResolvedStream = NonNullable<StreamCandidate['stream']>;
 
 export class AudioSourceFactory {
@@ -94,10 +96,9 @@ export class AudioSourceFactory {
   }
 
   private isFmp4(stream: ResolvedStream): boolean {
-    if (
-      typeof navigator !== 'undefined' &&
-      /Android/i.test(navigator.userAgent)
-    ) {
+    // Android WebView's MediaSource path is unreliable for this stream
+    // server, so always use the plain audio element there.
+    if (isAndroidRuntime()) {
       return false;
     }
     return (

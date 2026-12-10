@@ -13,6 +13,8 @@ import './basic/aurora.css';
 import './basic/ember.css';
 import './basic/lagoon.css';
 import './basic/arctic-moss.css';
+import './basic/spotify.css';
+import './basic/apple-music.css';
 
 export type BasicThemeMeta = {
   id: string;
@@ -70,6 +72,16 @@ const BUILT_INS: BasicThemeMeta[] = [
       'oklch(0.58 0.09 175)',
       'oklch(0.20 0.02 175)',
     ],
+  },
+  {
+    id: 'nuclear:spotify',
+    name: 'Spotify',
+    palette: ['#121212', '#1db954', '#181818', '#ffffff'],
+  },
+  {
+    id: 'nuclear:apple-music',
+    name: 'Apple Music',
+    palette: ['#f5f5f7', '#fa233b', '#ffffff', '#1d1d1f'],
   },
 ];
 
