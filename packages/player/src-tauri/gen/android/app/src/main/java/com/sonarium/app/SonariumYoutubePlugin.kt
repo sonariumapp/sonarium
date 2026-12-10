@@ -18,7 +18,6 @@ import app.tauri.plugin.Plugin
 import com.sonarium.app.youtube.YoutubeService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
-import java.util.concurrent.TimeUnit
 
 @InvokeArg
 class YoutubeSearchArgs {
@@ -35,7 +34,8 @@ class YoutubeStreamArgs {
 @TauriPlugin
 class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
   private val executor =
-    Executors.newSingleThreadExecutor(
+    Executors.newFixedThreadPool(
+      2,
       ThreadFactory { runnable ->
         Thread(runnable, "sonarium-youtube").apply { isDaemon = true }
       }
@@ -81,11 +81,6 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.reject(error.message ?: error.toString(), error.asException())
       }
     }
-  }
-
-  override fun onDestroy(activity: androidx.appcompat.app.AppCompatActivity) {
-    executor.shutdownNow()
-    runCatching { executor.awaitTermination(2, TimeUnit.SECONDS) }
   }
 
   companion object {
