@@ -109,40 +109,39 @@ const existing = (release.assets ?? []).find(
 );
 
 if (existing?.state === 'uploaded') {
-  console.log(`asset ${assetName} is already uploaded; nothing to do.`);
-  process.exit(0);
+  console.log(`asset ${assetName} is already uploaded; skipping the upload.`);
+} else {
+  const asset =
+    existing ??
+    (await request(
+      'POST',
+      `/releases/${release.id}/assets`,
+      JSON.stringify({
+        name: assetName,
+        label: '',
+        contentType: 'application/vnd.android.package-archive',
+        size: apk.length,
+        sha256,
+      }),
+    ));
+
+  console.log(`reserved asset ${asset.id} (${apk.length} bytes)`);
+
+  const uploaded = await request(
+    'PUT',
+    `/releases/${release.id}/assets/${asset.id}`,
+    apk,
+    'application/octet-stream',
+  );
+
+  if (uploaded.state !== 'uploaded') {
+    throw new Error(`asset upload did not complete: ${uploaded.state}`);
+  }
+
+  console.log(
+    `uploaded ${assetName} to GitCafe: ${API}/releases/${release.id}/assets/${asset.id}/download`,
+  );
 }
-
-const asset =
-  existing ??
-  (await request(
-    'POST',
-    `/releases/${release.id}/assets`,
-    JSON.stringify({
-      name: assetName,
-      label: '',
-      contentType: 'application/vnd.android.package-archive',
-      size: apk.length,
-      sha256,
-    }),
-  ));
-
-console.log(`reserved asset ${asset.id} (${apk.length} bytes)`);
-
-const uploaded = await request(
-  'PUT',
-  `/releases/${release.id}/assets/${asset.id}`,
-  apk,
-  'application/octet-stream',
-);
-
-if (uploaded.state !== 'uploaded') {
-  throw new Error(`asset upload did not complete: ${uploaded.state}`);
-}
-
-console.log(
-  `uploaded ${assetName} to GitCafe: ${API}/releases/${release.id}/assets/${asset.id}/download`,
-);
 
 if (process.env.GITCAFE_PUBLISH === '1') {
   // GitCafe uses optimistic concurrency on release updates; the asset upload
