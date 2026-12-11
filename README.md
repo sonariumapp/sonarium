@@ -23,11 +23,11 @@ sonarium (mobile) is an android music player built on the nuclear backend and ap
 ## screenshots
 
 <p align="center">
-  <img src="assets/screenshots/home.png" width="180" alt="home" />
-  <img src="assets/screenshots/playlist.png" width="180" alt="playlist with custom cover" />
-  <img src="assets/screenshots/downloads.png" width="180" alt="offline downloads" />
-  <img src="assets/screenshots/now-playing.png" width="180" alt="now playing" />
-  <img src="assets/screenshots/album.png" width="180" alt="album" />
+  <img src="assets/screenshots/now-playing.png" width="180" alt="apple music theme now playing" />
+  <img src="assets/screenshots/lossless.png" width="180" alt="monochrome lossless flac stream picker with bit depth" />
+  <img src="assets/screenshots/album.png" width="180" alt="spotify theme album page" />
+  <img src="assets/screenshots/plugins.png" width="180" alt="plugin store with streaming providers" />
+  <img src="assets/screenshots/settings.png" width="180" alt="appearance and performance settings" />
 </p>
 
 ## downloads
