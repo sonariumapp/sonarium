@@ -148,10 +148,9 @@ if (process.env.GITCAFE_PUBLISH === '1') {
   // advances the release version, so read it back before publishing.
   const current = await request('GET', `/releases/${release.id}`);
   await request(
-    'PATCH',
-    `/releases/${release.id}`,
+    'POST',
+    `/releases/${release.id}/publish`,
     JSON.stringify({
-      draft: false,
       expectedVersion: current.version ?? release.version ?? 0,
     }),
   );
