@@ -94,7 +94,7 @@ const coalesce = <T>(
   return promise;
 };
 
-const getActiveStreamingProvider = (): StreamingProvider | undefined =>
+export const getActiveStreamingProvider = (): StreamingProvider | undefined =>
   providersHost.get<StreamingProvider>(
     providersHost.getActive('streaming'),
     'streaming',

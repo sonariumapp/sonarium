@@ -1,7 +1,7 @@
 import type { StreamCandidate } from '@nuclearplayer/model';
 import type { StreamingProvider } from '@nuclearplayer/plugin-sdk';
 
-import { monochromeHost } from './monochromeHost';
+import { monochromeHost, type MonochromeStreamInfo } from './monochromeHost';
 import { providersHost } from './providersHost';
 
 export const MONOCHROME_PROVIDER_ID = 'sonarium-monochrome';
@@ -46,6 +46,41 @@ const scoreResult = (
   return score;
 };
 
+// Stream resolutions can be retried by the streaming host. Coalesce calls for
+// the same track and remember recent failures so a slow/hung Cloudflare check
+// cannot spawn a new challenge for every retry.
+const streamRequests = new Map<string, Promise<MonochromeStreamInfo>>();
+const streamFailures = new Map<string, { error: unknown; expiresAt: number }>();
+const STREAM_FAILURE_TTL_MS = 20_000;
+
+const resolveStreamOnce = (trackId: string): Promise<MonochromeStreamInfo> => {
+  const failure = streamFailures.get(trackId);
+  if (failure && failure.expiresAt > Date.now()) {
+    return Promise.reject(failure.error);
+  }
+
+  const pending = streamRequests.get(trackId);
+  if (pending) {
+    return pending;
+  }
+
+  const request = monochromeHost
+    .getStream(trackId)
+    .catch((error) => {
+      streamFailures.set(trackId, {
+        error,
+        expiresAt: Date.now() + STREAM_FAILURE_TTL_MS,
+      });
+      throw error;
+    })
+    .finally(() => {
+      streamRequests.delete(trackId);
+    });
+
+  streamRequests.set(trackId, request);
+  return request;
+};
+
 export const registerBuiltInMonochromeProvider = (): void => {
   if (providersHost.get(MONOCHROME_PROVIDER_ID, 'streaming')) {
     return;
@@ -84,7 +119,7 @@ export const registerBuiltInMonochromeProvider = (): void => {
         }));
     },
     getStreamUrl: async (candidateId: string) => {
-      const info = await monochromeHost.getStream(candidateId);
+      const info = await resolveStreamOnce(candidateId);
       const container = info.container ?? 'flac';
       const mimeType =
         container === 'flac'

@@ -35,6 +35,7 @@ import { parseBlob } from 'music-metadata';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useTranslation } from '@nuclearplayer/i18n';
 import {
   cleanTitle,
   pickArtwork,
@@ -55,6 +56,7 @@ import {
   useMobileEnhancementsStore,
   type LrcLine,
 } from '../services/mobileEnhancements';
+import { monochromeHost } from '../services/monochromeHost';
 import { playbackManager } from '../services/playback';
 import { resolveAllProviderCandidates } from '../services/streamingHost';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
@@ -266,6 +268,24 @@ const SyncedLyricsList: FC<{ lines: LrcLine[] }> = ({ lines }) => {
   );
 };
 
+const SOURCE_LABELS: Record<string, string> = {
+  'sonarium-monochrome': 'Monochrome',
+  'soundcloud-stream': 'SoundCloud',
+  youtube: 'YouTube',
+  local: 'Local file',
+  offline: 'Offline',
+};
+
+const sourceLabel = (provider?: string): string | undefined => {
+  if (!provider) {
+    return undefined;
+  }
+  const normalized = provider
+    .replace(/^nuclear:/, '')
+    .replace(/^sonarium-/, '');
+  return SOURCE_LABELS[provider] ?? SOURCE_LABELS[normalized] ?? normalized;
+};
+
 export const MobileAndroidShell: FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -278,6 +298,48 @@ export const MobileAndroidShell: FC = () => {
 
   const status = useSoundStore((s) => s.status);
   const isPlaying = status === 'playing';
+  const { t } = useTranslation('streaming');
+  const isResolving = currentItem?.status === 'loading';
+  const playbackError =
+    currentItem?.status === 'error' && currentItem.error
+      ? t(currentItem.error.replace(/^streaming:/, '') as never)
+      : undefined;
+
+  // The native Cloudflare challenge dialog is a separate WebView, so push the
+  // active theme's colors to it whenever the app theme changes.
+  useEffect(() => {
+    const push = () => {
+      const style = getComputedStyle(document.documentElement);
+      const read = (name: string, fallback: string) =>
+        style.getPropertyValue(name).trim() || fallback;
+      void monochromeHost
+        .setChallengeTheme({
+          background: read('--popover', read('--card', '#1d1b1e')),
+          foreground: read('--popover-foreground', '#f2f2f2'),
+          muted: read('--muted-foreground', '#b7b7bf'),
+          border: read('--border', '#3a3a42'),
+          buttonBackground: read('--muted', 'transparent'),
+          buttonForeground: read('--foreground', '#f2f2f2'),
+        })
+        .catch(() => {});
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(push, 150);
+    };
+    push();
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class', 'style'],
+    });
+    observer.observe(document.head, { childList: true, subtree: true });
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
 
   const [shuffleEnabled, setShuffleEnabled] =
     useCoreSetting<boolean>('playback.shuffle');
@@ -440,6 +502,9 @@ export const MobileAndroidShell: FC = () => {
   const sheetTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const track = currentItem?.track;
+  const activeStreamProvider =
+    track?.streamCandidates?.[0]?.source?.provider ?? track?.source?.provider;
+
   const coverUrl = track
     ? (pickArtwork(track.artwork, 'thumbnail', 512)?.url ??
       pickArtwork(track.album?.artwork, 'thumbnail', 512)?.url)
@@ -919,6 +984,11 @@ export const MobileAndroidShell: FC = () => {
                   </span>
                 )}
               </div>
+              {playbackError && (
+                <div className="text-destructive truncate text-[10px] font-medium">
+                  {playbackError}
+                </div>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
@@ -930,8 +1000,11 @@ export const MobileAndroidShell: FC = () => {
                   playbackManager.toggle();
                 }}
                 aria-label="Play or Pause"
+                disabled={isResolving}
               >
-                {isPlaying ? (
+                {isResolving ? (
+                  <Loader2 size={22} className="animate-spin" />
+                ) : isPlaying ? (
                   <Pause size={22} fill="currentColor" strokeWidth={0} />
                 ) : (
                   <Play size={22} fill="currentColor" strokeWidth={0} />
@@ -1560,16 +1633,16 @@ export const MobileAndroidShell: FC = () => {
                             }}
                             className="relative flex items-center gap-1 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
                           >
-                            {track.source.provider === 'local'
+                            {activeStreamProvider === 'local'
                               ? 'Local file'
-                              : track.source.provider}
+                              : sourceLabel(activeStreamProvider)}
                             <ChevronDown size={12} />
                           </button>
                         ) : (
                           <span>
-                            {track.source.provider === 'local'
+                            {activeStreamProvider === 'local'
                               ? 'Local file'
-                              : track.source.provider}
+                              : sourceLabel(activeStreamProvider)}
                           </span>
                         )}
                         {playbackSpeed !== 1 && (
@@ -1579,6 +1652,15 @@ export const MobileAndroidShell: FC = () => {
                           </>
                         )}
                       </div>
+                    )}
+                    {playbackError && (
+                      <button
+                        type="button"
+                        onClick={() => playbackManager.play()}
+                        className="text-accent-red mt-1 max-w-full truncate text-left text-xs font-medium"
+                      >
+                        {playbackError} · tap to retry
+                      </button>
                     )}
                   </div>
 
@@ -1674,8 +1756,15 @@ export const MobileAndroidShell: FC = () => {
                       playbackManager.toggle();
                     }}
                     aria-label="Play/Pause"
+                    disabled={isResolving}
                   >
-                    {isPlaying ? (
+                    {isResolving ? (
+                      <Loader2
+                        size={28}
+                        className="animate-spin"
+                        strokeWidth={2}
+                      />
+                    ) : isPlaying ? (
                       <Pause size={28} fill="currentColor" strokeWidth={0} />
                     ) : (
                       <Play

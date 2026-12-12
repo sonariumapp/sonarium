@@ -8,6 +8,7 @@ import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { playbackManager } from '../playback';
 import {
+  getActiveStreamingProvider,
   hasActiveStreamingProvider,
   resolveAllProviderCandidates,
   streamingHost,
@@ -222,6 +223,12 @@ export class StreamResolution {
       return;
     }
     if (!candidates || candidates.length === 0) {
+      // A creator can be unavailable on the active provider (region block,
+      // licensing gap, removed upload). Try every other installed streaming
+      // source before surfacing an error.
+      if (await this.tryOtherProviders(item, signal, options)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.noCandidatesFound');
       return;
     }
@@ -258,6 +265,9 @@ export class StreamResolution {
 
     const candidate = candidates.find((current) => !current.failed);
     if (!candidate) {
+      if (await this.tryOtherProviders(item, signal, options)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
       return;
     }
@@ -304,6 +314,47 @@ export class StreamResolution {
     playbackManager.startTrack(item, audioSource, {
       autoPlay: options.autoPlay,
     });
+  }
+
+  /**
+   * Last-resort resolution across all other installed streaming providers.
+   * This keeps a track playable when the active provider blocks it in the
+   * user's region but another configured source still has it. Geo-blocks are
+   * never bypassed directly; we only ask providers the user already installed.
+   */
+  private async tryOtherProviders(
+    item: QueueItem,
+    signal: AbortSignal,
+    options: ResolveOptions,
+  ): Promise<boolean> {
+    if (options.allProviders) {
+      return false;
+    }
+    const excluded = new Set(options.excludeProviders ?? []);
+    if (options.providerId) {
+      excluded.add(options.providerId);
+    }
+    const active = getActiveStreamingProvider();
+    if (active) {
+      excluded.add(active.id);
+    }
+
+    const candidates = await resolveAllProviderCandidates(item.track, 8_000, [
+      ...excluded,
+    ]);
+    if (signal.aborted || candidates.length === 0) {
+      return false;
+    }
+
+    useQueueStore.getState().updateItemState(item.id, {
+      track: { ...item.track, streamCandidates: candidates },
+    });
+    await this.tryCandidatesInOrder(item, candidates, signal, {
+      ...options,
+      allProviders: true,
+      excludeProviders: [...excluded],
+    });
+    return useQueueStore.getState().getItemById(item.id)?.status === 'success';
   }
 
   private failItem(itemId: string, errorKey: string): void {

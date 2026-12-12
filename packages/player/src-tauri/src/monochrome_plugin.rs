@@ -139,10 +139,58 @@ async fn report<R: Runtime>(
     }
 }
 
+#[tauri::command]
+async fn set_challenge_theme<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    background: Option<String>,
+    foreground: Option<String>,
+    muted: Option<String>,
+    border: Option<String>,
+    button_background: Option<String>,
+    button_foreground: Option<String>,
+) -> Result<Value, String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri::Manager;
+
+        let plugin = app.state::<Monochrome<R>>();
+        plugin
+            .0
+            .run_mobile_plugin_async(
+                "setChallengeTheme",
+                serde_json::json!({
+                    "background": background,
+                    "foreground": foreground,
+                    "muted": muted,
+                    "border": border,
+                    "buttonBackground": button_background,
+                    "buttonForeground": button_foreground,
+                }),
+            )
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (
+            app,
+            background,
+            foreground,
+            muted,
+            border,
+            button_background,
+            button_foreground,
+        );
+        Err("sonarium-monochrome is only available on Android".to_string())
+    }
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("sonarium-monochrome")
         .invoke_handler(tauri::generate_handler![
             ensure_session,
+            set_challenge_theme,
             search,
             get_stream,
             report

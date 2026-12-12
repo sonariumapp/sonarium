@@ -33,6 +33,16 @@ class MonochromeStreamArgs {
 }
 
 @InvokeArg
+class MonochromeThemeArgs {
+  var background: String? = null
+  var foreground: String? = null
+  var muted: String? = null
+  var border: String? = null
+  var buttonBackground: String? = null
+  var buttonForeground: String? = null
+}
+
+@InvokeArg
 class MonochromeReportArgs {
   lateinit var trackId: String
   lateinit var source: String
@@ -59,6 +69,26 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
         invoke.reject(error.userMessage(), error.asException())
       }
     }
+  }
+
+  @Command
+  fun setChallengeTheme(invoke: Invoke) {
+    val args =
+      try {
+        invoke.parseArgs(MonochromeThemeArgs::class.java)
+      } catch (error: Throwable) {
+        invoke.reject("Invalid theme arguments: ${error.message}")
+        return
+      }
+    MonochromeService.setChallengeTheme(
+      args.background,
+      args.foreground,
+      args.muted,
+      args.border,
+      args.buttonBackground,
+      args.buttonForeground,
+    )
+    invoke.resolveObject(mapOf("ok" to true))
   }
 
   @Command

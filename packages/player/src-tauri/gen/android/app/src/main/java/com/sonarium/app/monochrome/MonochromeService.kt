@@ -45,7 +45,7 @@ object MonochromeService {
   private const val CHALLENGE_URL = "https://monochrome.st/challenge"
   private const val CHALLENGE_ORIGIN = "https://monochrome.st"
   private const val CHALLENGE_BASE_URL = "https://tauri.localhost/"
-  private const val CHALLENGE_TIMEOUT_MS = 90_000L
+  private const val CHALLENGE_TIMEOUT_MS = 45_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
 
@@ -90,6 +90,59 @@ object MonochromeService {
     class Token(val value: String) : ChallengeOutcome()
     class Failure(val message: String) : ChallengeOutcome()
     object Cancelled : ChallengeOutcome()
+  }
+
+  private data class ChallengeTheme(
+    val background: String,
+    val foreground: String,
+    val muted: String,
+    val border: String,
+    val buttonBackground: String,
+    val buttonForeground: String,
+  )
+
+  @Volatile
+  private var challengeTheme =
+    ChallengeTheme(
+      background = "#1d1b1e",
+      foreground = "#f2f2f2",
+      muted = "#b7b7bf",
+      border = "#3a3a42",
+      buttonBackground = "#26242a",
+      buttonForeground = "#f2f2f2",
+    )
+
+  fun setChallengeTheme(
+    background: String?,
+    foreground: String?,
+    muted: String?,
+    border: String?,
+    buttonBackground: String?,
+    buttonForeground: String?,
+  ) {
+    // The colors come from CSS variables; keep them to simple color literals
+    // so the challenge HTML cannot be broken by stray markup.
+    fun safe(value: String?, fallback: String): String {
+      val trimmed = value?.trim().orEmpty()
+      if (
+        trimmed.isEmpty() ||
+        trimmed.length > 80 ||
+        !trimmed.matches(Regex("^[#a-zA-Z0-9(),.%\\s-]+$"))
+      ) {
+        return fallback
+      }
+      return trimmed
+    }
+    val previous = challengeTheme
+    challengeTheme =
+      ChallengeTheme(
+        safe(background, previous.background),
+        safe(foreground, previous.foreground),
+        safe(muted, previous.muted),
+        safe(border, previous.border),
+        safe(buttonBackground, previous.buttonBackground),
+        safe(buttonForeground, previous.buttonForeground),
+      )
   }
 
   private val searchCache = LruCache<String, TimedEntry<List<Map<String, Any?>>>>(32)
@@ -392,7 +445,9 @@ object MonochromeService {
         lossless = body.optBoolean("lossless", true),
         bitrate = body.optInt("bitrate", 0).takeIf { it > 0 },
         bitDepth = body.optInt("bit_depth", 0).takeIf { it > 0 }
-          ?: body.optInt("bits_per_sample", 0).takeIf { it > 0 },
+          ?: body.optInt("bitDepth", 0).takeIf { it > 0 }
+          ?: body.optInt("bits_per_sample", 0).takeIf { it > 0 }
+          ?: body.optInt("bitsPerSample", 0).takeIf { it > 0 },
         sampleRateHz = body.optInt("sample_rate", 0).takeIf { it > 0 }
           ?: body.optInt("sampleRate", 0).takeIf { it > 0 },
       ),
@@ -589,6 +644,14 @@ object MonochromeService {
         results.offer(ChallengeOutcome.Failure("Monochrome playback check is unavailable"))
         return@runOnUiThread
       }
+      if (!com.sonarium.app.MainActivity.isResumed) {
+        results.offer(
+          ChallengeOutcome.Failure(
+            "Open Sonarium to complete the Monochrome playback check"
+          )
+        )
+        return@runOnUiThread
+      }
 
       val dialog = Dialog(activity)
       val webView = WebView(activity)
@@ -639,6 +702,9 @@ object MonochromeService {
       dialog.setCanceledOnTouchOutside(true)
       dialog.setOnCancelListener { results.offer(ChallengeOutcome.Cancelled) }
       dialog.setOnDismissListener {
+        // A swipe/back dismissal must release the waiting playback call
+        // immediately instead of leaving it blocked until the timeout.
+        results.offer(ChallengeOutcome.Cancelled)
         webView.removeJavascriptInterface("SonariumChallenge")
         webView.stopLoading()
         webView.destroy()
@@ -698,11 +764,12 @@ object MonochromeService {
             box-sizing: border-box;
             padding: 20px;
             border-radius: 18px;
-            background: #17171a;
-            border: 1px solid #2d2d33;
+            background: ${challengeTheme.background};
+            border: 1px solid ${challengeTheme.border};
+            color: ${challengeTheme.foreground};
           }
           .title { font-size: 17px; font-weight: 650; }
-          .hint { margin-top: 8px; font-size: 13px; line-height: 1.45; color: #b7b7bf; }
+          .hint { margin-top: 8px; font-size: 13px; line-height: 1.45; color: ${challengeTheme.muted}; }
           iframe {
             display: block;
             width: 100%;
@@ -716,9 +783,9 @@ object MonochromeService {
             width: 100%;
             padding: 11px 14px;
             border-radius: 12px;
-            border: 1px solid #3a3a42;
-            background: #222228;
-            color: #f2f2f2;
+            border: 1px solid ${challengeTheme.border};
+            background: ${challengeTheme.buttonBackground};
+            color: ${challengeTheme.buttonForeground};
             font-size: 14px;
           }
         </style>
@@ -726,11 +793,11 @@ object MonochromeService {
       <body>
         <div class="card">
           <div class="title">One-time playback check</div>
-          <div class="hint">
-            Monochrome needs a quick Cloudflare check before it can stream
-            lossless audio. It stays valid for a few hours.
+          <div class="hint" id="status">
+            Verifying you are human…
           </div>
           <iframe
+            id="check"
             src="$CHALLENGE_URL"
             title="Monochrome playback check"
             allow="private-state-token-issuance; private-state-token-redemption"
@@ -738,15 +805,42 @@ object MonochromeService {
           <button onclick="SonariumChallenge.onCancel()">Cancel</button>
         </div>
         <script>
+          var statusEl = document.getElementById('status');
+          var frame = document.getElementById('check');
+          var retries = 0;
+          var setStatus = function (text) {
+            statusEl.textContent = text;
+          };
           window.addEventListener('message', function (event) {
             if (event.origin !== '$CHALLENGE_ORIGIN') return;
             var data = event.data;
             if (!data || data.type !== 'monochrome-challenge') return;
-            if (data.state === 'done' && typeof data.token === 'string') {
+            if (data.state === 'interactive') {
+              setStatus('Complete the check below to continue.');
+            } else if (data.state === 'idle') {
+              setStatus('Verifying you are human…');
+            } else if (data.state === 'done' && typeof data.token === 'string') {
+              setStatus('Starting playback…');
               SonariumChallenge.onToken(data.token);
             } else if (data.state === 'error') {
-              SonariumChallenge.onError('challenge error');
+              // Turnstile failures are often transient; reload once or twice
+              // instead of leaving the user staring at a blank dialog.
+              if (retries < 2) {
+                retries += 1;
+                setStatus('The check did not load. Retrying…');
+                frame.src = '$CHALLENGE_URL';
+              } else {
+                setStatus('The check could not load.');
+                SonariumChallenge.onError('challenge error');
+              }
             }
+          });
+          frame.addEventListener('load', function () {
+            // Some Turnstile failures never report through postMessage.
+            setTimeout(function () {
+              if (statusEl.textContent !== 'Verifying you are human…') return;
+              setStatus('Still checking… This can take a few seconds.');
+            }, 8000);
           });
         </script>
       </body>

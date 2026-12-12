@@ -137,6 +137,8 @@ class SonariumMediaService : MediaSessionService() {
       }
     }
 
+    fun isPlayingNow(): Boolean = instance?.mirrorPlaying == true
+
     fun update(context: Context, state: NowPlaying) {
       val svc = instance
       if (svc != null) {
@@ -514,6 +516,9 @@ class SonariumMediaService : MediaSessionService() {
 
           override fun onIsPlayingChanged(isPlaying: Boolean) {
             syncMirrorFromNative()
+            // Keep the webview transport icon in sync when the service
+            // resumes, pauses or hands playback back without a JS command.
+            emit("state", "playing" to isPlaying)
             if (isPlaying) startTicking() else stopTicking()
           }
 

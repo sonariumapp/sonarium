@@ -13,6 +13,7 @@ import {
 import { playbackSettings } from '../services/playbackSettings';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useSoundStore } from '../stores/soundStore';
 
 /**
  * Native Android audio output (Media3/ExoPlayer inside SonariumMediaService).
@@ -208,6 +209,14 @@ export const NativeSound: React.FC<SoundProps> = ({
   // Native playback events -> the same callbacks Sound provides from
   // HTMLAudioElement events.
   useEffect(() => {
+    // The service may already be playing when this component mounts (app
+    // restore), so ask once instead of waiting for the next state event.
+    const playing = window.SonariumAndroid?.playbackIsPlaying?.();
+    if (playing === true) {
+      useSoundStore.getState().syncStatus('playing');
+    } else if (useSoundStore.getState().status === 'playing') {
+      useSoundStore.getState().syncStatus('paused');
+    }
     window.__NUCLEAR_NATIVE_PLAYBACK__ = (event) => {
       const handlers = eventsRef.current;
       switch (event.type) {
@@ -216,6 +225,11 @@ export const NativeSound: React.FC<SoundProps> = ({
           break;
         case 'ended':
           handlers.onEnd?.();
+          break;
+        case 'state':
+          useSoundStore
+            .getState()
+            .syncStatus(event.playing ? 'playing' : 'paused');
           break;
         case 'position':
           handlers.onTimeUpdate?.({
