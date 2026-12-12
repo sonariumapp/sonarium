@@ -41,6 +41,7 @@ export const NativeSound: React.FC<SoundProps> = ({
   const eventsRef = useRef({ onTimeUpdate, onEnd, onCanPlay, onError });
   eventsRef.current = { onTimeUpdate, onEnd, onCanPlay, onError };
   const sourceSetAtRef = useRef(0);
+  const playStartedAtRef = useRef(0);
 
   // Hand the current track and a small resolved lookahead to ExoPlayer. When
   // the bridge has no queue support, or the next url is not resolved, this
@@ -112,6 +113,9 @@ export const NativeSound: React.FC<SoundProps> = ({
         src.url,
         (src.startPositionSeconds ?? 0) * 1000,
       );
+      if (useSoundStore.getState().status === 'playing') {
+        android.playbackPlay?.();
+      }
     };
 
     sync(true);
@@ -149,6 +153,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       return;
     }
     if (status === 'playing') {
+      playStartedAtRef.current = Date.now();
       android.playbackPlay?.();
     } else if (status === 'paused' || status === 'stopped') {
       android.playbackPause?.();
@@ -253,9 +258,15 @@ export const NativeSound: React.FC<SoundProps> = ({
           handlers.onEnd?.();
           break;
         case 'state':
-          useSoundStore
-            .getState()
-            .syncStatus(event.playing ? 'playing' : 'paused');
+          if (event.playing) {
+            playStartedAtRef.current = Date.now();
+            useSoundStore.getState().syncStatus('playing');
+          } else if (Date.now() - playStartedAtRef.current > 2_500) {
+            // ExoPlayer reports a brief not-playing state while an HLS/FLAC
+            // source spins up. Mirroring that immediately paused the player
+            // through the status effect, so ignore pauses during startup.
+            useSoundStore.getState().syncStatus('paused');
+          }
           break;
         case 'position':
           handlers.onTimeUpdate?.({

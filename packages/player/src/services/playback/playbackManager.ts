@@ -44,10 +44,16 @@ export class PlaybackManager {
     const item = useQueueStore.getState().getCurrentItem();
 
     if (status === 'playing') {
-      if (src) {
+      // Only treat this as a no-op when the item that is audible is the one
+      // the user asked to play. With the keep-playing-until-resolved change,
+      // the previous track is still playing while a new item is selected;
+      // returning early there made the new selection stay paused.
+      if (src && item && this.mountedItemId === item.id) {
         return;
       }
-      useSoundStore.getState().stop();
+      if (!src) {
+        useSoundStore.getState().stop();
+      }
     }
 
     if (status === 'paused') {
