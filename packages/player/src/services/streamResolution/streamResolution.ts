@@ -5,7 +5,6 @@ import { stripResolutionState } from '@nuclearplayer/model';
 
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
-import { useSoundStore } from '../../stores/soundStore';
 import { playbackManager } from '../playback';
 import {
   getActiveStreamingProvider,
@@ -50,10 +49,9 @@ export class StreamResolution {
     const { updateItemState } = useQueueStore.getState();
     playbackManager.beginTrackLoad();
 
-    if (options.autoPlay) {
-      useSoundStore.getState().stop();
-      useSoundStore.getState().setSrc(null);
-    }
+    // Keep the previous track audible while the next one resolves. The old
+    // source is replaced by startTrack (or stopped by failItem); clearing it
+    // here caused a silent gap on slow MonoChrome/provider resolutions.
     updateItemState(item.id, { status: 'loading', error: undefined });
 
     // Check if track is downloaded locally for instant offline playback. The

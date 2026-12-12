@@ -68,7 +68,7 @@ export const monochromeHost = {
     withTimeout(invokeMonochrome('ensure_session'), 60_000),
 
   search: (query: string, maxResults = 10): Promise<MonochromeSearchResult[]> =>
-    withTimeout(invokeMonochrome('search', { query, maxResults }), 60_000),
+    withTimeout(invokeMonochrome('search', { query, maxResults }), 45_000),
 
   getStream: (
     trackId: string,

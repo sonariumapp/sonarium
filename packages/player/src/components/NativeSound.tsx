@@ -40,6 +40,7 @@ export const NativeSound: React.FC<SoundProps> = ({
 }) => {
   const eventsRef = useRef({ onTimeUpdate, onEnd, onCanPlay, onError });
   eventsRef.current = { onTimeUpdate, onEnd, onCanPlay, onError };
+  const sourceSetAtRef = useRef(0);
 
   // Hand the current track and a small resolved lookahead to ExoPlayer. When
   // the bridge has no queue support, or the next url is not resolved, this
@@ -88,10 +89,16 @@ export const NativeSound: React.FC<SoundProps> = ({
         lastSignature = signature;
         syncedUrl = src.url;
         syncedItemId = item.id;
+        sourceSetAtRef.current = Date.now();
         android.playbackSetQueue(
           JSON.stringify(window.items),
           window.startIndex,
         );
+        // A source swap can arrive while the service is paused by the old
+        // component teardown; keep the transport in step with the store.
+        if (useSoundStore.getState().status === 'playing') {
+          android.playbackPlay?.();
+        }
         return;
       }
 
@@ -100,6 +107,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       }
       syncedUrl = src.url;
       syncedItemId = item.id;
+      sourceSetAtRef.current = Date.now();
       android.playbackSetSource?.(
         src.url,
         (src.startPositionSeconds ?? 0) * 1000,
@@ -110,6 +118,18 @@ export const NativeSound: React.FC<SoundProps> = ({
     const unsubscribe = useQueueStore.subscribe(() => sync(false));
     return () => {
       unsubscribe();
+    };
+  }, [src.url, src.startPositionSeconds]);
+
+  // Only tear the native queue down when the native engine itself unmounts
+  // (engine switch or app teardown). Doing this on every src.url change
+  // stopped the newly started track during transitions.
+  useEffect(() => {
+    const android = window.SonariumAndroid;
+    if (!android) {
+      return;
+    }
+    return () => {
       try {
         if (android.playbackClearQueue) {
           android.playbackClearQueue();
@@ -120,7 +140,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         // bridge may already be gone during reload
       }
     };
-  }, [src.url, src.startPositionSeconds]);
+  }, []);
 
   // Play / pause mirror.
   useEffect(() => {
@@ -224,6 +244,12 @@ export const NativeSound: React.FC<SoundProps> = ({
           handlers.onCanPlay?.();
           break;
         case 'ended':
+          // A source that fails right after it is handed to ExoPlayer can
+          // report ENDED before any audio was produced. Ignoring that first
+          // couple of seconds stops the queue from skipping through tracks.
+          if (Date.now() - sourceSetAtRef.current < 2_500) {
+            break;
+          }
           handlers.onEnd?.();
           break;
         case 'state':

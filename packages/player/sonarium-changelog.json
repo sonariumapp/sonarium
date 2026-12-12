@@ -1,5 +1,95 @@
 [
   {
+    "date": "2026-12-13",
+    "description": "native monochrome playback streams directly from the provider instead of the loopback proxy, removing stutter and the long start delay on high-bitrate flac",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "audio effects are created only when active, screen-off playback holds a network wake mode, and bluetooth or usb route changes rebuild the dsp without a glitch",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "next and previous keep the current track audible until the next source resolves, and a transient empty queue no longer stops the media service",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "monochrome matching weighs duration and version tags so remixes, live cuts and covers are not chosen over the real track",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "duplicate monochrome recordings are collapsed into one picker entry",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "tighter search timeouts and a failure cache stop a slow provider search from stacking retries",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
     "date": "2026-12-12",
     "description": "the native player mirrors play/pause changes back to the interface, so a restored session shows the correct transport state",
     "type": "fix",
@@ -808,7 +898,9 @@
         "color": "green"
       }
     ],
-    "contributors": ["jecka22lr"]
+    "contributors": [
+      "jecka22lr"
+    ]
   },
   {
     "date": "2026-12-06",

@@ -58,8 +58,10 @@ object MonochromeService {
 
   private val client =
     OkHttpClient.Builder()
-      .connectTimeout(20, TimeUnit.SECONDS)
-      .readTimeout(30, TimeUnit.SECONDS)
+      .connectTimeout(10, TimeUnit.SECONDS)
+      .readTimeout(20, TimeUnit.SECONDS)
+      .writeTimeout(20, TimeUnit.SECONDS)
+      .callTimeout(35, TimeUnit.SECONDS)
       .build()
 
   private val jsonMediaType = "application/json".toMediaType()
@@ -329,13 +331,16 @@ object MonochromeService {
       }
 
       val streamUrl = withSession(pick.streamUrl, session.get("session") as String)
-      when (probeStream(streamUrl)) {
-        ProbeResult.OK -> {
+      when (val probe = probeStream(streamUrl)) {
+        is ProbeResult.Ok -> {
+          val playableUrl = probe.url
           val meta = fetchMetadata(id)
           Log.i(
             TAG,
             "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
-              "lossless=${pick.lossless} duration=${meta.durationSeconds}",
+              "lossless=${pick.lossless} title=${meta.title} " +
+              "artists=${meta.artists.joinToString(" / ")} " +
+              "duration=${meta.durationSeconds}",
           )
           val format = pick.format?.lowercase()
             ?: if (pick.lossless) "flac" else "m4a"
@@ -352,9 +357,9 @@ object MonochromeService {
             "ogg" -> "vorbis"
             else -> null
           }
-          val flacInfo = if (container == "flac") fetchFlacInfo(streamUrl) else null
+          val flacInfo = if (container == "flac") fetchFlacInfo(playableUrl) else null
           return mapOf(
-            "stream_url" to streamUrl,
+            "stream_url" to playableUrl,
             "duration" to meta.durationSeconds,
             "title" to meta.title,
             "container" to container,
@@ -371,7 +376,7 @@ object MonochromeService {
           )
         }
 
-        ProbeResult.UNAUTHORIZED -> {
+        ProbeResult.Unauthorized -> {
           if (!refreshed) {
             refreshed = true
             clearSession(context)
@@ -381,7 +386,7 @@ object MonochromeService {
           lastError = "Monochrome stream session was rejected"
         }
 
-        ProbeResult.FAILED -> {
+        ProbeResult.Failed -> {
           lastError = "Monochrome source ${pick.source} did not serve audio"
         }
       }
@@ -454,7 +459,11 @@ object MonochromeService {
     )
   }
 
-  private enum class ProbeResult { OK, UNAUTHORIZED, FAILED }
+  private sealed class ProbeResult {
+    data class Ok(val url: String) : ProbeResult()
+    object Unauthorized : ProbeResult()
+    object Failed : ProbeResult()
+  }
 
   /** Read FLAC STREAMINFO so the UI can show the real depth and rate. */
   private fun fetchFlacInfo(streamUrl: String): Pair<Int, Int>? {
@@ -505,18 +514,31 @@ object MonochromeService {
           .get()
           .build(),
       ).execute().use { response ->
-        when (response.code) {
-          in 200..299 -> ProbeResult.OK
-          401 -> ProbeResult.UNAUTHORIZED
-          else -> {
-            Log.w(TAG, "Stream probe returned ${response.code}")
-            ProbeResult.FAILED
-          }
+        if (response.code == 401) return ProbeResult.Unauthorized
+        if (response.code !in 200..299) {
+          Log.w(TAG, "Stream probe returned ${response.code}")
+          return ProbeResult.Failed
         }
+        val finalUrl = response.request.url.toString()
+        val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+        // A track page is HTML, not audio. The picker occasionally returns
+        // /default/track/<id> instead of the media URL; ExoPlayer cannot play
+        // that and would error/skip through the queue.
+        if (finalUrl.contains("/default/track/")) {
+          Log.w(TAG, "Probe resolved to a track page, not audio: $finalUrl")
+          return ProbeResult.Failed
+        }
+        if (contentType.contains("text/html")) {
+          Log.w(TAG, "Probe got HTML instead of audio: $contentType")
+          return ProbeResult.Failed
+        }
+        // Keep the provider URL: it redirects to a fresh, signed CDN target
+        // per request. Reusing the probe's redirect target can be rejected.
+        ProbeResult.Ok(streamUrl)
       }
     } catch (error: Throwable) {
       Log.w(TAG, "Stream probe failed", error)
-      ProbeResult.FAILED
+      ProbeResult.Failed
     }
   }
 

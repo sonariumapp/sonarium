@@ -233,6 +233,16 @@ export class PlaybackManager {
     const item = mountedId
       ? useQueueStore.getState().getItemById(mountedId)
       : undefined;
+    if (item) {
+      const current = useQueueStore.getState().getCurrentItem();
+      if (current && current.id !== item.id) {
+        // The user already moved to another track. The old ExoPlayer/source
+        // can still report an error while it is being replaced; that must
+        // not tear down or restart the track that is now selected.
+        this.mountedItemId = null;
+        return;
+      }
+    }
     const candidates = item?.track.streamCandidates ?? [];
     const wasPlaying = useSoundStore.getState().status === 'playing';
 

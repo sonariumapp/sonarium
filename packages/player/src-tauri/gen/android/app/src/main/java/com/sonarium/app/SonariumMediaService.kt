@@ -12,6 +12,7 @@ import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
@@ -256,6 +257,9 @@ class SonariumMediaService : MediaSessionService() {
   private var nativePlayer: ExoPlayer? = null
   private var nativeMode = false
   private var nativeSourceUrl: String? = null
+  private var suppressPlayerErrorUntil = 0L
+  private var suppressStateUntil = 0L
+  private var lastPlayerErrorAt = 0L
   private var nativeEq: Equalizer? = null
   private var nativeBass: BassBoost? = null
   private var nativeLoudness: LoudnessEnhancer? = null
@@ -294,9 +298,15 @@ class SonariumMediaService : MediaSessionService() {
 
   private val noisyReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
-      if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-        pauseFromSystem()
+      if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+      // Some OEMs emit the noisy broadcast while switching *to* a Bluetooth
+      // or cast route. Keep playing when the selected route is still remote;
+      // only a move back to a local speaker pauses.
+      if (isRemoteAudioRoute()) {
+        Log.i("SonariumMediaService", "Ignoring noisy broadcast on a remote audio route")
+        return
       }
+      pauseFromSystem()
     }
   }
   private var noisyRegistered = false
@@ -432,8 +442,33 @@ class SonariumMediaService : MediaSessionService() {
   private fun currentDurationMs(): Long = mirrorDurationMs
 
   private fun pauseFromSystem() {
+    val exo = nativePlayer
+    if (nativeMode && exo != null) {
+      exo.pause()
+      stopTicking()
+    }
     player.pauseNow()
   }
+
+  private fun isRemoteAudioRoute(): Boolean =
+    try {
+      val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+      audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { device ->
+        when (device.type) {
+          AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+          AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+          AudioDeviceInfo.TYPE_BLE_HEADSET,
+          AudioDeviceInfo.TYPE_BLE_SPEAKER,
+          AudioDeviceInfo.TYPE_USB_DEVICE,
+          AudioDeviceInfo.TYPE_USB_HEADSET,
+          AudioDeviceInfo.TYPE_HEARING_AID,
+          -> true
+          else -> false
+        }
+      } == true
+    } catch (_: Throwable) {
+      false
+    }
 
   private val sessionCallback = object : MediaSession.Callback {
     // Play/pause/seek go straight to the player. The queue lives in the web
@@ -495,7 +530,18 @@ class SonariumMediaService : MediaSessionService() {
           .build(),
         true,
       )
-      .setHandleAudioBecomingNoisy(true)
+      // Keep Wi-Fi/CPU alive for network playback when the screen is off.
+      .setWakeMode(C.WAKE_MODE_NETWORK)
+      .setLoadControl(
+        androidx.media3.exoplayer.DefaultLoadControl.Builder()
+          .setBufferDurationsMs(
+            15_000, // minimum buffer
+            90_000, // maximum buffer
+            1_500, // start playback
+            4_000, // resume after a rebuffer
+          )
+          .build(),
+      )
       .build()
       .apply {
         addListener(object : Player.Listener {
@@ -508,7 +554,12 @@ class SonariumMediaService : MediaSessionService() {
                 emit("ready")
               }
               Player.STATE_ENDED -> {
-                emit("ended")
+                // A failed source can report ENDED right after its error. Do
+                // not let that look like a natural track end, or the queue
+                // advances past every track that failed to resolve.
+                if (SystemClock.elapsedRealtime() - lastPlayerErrorAt > 2_000) {
+                  emit("ended")
+                }
                 syncMirrorFromNative()
               }
             }
@@ -518,19 +569,36 @@ class SonariumMediaService : MediaSessionService() {
             syncMirrorFromNative()
             // Keep the webview transport icon in sync when the service
             // resumes, pauses or hands playback back without a JS command.
-            emit("state", "playing" to isPlaying)
+            // Skip the transient pause ExoPlayer reports while a queue or
+            // source is being replaced.
+            if (SystemClock.elapsedRealtime() >= suppressStateUntil) {
+              emit("state", "playing" to isPlaying)
+            }
             if (isPlaying) startTicking() else stopTicking()
           }
 
           override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            // Effects created before the session existed are bound nowhere;
-            // rebuild the limiter once ExoPlayer publishes the real session.
+            // Bluetooth/USB route changes open a new audio session. Effects
+            // stay bound to the old one, so rebuild EQ, bass, loudness and the
+            // limiter instead of only the limiter.
             if (audioSessionId <= 0) return
-            releaseNativeLimiter()
+            releaseNativeDsp()
+            applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
             applyNativeLimiter(limiterRequested)
+            applyNativeVolume()
           }
 
           override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            lastPlayerErrorAt = SystemClock.elapsedRealtime()
+            if (SystemClock.elapsedRealtime() < suppressPlayerErrorUntil) {
+              // Replacing the queue/source can surface an error from the media
+              // item that was just detached. Keep the new track alive.
+              Log.w(
+                "SonariumMediaService",
+                "Ignoring stale player error during source switch: ${error.errorCodeName}",
+              )
+              return
+            }
             emit(
               "error",
               "code" to (error.errorCodeName),
@@ -817,14 +885,6 @@ class SonariumMediaService : MediaSessionService() {
     if (!nativeMode) return
     val session = exo.audioSessionId
     if (session <= 0) return
-    try {
-      if (nativeEq == null) nativeEq = Equalizer(0, session)
-      if (nativeBass == null) nativeBass = BassBoost(0, session)
-      if (nativeLoudness == null) nativeLoudness = LoudnessEnhancer(session)
-    } catch (_: Exception) {
-      return
-    }
-
     val bands = runCatching {
       val array = JSONArray(eqJson)
       FloatArray(array.length()) { index -> array.optDouble(index, 0.0).toFloat() }
@@ -833,34 +893,48 @@ class SonariumMediaService : MediaSessionService() {
     val hasBass = bassDb > 0.01f
     val hasLoudness = loudnessDb > 0.01f
 
+    // Only create effects that are actually in use. Recreating inactive
+    // effects on every audio-session change (Bluetooth, USB DAC) caused
+    // audible glitches and needless work on the audio thread.
     try {
-      nativeEq?.let { eq ->
-        eq.enabled = hasBands
-        if (hasBands && bands.isNotEmpty()) {
-          val nativeBands = eq.numberOfBands.toInt()
-          for (band in 0 until nativeBands) {
-            val center = eq.getCenterFreq(band.toShort()) / 1000.0
-            val index = when {
-              center < 150 -> 0
-              center < 600 -> 1
-              center < 2000 -> 2
-              center < 8000 -> 3
-              else -> 4
-            }
-            val db = bands.getOrElse(index) { 0f }.coerceIn(-12f, 12f)
-            eq.setBandLevel(band.toShort(), (db * 100).toInt().toShort())
+      if (hasBands) {
+        val eq = nativeEq ?: Equalizer(0, session).also { nativeEq = it }
+        eq.enabled = true
+        val nativeBands = eq.numberOfBands.toInt()
+        for (band in 0 until nativeBands) {
+          val center = eq.getCenterFreq(band.toShort()) / 1000.0
+          val index = when {
+            center < 150 -> 0
+            center < 600 -> 1
+            center < 2000 -> 2
+            center < 8000 -> 3
+            else -> 4
           }
+          val db = bands.getOrElse(index) { 0f }.coerceIn(-12f, 12f)
+          eq.setBandLevel(band.toShort(), (db * 100).toInt().toShort())
         }
+      } else {
+        runCatching { nativeEq?.release() }
+        nativeEq = null
       }
-      nativeBass?.let {
-        it.enabled = hasBass
-        if (hasBass) {
-          it.setStrength((bassDb / 12f * 1000f).toInt().coerceIn(0, 1000).toShort())
-        }
+
+      if (hasBass) {
+        val bass = nativeBass ?: BassBoost(0, session).also { nativeBass = it }
+        bass.enabled = true
+        bass.setStrength((bassDb / 12f * 1000f).toInt().coerceIn(0, 1000).toShort())
+      } else {
+        runCatching { nativeBass?.release() }
+        nativeBass = null
       }
-      nativeLoudness?.let {
-        it.enabled = hasLoudness
-        if (hasLoudness) it.setTargetGain((loudnessDb * 100).toInt())
+
+      if (hasLoudness) {
+        val loudness =
+          nativeLoudness ?: LoudnessEnhancer(session).also { nativeLoudness = it }
+        loudness.enabled = true
+        loudness.setTargetGain((loudnessDb * 100).toInt())
+      } else {
+        runCatching { nativeLoudness?.release() }
+        nativeLoudness = null
       }
     } catch (_: Exception) {
       // effects are best effort; never break playback
@@ -961,6 +1035,8 @@ class SonariumMediaService : MediaSessionService() {
     nativeMode = true
     if (nativeSourceUrl != url) {
       nativeSourceUrl = url
+      suppressPlayerErrorUntil = SystemClock.elapsedRealtime() + 1_500
+      suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
       exo.setMediaItem(MediaItem.fromUri(url))
       exo.prepare()
     }
@@ -992,6 +1068,8 @@ class SonariumMediaService : MediaSessionService() {
 
     if (current == null || current.mediaId != start.mediaId) {
       nativeSourceUrl = items[index].url
+      suppressPlayerErrorUntil = SystemClock.elapsedRealtime() + 1_500
+      suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
       exo.setMediaItems(mediaItems, index, 0L)
       exo.prepare()
       return
@@ -1005,6 +1083,8 @@ class SonariumMediaService : MediaSessionService() {
 
     if (currentUri != nextUri) {
       // Same queue item, re-resolved url. Keep the playback position.
+      suppressPlayerErrorUntil = SystemClock.elapsedRealtime() + 1_500
+      suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
       exo.replaceMediaItem(currentIndex, start)
       exo.seekTo(currentIndex, position)
     }
