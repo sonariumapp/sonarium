@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-13",
+    "description": "bluetooth and cast route changes no longer pause playback through the noisy broadcast",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
     "description": "native monochrome playback streams directly from the provider instead of the loopback proxy, removing stutter and the long start delay on high-bitrate flac",
     "type": "fix",
     "tags": [
