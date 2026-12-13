@@ -3,7 +3,7 @@ import type { QueueItem, Track } from '@nuclearplayer/model';
 
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
-import { isLinuxWebKitRuntime } from '../../utils/runtime';
+import { isAndroidRuntime, isLinuxWebKitRuntime } from '../../utils/runtime';
 import { eventBus } from '../eventBus';
 import { playbackSettings } from '../playbackSettings';
 import { prefetchUpcomingStreams } from '../streamResolution/streamPrefetcher';
@@ -74,6 +74,16 @@ export class PlaybackManager {
       this.playRequested = true;
       if (item.status === 'error') {
         eventBus.emit('streamSourceInvalid', item.track);
+      }
+      if (isAndroidRuntime()) {
+        // Cold start deliberately deferred the first resolve; this is the
+        // user's play intent. Import lazily to avoid a module cycle.
+        void import('../streamResolution').then(({ streamResolution }) => {
+          void streamResolution.resolve(item, {
+            autoPlay: true,
+            startPositionSeconds: useSoundStore.getState().seek || undefined,
+          });
+        });
       }
       return;
     }
