@@ -253,7 +253,7 @@ export class PlaybackManager {
     const wasPlaying = useSoundStore.getState().status === 'playing';
 
     const looksLikeExpiredOrBadStream =
-      /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported/i.test(
+      /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported|stalled/i.test(
         message,
       );
     if (item && looksLikeExpiredOrBadStream) {

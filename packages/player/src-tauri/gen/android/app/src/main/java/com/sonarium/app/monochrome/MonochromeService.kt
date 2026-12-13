@@ -22,6 +22,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -334,14 +335,6 @@ object MonochromeService {
       when (val probe = probeStream(streamUrl)) {
         is ProbeResult.Ok -> {
           val playableUrl = probe.url
-          val meta = fetchMetadata(id)
-          Log.i(
-            TAG,
-            "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
-              "lossless=${pick.lossless} title=${meta.title} " +
-              "artists=${meta.artists.joinToString(" / ")} " +
-              "duration=${meta.durationSeconds}",
-          )
           val format = pick.format?.lowercase()
             ?: if (pick.lossless) "flac" else "m4a"
           val container = when (format) {
@@ -357,7 +350,27 @@ object MonochromeService {
             "ogg" -> "vorbis"
             else -> null
           }
-          val flacInfo = if (container == "flac") fetchFlacInfo(playableUrl) else null
+          // Metadata and the flac header are independent; fetch them in
+          // parallel so pressing play does not wait for both round trips.
+          val metaFuture = CompletableFuture.supplyAsync { fetchMetadata(id) }
+          val flacFuture =
+            if (container == "flac") {
+              CompletableFuture.supplyAsync { runCatching { fetchFlacInfo(playableUrl) }.getOrNull() }
+            } else {
+              CompletableFuture.completedFuture(null)
+            }
+          val meta =
+            runCatching { metaFuture.get(20, TimeUnit.SECONDS) }
+              .getOrNull()
+              ?: TrackMeta(null, null, null, emptyList(), emptyList(), null)
+          val flacInfo = runCatching { flacFuture.get(20, TimeUnit.SECONDS) }.getOrNull()
+          Log.i(
+            TAG,
+            "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
+              "lossless=${pick.lossless} title=${meta.title} " +
+              "artists=${meta.artists.joinToString(" / ")} " +
+              "duration=${meta.durationSeconds}",
+          )
           return mapOf(
             "stream_url" to playableUrl,
             "duration" to meta.durationSeconds,

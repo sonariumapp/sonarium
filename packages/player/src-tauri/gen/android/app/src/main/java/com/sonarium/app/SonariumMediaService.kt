@@ -260,6 +260,7 @@ class SonariumMediaService : MediaSessionService() {
   private var suppressPlayerErrorUntil = 0L
   private var suppressStateUntil = 0L
   private var lastPlayerErrorAt = 0L
+  private var stallCheck: Runnable? = null
   private var nativeEq: Equalizer? = null
   private var nativeBass: BassBoost? = null
   private var nativeLoudness: LoudnessEnhancer? = null
@@ -450,6 +451,24 @@ class SonariumMediaService : MediaSessionService() {
     player.pauseNow()
   }
 
+  private fun armStallWatchdog() {
+    cancelStallWatchdog()
+    val runnable =
+      Runnable {
+        val exo = nativePlayer ?: return@Runnable
+        if (exo.playbackState == Player.STATE_BUFFERING && exo.playWhenReady) {
+          emit("error", "code" to "stalled", "message" to "Playback stalled while buffering")
+        }
+      }
+    stallCheck = runnable
+    mainHandler.postDelayed(runnable, 10_000)
+  }
+
+  private fun cancelStallWatchdog() {
+    stallCheck?.let { mainHandler.removeCallbacks(it) }
+    stallCheck = null
+  }
+
   private fun isRemoteAudioRoute(): Boolean =
     try {
       val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -548,12 +567,20 @@ class SonariumMediaService : MediaSessionService() {
           override fun onPlaybackStateChanged(state: Int) {
             when (state) {
               Player.STATE_READY -> {
+                cancelStallWatchdog()
                 applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
                 applyNativeLimiter(limiterRequested)
                 applyNativeVolume()
                 emit("ready")
               }
+              Player.STATE_BUFFERING -> {
+                // A stream that never leaves buffering (expired URL, network
+                // handoff) should recover through the JS source resolver.
+                if (nativeMode) armStallWatchdog()
+              }
+              Player.STATE_IDLE -> cancelStallWatchdog()
               Player.STATE_ENDED -> {
+                cancelStallWatchdog()
                 // A failed source can report ENDED right after its error. Do
                 // not let that look like a natural track end, or the queue
                 // advances past every track that failed to resolve.
@@ -566,6 +593,7 @@ class SonariumMediaService : MediaSessionService() {
           }
 
           override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (!isPlaying) cancelStallWatchdog()
             syncMirrorFromNative()
             // Keep the webview transport icon in sync when the service
             // resumes, pauses or hands playback back without a JS command.

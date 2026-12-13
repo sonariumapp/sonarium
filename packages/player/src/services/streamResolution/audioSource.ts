@@ -5,6 +5,7 @@ import type { StreamCandidate } from '@nuclearplayer/model';
 
 import { useSettingsStore } from '../../stores/settingsStore';
 import { isAndroidRuntime } from '../../utils/runtime';
+import { isStrictOfflineEnabled } from '../privacyGuard';
 
 type ResolvedStream = NonNullable<StreamCandidate['stream']>;
 
@@ -71,7 +72,9 @@ export class AudioSourceFactory {
   }
 
   private useNativeEngine(): boolean {
-    if (!isAndroidRuntime()) {
+    if (!isAndroidRuntime() || isStrictOfflineEnabled()) {
+      // Strict offline mode is enforced by the loopback proxy; never bypass
+      // it with a direct provider URL.
       return false;
     }
     try {
