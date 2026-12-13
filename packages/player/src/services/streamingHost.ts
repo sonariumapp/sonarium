@@ -135,6 +135,13 @@ export const hasFreshStream = (candidate: StreamCandidate): boolean =>
   Boolean(candidate.lastResolvedAtIso) &&
   !isStreamExpired(candidate);
 
+export class NonRetryableStreamError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NonRetryableStreamError';
+  }
+}
+
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -147,6 +154,9 @@ const withRetry = async <T>(
     try {
       return await fn();
     } catch (error) {
+      if (error instanceof NonRetryableStreamError) {
+        throw error;
+      }
       if (attempt === maxAttempts - 1) {
         throw error;
       }

@@ -1,0 +1,95 @@
+import type { QueueItem } from '@nuclearplayer/model';
+
+import { useQueueStore } from '../../stores/queue/queueStore';
+import { errorMessage } from '../../utils/errorMessage';
+import { Logger } from '../logger';
+import { isStrictOfflineEnabled } from '../privacyGuard';
+import {
+  hasActiveStreamingProvider,
+  isStreamExpired,
+  streamingHost,
+} from '../streamingHost';
+import { candidatesForTrack } from './candidateSource';
+
+/**
+ * Resolve the next queue item(s) in the background. The queue item keeps its
+ * status; only the candidate/stream cache is warmed so next and auto-advance
+ * do not wait for a full provider round trip.
+ *
+ * This is the mobile adaptation of upstream player@1.59.0.
+ */
+const inflight = new Map<string, Promise<void>>();
+
+const hasFreshStream = (item: QueueItem): boolean =>
+  Boolean(
+    item.track.streamCandidates?.some(
+      (candidate) =>
+        !candidate.failed &&
+        candidate.stream?.url &&
+        !isStreamExpired(candidate),
+    ),
+  );
+
+const prefetchItem = async (item: QueueItem): Promise<void> => {
+  if (hasFreshStream(item)) {
+    return;
+  }
+  if (!hasActiveStreamingProvider()) {
+    return;
+  }
+
+  const candidates = await candidatesForTrack(item.track);
+  if (!candidates || candidates.length === 0) {
+    return;
+  }
+
+  useQueueStore.getState().updateItemState(item.id, {
+    track: { ...item.track, streamCandidates: candidates },
+  });
+
+  for (const candidate of candidates) {
+    if (candidate.failed) {
+      continue;
+    }
+    const resolved = await streamingHost.resolveStreamForCandidate(candidate);
+    if (resolved && !resolved.failed && resolved.stream?.url) {
+      useQueueStore.getState().updateCandidate(item.id, resolved);
+      return;
+    }
+    useQueueStore.getState().removeCandidate(item.id, candidate.id);
+  }
+};
+
+export const prefetchUpcomingStreams = async (count = 1): Promise<void> => {
+  if (
+    typeof document !== 'undefined' &&
+    document.visibilityState !== 'visible'
+  ) {
+    return;
+  }
+  if (isStrictOfflineEnabled()) {
+    return;
+  }
+
+  const { items, currentIndex } = useQueueStore.getState();
+  const upcoming = items.slice(currentIndex + 1, currentIndex + 1 + count);
+  await Promise.allSettled(
+    upcoming.map((item) => {
+      const pending = inflight.get(item.id);
+      if (pending) {
+        return pending;
+      }
+      const request = prefetchItem(item)
+        .catch((error) => {
+          Logger.streaming.warn(
+            `Prefetch failed for '${item.track.title}': ${errorMessage(error)}`,
+          );
+        })
+        .finally(() => {
+          inflight.delete(item.id);
+        });
+      inflight.set(item.id, request);
+      return request;
+    }),
+  );
+};

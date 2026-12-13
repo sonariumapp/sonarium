@@ -278,7 +278,7 @@ describe('Stream Resolution Integration', () => {
       expect(StreamResolutionWrapper.getSoundState().src?.url).toBeTruthy();
     });
 
-    it('shows error state when no provider is available to resolve a cached candidate', async () => {
+    it('plays a fresh cached candidate even when no provider is available', async () => {
       setupMetadataProvider();
 
       useQueueStore.setState({
@@ -305,11 +305,12 @@ describe('Stream Resolution Integration', () => {
 
       await AlbumWrapper.mountDirectly();
 
-      await StreamResolutionWrapper.waitForError();
-
-      const currentItem = StreamResolutionWrapper.getCurrentQueueItem();
-      expect(currentItem?.status).toBe('error');
-      expect(currentItem?.error).toBe('streaming:errors.noProviderAvailable');
+      await waitFor(() => {
+        expect(StreamResolutionWrapper.getCurrentQueueItem()?.status).toBe(
+          'success',
+        );
+      });
+      expect(StreamResolutionWrapper.getSoundState().src).toBeDefined();
     });
 
     it('shows error state when all candidates fail', async () => {

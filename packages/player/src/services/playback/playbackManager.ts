@@ -6,6 +6,7 @@ import { useSoundStore } from '../../stores/soundStore';
 import { isLinuxWebKitRuntime } from '../../utils/runtime';
 import { eventBus } from '../eventBus';
 import { playbackSettings } from '../playbackSettings';
+import { prefetchUpcomingStreams } from '../streamResolution/streamPrefetcher';
 
 export type StartTrackOptions = {
   autoPlay: boolean;
@@ -224,6 +225,7 @@ export class PlaybackManager {
   adoptNativeTrack = (itemId: string): void => {
     this.mountedItemId = itemId;
     this.playRequested = false;
+    void prefetchUpcomingStreams(1);
     this.pauseRequested = false;
     this.pendingAdvance = false;
     this.lastFinishedItemId = null;

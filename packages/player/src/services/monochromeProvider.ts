@@ -1,8 +1,10 @@
 import type { StreamCandidate } from '@nuclearplayer/model';
 import type { StreamingProvider } from '@nuclearplayer/plugin-sdk';
 
+import { errorMessage } from '../utils/errorMessage';
 import { monochromeHost, type MonochromeStreamInfo } from './monochromeHost';
 import { providersHost } from './providersHost';
+import { NonRetryableStreamError } from './streamingHost';
 
 export const MONOCHROME_PROVIDER_ID = 'sonarium-monochrome';
 
@@ -252,7 +254,17 @@ export const registerBuiltInMonochromeProvider = (): void => {
       return searchMonochrome(query, artist, title);
     },
     getStreamUrl: async (candidateId: string) => {
-      const info = await resolveStreamOnce(candidateId);
+      let info: MonochromeStreamInfo;
+      try {
+        info = await resolveStreamOnce(candidateId);
+      } catch (error) {
+        // A 404/"no stream" is final for this candidate. Retrying it four
+        // times only holds the queue in loading.
+        if (/no stream for this track/i.test(errorMessage(error))) {
+          throw new NonRetryableStreamError(errorMessage(error));
+        }
+        throw error;
+      }
       const container = info.container ?? 'flac';
       const mimeType =
         container === 'flac'

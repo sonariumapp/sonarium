@@ -9,12 +9,14 @@ import { playbackManager } from '../playback';
 import {
   getActiveStreamingProvider,
   hasActiveStreamingProvider,
+  isStreamExpired,
   resolveAllProviderCandidates,
   streamingHost,
 } from '../streamingHost';
 import { AudioSourceFactory } from './audioSource';
 import { candidatesForTrack } from './candidateSource';
 import { isOfflineBypassed } from './offlineBypass';
+import { prefetchUpcomingStreams } from './streamPrefetcher';
 
 const isPlayableLocalUrl = (url: string): boolean =>
   url.startsWith('blob:') ||
@@ -52,6 +54,27 @@ export class StreamResolution {
     // Keep the previous track audible while the next one resolves. The old
     // source is replaced by startTrack (or stopped by failItem); clearing it
     // here caused a silent gap on slow MonoChrome/provider resolutions.
+    // A prefetched or previously resolved candidate already has a playable
+    // url. Use it directly instead of asking the provider again; this is what
+    // makes next/auto-advance instant after the prefetcher has run.
+    // Read the latest store item: a candidate selection can reorder the head
+    // while this closure still holds the previous item.
+    const latest = useQueueStore.getState().getItemById(item.id) ?? item;
+    // Only the head candidate is the selected/preferred one. An explicitly
+    // selected candidate must win even if an older candidate has a fresh url.
+    const cached = latest.track.streamCandidates?.[0];
+    if (
+      cached &&
+      !cached.failed &&
+      cached.stream?.url &&
+      !isStreamExpired(cached) &&
+      !options.allProviders &&
+      !options.providerId
+    ) {
+      await this.startPlayback(latest, cached, signal, options);
+      return;
+    }
+
     updateItemState(item.id, { status: 'loading', error: undefined });
 
     // Check if track is downloaded locally for instant offline playback. The
@@ -312,6 +335,9 @@ export class StreamResolution {
     playbackManager.startTrack(item, audioSource, {
       autoPlay: options.autoPlay,
     });
+    // Warm the next item while this one plays. Fire-and-forget; a failure is
+    // only a cache miss, never a playback error.
+    void prefetchUpcomingStreams(1);
   }
 
   /**

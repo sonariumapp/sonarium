@@ -236,11 +236,13 @@ export const NativeSound: React.FC<SoundProps> = ({
   useEffect(() => {
     // The service may already be playing when this component mounts (app
     // restore), so ask once instead of waiting for the next state event.
+    // NativeSound remounts whenever the source changes (key={soundKey}).
+    // At that point the service may not have started the new source yet, so a
+    // false answer must not pause the track the store has just asked to play.
+    // Real pauses arrive through the state event above.
     const playing = window.SonariumAndroid?.playbackIsPlaying?.();
     if (playing === true) {
       useSoundStore.getState().syncStatus('playing');
-    } else if (useSoundStore.getState().status === 'playing') {
-      useSoundStore.getState().syncStatus('paused');
     }
     window.__NUCLEAR_NATIVE_PLAYBACK__ = (event) => {
       const handlers = eventsRef.current;
