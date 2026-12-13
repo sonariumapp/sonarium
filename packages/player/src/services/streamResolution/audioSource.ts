@@ -3,7 +3,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { AudioSource } from '@nuclearplayer/hifi';
 import type { StreamCandidate } from '@nuclearplayer/model';
 
+import { useSettingsStore } from '../../stores/settingsStore';
 import { isAndroidRuntime } from '../../utils/runtime';
+import { isStrictOfflineEnabled } from '../privacyGuard';
 
 type ResolvedStream = NonNullable<StreamCandidate['stream']>;
 
@@ -21,6 +23,21 @@ export class AudioSourceFactory {
     }
 
     const isLocalUrl = this.isLocalUrl(stream.url);
+
+    // ExoPlayer has no CORS restrictions and handles redirects/range requests
+    // itself. Feeding it the provider URL directly removes the extra local
+    // proxy hop that causes stalls and rebuffering on high-bitrate FLAC.
+    if (
+      !isLocalUrl &&
+      this.useNativeEngine() &&
+      this.isNativeFriendly(candidate)
+    ) {
+      return {
+        url: stream.url,
+        protocol: stream.protocol,
+        mimeType: stream.mimeType,
+      };
+    }
 
     if (isLocalUrl) {
       return {
@@ -52,6 +69,27 @@ export class AudioSourceFactory {
       protocol: stream.protocol,
       mimeType: stream.mimeType,
     };
+  }
+
+  private useNativeEngine(): boolean {
+    if (!isAndroidRuntime() || isStrictOfflineEnabled()) {
+      // Strict offline mode is enforced by the loopback proxy; never bypass
+      // it with a direct provider URL.
+      return false;
+    }
+    try {
+      return Boolean(
+        useSettingsStore.getState().getValue('core.playback.nativeAudio'),
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  private isNativeFriendly(candidate: StreamCandidate): boolean {
+    // Monochrome serves self-contained HTTPS URLs with the session in the
+    // query string, so the native player can fetch them without the proxy.
+    return candidate.source?.provider === 'sonarium-monochrome';
   }
 
   // Exact scheme/host matching instead of substring checks: a parsed host can

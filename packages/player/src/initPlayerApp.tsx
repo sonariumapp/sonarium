@@ -22,7 +22,7 @@ import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { initPerformanceMode } from './services/performanceMode';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
 import { hydratePluginsFromRegistry } from './services/plugins/pluginBootstrap';
-import { providersHost } from './services/providersHost';
+import { providersHost, providersStoreReady } from './services/providersHost';
 import { getEffectiveDark } from './services/themePreference';
 import { ytdlpHost } from './services/ytdlpHost';
 import { initializeDownloadStore } from './stores/downloadStore';
@@ -91,6 +91,8 @@ const initializeStores = async (): Promise<void> => {
   // independent files: running them together avoids a chain of IPC round
   // trips before the first paint, which is noticeable on low-end phones.
   await initializeSettingsStore();
+  // Register providers only after the persisted selection is loaded.
+  await providersStoreReady;
   await Promise.all([
     initializeShortcutsStore(),
     initializeDownloadStore(),
@@ -102,6 +104,9 @@ const initializeStores = async (): Promise<void> => {
   if (isAndroidRuntime()) {
     registerBuiltInMonochromeProvider();
   }
+  // Settle the preferred provider before the plugin pass registers SoundCloud.
+  // A persisted explicit choice is kept.
+  providersHost.resolveActiveOnBootstrap();
 };
 
 const initRemoteControl = () => {

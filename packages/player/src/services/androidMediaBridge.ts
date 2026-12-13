@@ -99,6 +99,7 @@ export const initAndroidMediaBridge = () => {
   let last: Snapshot | undefined;
   let lastSeekSec = 0;
   let lastPushAt = 0;
+  let emptyStopTimer: ReturnType<typeof setTimeout> | undefined;
 
   const pushLyrics = (itemId: string) => {
     const native = bridge();
@@ -141,11 +142,22 @@ export const initAndroidMediaBridge = () => {
     const sound = useSoundStore.getState();
 
     if (!item) {
-      if (last) {
-        native.clearMediaSession?.();
-        last = undefined;
+      // "Clear queue then add tracks" briefly exposes an empty queue. Stopping
+      // the service immediately killed the source that was just starting.
+      if (last && !emptyStopTimer) {
+        emptyStopTimer = setTimeout(() => {
+          emptyStopTimer = undefined;
+          if (!useQueueStore.getState().getCurrentItem()) {
+            native.clearMediaSession?.();
+            last = undefined;
+          }
+        }, 2_000);
       }
       return;
+    }
+    if (emptyStopTimer) {
+      clearTimeout(emptyStopTimer);
+      emptyStopTimer = undefined;
     }
 
     if (last && last.itemId !== item.id) {

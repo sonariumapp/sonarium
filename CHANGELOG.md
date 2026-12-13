@@ -2,6 +2,41 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.3] - 2026-12-12
+
+bug fixes for playback reliability, the monochrome check and android 8.1-17.
+
+### playback
+
+- the native player mirrors play/pause changes back to the ui, so returning to a long-running session shows the correct transport state instead of a stale play icon.
+- background audio is no longer stopped when android reclaims the activity; only leaving the task stops the service.
+- the now playing and mini player source label shows the provider that is actually streaming, with proper names for monochrome, soundcloud and youtube.
+- when the active streaming source cannot serve a track (region block, licensing gap, removed upload), resolution automatically falls back to the other installed sources before showing an error.
+- a stuck monochrome resolution can no longer leave a queue item loading forever; retries back off and release the item.
+- native monochrome playback streams directly from the provider instead of the loopback proxy, removing the stutter and long start delay on high-bitrate flac.
+- audio effects are created only when active, network playback holds a wake mode for screen-off sessions, and audio-session changes rebuild the dsp without glitching.
+- next and previous keep the current track audible until the new source resolves instead of leaving a silent gap; a transient empty queue no longer stops the service.
+
+### monochrome
+
+- the cloudflare playback check follows the active app theme instead of a hardcoded grey card.
+- the check reports "verifying you are human…", asks for interaction when needed, retries a failed widget and shows "starting playback…" when done instead of a blank panel.
+- cancelling or dismissing the check releases the wait immediately; the whole check is capped at 45 seconds instead of 90.
+- flac bit depth is read from both camelcase and snakecase payloads.
+- matching uses duration and version penalties, so a remix, live cut or cover is not chosen over the real track.
+- duplicate recordings are collapsed into one picker entry, and tighter timeouts plus a failure cache stop a slow search from stacking retries.
+- bluetooth and cast route changes no longer pause playback through the noisy broadcast.
+
+### android
+
+- android 8.1 and 9 downloads/backup exports request the legacy write permission; android 13+ keeps using media audio access.
+- the declared minimum sdk matches the built app (android 8.1, api 27).
+- dark-only themes reject a light-mode override from the theme control.
+
+### fixed
+
+- updated the log export and settings tests for the sonarium branding.
+
 ## [1.0.2] - 2026-12-11
 
 fixes, quality of life, and a stronger streaming and audio path.

@@ -15,6 +15,7 @@ import './basic/lagoon.css';
 import './basic/arctic-moss.css';
 import './basic/spotify.css';
 import './basic/apple-music.css';
+import './basic/sonarium.css';
 
 export type ThemeModeSupport = 'light' | 'dark';
 
@@ -38,6 +39,12 @@ const BUILT_INS: BasicThemeMeta[] = [
       'oklch(0.5 0.1 5)',
       'oklch(0.22 0.03 5)',
     ],
+  },
+  {
+    id: 'sonarium:brand',
+    name: 'Sonarium',
+    modes: ['light', 'dark'],
+    palette: ['#d7263d', '#7de3ff', '#141f2f', '#0b111b'],
   },
   {
     id: 'nuclear:aurora',

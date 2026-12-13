@@ -22,6 +22,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -45,9 +48,12 @@ object MonochromeService {
   private const val CHALLENGE_URL = "https://monochrome.st/challenge"
   private const val CHALLENGE_ORIGIN = "https://monochrome.st"
   private const val CHALLENGE_BASE_URL = "https://tauri.localhost/"
-  private const val CHALLENGE_TIMEOUT_MS = 90_000L
+  private const val CHALLENGE_TIMEOUT_MS = 45_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
+  // Metadata and FLAC-header probes are blocking OkHttp calls. Keep them off
+  // ForkJoinPool.commonPool so a slow lookup cannot starve the shared pool.
+  private val ioExecutor: ExecutorService = Executors.newFixedThreadPool(2)
 
   private const val PREFS_NAME = "sonarium-monochrome"
   private const val KEY_SESSION = "session"
@@ -58,8 +64,10 @@ object MonochromeService {
 
   private val client =
     OkHttpClient.Builder()
-      .connectTimeout(20, TimeUnit.SECONDS)
-      .readTimeout(30, TimeUnit.SECONDS)
+      .connectTimeout(10, TimeUnit.SECONDS)
+      .readTimeout(20, TimeUnit.SECONDS)
+      .writeTimeout(20, TimeUnit.SECONDS)
+      .callTimeout(35, TimeUnit.SECONDS)
       .build()
 
   private val jsonMediaType = "application/json".toMediaType()
@@ -90,6 +98,59 @@ object MonochromeService {
     class Token(val value: String) : ChallengeOutcome()
     class Failure(val message: String) : ChallengeOutcome()
     object Cancelled : ChallengeOutcome()
+  }
+
+  private data class ChallengeTheme(
+    val background: String,
+    val foreground: String,
+    val muted: String,
+    val border: String,
+    val buttonBackground: String,
+    val buttonForeground: String,
+  )
+
+  @Volatile
+  private var challengeTheme =
+    ChallengeTheme(
+      background = "#1d1b1e",
+      foreground = "#f2f2f2",
+      muted = "#b7b7bf",
+      border = "#3a3a42",
+      buttonBackground = "#26242a",
+      buttonForeground = "#f2f2f2",
+    )
+
+  fun setChallengeTheme(
+    background: String?,
+    foreground: String?,
+    muted: String?,
+    border: String?,
+    buttonBackground: String?,
+    buttonForeground: String?,
+  ) {
+    // The colors come from CSS variables; keep them to simple color literals
+    // so the challenge HTML cannot be broken by stray markup.
+    fun safe(value: String?, fallback: String): String {
+      val trimmed = value?.trim().orEmpty()
+      if (
+        trimmed.isEmpty() ||
+        trimmed.length > 80 ||
+        !trimmed.matches(Regex("^[#a-zA-Z0-9(),.%\\s-]+$"))
+      ) {
+        return fallback
+      }
+      return trimmed
+    }
+    val previous = challengeTheme
+    challengeTheme =
+      ChallengeTheme(
+        safe(background, previous.background),
+        safe(foreground, previous.foreground),
+        safe(muted, previous.muted),
+        safe(border, previous.border),
+        safe(buttonBackground, previous.buttonBackground),
+        safe(buttonForeground, previous.buttonForeground),
+      )
   }
 
   private val searchCache = LruCache<String, TimedEntry<List<Map<String, Any?>>>>(32)
@@ -245,6 +306,9 @@ object MonochromeService {
     exclude: List<String>,
   ): Map<String, Any?> {
     val id = normalizeTrackId(trackId, url)
+    // The metadata request only needs the id, so start it before the session,
+    // pick and probe round trips and let it overlap with them.
+    val metaFuture = CompletableFuture.supplyAsync({ fetchMetadata(id) }, ioExecutor)
     val context = activity.applicationContext
     val excluded = LinkedHashSet<String>()
     exclude.mapNotNull { it.trim().takeIf(String::isNotBlank) }
@@ -276,14 +340,9 @@ object MonochromeService {
       }
 
       val streamUrl = withSession(pick.streamUrl, session.get("session") as String)
-      when (probeStream(streamUrl)) {
-        ProbeResult.OK -> {
-          val meta = fetchMetadata(id)
-          Log.i(
-            TAG,
-            "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
-              "lossless=${pick.lossless} duration=${meta.durationSeconds}",
-          )
+      when (val probe = probeStream(streamUrl)) {
+        is ProbeResult.Ok -> {
+          val playableUrl = probe.url
           val format = pick.format?.lowercase()
             ?: if (pick.lossless) "flac" else "m4a"
           val container = when (format) {
@@ -299,9 +358,28 @@ object MonochromeService {
             "ogg" -> "vorbis"
             else -> null
           }
-          val flacInfo = if (container == "flac") fetchFlacInfo(streamUrl) else null
+          // The flac header is independent of the metadata request, so fetch
+          // it on the same pool while the metadata future finishes.
+          val flacFuture =
+            if (container == "flac") {
+              CompletableFuture.supplyAsync({ fetchFlacInfo(playableUrl) }, ioExecutor)
+            } else {
+              CompletableFuture.completedFuture(null)
+            }
+          val meta =
+            runCatching { metaFuture.get(20, TimeUnit.SECONDS) }
+              .getOrNull()
+              ?: TrackMeta(null, null, null, emptyList(), emptyList(), null)
+          val flacInfo = runCatching { flacFuture.get(20, TimeUnit.SECONDS) }.getOrNull()
+          Log.i(
+            TAG,
+            "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
+              "lossless=${pick.lossless} title=${meta.title} " +
+              "artists=${meta.artists.joinToString(" / ")} " +
+              "duration=${meta.durationSeconds}",
+          )
           return mapOf(
-            "stream_url" to streamUrl,
+            "stream_url" to playableUrl,
             "duration" to meta.durationSeconds,
             "title" to meta.title,
             "container" to container,
@@ -318,7 +396,7 @@ object MonochromeService {
           )
         }
 
-        ProbeResult.UNAUTHORIZED -> {
+        ProbeResult.Unauthorized -> {
           if (!refreshed) {
             refreshed = true
             clearSession(context)
@@ -328,7 +406,7 @@ object MonochromeService {
           lastError = "Monochrome stream session was rejected"
         }
 
-        ProbeResult.FAILED -> {
+        ProbeResult.Failed -> {
           lastError = "Monochrome source ${pick.source} did not serve audio"
         }
       }
@@ -392,14 +470,20 @@ object MonochromeService {
         lossless = body.optBoolean("lossless", true),
         bitrate = body.optInt("bitrate", 0).takeIf { it > 0 },
         bitDepth = body.optInt("bit_depth", 0).takeIf { it > 0 }
-          ?: body.optInt("bits_per_sample", 0).takeIf { it > 0 },
+          ?: body.optInt("bitDepth", 0).takeIf { it > 0 }
+          ?: body.optInt("bits_per_sample", 0).takeIf { it > 0 }
+          ?: body.optInt("bitsPerSample", 0).takeIf { it > 0 },
         sampleRateHz = body.optInt("sample_rate", 0).takeIf { it > 0 }
           ?: body.optInt("sampleRate", 0).takeIf { it > 0 },
       ),
     )
   }
 
-  private enum class ProbeResult { OK, UNAUTHORIZED, FAILED }
+  private sealed class ProbeResult {
+    data class Ok(val url: String) : ProbeResult()
+    object Unauthorized : ProbeResult()
+    object Failed : ProbeResult()
+  }
 
   /** Read FLAC STREAMINFO so the UI can show the real depth and rate. */
   private fun fetchFlacInfo(streamUrl: String): Pair<Int, Int>? {
@@ -414,7 +498,11 @@ object MonochromeService {
         .execute()
         .use { response ->
           if (response.code !in 200..299) return null
-          val bytes = response.body?.bytes() ?: return null
+          // A CDN that ignores Range can send the whole file. Never buffer it
+          // beyond the 64-byte STREAMINFO header.
+          val source = response.body?.source() ?: return null
+          source.request(64)
+          val bytes = source.buffer.readByteArray(minOf(64L, source.buffer.size))
           if (bytes.size < 26) return null
           if (bytes[0] != 'f'.code.toByte() ||
             bytes[1] != 'L'.code.toByte() ||
@@ -450,18 +538,33 @@ object MonochromeService {
           .get()
           .build(),
       ).execute().use { response ->
-        when (response.code) {
-          in 200..299 -> ProbeResult.OK
-          401 -> ProbeResult.UNAUTHORIZED
-          else -> {
-            Log.w(TAG, "Stream probe returned ${response.code}")
-            ProbeResult.FAILED
-          }
+        if (response.code == 401) return ProbeResult.Unauthorized
+        if (response.code !in 200..299) {
+          Log.w(TAG, "Stream probe returned ${response.code}")
+          return ProbeResult.Failed
         }
+        val finalUrl = response.request.url.toString()
+        val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+        // A track page is HTML, not audio. The picker occasionally returns
+        // /default/track/<id> instead of the media URL; ExoPlayer cannot play
+        // that and would error/skip through the queue.
+        if (finalUrl.contains("/default/track/")) {
+          // The track URL carries a short-lived session token; keep it out
+          // of logcat and bug reports.
+          Log.w(TAG, "Probe resolved to a track page, not audio: ${finalUrl.substringBefore('?')}")
+          return ProbeResult.Failed
+        }
+        if (contentType.contains("text/html")) {
+          Log.w(TAG, "Probe got HTML instead of audio: $contentType")
+          return ProbeResult.Failed
+        }
+        // Keep the provider URL: it redirects to a fresh, signed CDN target
+        // per request. Reusing the probe's redirect target can be rejected.
+        ProbeResult.Ok(streamUrl)
       }
     } catch (error: Throwable) {
       Log.w(TAG, "Stream probe failed", error)
-      ProbeResult.FAILED
+      ProbeResult.Failed
     }
   }
 
@@ -589,6 +692,14 @@ object MonochromeService {
         results.offer(ChallengeOutcome.Failure("Monochrome playback check is unavailable"))
         return@runOnUiThread
       }
+      if (!com.sonarium.app.MainActivity.isResumed) {
+        results.offer(
+          ChallengeOutcome.Failure(
+            "Open Sonarium to complete the Monochrome playback check"
+          )
+        )
+        return@runOnUiThread
+      }
 
       val dialog = Dialog(activity)
       val webView = WebView(activity)
@@ -639,6 +750,9 @@ object MonochromeService {
       dialog.setCanceledOnTouchOutside(true)
       dialog.setOnCancelListener { results.offer(ChallengeOutcome.Cancelled) }
       dialog.setOnDismissListener {
+        // A swipe/back dismissal must release the waiting playback call
+        // immediately instead of leaving it blocked until the timeout.
+        results.offer(ChallengeOutcome.Cancelled)
         webView.removeJavascriptInterface("SonariumChallenge")
         webView.stopLoading()
         webView.destroy()
@@ -698,11 +812,12 @@ object MonochromeService {
             box-sizing: border-box;
             padding: 20px;
             border-radius: 18px;
-            background: #17171a;
-            border: 1px solid #2d2d33;
+            background: ${challengeTheme.background};
+            border: 1px solid ${challengeTheme.border};
+            color: ${challengeTheme.foreground};
           }
           .title { font-size: 17px; font-weight: 650; }
-          .hint { margin-top: 8px; font-size: 13px; line-height: 1.45; color: #b7b7bf; }
+          .hint { margin-top: 8px; font-size: 13px; line-height: 1.45; color: ${challengeTheme.muted}; }
           iframe {
             display: block;
             width: 100%;
@@ -716,9 +831,9 @@ object MonochromeService {
             width: 100%;
             padding: 11px 14px;
             border-radius: 12px;
-            border: 1px solid #3a3a42;
-            background: #222228;
-            color: #f2f2f2;
+            border: 1px solid ${challengeTheme.border};
+            background: ${challengeTheme.buttonBackground};
+            color: ${challengeTheme.buttonForeground};
             font-size: 14px;
           }
         </style>
@@ -726,11 +841,11 @@ object MonochromeService {
       <body>
         <div class="card">
           <div class="title">One-time playback check</div>
-          <div class="hint">
-            Monochrome needs a quick Cloudflare check before it can stream
-            lossless audio. It stays valid for a few hours.
+          <div class="hint" id="status">
+            Verifying you are human…
           </div>
           <iframe
+            id="check"
             src="$CHALLENGE_URL"
             title="Monochrome playback check"
             allow="private-state-token-issuance; private-state-token-redemption"
@@ -738,15 +853,42 @@ object MonochromeService {
           <button onclick="SonariumChallenge.onCancel()">Cancel</button>
         </div>
         <script>
+          var statusEl = document.getElementById('status');
+          var frame = document.getElementById('check');
+          var retries = 0;
+          var setStatus = function (text) {
+            statusEl.textContent = text;
+          };
           window.addEventListener('message', function (event) {
             if (event.origin !== '$CHALLENGE_ORIGIN') return;
             var data = event.data;
             if (!data || data.type !== 'monochrome-challenge') return;
-            if (data.state === 'done' && typeof data.token === 'string') {
+            if (data.state === 'interactive') {
+              setStatus('Complete the check below to continue.');
+            } else if (data.state === 'idle') {
+              setStatus('Verifying you are human…');
+            } else if (data.state === 'done' && typeof data.token === 'string') {
+              setStatus('Starting playback…');
               SonariumChallenge.onToken(data.token);
             } else if (data.state === 'error') {
-              SonariumChallenge.onError('challenge error');
+              // Turnstile failures are often transient; reload once or twice
+              // instead of leaving the user staring at a blank dialog.
+              if (retries < 2) {
+                retries += 1;
+                setStatus('The check did not load. Retrying…');
+                frame.src = '$CHALLENGE_URL';
+              } else {
+                setStatus('The check could not load.');
+                SonariumChallenge.onError('challenge error');
+              }
             }
+          });
+          frame.addEventListener('load', function () {
+            // Some Turnstile failures never report through postMessage.
+            setTimeout(function () {
+              if (statusEl.textContent !== 'Verifying you are human…') return;
+              setStatus('Still checking… This can take a few seconds.');
+            }, 8000);
           });
         </script>
       </body>

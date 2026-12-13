@@ -1,0 +1,107 @@
+import type { QueueItem } from '@nuclearplayer/model';
+
+import { useQueueStore } from '../../stores/queue/queueStore';
+import { errorMessage } from '../../utils/errorMessage';
+import { Logger } from '../logger';
+import { isStrictOfflineEnabled } from '../privacyGuard';
+import {
+  hasActiveStreamingProvider,
+  isStreamExpired,
+  streamingHost,
+} from '../streamingHost';
+import { candidateMatchesTrack } from './candidateMatch';
+import { candidatesForTrack } from './candidateSource';
+
+/**
+ * Resolve the next queue item(s) in the background. The queue item keeps its
+ * status; only the candidate/stream cache is warmed so next and auto-advance
+ * do not wait for a full provider round trip.
+ *
+ * This is the mobile adaptation of upstream player@1.59.0.
+ */
+const inflight = new Map<string, Promise<void>>();
+
+const hasFreshStream = (item: QueueItem): boolean =>
+  Boolean(
+    item.track.streamCandidates?.some(
+      (candidate) =>
+        !candidate.failed &&
+        candidate.stream?.url &&
+        !isStreamExpired(candidate),
+    ),
+  );
+
+const prefetchItem = async (item: QueueItem): Promise<void> => {
+  if (hasFreshStream(item)) {
+    return;
+  }
+  if (!hasActiveStreamingProvider()) {
+    return;
+  }
+
+  const candidates = await candidatesForTrack(item.track);
+  if (!candidates || candidates.length === 0) {
+    return;
+  }
+
+  // Do not overwrite a candidate the user selected while the prefetch was in
+  // flight. Only write the fetched list when the head is unchanged.
+  const latest = useQueueStore.getState().getItemById(item.id);
+  const latestHead = latest?.track.streamCandidates?.[0]?.id;
+  const snapshotHead = item.track.streamCandidates?.[0]?.id;
+  if (latest && latestHead !== snapshotHead) {
+    return;
+  }
+
+  useQueueStore.getState().updateItemState(item.id, {
+    track: { ...item.track, streamCandidates: candidates },
+  });
+
+  for (const candidate of candidates) {
+    if (candidate.failed || !candidateMatchesTrack(item.track, candidate)) {
+      continue;
+    }
+    const resolved = await streamingHost.resolveStreamForCandidate(candidate);
+    if (resolved && !resolved.failed && resolved.stream?.url) {
+      useQueueStore.getState().updateCandidate(item.id, resolved);
+      return;
+    }
+    // A prefetch is best-effort. Leave failed candidates in place so a
+    // transient network blip does not erase a good source before the track
+    // is actually reached.
+  }
+};
+
+export const prefetchUpcomingStreams = async (count = 1): Promise<void> => {
+  if (
+    typeof document !== 'undefined' &&
+    document.visibilityState !== 'visible'
+  ) {
+    return;
+  }
+  if (isStrictOfflineEnabled()) {
+    return;
+  }
+
+  const { items, currentIndex } = useQueueStore.getState();
+  const upcoming = items.slice(currentIndex + 1, currentIndex + 1 + count);
+  await Promise.allSettled(
+    upcoming.map((item) => {
+      const pending = inflight.get(item.id);
+      if (pending) {
+        return pending;
+      }
+      const request = prefetchItem(item)
+        .catch((error) => {
+          Logger.streaming.warn(
+            `Prefetch failed for '${item.track.title}': ${errorMessage(error)}`,
+          );
+        })
+        .finally(() => {
+          inflight.delete(item.id);
+        });
+      inflight.set(item.id, request);
+      return request;
+    }),
+  );
+};

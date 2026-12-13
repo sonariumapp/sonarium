@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react';
 
 import type { QueueItem } from '@nuclearplayer/model';
 
+import { playbackManager } from '../services/playback';
 import { streamResolution } from '../services/streamResolution';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { isAndroidRuntime } from '../utils/runtime';
 import { useStreamRecovery } from './useStreamRecovery';
 
 const buildResolutionKey = (item: QueueItem): string => {
@@ -60,6 +62,18 @@ export const useStreamResolution = (): void => {
         Boolean(headCandidateId) &&
         !offlineBypassed
       ) {
+        return;
+      }
+
+      // On a cold Android start, do not resolve the restored item until the
+      // user actually presses play. A resolve can open the Monochrome
+      // Cloudflare dialog; launching into a challenge is the wrong moment.
+      if (
+        isFirstResolutionRef.current &&
+        isAndroidRuntime() &&
+        !playbackManager.hasPendingPlayRequest()
+      ) {
+        isFirstResolutionRef.current = false;
         return;
       }
 

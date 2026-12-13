@@ -5,8 +5,8 @@ report: no full physical-device pass was run while writing it. one cold-start
 measurement on a Samsung S26 is recorded below. automated tests run in
 vitest + jsdom on the webview/js layer, not on a phone.
 
-- date: 2026-12-04
-- base commit: `4b3d208a`
+- date: 2026-12-13 (1.0.3 evidence added; original map 2026-12-04)
+- base commit: 1.0.3 tag `ee5d9522`, original map `4b3d208a`
 - package: `@nuclearplayer/player`
 
 ## legend
@@ -22,6 +22,25 @@ vitest + jsdom on the webview/js layer, not on a phone.
 
 `A` never means "verified on that device". `M` and `A/M` are work for the
 maintainer to run by hand.
+
+## 1.0.3 device evidence (2026-12-12/13)
+
+target: OnePlus Nord N10 5G, Android 17 / API 37.
+
+- install: debug and signed release apks install over each other and launch.
+- native engine: direct monochrome flac, five-minute screen-off/background
+  soak with no stalls; SoundCloud HLS play and next transitions; tap-to-play
+  and next-to-play verified after the final startup fix.
+- matching: ten favourite-list bands resolved to the correct title/artist,
+  direct urls, flac.
+- not covered: bluetooth headset/car, USB DAC, low-end android, android 8.1/9
+  hardware (none attached), and a 30-minute uninterrupted release soak.
+- monochrome's provider timed out/rate-limited after the long matching run;
+  the final transition evidence used SoundCloud.
+
+the 1.0.4 worktree adds a 10-second stall watchdog, parallel metadata/flac
+header fetch, and a strict-offline guard for direct native urls. those need
+the next phone pass.
 
 ## device matrix
 

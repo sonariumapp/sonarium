@@ -3,6 +3,25 @@
 in order of intent, not in order of promises. this is a hobby scale
 project and things move when they move.
 
+## 1.0.4 - playback reliability
+
+the next patch is about making the native engine boring, not adding features:
+
+- prefetch the next queue items so next/auto-advance start without a provider
+  round trip
+- return the playable url before metadata/flac header enrichment and fetch
+  those in parallel (landed in the 1.0.4 tree)
+- a stall watchdog (landed) and an explicit playback state machine to replace
+  the current guard windows
+- restore exact position and player state after process death
+- bluetooth/call hardware pass: a2dp, avrcp, car head unit, duck/resume
+- monochrome 404 vs 429/timeout handling and challenge only on an explicit
+  play
+- android 8.1/9 emulator pass, or the claim stays static-only in release copy
+
+the 1.59 upstream stream prefetcher is the reference for the first item; the
+rest of that release's resolver split is reviewed but not merged.
+
 ## native app
 
 the current app is a tauri webview ui over a rust core. the plan is a
@@ -22,12 +41,11 @@ there is no in-app updater. updates happen through your app source,
 f-droid ideally, or a manual apk install. the app never downloads and
 installs an apk by itself.
 
-## beta releases
+## stable releases
 
-the beta channel exists now. beta builds are tagged from master,
-signed with the same release key as the future stable releases, so an
-installed beta upgrades in place to stable. beta.1 was the exception:
-it was signed with a debug key, so it has to be uninstalled once.
+1.0.0 shipped in december 2026. patch releases (1.0.1, 1.0.2, 1.0.3) follow
+the same signing key, so they upgrade in place. hotfixes are patch releases
+with a short changelog; a published version is never replaced again.
 
 ## hifi audio
 

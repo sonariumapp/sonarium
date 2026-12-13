@@ -3,9 +3,10 @@ import type { QueueItem, Track } from '@nuclearplayer/model';
 
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
-import { isLinuxWebKitRuntime } from '../../utils/runtime';
+import { isAndroidRuntime, isLinuxWebKitRuntime } from '../../utils/runtime';
 import { eventBus } from '../eventBus';
 import { playbackSettings } from '../playbackSettings';
+import { prefetchUpcomingStreams } from '../streamResolution/streamPrefetcher';
 
 export type StartTrackOptions = {
   autoPlay: boolean;
@@ -44,10 +45,16 @@ export class PlaybackManager {
     const item = useQueueStore.getState().getCurrentItem();
 
     if (status === 'playing') {
-      if (src) {
+      // Only treat this as a no-op when the item that is audible is the one
+      // the user asked to play. With the keep-playing-until-resolved change,
+      // the previous track is still playing while a new item is selected;
+      // returning early there made the new selection stay paused.
+      if (src && item && this.mountedItemId === item.id) {
         return;
       }
-      useSoundStore.getState().stop();
+      if (!src) {
+        useSoundStore.getState().stop();
+      }
     }
 
     if (status === 'paused') {
@@ -65,8 +72,24 @@ export class PlaybackManager {
     }
     if (!src) {
       this.playRequested = true;
+      if (item.status === 'loading') {
+        return;
+      }
       if (item.status === 'error') {
+        // The recovery listener owns the next resolve; also resolving here
+        // starts two provider round trips for one tap.
         eventBus.emit('streamSourceInvalid', item.track);
+        return;
+      }
+      if (isAndroidRuntime()) {
+        // Cold start deliberately deferred the first resolve; this is the
+        // user's play intent. Import lazily to avoid a module cycle.
+        void import('../streamResolution').then(({ streamResolution }) => {
+          void streamResolution.resolve(item, {
+            autoPlay: true,
+            startPositionSeconds: useSoundStore.getState().seek || undefined,
+          });
+        });
       }
       return;
     }
@@ -218,6 +241,7 @@ export class PlaybackManager {
   adoptNativeTrack = (itemId: string): void => {
     this.mountedItemId = itemId;
     this.playRequested = false;
+    void prefetchUpcomingStreams(1);
     this.pauseRequested = false;
     this.pendingAdvance = false;
     this.lastFinishedItemId = null;
@@ -233,11 +257,21 @@ export class PlaybackManager {
     const item = mountedId
       ? useQueueStore.getState().getItemById(mountedId)
       : undefined;
+    if (item) {
+      const current = useQueueStore.getState().getCurrentItem();
+      if (current && current.id !== item.id) {
+        // The user already moved to another track. The old ExoPlayer/source
+        // can still report an error while it is being replaced; that must
+        // not tear down or restart the track that is now selected.
+        this.mountedItemId = null;
+        return;
+      }
+    }
     const candidates = item?.track.streamCandidates ?? [];
     const wasPlaying = useSoundStore.getState().status === 'playing';
 
     const looksLikeExpiredOrBadStream =
-      /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported/i.test(
+      /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported|stalled/i.test(
         message,
       );
     if (item && looksLikeExpiredOrBadStream) {

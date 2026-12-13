@@ -241,7 +241,8 @@
     "empty-state-description": "Install a metadata plugin to search for music.",
     "empty-state-action": "Browse plugins",
     "start-title": "Search for music",
-    "start-description": "Type an artist, album or track in the search bar above."
+    "start-description": "Type an artist, album or track in the search bar above.",
+    "failedStrictOffline": "Strict offline mode is on. Turn it off in Preferences → Privacy to search online."
   },
   "artist": {
     "title": "Artist",
@@ -314,7 +315,35 @@
     "filter-albums": "Filter albums...",
     "filter-playlists": "Filter playlists...",
     "filter-releases": "Filter releases...",
-    "nothing-found": "Nothing found"
+    "nothing-found": "Nothing found",
+    "personalized": {
+      "showAll": "Show all ({{count}})",
+      "showLess": "Show less",
+      "yourPlaylists": "Your Playlists",
+      "yourTopArtists": "Your Top Artists",
+      "madeForYou": "Made for You",
+      "basedOn": "Based on {{artists}}",
+      "playMix": "Play Mix",
+      "queueAll": "Queue All",
+      "becauseYouListenTo": "Because You Listen to {{artist}}",
+      "playRadio": "Play Radio",
+      "similarArtists": "Similar Artists",
+      "newReleases": "New Releases",
+      "mixes": "Mixes",
+      "startListeningTitle": "Start listening to build your feed",
+      "startListeningDescription": "Play a few songs, favorite tracks, or import a playlist to build your feed.",
+      "recommendationsUnavailable": "Recommendations are unavailable",
+      "historyOffline": "Your history and playlists still work offline.",
+      "retry": "Retry",
+      "addedToQueue": "Added \"{{title}}\" to queue",
+      "playing": "Playing {{label}} ({{count}} tracks)",
+      "queued": "Queued {{count}} tracks from {{label}}",
+      "shufflingFavorites": "Shuffling {{count}} favorite tracks",
+      "unknownArtist": "Unknown Artist",
+      "play": "Play",
+      "trackActions": "Track actions",
+      "addToQueue": "Add to Queue"
+    }
   },
   "plugins": {
     "title": "Plugins",
@@ -445,6 +474,10 @@
       "performanceMode": {
         "title": "Performance mode",
         "description": "Flatten shadows and gradients and disable non-essential animations. Recommended on older phones."
+      },
+      "hideSlop": {
+        "title": "Hide Slop",
+        "description": "Hide AI-generated tracks, AI covers and AI music platform uploads from search and recommendations."
       }
     },
     "lyrics": {

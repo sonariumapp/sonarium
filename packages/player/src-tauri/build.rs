@@ -9,7 +9,7 @@ fn main() {
         .plugin(
             "sonarium-monochrome",
             tauri_build::InlinedPlugin::new()
-                .commands(&["ensure_session", "search", "get_stream", "report"])
+                .commands(&["ensure_session", "set_challenge_theme", "search", "get_stream", "report"])
                 .default_permission(tauri_build::DefaultPermissionRule::AllowAllCommands),
         );
     tauri_build::try_build(attributes).expect("failed to run tauri-build");

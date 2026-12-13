@@ -5,16 +5,19 @@ import { stripResolutionState } from '@nuclearplayer/model';
 
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
-import { useSoundStore } from '../../stores/soundStore';
 import { playbackManager } from '../playback';
 import {
+  getActiveStreamingProvider,
   hasActiveStreamingProvider,
+  isStreamExpired,
   resolveAllProviderCandidates,
   streamingHost,
 } from '../streamingHost';
 import { AudioSourceFactory } from './audioSource';
+import { candidateMatchesTrack } from './candidateMatch';
 import { candidatesForTrack } from './candidateSource';
 import { isOfflineBypassed } from './offlineBypass';
+import { prefetchUpcomingStreams } from './streamPrefetcher';
 
 const isPlayableLocalUrl = (url: string): boolean =>
   url.startsWith('blob:') ||
@@ -49,18 +52,39 @@ export class StreamResolution {
     const { updateItemState } = useQueueStore.getState();
     playbackManager.beginTrackLoad();
 
-    if (options.autoPlay) {
-      useSoundStore.getState().stop();
-      useSoundStore.getState().setSrc(null);
-    }
-    updateItemState(item.id, { status: 'loading', error: undefined });
-
-    // Check if track is downloaded locally for instant offline playback. The
-    // store verifies the file first, so stale metadata never becomes a silent
-    // 404 or a format error.
+    // Keep the previous track audible while the next one resolves. The old
+    // source is replaced by startTrack (or stopped by failItem); clearing it
+    // here caused a silent gap on slow MonoChrome/provider resolutions.
+    // A prefetched or previously resolved candidate already has a playable
+    // url. Use it directly instead of asking the provider again; this is what
+    // makes next/auto-advance instant after the prefetcher has run.
+    // Read the latest store item: a candidate selection can reorder the head
+    // while this closure still holds the previous item.
+    const latest = useQueueStore.getState().getItemById(item.id) ?? item;
+    // A verified local download wins over a cached remote URL. Otherwise a
+    // fresh prefetch would stream a track the user already saved, burning
+    // data and breaking strict offline.
     const downloaded = !isOfflineBypassed(item.id)
       ? await useDownloadStore.getState().getPlayableDownload(item.track)
       : undefined;
+    // Only the head candidate is the selected/preferred one. An explicitly
+    // selected candidate must win even if an older candidate has a fresh url.
+    const cached = latest.track.streamCandidates?.[0];
+    if (
+      !downloaded &&
+      cached &&
+      !cached.failed &&
+      cached.stream?.url &&
+      !isStreamExpired(cached) &&
+      !options.allProviders &&
+      !options.providerId
+    ) {
+      await this.startPlayback(latest, cached, signal, options);
+      return;
+    }
+
+    updateItemState(item.id, { status: 'loading', error: undefined });
+
     if (downloaded) {
       try {
         const port = await invoke<number>('stream_server_port');
@@ -222,6 +246,12 @@ export class StreamResolution {
       return;
     }
     if (!candidates || candidates.length === 0) {
+      // A creator can be unavailable on the active provider (region block,
+      // licensing gap, removed upload). Try every other installed streaming
+      // source before surfacing an error.
+      if (await this.tryOtherProviders(item, signal, options)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.noCandidatesFound');
       return;
     }
@@ -256,8 +286,14 @@ export class StreamResolution {
       return;
     }
 
-    const candidate = candidates.find((current) => !current.failed);
+    const candidate = candidates.find(
+      (current) =>
+        !current.failed && candidateMatchesTrack(item.track, current),
+    );
     if (!candidate) {
+      if (await this.tryOtherProviders(item, signal, options)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
       return;
     }
@@ -304,6 +340,50 @@ export class StreamResolution {
     playbackManager.startTrack(item, audioSource, {
       autoPlay: options.autoPlay,
     });
+    // Warm the next item while this one plays. Fire-and-forget; a failure is
+    // only a cache miss, never a playback error.
+    void prefetchUpcomingStreams(1);
+  }
+
+  /**
+   * Last-resort resolution across all other installed streaming providers.
+   * This keeps a track playable when the active provider blocks it in the
+   * user's region but another configured source still has it. Geo-blocks are
+   * never bypassed directly; we only ask providers the user already installed.
+   */
+  private async tryOtherProviders(
+    item: QueueItem,
+    signal: AbortSignal,
+    options: ResolveOptions,
+  ): Promise<boolean> {
+    if (options.allProviders) {
+      return false;
+    }
+    const excluded = new Set(options.excludeProviders ?? []);
+    if (options.providerId) {
+      excluded.add(options.providerId);
+    }
+    const active = getActiveStreamingProvider();
+    if (active) {
+      excluded.add(active.id);
+    }
+
+    const candidates = await resolveAllProviderCandidates(item.track, 8_000, [
+      ...excluded,
+    ]);
+    if (signal.aborted || candidates.length === 0) {
+      return false;
+    }
+
+    useQueueStore.getState().updateItemState(item.id, {
+      track: { ...item.track, streamCandidates: candidates },
+    });
+    await this.tryCandidatesInOrder(item, candidates, signal, {
+      ...options,
+      allProviders: true,
+      excludeProviders: [...excluded],
+    });
+    return useQueueStore.getState().getItemById(item.id)?.status === 'success';
   }
 
   private failItem(itemId: string, errorKey: string): void {

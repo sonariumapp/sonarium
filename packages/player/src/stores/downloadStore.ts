@@ -76,6 +76,7 @@ declare global {
         sensitivity: 'low' | 'medium' | 'high',
       ) => void;
       shareText?: (title: string, text: string) => string;
+      isLowRamDevice?: () => boolean;
       isIgnoringBatteryOptimizations?: () => boolean;
       requestIgnoreBatteryOptimizations?: () => void;
       openExternalUrl?: (url: string) => void;
@@ -98,16 +99,19 @@ declare global {
       ) => void;
       playbackPosition?: () => number;
       playbackDuration?: () => number;
+      playbackIsPlaying?: () => boolean;
     };
     __NUCLEAR_MEDIA_ACTION__?: (action: string, positionMs: number) => void;
     __NUCLEAR_NATIVE_PLAYBACK__?: (event: {
-      type: 'ready' | 'ended' | 'error' | 'position' | 'track-changed';
+      type:
+        'ready' | 'ended' | 'error' | 'position' | 'track-changed' | 'state';
       positionMs?: number;
       durationMs?: number;
       index?: number;
       mediaId?: string;
       code?: string;
       message?: string;
+      playing?: boolean;
     }) => void;
     __NUCLEAR_SHAKE_SKIP__?: () => void;
     __SONARIUM_POWER_SAVE__?: (enabled: boolean) => void;

@@ -23,6 +23,7 @@ type SoundActions = {
   setSrc: (src: AudioSource | null) => void;
   play: () => void;
   pause: () => void;
+  syncStatus: (status: SoundStatus) => void;
   stop: () => void;
   toggle: () => void;
   seekTo: (seconds: number) => void;
@@ -60,6 +61,12 @@ export const useSoundStore = create<SoundState & SoundActions>((set, get) => ({
   pause: () => {
     set({ status: 'paused' });
     Logger.playback.debug('Pause');
+  },
+  syncStatus: (status) => {
+    if (get().status !== status) {
+      set({ status });
+      Logger.playback.debug(`Sync status: ${status}`);
+    }
   },
   stop: () => {
     set({ status: 'stopped', seek: 0 });

@@ -13,6 +13,7 @@ import {
 import { playbackSettings } from '../services/playbackSettings';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useSoundStore } from '../stores/soundStore';
 
 /**
  * Native Android audio output (Media3/ExoPlayer inside SonariumMediaService).
@@ -39,6 +40,8 @@ export const NativeSound: React.FC<SoundProps> = ({
 }) => {
   const eventsRef = useRef({ onTimeUpdate, onEnd, onCanPlay, onError });
   eventsRef.current = { onTimeUpdate, onEnd, onCanPlay, onError };
+  const sourceSetAtRef = useRef(0);
+  const playStartedAtRef = useRef(0);
 
   // Hand the current track and a small resolved lookahead to ExoPlayer. When
   // the bridge has no queue support, or the next url is not resolved, this
@@ -87,10 +90,17 @@ export const NativeSound: React.FC<SoundProps> = ({
         lastSignature = signature;
         syncedUrl = src.url;
         syncedItemId = item.id;
+        sourceSetAtRef.current = Date.now();
+        playStartedAtRef.current = Date.now();
         android.playbackSetQueue(
           JSON.stringify(window.items),
           window.startIndex,
         );
+        // A source swap can arrive while the service is paused by the old
+        // component teardown; keep the transport in step with the store.
+        if (useSoundStore.getState().status === 'playing') {
+          android.playbackPlay?.();
+        }
         return;
       }
 
@@ -99,16 +109,33 @@ export const NativeSound: React.FC<SoundProps> = ({
       }
       syncedUrl = src.url;
       syncedItemId = item.id;
+      sourceSetAtRef.current = Date.now();
+      playStartedAtRef.current = Date.now();
       android.playbackSetSource?.(
         src.url,
         (src.startPositionSeconds ?? 0) * 1000,
       );
+      if (useSoundStore.getState().status === 'playing') {
+        android.playbackPlay?.();
+      }
     };
 
     sync(true);
     const unsubscribe = useQueueStore.subscribe(() => sync(false));
     return () => {
       unsubscribe();
+    };
+  }, [src.url, src.startPositionSeconds]);
+
+  // Only tear the native queue down when the native engine itself unmounts
+  // (engine switch or app teardown). Doing this on every src.url change
+  // stopped the newly started track during transitions.
+  useEffect(() => {
+    const android = window.SonariumAndroid;
+    if (!android) {
+      return;
+    }
+    return () => {
       try {
         if (android.playbackClearQueue) {
           android.playbackClearQueue();
@@ -119,7 +146,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         // bridge may already be gone during reload
       }
     };
-  }, [src.url, src.startPositionSeconds]);
+  }, []);
 
   // Play / pause mirror.
   useEffect(() => {
@@ -128,6 +155,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       return;
     }
     if (status === 'playing') {
+      playStartedAtRef.current = Date.now();
       android.playbackPlay?.();
     } else if (status === 'paused' || status === 'stopped') {
       android.playbackPause?.();
@@ -208,6 +236,16 @@ export const NativeSound: React.FC<SoundProps> = ({
   // Native playback events -> the same callbacks Sound provides from
   // HTMLAudioElement events.
   useEffect(() => {
+    // The service may already be playing when this component mounts (app
+    // restore), so ask once instead of waiting for the next state event.
+    // NativeSound remounts whenever the source changes (key={soundKey}).
+    // At that point the service may not have started the new source yet, so a
+    // false answer must not pause the track the store has just asked to play.
+    // Real pauses arrive through the state event above.
+    const playing = window.SonariumAndroid?.playbackIsPlaying?.();
+    if (playing === true) {
+      useSoundStore.getState().syncStatus('playing');
+    }
     window.__NUCLEAR_NATIVE_PLAYBACK__ = (event) => {
       const handlers = eventsRef.current;
       switch (event.type) {
@@ -215,7 +253,24 @@ export const NativeSound: React.FC<SoundProps> = ({
           handlers.onCanPlay?.();
           break;
         case 'ended':
+          // A source that fails right after it is handed to ExoPlayer can
+          // report ENDED before any audio was produced. Ignoring that first
+          // couple of seconds stops the queue from skipping through tracks.
+          if (Date.now() - sourceSetAtRef.current < 2_500) {
+            break;
+          }
           handlers.onEnd?.();
+          break;
+        case 'state':
+          if (event.playing) {
+            playStartedAtRef.current = Date.now();
+            useSoundStore.getState().syncStatus('playing');
+          } else if (Date.now() - playStartedAtRef.current > 2_500) {
+            // ExoPlayer reports a brief not-playing state while an HLS/FLAC
+            // source spins up. Mirroring that immediately paused the player
+            // through the status effect, so ignore pauses during startup.
+            useSoundStore.getState().syncStatus('paused');
+          }
           break;
         case 'position':
           handlers.onTimeUpdate?.({

@@ -1,5 +1,260 @@
 [
   {
+    "date": "2026-12-13",
+    "description": "bluetooth and cast route changes no longer pause playback through the noisy broadcast",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "native monochrome playback streams directly from the provider instead of the loopback proxy, removing stutter and the long start delay on high-bitrate flac",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "audio effects are created only when active, screen-off playback holds a network wake mode, and bluetooth or usb route changes rebuild the dsp without a glitch",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "next and previous keep the current track audible until the next source resolves, and a transient empty queue no longer stops the media service",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "monochrome matching weighs duration and version tags so remixes, live cuts and covers are not chosen over the real track",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "duplicate monochrome recordings are collapsed into one picker entry",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "description": "tighter search timeouts and a failure cache stop a slow provider search from stacking retries",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "the native player mirrors play/pause changes back to the interface, so a restored session shows the correct transport state",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "background audio keeps playing when android reclaims the activity; only leaving the task stops the service",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "the now playing source label names the provider that is actually streaming, including monochrome, soundcloud and youtube",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "a track blocked on the active source falls back to the other installed streaming sources before showing an error",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "a stuck monochrome resolution can no longer leave a queue item loading forever; retries back off and release the item",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "flac bit depth is read from both camelcase and snakecase payloads",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "the cloudflare playback check follows the active theme, reports verifying and retry states, and completes or cancels within 45 seconds",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "android 8.1 and 9 downloads and backup exports request the legacy write permission",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Android",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "dark-only themes reject a light-mode override from the theme control",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Themes",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "description": "playback errors now show a retry affordance instead of leaving a silent loading state",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.3",
+        "color": "blue"
+      },
+      {
+        "label": "Quality of life",
+        "color": "blue"
+      }
+    ]
+  },
+  {
     "date": "2026-12-11",
     "description": "settings is full-bleed behind the system bars, plugin store metadata is readable, and the artwork is larger",
     "type": "fix",

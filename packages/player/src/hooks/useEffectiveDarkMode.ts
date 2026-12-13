@@ -102,6 +102,11 @@ export const useEffectiveDarkMode = () => {
   };
 
   const setMode = (next: ThemeMode) => {
+    // A dark-only theme cannot honour a light override; keep the top-bar
+    // control from persisting a mode the theme will ignore.
+    if (themeForcesDark && next === 'light') {
+      return;
+    }
     if (next === 'system') {
       void setSetting(`core.${THEME_MODE_SETTING}`, 'system');
       void setSetting(`core.${LEGACY_DARK_SETTING}`, getSystemPrefersDark());

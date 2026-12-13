@@ -25,6 +25,12 @@ import kotlin.math.sqrt
 import org.woheller69.freeDroidWarn.FreeDroidWarn
 
 class MainActivity : TauriActivity() {
+  companion object {
+    // Monochrome's Cloudflare check needs a visible window; background
+    // resolutions must fail fast instead of blocking the playback queue.
+    @Volatile var isResumed: Boolean = false
+  }
+
   private var appWebView: WebView? = null
   private var sensorManager: SensorManager? = null
   private var shakeEnabled = false
@@ -116,7 +122,9 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     // FOSS warning: Google will require developer identity verification for
-    // apps on certified devices from 2026/2027.
+    // apps on certified devices from 2026/2027. Show the upstream notice once
+    // per version so users can read the alternatives instead of discovering
+    // it after an install stops working.
     val installedVersionCode =
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
@@ -157,6 +165,12 @@ class MainActivity : TauriActivity() {
       }
       if (checkSelfPermission(mediaPermission) != PackageManager.PERMISSION_GRANTED) {
         add(mediaPermission)
+      }
+      if (
+        Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+        checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+      ) {
+        add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
       }
     }
     if (missing.isNotEmpty()) {
@@ -223,6 +237,7 @@ class MainActivity : TauriActivity() {
 
   override fun onResume() {
     super.onResume()
+    isResumed = true
     appWebView?.onResume()
     appWebView?.resumeTimers()
     appWebView?.requestFocus()
@@ -230,6 +245,7 @@ class MainActivity : TauriActivity() {
 
   override fun onPause() {
     super.onPause()
+    isResumed = false
     // Keep JS timers alive for background audio and queue transitions. Do not
     // call WebView.onResume() here: resuming a stopped view confuses the input
     // dispatcher and has caused "no focused window" ANRs on OxygenOS.
@@ -256,7 +272,12 @@ class MainActivity : TauriActivity() {
     }
     SonariumMediaService.actionListener = null
     SonariumMediaService.eventListener = null
-    SonariumMediaService.stop(applicationContext)
+    // Only stop audio when the user actually leaves (task swiped away). If
+    // Android reclaims the activity in the background, keep the foreground
+    // service playing so music does not silently die after a long session.
+    if (isFinishing) {
+      SonariumMediaService.stop(applicationContext)
+    }
     super.onDestroy()
   }
 }

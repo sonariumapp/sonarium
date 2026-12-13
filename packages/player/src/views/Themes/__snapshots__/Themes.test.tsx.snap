@@ -673,6 +673,42 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       <span
                                         class="text-left text-base font-bold"
                                       >
+                                        Sonarium
+                                      </span>
+                                      <div
+                                        class="block"
+                                      >
+                                        <span
+                                          aria-hidden="true"
+                                          class="ring-border inline-block size-5 rounded-full ring-2"
+                                          style="background-color: rgb(215, 38, 61);"
+                                        />
+                                        <span
+                                          aria-hidden="true"
+                                          class="ring-border inline-block size-5 rounded-full ring-2"
+                                          style="background-color: rgb(125, 227, 255);"
+                                        />
+                                        <span
+                                          aria-hidden="true"
+                                          class="ring-border inline-block size-5 rounded-full ring-2"
+                                          style="background-color: rgb(20, 31, 47);"
+                                        />
+                                        <span
+                                          aria-hidden="true"
+                                          class="ring-border inline-block size-5 rounded-full ring-2"
+                                          style="background-color: rgb(11, 17, 27);"
+                                        />
+                                      </div>
+                                    </button>
+                                    <button
+                                      aria-pressed="false"
+                                      class="cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-auto flex flex-col justify-between gap-2 px-4 py-2"
+                                      data-headlessui-state=""
+                                      type="button"
+                                    >
+                                      <span
+                                        class="text-left text-base font-bold"
+                                      >
                                         Aurora
                                       </span>
                                       <div

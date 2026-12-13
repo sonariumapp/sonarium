@@ -235,7 +235,50 @@ describe('Stream Resolution Integration', () => {
       expect(currentItem?.error).toBe('streaming:errors.noCandidatesFound');
     });
 
-    it('shows error state when no provider is available to resolve a cached candidate', async () => {
+    it('falls back to another installed provider when the active source has no candidates', async () => {
+      setupMetadataProvider();
+
+      // The active provider (youtube is the fallback active id) has nothing
+      // for this track, which is what a region block or licensing gap looks
+      // like. The other installed source should still resolve it.
+      providersHost.register(
+        new StreamingProviderBuilder()
+          .withId('youtube')
+          .withName('YouTube')
+          .withSearchForTrack(async () => [])
+          .build(),
+      );
+      providersHost.register(
+        new StreamingProviderBuilder()
+          .withId('sonarium-monochrome')
+          .withName('Monochrome')
+          .withSearchForTrack(async (artist, title) => [
+            createMockCandidate('mono-1', `${artist} - ${title}`, {
+              source: { provider: 'sonarium-monochrome', id: 'mono-1' },
+            }),
+          ])
+          .withGetStreamUrl(async (candidateId) =>
+            createMockStream(candidateId, {
+              source: { provider: 'sonarium-monochrome', id: candidateId },
+            }),
+          )
+          .build(),
+      );
+
+      await AlbumWrapper.mountDirectly();
+      await AlbumWrapper.addTrackToQueueByTitle('Countdown');
+
+      await StreamResolutionWrapper.waitForPlayback();
+
+      const currentItem = StreamResolutionWrapper.getCurrentQueueItem();
+      expect(currentItem?.status).toBe('success');
+      expect(currentItem?.track.streamCandidates?.[0]?.source?.provider).toBe(
+        'sonarium-monochrome',
+      );
+      expect(StreamResolutionWrapper.getSoundState().src?.url).toBeTruthy();
+    });
+
+    it('plays a fresh cached candidate even when no provider is available', async () => {
       setupMetadataProvider();
 
       useQueueStore.setState({
@@ -262,11 +305,12 @@ describe('Stream Resolution Integration', () => {
 
       await AlbumWrapper.mountDirectly();
 
-      await StreamResolutionWrapper.waitForError();
-
-      const currentItem = StreamResolutionWrapper.getCurrentQueueItem();
-      expect(currentItem?.status).toBe('error');
-      expect(currentItem?.error).toBe('streaming:errors.noProviderAvailable');
+      await waitFor(() => {
+        expect(StreamResolutionWrapper.getCurrentQueueItem()?.status).toBe(
+          'success',
+        );
+      });
+      expect(StreamResolutionWrapper.getSoundState().src).toBeDefined();
     });
 
     it('shows error state when all candidates fail', async () => {

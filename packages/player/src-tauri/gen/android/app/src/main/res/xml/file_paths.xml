@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-  <external-path name="my_images" path="." />
-  <cache-path name="my_cache_images" path="." />
+  <!-- The WebView file chooser only shares camera captures written to the
+       app's external Pictures directory. Do not expose the whole external
+       storage tree through the FileProvider. -->
+  <external-files-path name="capture" path="Pictures/" />
+  <cache-path name="cache" path="." />
 </paths>
