@@ -142,6 +142,17 @@ export class NonRetryableStreamError extends Error {
   }
 }
 
+export class RetryableStreamError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterMs = 2_000,
+    readonly maxAttempts = 2,
+  ) {
+    super(message);
+    this.name = 'RetryableStreamError';
+  }
+}
+
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -156,6 +167,13 @@ const withRetry = async <T>(
     } catch (error) {
       if (error instanceof NonRetryableStreamError) {
         throw error;
+      }
+      if (error instanceof RetryableStreamError) {
+        if (attempt >= error.maxAttempts - 1) {
+          throw error;
+        }
+        await sleep(error.retryAfterMs);
+        continue;
       }
       if (attempt === maxAttempts - 1) {
         throw error;

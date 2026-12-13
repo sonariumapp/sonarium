@@ -4,7 +4,7 @@ import type { StreamingProvider } from '@nuclearplayer/plugin-sdk';
 import { errorMessage } from '../utils/errorMessage';
 import { monochromeHost, type MonochromeStreamInfo } from './monochromeHost';
 import { providersHost } from './providersHost';
-import { NonRetryableStreamError } from './streamingHost';
+import { NonRetryableStreamError, RetryableStreamError } from './streamingHost';
 
 export const MONOCHROME_PROVIDER_ID = 'sonarium-monochrome';
 
@@ -260,8 +260,16 @@ export const registerBuiltInMonochromeProvider = (): void => {
       } catch (error) {
         // A 404/"no stream" is final for this candidate. Retrying it four
         // times only holds the queue in loading.
-        if (/no stream for this track/i.test(errorMessage(error))) {
-          throw new NonRetryableStreamError(errorMessage(error));
+        const message = errorMessage(error);
+        if (/no stream for this track/i.test(message)) {
+          throw new NonRetryableStreamError(message);
+        }
+        if (
+          /timeout|timed out|failed to connect|enetunreach|429|too many requests|\b5\d\d\b/i.test(
+            message,
+          )
+        ) {
+          throw new RetryableStreamError(message, 8_000, 2);
         }
         throw error;
       }

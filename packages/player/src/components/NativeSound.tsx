@@ -91,6 +91,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         syncedUrl = src.url;
         syncedItemId = item.id;
         sourceSetAtRef.current = Date.now();
+        playStartedAtRef.current = Date.now();
         android.playbackSetQueue(
           JSON.stringify(window.items),
           window.startIndex,
@@ -109,6 +110,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       syncedUrl = src.url;
       syncedItemId = item.id;
       sourceSetAtRef.current = Date.now();
+      playStartedAtRef.current = Date.now();
       android.playbackSetSource?.(
         src.url,
         (src.startPositionSeconds ?? 0) * 1000,
