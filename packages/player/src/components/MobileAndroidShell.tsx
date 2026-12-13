@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { BaseDirectory, writeFile } from '@tauri-apps/plugin-fs';
 import {
   AlertCircle,
+  BatteryWarning,
   Check,
   ChevronDown,
   Disc,
@@ -29,7 +30,6 @@ import {
   Sliders,
   Trash2,
   X,
-  Zap,
 } from 'lucide-react';
 import { parseBlob } from 'music-metadata';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
@@ -396,6 +396,7 @@ export const MobileAndroidShell: FC = () => {
   const offlineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.offlineDrawerOpen,
   );
+  const [batteryExempt, setBatteryExempt] = useState<boolean | null>(null);
   const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
   const setOfflineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.setOfflineDrawerOpen,
@@ -406,6 +407,26 @@ export const MobileAndroidShell: FC = () => {
   const setStreamPickerOpen = useMobileEnhancementsStore(
     (s) => s.setMobileStreamPickerOpen,
   );
+  // The exemption changes while the app is in the background (the user grants
+  // it in system settings). Re-read it when the drawer opens or the app comes
+  // back, otherwise the "Fix background playback" row stays stale and looks
+  // like a dead button.
+  useEffect(() => {
+    const refresh = () => {
+      setBatteryExempt(
+        window.SonariumAndroid?.isIgnoringBatteryOptimizations?.() ?? true,
+      );
+    };
+    if (offlineDrawerOpen) {
+      refresh();
+    }
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [offlineDrawerOpen]);
   const [searchingAllStreams, setSearchingAllStreams] = useState(false);
   const [heartBurstKey, setHeartBurstKey] = useState(0);
   const [sleepRemainingMin, setSleepRemainingMin] = useState<number | null>(
@@ -1142,27 +1163,29 @@ export const MobileAndroidShell: FC = () => {
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {window.SonariumAndroid?.isIgnoringBatteryOptimizations &&
-              !window.SonariumAndroid.isIgnoringBatteryOptimizations() && (
-                <button
-                  onClick={() => {
-                    haptic('medium');
-                    window.SonariumAndroid?.requestIgnoreBatteryOptimizations?.();
-                  }}
-                  className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
-                >
-                  <div>
-                    <div className="font-extrabold">
-                      Fix background playback stopping
-                    </div>
-                    <div className="text-[11px] opacity-85">
-                      Allow unrestricted battery so Android does not freeze
-                      playback when the screen is off.
-                    </div>
+            {batteryExempt === false && (
+              <button
+                onClick={() => {
+                  haptic('medium');
+                  window.SonariumAndroid?.requestIgnoreBatteryOptimizations?.();
+                }}
+                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
+              >
+                <div>
+                  <div className="font-extrabold">
+                    Fix background playback stopping
                   </div>
-                  <Zap size={18} className="text-accent-orange shrink-0" />
-                </button>
-              )}
+                  <div className="text-[11px] opacity-85">
+                    Allow unrestricted battery so Android does not freeze
+                    playback when the screen is off.
+                  </div>
+                </div>
+                <BatteryWarning
+                  size={18}
+                  className="text-accent-orange shrink-0"
+                />
+              </button>
+            )}
 
             <div className="grid grid-cols-3 gap-2">
               <button
