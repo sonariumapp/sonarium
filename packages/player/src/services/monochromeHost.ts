@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
+import { guardOutgoingRequest } from './privacyGuard';
+
 export type MonochromeSearchResult = {
   id: string;
   title: string;
@@ -28,7 +30,21 @@ export type MonochromeStreamInfo = {
 const invokeMonochrome = <T>(
   command: string,
   args: Record<string, unknown> = {},
-): Promise<T> => invoke<T>(`plugin:sonarium-monochrome|${command}`, args);
+): Promise<T> => {
+  // The Kotlin plugin owns its own OkHttp client, so the Rust stream-proxy
+  // gate never sees these calls. Enforce strict offline here, before the
+  // session, search, pick or probe can reach apiv2.monochrome.st.
+  if (command !== 'set_challenge_theme') {
+    try {
+      guardOutgoingRequest(`https://apiv2.monochrome.st/${command}`, {
+        kind: 'app-api',
+      });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+  return invoke<T>(`plugin:sonarium-monochrome|${command}`, args);
+};
 
 // The native plugin can block on the Cloudflare challenge. Never leave the
 // queue item loading forever if the challenge or the network wedges.

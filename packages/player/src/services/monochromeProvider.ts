@@ -264,11 +264,13 @@ export const registerBuiltInMonochromeProvider = (): void => {
         if (/no stream for this track/i.test(message)) {
           throw new NonRetryableStreamError(message);
         }
-        if (
+        // A dismissed Cloudflare check is not a transient network error;
+        // retrying reopens the dialog 8 seconds later.
+        const retryable =
           /timeout|timed out|failed to connect|enetunreach|429|too many requests|\b5\d\d\b/i.test(
             message,
-          )
-        ) {
+          ) && !/playback check/i.test(message);
+        if (retryable) {
           throw new RetryableStreamError(message, 8_000, 2);
         }
         throw error;

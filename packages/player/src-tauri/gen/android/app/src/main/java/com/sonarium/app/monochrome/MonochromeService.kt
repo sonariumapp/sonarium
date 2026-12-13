@@ -23,6 +23,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -49,6 +51,9 @@ object MonochromeService {
   private const val CHALLENGE_TIMEOUT_MS = 45_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
+  // Metadata and FLAC-header probes are blocking OkHttp calls. Keep them off
+  // ForkJoinPool.commonPool so a slow lookup cannot starve the shared pool.
+  private val ioExecutor: ExecutorService = Executors.newFixedThreadPool(2)
 
   private const val PREFS_NAME = "sonarium-monochrome"
   private const val KEY_SESSION = "session"
@@ -301,6 +306,9 @@ object MonochromeService {
     exclude: List<String>,
   ): Map<String, Any?> {
     val id = normalizeTrackId(trackId, url)
+    // The metadata request only needs the id, so start it before the session,
+    // pick and probe round trips and let it overlap with them.
+    val metaFuture = CompletableFuture.supplyAsync({ fetchMetadata(id) }, ioExecutor)
     val context = activity.applicationContext
     val excluded = LinkedHashSet<String>()
     exclude.mapNotNull { it.trim().takeIf(String::isNotBlank) }
@@ -350,12 +358,11 @@ object MonochromeService {
             "ogg" -> "vorbis"
             else -> null
           }
-          // Metadata and the flac header are independent; fetch them in
-          // parallel so pressing play does not wait for both round trips.
-          val metaFuture = CompletableFuture.supplyAsync { fetchMetadata(id) }
+          // The flac header is independent of the metadata request, so fetch
+          // it on the same pool while the metadata future finishes.
           val flacFuture =
             if (container == "flac") {
-              CompletableFuture.supplyAsync { runCatching { fetchFlacInfo(playableUrl) }.getOrNull() }
+              CompletableFuture.supplyAsync({ fetchFlacInfo(playableUrl) }, ioExecutor)
             } else {
               CompletableFuture.completedFuture(null)
             }
@@ -491,7 +498,11 @@ object MonochromeService {
         .execute()
         .use { response ->
           if (response.code !in 200..299) return null
-          val bytes = response.body?.bytes() ?: return null
+          // A CDN that ignores Range can send the whole file. Never buffer it
+          // beyond the 64-byte STREAMINFO header.
+          val source = response.body?.source() ?: return null
+          source.request(64)
+          val bytes = source.buffer.readByteArray(minOf(64L, source.buffer.size))
           if (bytes.size < 26) return null
           if (bytes[0] != 'f'.code.toByte() ||
             bytes[1] != 'L'.code.toByte() ||
