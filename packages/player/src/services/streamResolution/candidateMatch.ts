@@ -46,6 +46,12 @@ export const candidateMatchesTrack = (
   track: Track,
   candidate: StreamCandidate,
 ): boolean => {
+  // Scope this to Monochrome: its picker can return a same-length sibling
+  // track. The generic providers already match on title/duration and their
+  // harness candidates do not always carry the album title.
+  if (candidate.source?.provider !== 'sonarium-monochrome') {
+    return true;
+  }
   if (!candidate.title) {
     return true;
   }

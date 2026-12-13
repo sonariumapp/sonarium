@@ -4,7 +4,7 @@ import type { StreamCandidate, Track } from '@nuclearplayer/model';
 
 import { candidateMatchesTrack } from './candidateMatch';
 
-const source = { provider: 'test', id: '1' };
+const source = { provider: 'sonarium-monochrome', id: '1' };
 
 const track: Track = {
   title: 'Demiurge',
