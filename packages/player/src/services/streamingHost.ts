@@ -29,6 +29,19 @@ const pendingStreamRequests = new Map<
   Promise<StreamCandidate | undefined>
 >();
 
+// SoundCloud serves 30 s previews for many uploads. Playing one for a normal
+// album track sounds like an unrelated clip (or an ad) before the real song.
+const isPreviewCandidate = (
+  track: Track,
+  candidate: StreamCandidate,
+): boolean =>
+  Boolean(
+    track.durationMs &&
+    track.durationMs >= 90_000 &&
+    candidate.durationMs &&
+    candidate.durationMs < 60_000,
+  );
+
 const pruneCandidateCache = (): void => {
   if (candidateCache.size <= CANDIDATES_CACHE_MAX_ENTRIES) {
     return;
@@ -231,7 +244,9 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
 
           const result: StreamResolutionResult = {
             success: true,
-            candidates,
+            candidates: candidates.filter(
+              (candidate) => !isPreviewCandidate(track, candidate),
+            ),
           };
           candidateCache.set(cacheKey, {
             result,
@@ -381,7 +396,9 @@ export const resolveAllProviderCandidates = async (
         continue;
       }
       seen.add(key);
-      merged.push(c);
+      if (!isPreviewCandidate(track, c)) {
+        merged.push(c);
+      }
     }
   }
   return merged;

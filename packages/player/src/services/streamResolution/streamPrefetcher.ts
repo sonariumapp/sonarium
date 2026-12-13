@@ -9,6 +9,7 @@ import {
   isStreamExpired,
   streamingHost,
 } from '../streamingHost';
+import { candidateMatchesTrack } from './candidateMatch';
 import { candidatesForTrack } from './candidateSource';
 
 /**
@@ -57,7 +58,7 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
   });
 
   for (const candidate of candidates) {
-    if (candidate.failed) {
+    if (candidate.failed || !candidateMatchesTrack(item.track, candidate)) {
       continue;
     }
     const resolved = await streamingHost.resolveStreamForCandidate(candidate);

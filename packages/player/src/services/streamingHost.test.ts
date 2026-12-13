@@ -76,6 +76,48 @@ describe('streamingHost', () => {
       expect(searchForTrack).toHaveBeenCalledTimes(1);
     });
 
+    it('drops short previews for a full-length track', async () => {
+      providersHost.register({
+        id: 'soundcloud-stream',
+        kind: 'streaming',
+        name: 'SoundCloud',
+        searchForTrack: vi.fn().mockResolvedValue([
+          {
+            id: 'preview',
+            title: 'Demiurge',
+            durationMs: 30_000,
+            source: { provider: 'soundcloud-stream', id: 'preview' },
+            failed: false,
+          },
+          {
+            id: 'full',
+            title: 'Demiurge',
+            durationMs: 442_000,
+            source: { provider: 'soundcloud-stream', id: 'full' },
+            failed: false,
+          },
+        ]),
+        getStreamUrl: vi.fn(),
+      } as StreamingProvider);
+      providersHost.setActive('streaming', 'soundcloud-stream');
+
+      const track: Track = {
+        title: 'Demiurge',
+        durationMs: 442_000,
+        artists: [{ name: 'Meshuggah', roles: [] }],
+        source: { provider: 'test', id: 'track-1' },
+      };
+
+      const result = await streamingHost.resolveCandidatesForTrack(track);
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.candidates.map((candidate) => candidate.id)).toEqual([
+          'full',
+        ]);
+      }
+    });
+
     it('searches for track and returns candidates', async () => {
       const mockCandidates = [
         {

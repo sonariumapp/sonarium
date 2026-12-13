@@ -14,6 +14,7 @@ import {
   streamingHost,
 } from '../streamingHost';
 import { AudioSourceFactory } from './audioSource';
+import { candidateMatchesTrack } from './candidateMatch';
 import { candidatesForTrack } from './candidateSource';
 import { isOfflineBypassed } from './offlineBypass';
 import { prefetchUpcomingStreams } from './streamPrefetcher';
@@ -285,7 +286,10 @@ export class StreamResolution {
       return;
     }
 
-    const candidate = candidates.find((current) => !current.failed);
+    const candidate = candidates.find(
+      (current) =>
+        !current.failed && candidateMatchesTrack(item.track, current),
+    );
     if (!candidate) {
       if (await this.tryOtherProviders(item, signal, options)) {
         return;
