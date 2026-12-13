@@ -96,7 +96,7 @@ class SonariumMediaService : MediaSessionService() {
     private const val CHANNEL_ID = "sonarium_playback"
     private const val NOTIFICATION_ID = 4242
     private const val MEDIA_ID = "sonarium-current"
-    private const val ARTWORK_MAX_DIMENSION = 512
+
     // Refuse anything above this: real covers compress far smaller, so hitting
     // the cap means the body is not a cover we should spend memory on.
     private const val ARTWORK_MAX_BYTES = 8 * 1024 * 1024
@@ -261,6 +261,17 @@ class SonariumMediaService : MediaSessionService() {
   private var suppressStateUntil = 0L
   private var lastPlayerErrorAt = 0L
   private var stallCheck: Runnable? = null
+
+  // Low-RAM devices decode smaller covers; 512px is wasteful on a 1 GB phone.
+  private val artworkMaxDimension: Int
+    get() =
+      if ((getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+          ?.isLowRamDevice == true
+      ) {
+        384
+      } else {
+        512
+      }
   private var nativeEq: Equalizer? = null
   private var nativeBass: BassBoost? = null
   private var nativeLoudness: LoudnessEnhancer? = null
@@ -453,15 +464,37 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun armStallWatchdog() {
     cancelStallWatchdog()
+    val exo = nativePlayer ?: return
+    // Only treat buffering as a stall when no new data arrives. A slow but
+    // healthy stream keeps moving bufferedPosition; a dead URL does not.
+    var lastBuffered = exo.bufferedPosition
+    var idleChecks = 0
     val runnable =
-      Runnable {
-        val exo = nativePlayer ?: return@Runnable
-        if (exo.playbackState == Player.STATE_BUFFERING && exo.playWhenReady) {
-          emit("error", "code" to "stalled", "message" to "Playback stalled while buffering")
+      object : Runnable {
+        override fun run() {
+          val player = nativePlayer ?: return
+          if (player.playbackState != Player.STATE_BUFFERING || !player.playWhenReady) {
+            return
+          }
+          val buffered = player.bufferedPosition
+          // Any change counts as progress. A seek can move bufferedPosition
+          // backwards while the stream is fine, and a strictly-greater test
+          // would then look like a stall.
+          if (buffered != lastBuffered) {
+            lastBuffered = buffered
+            idleChecks = 0
+          } else {
+            idleChecks += 1
+          }
+          if (idleChecks >= 2) {
+            emit("error", "code" to "stalled", "message" to "Playback stalled while buffering")
+          } else {
+            mainHandler.postDelayed(this, 5_000)
+          }
         }
       }
     stallCheck = runnable
-    mainHandler.postDelayed(runnable, 10_000)
+    mainHandler.postDelayed(runnable, 5_000)
   }
 
   private fun cancelStallWatchdog() {
@@ -555,10 +588,11 @@ class SonariumMediaService : MediaSessionService() {
         androidx.media3.exoplayer.DefaultLoadControl.Builder()
           .setBufferDurationsMs(
             15_000, // minimum buffer
-            90_000, // maximum buffer
+            50_000, // maximum buffer
             1_500, // start playback
             4_000, // resume after a rebuffer
           )
+          .setTargetBufferBytes(6 * 1024 * 1024)
           .build(),
       )
       .build()
@@ -593,7 +627,10 @@ class SonariumMediaService : MediaSessionService() {
           }
 
           override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (!isPlaying) cancelStallWatchdog()
+            // Do not cancel the stall watchdog here: ExoPlayer reports
+            // isPlaying=false right after entering BUFFERING, which would
+            // disarm the runnable for exactly the mid-track stalls it exists
+            // for. The runnable re-checks playbackState and playWhenReady.
             syncMirrorFromNative()
             // Keep the webview transport icon in sync when the service
             // resumes, pauses or hands playback back without a JS command.
@@ -741,7 +778,10 @@ class SonariumMediaService : MediaSessionService() {
 
   override fun onDestroy() {
     instance = null
-    mainHandler.removeCallbacks(detachForegroundRunnable)
+    stopTicking()
+    // Also removes the stall watchdog and any pending foreground detach, so
+    // no runnable holds the destroyed service.
+    mainHandler.removeCallbacksAndMessages(null)
     artworkExecutor.shutdownNow()
     releaseWakeLock()
     unregisterNoisy()
@@ -1409,7 +1449,7 @@ class SonariumMediaService : MediaSessionService() {
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
     val opts = BitmapFactory.Options().apply {
-      inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, ARTWORK_MAX_DIMENSION)
+      inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, artworkMaxDimension)
     }
     val decoded = BitmapFactory.decodeByteArray(bytes, 0, read, opts) ?: return null
     val scaled = scale(decoded)
@@ -1427,7 +1467,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun scale(src: Bitmap): Bitmap {
-    val max = ARTWORK_MAX_DIMENSION
+    val max = artworkMaxDimension
     if (src.width <= max && src.height <= max) return src
     val ratio = minOf(max.toFloat() / src.width, max.toFloat() / src.height)
     val scaled = Bitmap.createScaledBitmap(src, (src.width * ratio).toInt(), (src.height * ratio).toInt(), true)
