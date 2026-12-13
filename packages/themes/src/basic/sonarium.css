@@ -1,0 +1,56 @@
+/* Sonarium brand theme, derived from the website palette.
+   Deep ink surfaces, the Sonarium red for primary actions and the cyan ring
+   from the site. Flat surfaces: no gradients, the composition carries it. */
+:root[data-theme-id='sonarium:brand'] {
+  --background: #fbe7ea;
+  --foreground: #23171b;
+  --muted: #fff6f8;
+  --muted-foreground: #6d5258;
+  --card: #fffafb;
+  --card-foreground: #23171b;
+  --popover: #fffafb;
+  --popover-foreground: #23171b;
+  --input: #ffffff;
+  --input-foreground: #23171b;
+  --primary: #c0122f;
+  --primary-foreground: #ffffff;
+  --border: #23171b;
+  --border-width: 1px;
+  --ring: #007ea7;
+  --overlay: rgb(35 23 27 / 0.4);
+  --accent-red: #c0122f;
+  --accent-cyan: #007ea7;
+  --background-gradient: none;
+  --muted-gradient: none;
+  --card-gradient: none;
+  --popover-gradient: none;
+  --input-gradient: none;
+  --primary-gradient: none;
+}
+
+:root[data-theme-id='sonarium:brand'][data-theme='dark'] {
+  --background: #0b111b;
+  --foreground: #eef4fc;
+  --muted: #101827;
+  --muted-foreground: #9fb0c4;
+  --card: #141f2f;
+  --card-foreground: #eef4fc;
+  --popover: #141f2f;
+  --popover-foreground: #eef4fc;
+  --input: #101827;
+  --input-foreground: #eef4fc;
+  --primary: #d7263d;
+  --primary-foreground: #ffffff;
+  --border: #2a3a52;
+  --border-width: 1px;
+  --ring: #7de3ff;
+  --overlay: rgb(5 8 13 / 0.6);
+  --accent-red: #d7263d;
+  --accent-cyan: #7de3ff;
+  --background-gradient: none;
+  --muted-gradient: none;
+  --card-gradient: none;
+  --popover-gradient: none;
+  --input-gradient: none;
+  --primary-gradient: none;
+}
