@@ -211,10 +211,17 @@ const createProvidersHost = (): ProvidersHost => {
       const preferredStreaming = findPreferred('streaming');
       const keepPreferredStreaming =
         preferredStreaming !== undefined && autoSelected.has('streaming');
+      // A metadata plugin can advertise a streamer (SoundCloud does). That
+      // pairing must not displace the preferred lossless provider once the
+      // bootstrap has selected it; the explicit Sources choice still wins.
+      const keepLossless =
+        store.getActive('streaming')?.toLowerCase().includes('monochrome') ===
+        true;
       if (
         pairedStreamingProviderId &&
         store.getActive('streaming') !== pairedStreamingProviderId &&
-        !keepPreferredStreaming
+        !keepPreferredStreaming &&
+        !keepLossless
       ) {
         store.setActive('streaming', pairedStreamingProviderId);
       }
@@ -238,4 +245,7 @@ export const providersHost: ProvidersHost = createProvidersHost();
 
 setupStreamingPairingSync(providersHost);
 
-void initializeProvidersStore();
+// Startup awaits this before registering providers. Loading the persisted
+// selection later would wipe an auto-selected provider and let the first
+// plugin (SoundCloud) win over the Monochrome preference.
+export const providersStoreReady: Promise<void> = initializeProvidersStore();

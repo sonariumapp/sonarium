@@ -208,6 +208,34 @@ describe('Providers service', () => {
       expect(useProvidersStore.getState().active.streaming).toBe('stream-a');
     });
 
+    it('keeps monochrome when a metadata provider declares another streamer', () => {
+      const paired = {
+        id: 'soundcloud',
+        kind: 'metadata',
+        name: 'SoundCloud',
+        streamingProviderId: 'soundcloud-stream',
+      } as MetadataProvider;
+      providersHost.register(paired);
+      providersHost.register(
+        createProvider('soundcloud-stream', 'streaming', 'SoundCloud'),
+      );
+      providersHost.register(
+        createProvider('sonarium-monochrome', 'streaming', 'Monochrome'),
+      );
+      useProvidersStore.setState({
+        active: {
+          metadata: 'soundcloud',
+          streaming: 'sonarium-monochrome',
+        },
+      });
+
+      providersHost.resolveActiveOnBootstrap();
+
+      expect(useProvidersStore.getState().active.streaming).toBe(
+        'sonarium-monochrome',
+      );
+    });
+
     it('does not touch streaming when the active metadata has no pair', () => {
       providersHost.register(createProvider('meta', 'metadata', 'Meta'));
       providersHost.register(createProvider('stream-a', 'streaming', 'A'));
@@ -219,6 +247,24 @@ describe('Providers service', () => {
       providersHost.resolveActiveOnBootstrap();
 
       expect(useProvidersStore.getState().active.streaming).toBe('stream-b');
+    });
+
+    it('returns to monochrome after a late store load clears the auto selection', () => {
+      providersHost.register(
+        createProvider('soundcloud-stream', 'streaming', 'SoundCloud'),
+      );
+      providersHost.register(
+        createProvider('sonarium-monochrome', 'streaming', 'Monochrome'),
+      );
+      // The persisted provider file can resolve after the first provider
+      // registered and wipe the automatic choice.
+      useProvidersStore.setState({ active: {} });
+
+      providersHost.resolveActiveOnBootstrap();
+
+      expect(useProvidersStore.getState().active.streaming).toBe(
+        'sonarium-monochrome',
+      );
     });
 
     it('moves the old downloaded Monochrome provider to the built-in one', () => {
