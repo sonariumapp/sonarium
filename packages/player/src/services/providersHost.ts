@@ -248,4 +248,7 @@ setupStreamingPairingSync(providersHost);
 // Startup awaits this before registering providers. Loading the persisted
 // selection later would wipe an auto-selected provider and let the first
 // plugin (SoundCloud) win over the Monochrome preference.
-export const providersStoreReady: Promise<void> = initializeProvidersStore();
+// A corrupt provider file or a failed IPC must not abort the whole startup.
+// Falling back to an empty selection is safe; the bootstrap re-picks.
+export const providersStoreReady: Promise<void> =
+  initializeProvidersStore().catch(() => {});
