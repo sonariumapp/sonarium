@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlin.math.sqrt
+import org.woheller69.freeDroidWarn.FreeDroidWarn
 
 class MainActivity : TauriActivity() {
   companion object {
@@ -120,6 +121,18 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    // FOSS warning: Google will require developer identity verification for
+    // apps on certified devices from 2026/2027. Show the upstream notice once
+    // per version so users can read the alternatives instead of discovering
+    // it after an install stops working.
+    val installedVersionCode =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
+      } else {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, 0).versionCode
+      }
+    FreeDroidWarn.showWarningOnUpgrade(this, installedVersionCode)
     WindowCompat.setDecorFitsSystemWindows(window, false)
     window.statusBarColor = Color.TRANSPARENT
     window.navigationBarColor = Color.TRANSPARENT

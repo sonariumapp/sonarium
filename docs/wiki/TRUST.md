@@ -73,6 +73,15 @@ apksigner verify --print-certs sonarium-1.0.3.apk
 compare the hash with the release page and the certificate with the fingerprint
 above. if they do not match, do not install it.
 
+## google developer verification
+
+android apps on certified devices with play services will require developer
+identity verification from 2026/2027. sonarium is a foss/sideloaded app and
+uses the [FreeDroidWarn](https://github.com/woheller69/FreeDroidWarn) notice to
+explain this once per version. the app continues to work on lineageos, /e/os,
+calyxos, grapheneos and any device without play services, and it can always be
+installed over adb.
+
 ## if an antivirus still complains
 
 1. compare the hash with the release page; a modified apk is the real risk

@@ -68,6 +68,19 @@ key and beta.2 was unsigned, so their fingerprints will not match. if
 you build from source you skip the trust question entirely, that is
 the best verification there is.
 
+## what is the google developer verification warning?
+
+starting in 2026/2027 google will require every developer to submit personal
+identity details before an app can run on a certified android device with play
+services. sonarium uses the
+[FreeDroidWarn](https://github.com/woheller69/FreeDroidWarn) library to show
+that notice once per app version, with links to the alternatives.
+
+the practical options are: use a free android system without play services
+(lineageos, /e/os, calyxos, grapheneos), remove play services if it is a system
+app, or keep installing apps over adb. a device without play services, like
+lineageos, is not subject to the certified-device requirement.
+
 ## what if an artist is blocked in my country?
 
 sonarium keeps several streaming sources. a track that the active source
