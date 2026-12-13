@@ -72,8 +72,14 @@ export class PlaybackManager {
     }
     if (!src) {
       this.playRequested = true;
+      if (item.status === 'loading') {
+        return;
+      }
       if (item.status === 'error') {
+        // The recovery listener owns the next resolve; also resolving here
+        // starts two provider round trips for one tap.
         eventBus.emit('streamSourceInvalid', item.track);
+        return;
       }
       if (isAndroidRuntime()) {
         // Cold start deliberately deferred the first resolve; this is the

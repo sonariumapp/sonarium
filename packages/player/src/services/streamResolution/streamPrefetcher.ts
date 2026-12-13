@@ -43,6 +43,15 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
     return;
   }
 
+  // Do not overwrite a candidate the user selected while the prefetch was in
+  // flight. Only write the fetched list when the head is unchanged.
+  const latest = useQueueStore.getState().getItemById(item.id);
+  const latestHead = latest?.track.streamCandidates?.[0]?.id;
+  const snapshotHead = item.track.streamCandidates?.[0]?.id;
+  if (latest && latestHead !== snapshotHead) {
+    return;
+  }
+
   useQueueStore.getState().updateItemState(item.id, {
     track: { ...item.track, streamCandidates: candidates },
   });
@@ -56,7 +65,9 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
       useQueueStore.getState().updateCandidate(item.id, resolved);
       return;
     }
-    useQueueStore.getState().removeCandidate(item.id, candidate.id);
+    // A prefetch is best-effort. Leave failed candidates in place so a
+    // transient network blip does not erase a good source before the track
+    // is actually reached.
   }
 };
 

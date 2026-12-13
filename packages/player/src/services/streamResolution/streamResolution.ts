@@ -60,10 +60,17 @@ export class StreamResolution {
     // Read the latest store item: a candidate selection can reorder the head
     // while this closure still holds the previous item.
     const latest = useQueueStore.getState().getItemById(item.id) ?? item;
+    // A verified local download wins over a cached remote URL. Otherwise a
+    // fresh prefetch would stream a track the user already saved, burning
+    // data and breaking strict offline.
+    const downloaded = !isOfflineBypassed(item.id)
+      ? await useDownloadStore.getState().getPlayableDownload(item.track)
+      : undefined;
     // Only the head candidate is the selected/preferred one. An explicitly
     // selected candidate must win even if an older candidate has a fresh url.
     const cached = latest.track.streamCandidates?.[0];
     if (
+      !downloaded &&
       cached &&
       !cached.failed &&
       cached.stream?.url &&
@@ -77,12 +84,6 @@ export class StreamResolution {
 
     updateItemState(item.id, { status: 'loading', error: undefined });
 
-    // Check if track is downloaded locally for instant offline playback. The
-    // store verifies the file first, so stale metadata never becomes a silent
-    // 404 or a format error.
-    const downloaded = !isOfflineBypassed(item.id)
-      ? await useDownloadStore.getState().getPlayableDownload(item.track)
-      : undefined;
     if (downloaded) {
       try {
         const port = await invoke<number>('stream_server_port');
