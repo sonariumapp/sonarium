@@ -25,28 +25,59 @@ export const resources = {
   zh_CN,
 } as const;
 
-i18n.use(initReactI18next).init({
-  resources,
-  lng: 'en_US',
-  fallbackLng: 'en_US',
-  defaultNS: 'common',
-  ns: [
-    'common',
-    'navigation',
-    'search',
-    'artist',
-    'themes',
-    'settings',
-    'dashboard',
-    'plugins',
-    'streaming',
-  ],
-  interpolation: {
-    escapeValue: false,
-  },
-  react: {
-    useSuspense: true,
-  },
-});
+// Keep the document language in sync so screen readers, font fallback and
+// hyphenation follow the selected locale instead of staying on English.
+const applyDocumentLanguage = (locale: string): void => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale.replaceAll('_', '-');
+  }
+};
+
+i18n.on('languageChanged', applyDocumentLanguage);
+
+void i18n
+  .use(initReactI18next)
+  .init({
+    resources,
+    lng: 'en_US',
+    fallbackLng: 'en_US',
+    defaultNS: 'common',
+    ns: [
+      'common',
+      'navigation',
+      'history',
+      'sources',
+      'discovery',
+      'favorites',
+      'playlists',
+      'search',
+      'artist',
+      'album',
+      'themes',
+      'dashboard',
+      'plugins',
+      'flatpak',
+      'preferences',
+      'queue',
+      'track',
+      'trackTable',
+      'pagination',
+      'streaming',
+      'dsp',
+      'playerBar',
+      'lyrics',
+      'logs',
+      'remote',
+      'titleBar',
+      'changelog',
+    ],
+    interpolation: {
+      escapeValue: false,
+    },
+    react: {
+      useSuspense: true,
+    },
+  })
+  .then(() => applyDocumentLanguage(i18n.language));
 
 export default i18n;
