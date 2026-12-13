@@ -538,7 +538,9 @@ object MonochromeService {
         // /default/track/<id> instead of the media URL; ExoPlayer cannot play
         // that and would error/skip through the queue.
         if (finalUrl.contains("/default/track/")) {
-          Log.w(TAG, "Probe resolved to a track page, not audio: $finalUrl")
+          // The track URL carries a short-lived session token; keep it out
+          // of logcat and bug reports.
+          Log.w(TAG, "Probe resolved to a track page, not audio: ${finalUrl.substringBefore('?')}")
           return ProbeResult.Failed
         }
         if (contentType.contains("text/html")) {

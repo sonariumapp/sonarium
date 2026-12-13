@@ -200,6 +200,20 @@ fn check_download_url(url: &str, strict_offline: bool) -> Result<reqwest::Url, S
     Ok(parsed)
 }
 
+/// Keep only the origin before a URL reaches the log. Signed media URLs put
+/// credentials in the query or the path, and the path can also carry the
+/// caller IP. The host is enough to diagnose a download failure.
+fn log_url(url: &str) -> String {
+    reqwest::Url::parse(url)
+        .ok()
+        .and_then(|parsed| {
+            parsed
+                .host_str()
+                .map(|host| format!("{}://{}", parsed.scheme(), host))
+        })
+        .unwrap_or_else(|| "<invalid url>".to_string())
+}
+
 #[command]
 #[specta::specta]
 pub async fn download_file(
@@ -265,7 +279,7 @@ pub async fn download_file(
             return Err("download cancelled".into());
         }
 
-        log::info!("Downloading {} to {:?}", url, dest_path);
+        log::info!("Downloading {} to {:?}", log_url(&url), dest_path);
 
         let client = crate::net::http_client_builder()
             .user_agent(USER_AGENT)
@@ -445,7 +459,7 @@ pub async fn download_file(
     }
 
     result.map_err(|e| {
-        log::error!("download_file failed for {}: {}", url, e);
+        log::error!("download_file failed for {}: {}", log_url(&url), e);
         e.to_string()
     })
 }
@@ -607,6 +621,19 @@ mod tests {
         #[test]
         fn rejects_unparseable_urls() {
             assert!(check_download_url("not a url", false).is_err());
+        }
+
+        #[test]
+        fn log_url_drops_signed_query_parameters() {
+            assert_eq!(
+                log_url("https://rr1.googlevideo.com/videoplayback?expire=1&sig=secret&ip=1.2.3.4"),
+                "https://rr1.googlevideo.com"
+            );
+            assert_eq!(
+                log_url("https://apiv2.monochrome.st/stream/x:secret"),
+                "https://apiv2.monochrome.st"
+            );
+            assert_eq!(log_url("not a url"), "<invalid url>");
         }
     }
 }
