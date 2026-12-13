@@ -2,6 +2,49 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.4] - 2026-12-13
+
+playback, monochrome and low-end android fixes, plus a new theme and an AI music filter.
+
+### playback
+
+- the next track is prefetched while the current one plays, and a cached head candidate is reused, so next and auto-advance no longer wait for a full provider round trip.
+- native buffering is only treated as a stall after ten seconds without new data. a slow but healthy flac stream is no longer swapped for another provider, and seeking during buffering does not look like a stall.
+- the native buffer is capped at 6 mb / 50 s and the stall watchdog is cleared on destroy.
+- restored android tracks resolve only after the user presses play, so a cold start no longer opens the monochrome challenge.
+- a verified local download wins over a fresh cached remote url, so downloaded tracks play from disk.
+- pressing play on a loading or failed track no longer starts a second concurrent resolve.
+- a dismissed monochrome playback check is not retried, and a 404 is final.
+- 429, timeouts and 5xx back off for 8 seconds and stop after two attempts instead of four silent retries.
+- the play clock resets when the source changes, so a transient pause no longer stops the new stream.
+- short provider previews are rejected for full-length tracks, and a monochrome pick that is a different same-length sibling track is refused instead of playing the wrong recording.
+
+### monochrome
+
+- metadata and the flac header are fetched in parallel, with metadata starting before the session, pick and probe.
+- the flac header read is capped at 64 bytes, so a cdn that ignores range cannot load a whole file into memory.
+- strict offline now blocks search, session, pick, probe and report before they reach the kotlin http client.
+- a clean install selects monochrome instead of a soundcloud preview, including when the metadata plugin advertises its own streamer.
+- signed media urls are reduced to the host before they reach logcat or the logs.
+
+### android and privacy
+
+- the freedroidwarn google developer verification notice is shown once per app version.
+- the battery exemption prompt re-reads its state when the drawer opens or the app returns, so it no longer stays on screen as a dead button.
+- lan access defaults to off.
+- low-ram devices auto-enable performance mode once, decode 384 px artwork and keep the native buffer smaller.
+- the file provider only exposes the app's own pictures directory.
+- the document language follows the selected locale, and the dashboard strings are translatable.
+
+### quality of life
+
+- a new sonarium theme built from the site palette, in light and dark.
+- hide slop, on by default: hides ai-generated tracks, ai covers and suno/udio uploads from search and recommendations.
+
+### thanks
+
+- Jecka (https://github.com/jecka22lr) for reviewing the playback and monochrome paths and helping find and fix the bugs in this release.
+
 ## [1.0.3] - 2026-12-12
 
 bug fixes for playback reliability, the monochrome check and android 8.1-17.
