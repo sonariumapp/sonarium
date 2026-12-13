@@ -76,6 +76,7 @@ declare global {
         sensitivity: 'low' | 'medium' | 'high',
       ) => void;
       shareText?: (title: string, text: string) => string;
+      isLowRamDevice?: () => boolean;
       isIgnoringBatteryOptimizations?: () => boolean;
       requestIgnoreBatteryOptimizations?: () => void;
       openExternalUrl?: (url: string) => void;

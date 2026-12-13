@@ -378,7 +378,7 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     description: 'preferences.integrations.jam.lan.description',
     category: 'integrations',
     kind: 'boolean',
-    default: true,
+    default: false,
     widget: { type: 'toggle' },
   },
   {

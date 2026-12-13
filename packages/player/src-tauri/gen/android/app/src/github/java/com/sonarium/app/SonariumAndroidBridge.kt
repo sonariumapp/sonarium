@@ -68,6 +68,11 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun isLowRamDevice(): Boolean =
+    (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+      ?.isLowRamDevice == true
+
+  @JavascriptInterface
   fun isIgnoringBatteryOptimizations(): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
       val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
