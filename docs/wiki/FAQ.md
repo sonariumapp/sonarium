@@ -89,3 +89,17 @@ yes. see [[building]].
 ## is there an ios version?
 
 no. android only.
+
+
+## what is the google developer verification warning?
+
+starting in 2026/2027 google will require every developer to submit personal
+identity details before an app can run on a certified android device with play
+services. sonarium uses the
+[FreeDroidWarn](https://github.com/woheller69/FreeDroidWarn) library to show
+that notice once per app version, with links to the alternatives.
+
+the practical options are: use a free android system without play services
+(lineageos, /e/os, calyxos, grapheneos), remove play services if it is a system
+app, or keep installing apps over adb. a device without play services is not
+subject to the certified-device requirement.
