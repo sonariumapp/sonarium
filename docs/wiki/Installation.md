@@ -20,6 +20,19 @@ some browsers rename it.
 verify it first if you want. see the
 [[faq]].
 
+## supported android
+
+android 8.1 (api 27) is the floor. the apk is compiled with `minSdk 27` and the
+oreo paths (notification channel, foreground service start, legacy storage
+export) are guarded in code. there is no oreo hardware in the test lab, so
+treat android 8.1 as built-and-audited but not device-proven; a report from an
+8.1 device is welcome. android 9 through 17 are expected to work; the current
+test phone runs android 17.
+
+keep android system webview updated. the ui uses modern css (`oklch`,
+`color-mix`, `dvh`, `:has`) and needs chromium 111 or newer in the webview.
+older webviews will render wrong colours or refuse some layouts.
+
 ## upgrading from the early betas
 
 beta.1 was signed with an android debug key and beta.2 was unsigned.

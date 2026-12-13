@@ -12,7 +12,9 @@ when a queue item needs to play:
 3. otherwise the active streaming provider plugin is asked for
    candidates for the track
 4. candidates are tried in order. one that fails to resolve is dropped
-   and the next is tried. all fail means the item errors out
+   and the next is tried. if the active source has nothing playable
+   (region block, licensing gap, removed upload), the other installed
+   streaming sources are asked before the item errors out
 5. only one resolution runs at a time. picking a new track aborts the
    old resolution and cleans up the abandoned item's state
 
@@ -38,10 +40,15 @@ one in-place recovery attempt before the item is re-resolved.
 
 ## loopback proxy
 
-downloaded tracks and some provider streams are served from a local
-http proxy on 127.0.0.1. release builds block cleartext http for every
-host except 127.0.0.1 and localhost, exactly for this. nothing else is
-allowed cleartext.
+downloaded tracks and provider streams for the webview engine are served
+from a local http proxy on 127.0.0.1. release builds block cleartext http
+for every host except 127.0.0.1 and localhost, exactly for this. nothing
+else is allowed cleartext.
+
+from 1.0.3 the native engine streams monochrome directly from the provider
+(https, no CORS) instead of through the proxy; that removed the extra hop
+behind the flac stutter and the long start delay. strict offline mode keeps
+the proxy path so its policy checks still apply.
 
 ## where audio actually runs
 
@@ -57,12 +64,31 @@ playback through media3 exoplayer: a native queue window for gapless
 advance, native audio focus and transport. the webview keeps the queue
 and the ui, and the webview dsp is bypassed.
 
+1.0.3 native engine behaviour:
+
+- 90 second max buffer, 1.5 second start threshold, network wake mode for
+  screen-off playback
+- a stalled buffer (10 seconds, no progress) reports `stalled` and the item
+  is re-resolved with a fresh url
+- bluetooth/cast route changes no longer pause through the
+  `ACTION_AUDIO_BECOMING_NOISY` broadcast; only a move back to a local
+  speaker pauses
+- eq/bass/loudness effects are created only when active and rebuilt after an
+  audio-session change
+- next/previous keep the current track audible until the next source resolves
+
+1.0.4 will prefetch the next queue items so next and auto-advance start
+without a provider round trip.
+
 ## lossless
 
 the built-in monochrome provider streams flac, including 24-bit / 96 khz
 masters. before playback, sonarium reads the flac streaminfo header and
-shows the real bit depth and sample rate in the stream picker. a failed
-lossless candidate falls through the other installed streaming providers.
+shows the real bit depth and sample rate in the stream picker. matching
+weighs duration and version tags so a remix/live cut is not chosen over the
+real track, duplicate recordings are collapsed, and track pages returned
+instead of audio are rejected. a failed lossless candidate falls through the
+other installed streaming providers.
 
 ## yt-dlp
 

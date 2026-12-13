@@ -49,7 +49,9 @@ accessibility, device admin, overlay, or "install unknown apps".
 - nowhere else. there is no sonarium account backend and no analytics endpoint
 
 the privacy dashboard keeps a local, redacted request log. strict offline mode
-blocks non-loopback requests at the plugin and native http boundaries.
+blocks non-loopback requests at the plugin and native http boundaries. from
+1.0.3 a direct native audio url is skipped in strict offline mode so the
+loopback proxy and its policy checks stay in the path.
 
 ## the apk you download
 
@@ -64,8 +66,8 @@ blocks non-loopback requests at the plugin and native http boundaries.
 check it:
 
 ```bash
-sha256sum sonarium-1.0.2.apk
-apksigner verify --print-certs sonarium-1.0.2.apk
+sha256sum sonarium-1.0.3.apk
+apksigner verify --print-certs sonarium-1.0.3.apk
 ```
 
 compare the hash with the release page and the certificate with the fingerprint

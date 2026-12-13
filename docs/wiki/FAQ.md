@@ -68,6 +68,32 @@ key and beta.2 was unsigned, so their fingerprints will not match. if
 you build from source you skip the trust question entirely, that is
 the best verification there is.
 
+## what if an artist is blocked in my country?
+
+sonarium keeps several streaming sources. a track that the active source
+cannot serve falls through to the other installed providers, so a creator
+missing from one catalogue in your region can still play from another. if
+every configured source is blocked, import the album or track as a local
+file; local playback never touches a provider.
+
+sonarium does not ship a vpn or proxy and does not bypass a provider's
+geo-block itself. it works normally when you route it through your own vpn or
+per-app proxy.
+
+## why does audio pause when i unplug headphones or change bluetooth?
+
+a move back to the phone speaker pauses on purpose (the noisy broadcast).
+from 1.0.3 a change to a bluetooth or cast route no longer pauses, and a
+brief "not playing" state while a stream starts no longer stops it. bluetooth
+hardware coverage is still thin; report the headset/car model if something
+misbehaves.
+
+## does it run on android 8.1?
+
+yes, `minSdk 27`. the oreo storage, notification and foreground-service paths
+are built and audited, but there is no oreo device in the test lab yet, so
+treat 8.1 as best-effort until a real run is reported.
+
 ## does it work with a vpn or proxy?
 
 yes. streams resolve over normal http(s) requests and yt-dlp, nothing

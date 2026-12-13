@@ -6,6 +6,10 @@ through ivan's nuclear-mobile fork. same idea, rebuilt for phones.
 - android first. tauri webview ui, media3 media session for the
   notification, lock screen and widget. the native media3 engine can own
   playback, or the webview can keep the dsp, see [[playback]]
+- 1.0.3: native monochrome playback streams directly from the provider,
+  falls back across installed sources when one is blocked, recovers from a
+  stalled buffer, and keeps the queue playing across next/previous and
+  bluetooth route changes
 - lossless streaming: monochrome flac up to 24-bit / 96 khz, with the real
   depth and rate in the stream picker
 - local files, downloads, playlists, lyrics
@@ -29,11 +33,13 @@ pages
 upstream
 
 we track nuclear selectively. see
-[docs/upstream-sync-policy.md](https://github.com/sonariumapp/sonarium/blob/master/docs/upstream-sync-policy.md)
+[docs/upstream-sync-policy.md](https://github.com/sonariumapp/sonarium/blob/dev/docs/upstream-sync-policy.md)
 in the repo.
 
 status
 
-early reshape in progress. expect rough edges. apk releases on
+1.0.3 is the current stable release. 1.0.4 is the playback reliability
+cycle: prefetched next tracks, lower start latency, a proper playback state
+machine, and a bluetooth/call pass. apk releases on
 [github releases](https://github.com/sonariumapp/sonarium/releases).
 no f-droid yet.
