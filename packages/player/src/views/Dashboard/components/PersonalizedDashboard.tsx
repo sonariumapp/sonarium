@@ -47,10 +47,12 @@ import {
   type PersonalizedMixCard,
 } from '../../../services/personalizedFeed';
 import { playbackManager } from '../../../services/playback';
+import { isSlopText, isSlopTrack } from '../../../services/slopFilter';
 import { commands } from '../../../services/tauri/bindings';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
 import { usePlaylistStore } from '../../../stores/playlistStore';
 import { useQueueStore } from '../../../stores/queue/queueStore';
+import { useSettingsStore } from '../../../stores/settingsStore';
 import {
   DashboardQuietAction,
   DashboardSectionHeader,
@@ -159,6 +161,35 @@ export const PersonalizedDashboard: FC = () => {
 
   const feed = usePersonalizedFeedStore((s) => s.feed);
   const feedLoading = usePersonalizedFeedStore((s) => s.loading);
+  const hideSlop = useSettingsStore(
+    (s) => s.getValue('appearance.hideSlop') !== false,
+  );
+  const recommendedTracks = useMemo(
+    () =>
+      (feed?.recommendedTracks ?? []).filter(
+        (item) => !hideSlop || !isSlopTrack(item.track),
+      ),
+    [feed, hideSlop],
+  );
+  const artistShelves = useMemo(
+    () =>
+      (feed?.artistShelves ?? [])
+        .map((shelf) => ({
+          ...shelf,
+          tracks: shelf.tracks.filter(
+            (track) => !hideSlop || !isSlopTrack(track),
+          ),
+        }))
+        .filter((shelf) => shelf.tracks.length > 0),
+    [feed, hideSlop],
+  );
+  const similarArtists = useMemo(
+    () =>
+      (feed?.similarArtists ?? []).filter(
+        (artist) => !hideSlop || !isSlopText(artist.name),
+      ),
+    [feed, hideSlop],
+  );
   const refreshFeed = usePersonalizedFeedStore((s) => s.refreshFeed);
   const [historyTopTracks, setHistoryTopTracks] = useState<JumpBackItem[]>([]);
   const [historyTopArtists, setHistoryTopArtists] = useState<
@@ -547,7 +578,7 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Recommended for You */}
-      {feed && feed.recommendedTracks.length > 0 && (
+      {feed && recommendedTracks.length > 0 && (
         <ShelfSection
           shelfKey="recommended-tracks"
           titleText={t('personalized.madeForYou')}
@@ -558,7 +589,7 @@ export const PersonalizedDashboard: FC = () => {
                 })
               : undefined
           }
-          items={feed.recommendedTracks}
+          items={recommendedTracks}
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['recommended-tracks'])}
           onToggleExpand={toggleShelfExpanded}
@@ -570,7 +601,7 @@ export const PersonalizedDashboard: FC = () => {
                 className="gap-1"
                 onClick={() =>
                   playTrackList(
-                    feed.recommendedTracks.map((item) => item.track),
+                    recommendedTracks.map((item) => item.track),
                     t('personalized.madeForYou'),
                   )
                 }
@@ -584,7 +615,7 @@ export const PersonalizedDashboard: FC = () => {
                 className="gap-1"
                 onClick={() =>
                   queueTrackList(
-                    feed.recommendedTracks.map((item) => item.track),
+                    recommendedTracks.map((item) => item.track),
                     t('personalized.madeForYou'),
                   )
                 }
@@ -631,7 +662,7 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Because You Listen to <Artist> */}
-      {feed?.artistShelves.map((shelf) => (
+      {artistShelves.map((shelf) => (
         <ShelfSection
           key={shelf.seedArtist}
           shelfKey={`shelf:${shelf.seedArtist}`}
@@ -693,11 +724,11 @@ export const PersonalizedDashboard: FC = () => {
       ))}
 
       {/* Similar Artists */}
-      {feed && feed.similarArtists.length > 0 && (
+      {feed && similarArtists.length > 0 && (
         <ShelfSection
           shelfKey="similar-artists"
           titleText={t('personalized.similarArtists')}
-          items={feed.similarArtists}
+          items={similarArtists}
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['similar-artists'])}
           onToggleExpand={toggleShelfExpanded}

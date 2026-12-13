@@ -75,6 +75,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
+    id: 'appearance.hideSlop',
+    title: 'preferences.appearance.hideSlop.title',
+    description: 'preferences.appearance.hideSlop.description',
+    category: 'appearance',
+    kind: 'boolean',
+    default: true,
+    widget: { type: 'toggle' },
+  },
+  {
     id: 'appearance.titleBarStyle',
     title: 'preferences.appearance.titleBarStyle.title',
     description: 'preferences.appearance.titleBarStyle.description',

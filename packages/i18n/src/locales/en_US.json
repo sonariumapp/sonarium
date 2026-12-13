@@ -474,6 +474,10 @@
       "performanceMode": {
         "title": "Performance mode",
         "description": "Flatten shadows and gradients and disable non-essential animations. Recommended on older phones."
+      },
+      "hideSlop": {
+        "title": "Hide Slop",
+        "description": "Hide AI-generated tracks, AI covers and AI music platform uploads from search and recommendations."
       }
     },
     "lyrics": {

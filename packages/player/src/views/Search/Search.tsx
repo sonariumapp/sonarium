@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Search as SearchIcon } from 'lucide-react';
-import { FC, useEffect, useRef } from 'react';
+import { FC, useEffect, useMemo, useRef } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import { pickArtwork } from '@nuclearplayer/model';
@@ -24,6 +24,11 @@ import { useActiveProvider } from '../../hooks/useActiveProvider';
 import { haptic } from '../../services/androidMediaBridge';
 import { metadataHost } from '../../services/metadataHost';
 import { STRICT_OFFLINE_SETTING_ID } from '../../services/privacyGuard';
+import {
+  isSlopAlbum,
+  isSlopArtist,
+  isSlopTrack,
+} from '../../services/slopFilter';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { SearchEmptyState } from './SearchEmptyState';
 
@@ -33,12 +38,26 @@ const SearchContent: FC<{
   isError: boolean;
   results: SearchResults | undefined;
   refetch: () => void;
-}> = ({ provider, isLoading, isError, results, refetch }) => {
+}> = ({ provider, isLoading, isError, results: allResults, refetch }) => {
   const { t } = useTranslation('search');
   const navigate = useNavigate();
   const strictOffline = Boolean(
     useSettingsStore((s) => s.getValue(STRICT_OFFLINE_SETTING_ID)),
   );
+  const hideSlop = useSettingsStore(
+    (s) => s.getValue('appearance.hideSlop') !== false,
+  );
+  const results = useMemo(() => {
+    if (!allResults || !hideSlop) {
+      return allResults;
+    }
+    return {
+      ...allResults,
+      tracks: allResults.tracks?.filter((track) => !isSlopTrack(track)),
+      albums: allResults.albums?.filter((album) => !isSlopAlbum(album)),
+      artists: allResults.artists?.filter((artist) => !isSlopArtist(artist)),
+    };
+  }, [allResults, hideSlop]);
   // A failed offline search should recover on its own once the user turns
   // strict offline off instead of waiting for a manual Retry.
   const wasStrictOffline = useRef(strictOffline);

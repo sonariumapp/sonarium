@@ -19,7 +19,7 @@ const normalize = (value: string): string =>
     .trim();
 
 const VERSION_WORDS =
-  /\b(remix|re ?mix|remixed|cover|live|karaoke|instrumental|acoustic|demo|edit|sped up|speed up|slowed|nightcore|8d|reverb|bass boost|mashup|medley|reaction|tutorial|lesson|piano|orchestral|8 bit|8bit)\b/i;
+  /\b(remix|re ?mix|remixed|cover|live|karaoke|instrumental|acoustic|demo|edit|sped up|speed up|slowed|nightcore|8d|reverb|bass boost|mashup|medley|reaction|tutorial|lesson|piano|orchestral|8 bit|8bit|ai cover|ai generated|suno|udio)\b/i;
 
 const tokenOverlap = (wanted: string, candidate: string): number => {
   const wantedTokens = new Set(wanted.split(' ').filter(Boolean));
