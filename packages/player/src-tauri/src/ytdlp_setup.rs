@@ -187,20 +187,30 @@ async fn download_zip(
 }
 
 async fn fetch_bytes(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
+    const MAX_BYTES: usize = 1024 * 1024;
     let response = client
         .get(url)
         .send()
         .await
-        .map_err(|error| format!("Download of {} failed: {}", url, error))?;
+        .map_err(|error| format!("Download of {} failed: {}", url, error.without_url()))?;
 
     if !response.status().is_success() {
         return Err(format!("HTTP error for {}: {}", url, response.status()));
+    }
+    if response
+        .content_length()
+        .is_some_and(|length| length > MAX_BYTES as u64)
+    {
+        return Err(format!("Download of {} is too large", url));
     }
 
     let bytes = response
         .bytes()
         .await
-        .map_err(|error| format!("Download of {} failed: {}", url, error))?;
+        .map_err(|error| format!("Download of {} failed: {}", url, error.without_url()))?;
+    if bytes.len() > MAX_BYTES {
+        return Err(format!("Download of {} is too large", url));
+    }
 
     Ok(bytes.to_vec())
 }
@@ -351,11 +361,11 @@ async fn download_and_extract(
 
     on_progress(None);
 
-    let client = reqwest::Client::builder()
+    let client = crate::net::http_client_builder()
         .timeout(Duration::from_secs(300))
         .connect_timeout(Duration::from_secs(30))
         .build()
-        .map_err(|error| format!("HTTP client error: {}", error))?;
+        .map_err(|error| format!("HTTP client error: {}", error.without_url()))?;
 
     let expected_hash = fetch_expected_hash(&client).await?;
 
@@ -401,10 +411,10 @@ async fn download_and_extract(
 
 async fn fetch_latest_release_tag() -> Result<String, String> {
     crate::offline::check_network()?;
-    let client = reqwest::Client::builder()
+    let client = crate::net::http_client_builder()
         .timeout(Duration::from_secs(10))
         .build()
-        .map_err(|error| format!("HTTP client error: {}", error))?;
+        .map_err(|error| format!("HTTP client error: {}", error.without_url()))?;
 
     let response = client
         .get("https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest")

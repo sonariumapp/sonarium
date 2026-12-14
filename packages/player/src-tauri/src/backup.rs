@@ -16,6 +16,11 @@ const SALT_LEN: usize = 16;
 const NONCE_LEN: usize = 12;
 const KEY_LEN: usize = 32;
 const ALLOWED_EXTENSIONS: &[&str] = &["json", "db", "sqlite", "css"];
+const MAX_ARCHIVE_ENTRIES: usize = 1024;
+const MAX_ENTRY_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_COMPRESSION_RATIO: u64 = 100;
+const COMPRESSION_RATIO_SLACK: u64 = 1024 * 1024;
 
 #[derive(Debug, Serialize, specta::Type)]
 pub struct BackupInfo {
@@ -105,9 +110,20 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> R
     Ok(())
 }
 
-pub fn create_archive(root: &Path) -> Result<(Vec<u8>, BackupInfo), String> {
+fn create_archive_with_snapshot(
+    root: &Path,
+    snapshot: Option<Vec<u8>>,
+) -> Result<(Vec<u8>, BackupInfo), String> {
     let mut files = Vec::new();
     collect_files(root, root, &mut files)?;
+    if let Some(bytes) = snapshot {
+        let relative = "databases/history.db".to_string();
+        if let Some(entry) = files.iter_mut().find(|(path, _)| *path == relative) {
+            entry.1 = bytes;
+        } else {
+            files.push((relative, bytes));
+        }
+    }
     files.sort_by(|a, b| a.0.cmp(&b.0));
 
     let mut buffer = std::io::Cursor::new(Vec::new());
@@ -132,6 +148,10 @@ pub fn create_archive(root: &Path) -> Result<(Vec<u8>, BackupInfo), String> {
     ))
 }
 
+pub fn create_archive(root: &Path) -> Result<(Vec<u8>, BackupInfo), String> {
+    create_archive_with_snapshot(root, None)
+}
+
 fn safe_relative(path: &str) -> Option<PathBuf> {
     let candidate = Path::new(path);
     if candidate.is_absolute() {
@@ -140,7 +160,12 @@ fn safe_relative(path: &str) -> Option<PathBuf> {
     let mut clean = PathBuf::new();
     for component in candidate.components() {
         match component {
-            std::path::Component::Normal(value) => clean.push(value),
+            std::path::Component::Normal(value) => {
+                if value.to_str().is_some_and(is_skipped_dir) {
+                    return None;
+                }
+                clean.push(value);
+            }
             _ => return None,
         }
     }
@@ -153,10 +178,16 @@ fn safe_relative(path: &str) -> Option<PathBuf> {
 pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, String> {
     let mut archive = ZipArchive::new(std::io::Cursor::new(zip_bytes))
         .map_err(|error| format!("open archive: {error}"))?;
+    if archive.len() > MAX_ARCHIVE_ENTRIES {
+        return Err(format!(
+            "backup archive has too many entries (limit {MAX_ARCHIVE_ENTRIES})"
+        ));
+    }
 
     // Decode and validate every entry before touching the target directory so a
     // corrupt or tampered archive cannot leave a partial restore behind.
     let mut staged = Vec::with_capacity(archive.len());
+    let mut total_bytes = 0u64;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
         if entry.is_dir() {
@@ -165,10 +196,36 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
         let name = entry.name().to_string();
         let relative =
             safe_relative(&name).ok_or_else(|| format!("unsafe path in archive: {name}"))?;
-        let mut contents = Vec::new();
+        let declared_size = entry.size();
+        if declared_size > MAX_ENTRY_BYTES || declared_size > MAX_ARCHIVE_BYTES {
+            return Err(format!("backup entry is too large: {name}"));
+        }
+        let compressed_size = entry.compressed_size().max(1);
+        if declared_size
+            > compressed_size
+                .saturating_mul(MAX_COMPRESSION_RATIO)
+                .saturating_add(COMPRESSION_RATIO_SLACK)
+        {
+            return Err(format!("backup entry compression ratio is too high: {name}"));
+        }
+        let remaining = MAX_ARCHIVE_BYTES.saturating_sub(total_bytes);
+        let limit = remaining.min(MAX_ENTRY_BYTES);
+        if limit == 0 {
+            return Err("backup archive is too large".to_string());
+        }
+        let mut contents = Vec::with_capacity(declared_size.min(limit) as usize);
         entry
+            .by_ref()
+            .take(limit + 1)
             .read_to_end(&mut contents)
             .map_err(|error| format!("read {name}: {error}"))?;
+        if contents.len() as u64 > limit {
+            return Err("backup archive is too large".to_string());
+        }
+        total_bytes += contents.len() as u64;
+        if total_bytes > MAX_ARCHIVE_BYTES {
+            return Err("backup archive is too large".to_string());
+        }
         staged.push((relative, contents));
     }
 
@@ -178,15 +235,61 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
         return Err("backup archive contains no files".to_string());
     }
 
+    let mut staged_files = Vec::with_capacity(staged.len());
     let mut bytes = 0usize;
     for (relative, contents) in &staged {
         let target = root.join(relative);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let Some(parent) = target.parent() else {
+            return Err(format!("unsafe target path: {}", target.display()));
+        };
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let tmp_path = parent.join(format!(
+            ".{}.restore-{}.tmp",
+            target
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("file"),
+            uuid::Uuid::new_v4()
+        ));
+        if let Err(error) = fs::write(&tmp_path, contents) {
+            for (path, _) in &staged_files {
+                let _ = fs::remove_file(path);
+            }
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("write {}: {error}", target.display()));
         }
-        fs::write(&target, contents)
-            .map_err(|error| format!("write {}: {error}", target.display()))?;
+        staged_files.push((tmp_path, target));
         bytes += contents.len();
+    }
+
+    for (index, (tmp_path, target)) in staged_files.iter().enumerate() {
+        if let Err(error) = fs::rename(tmp_path, target) {
+            if target.exists() {
+                if let Err(remove_error) = fs::remove_file(target) {
+                    for (path, _) in &staged_files[index..] {
+                        let _ = fs::remove_file(path);
+                    }
+                    return Err(format!(
+                        "replace {}: {remove_error}",
+                        target.display()
+                    ));
+                }
+                if let Err(retry_error) = fs::rename(tmp_path, target) {
+                    for (path, _) in &staged_files[index..] {
+                        let _ = fs::remove_file(path);
+                    }
+                    return Err(format!(
+                        "write {}: {retry_error}",
+                        target.display()
+                    ));
+                }
+            } else {
+                for (path, _) in &staged_files[index..] {
+                    let _ = fs::remove_file(path);
+                }
+                return Err(format!("write {}: {error}", target.display()));
+            }
+        }
     }
 
     Ok(BackupInfo {
@@ -203,12 +306,45 @@ fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 
 #[tauri::command]
 #[specta::specta]
-pub fn backup_create(app: tauri::AppHandle, passphrase: String) -> Result<String, String> {
+pub async fn backup_create(app: tauri::AppHandle, passphrase: String) -> Result<String, String> {
     if passphrase.len() < 8 {
         return Err("passphrase must be at least 8 characters".to_string());
     }
     let root = app_data_dir(&app)?;
-    let (archive, _) = create_archive(&root)?;
+
+    // Snapshot the live SQLite database through SQLite itself so WAL contents
+    // are included and the backup is transactionally consistent.
+    let mut snapshot = None;
+    if let Some(history) = app.try_state::<crate::history::HistoryDb>() {
+        let db_dir = root.join("databases");
+        if fs::create_dir_all(&db_dir).is_ok() {
+            let tmp_path = db_dir.join(format!(".backup-{}.db", uuid::Uuid::new_v4()));
+            let quoted = tmp_path.to_string_lossy().replace('\'', "''");
+            match sqlx::query(&format!("VACUUM INTO '{quoted}'"))
+                .execute(history.pool())
+                .await
+            {
+                Ok(_) => {
+                    if let Ok(bytes) = fs::read(&tmp_path) {
+                        snapshot = Some(bytes);
+                    }
+                    let _ = fs::remove_file(&tmp_path);
+                }
+                Err(error) => {
+                    log::warn!("[backup] SQLite snapshot failed: {error}");
+                    let _ = fs::remove_file(&tmp_path);
+                    if let Err(checkpoint_error) = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+                        .execute(history.pool())
+                        .await
+                    {
+                        log::warn!("[backup] SQLite checkpoint failed: {checkpoint_error}");
+                    }
+                }
+            }
+        }
+    }
+
+    let (archive, _) = create_archive_with_snapshot(&root, snapshot)?;
     let encrypted = encrypt(&passphrase, &archive)?;
     Ok(BASE64.encode(encrypted))
 }

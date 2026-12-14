@@ -76,7 +76,9 @@ impl Audience {
             Audience::LocalNetwork => {
                 caller.is_on_local_network() && caller.addresses_server_by_ip_or_localhost()
             }
-            Audience::ThisComputer => caller.is_this_computer(),
+            Audience::ThisComputer => {
+                caller.is_this_computer() && caller.addresses_server_by_ip_or_localhost()
+            }
         }
     }
 }
@@ -204,6 +206,14 @@ mod tests {
         assert_eq!(
             status_for(Audience::ThisComputer, "127.0.0.1", "localhost:4120").await,
             StatusCode::OK
+        );
+    }
+
+    #[tokio::test]
+    async fn this_computer_rejects_a_rebound_public_hostname() {
+        assert_eq!(
+            status_for(Audience::ThisComputer, "127.0.0.1", "attacker.example:4120").await,
+            StatusCode::FORBIDDEN
         );
     }
 }

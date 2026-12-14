@@ -109,8 +109,22 @@ pub fn extract_zip(zip_path: PathBuf, dest_path: PathBuf) -> Result<(), String> 
 #[specta::specta]
 pub fn sha256_file(path: PathBuf) -> Result<String, String> {
     fn inner(path: &Path) -> Result<String, Box<dyn std::error::Error>> {
-        let digest = Sha256::digest(fs::read(path)?);
-        Ok(digest.iter().map(|byte| format!("{:02x}", byte)).collect())
+        use std::io::Read;
+        let mut file = File::open(path)?;
+        let mut hasher = Sha256::new();
+        let mut buffer = [0u8; 64 * 1024];
+        loop {
+            let read = file.read(&mut buffer)?;
+            if read == 0 {
+                break;
+            }
+            hasher.update(&buffer[..read]);
+        }
+        Ok(hasher
+            .finalize()
+            .iter()
+            .map(|byte| format!("{:02x}", byte))
+            .collect())
     }
 
     inner(&path).map_err(|e| {
@@ -197,7 +211,12 @@ fn emit_download_progress(
 fn check_download_url(url: &str, strict_offline: bool) -> Result<reqwest::Url, String> {
     let parsed = reqwest::Url::parse(url).map_err(|e| format!("Invalid URL: {e}"))?;
     crate::offline::check_url_with(&parsed, strict_offline)?;
+    crate::net::validate_http_url(&parsed, true)?;
     Ok(parsed)
+}
+
+fn sanitize_reqwest_error(error: reqwest::Error) -> reqwest::Error {
+    error.without_url()
 }
 
 /// Keep only the origin before a URL reaches the log. Signed media URLs put
@@ -230,6 +249,8 @@ pub async fn download_file(
     use tokio::io::AsyncWriteExt;
 
     const CHUNK_SIZE: u64 = 4 * 1024 * 1024;
+    // A range response should never be much larger than the requested chunk.
+    const MAX_RANGE_BODY_BYTES: usize = (CHUNK_SIZE as usize) * 2;
     const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
 
     check_download_url(&url, crate::offline::is_strict_offline())?;
@@ -249,7 +270,7 @@ pub async fn download_file(
             if cancel.is_some_and(|token| token.is_cancelled()) {
                 return Err("download cancelled".into());
             }
-            let chunk = chunk?;
+            let chunk = chunk.map_err(sanitize_reqwest_error)?;
             file.write_all(&chunk).await?;
             downloaded += chunk.len() as u64;
             if last_emit.elapsed() >= Duration::from_millis(250) {
@@ -259,6 +280,28 @@ pub async fn download_file(
         }
         emit_download_progress(app, download_id, downloaded, total);
         Ok(())
+    }
+
+    async fn read_limited_bytes(
+        response: reqwest::Response,
+        limit: usize,
+    ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        use futures::StreamExt;
+        if let Some(length) = response.content_length() {
+            if length > limit as u64 {
+                return Err(format!("Response body too large for range request").into());
+            }
+        }
+        let mut stream = response.bytes_stream();
+        let mut bytes = Vec::new();
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(sanitize_reqwest_error)?;
+            if bytes.len().saturating_add(chunk.len()) > limit {
+                return Err(format!("Response body too large for range request").into());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
     }
 
     async fn inner(
@@ -302,7 +345,12 @@ pub async fn download_file(
 
             // Use Range-chunked requests first: avoids YouTube googlevideo.com non-Range throttling/stalls
             let first_range = format!("bytes=0-{}", CHUNK_SIZE - 1);
-            let first_resp = client.get(url).header(RANGE, &first_range).send().await?;
+            let first_resp = client
+                .get(url)
+                .header(RANGE, &first_range)
+                .send()
+                .await
+                .map_err(sanitize_reqwest_error)?;
             let status = first_resp.status();
 
             if status == StatusCode::PARTIAL_CONTENT {
@@ -312,7 +360,7 @@ pub async fn download_file(
                     .and_then(|v| v.to_str().ok())
                     .and_then(parse_total_from_content_range);
 
-                let first_bytes = first_resp.bytes().await?;
+                let first_bytes = read_limited_bytes(first_resp, MAX_RANGE_BODY_BYTES).await?;
                 file.write_all(&first_bytes).await?;
                 let mut offset = first_bytes.len() as u64;
                 emit_download_progress(app, download_id, offset, total_len);
@@ -345,7 +393,7 @@ pub async fn download_file(
                                         last_err = Some(format!("HTTP error: {st}"));
                                         continue;
                                     }
-                                    match resp.bytes().await {
+                                    match read_limited_bytes(resp, MAX_RANGE_BODY_BYTES).await {
                                         Ok(b) => {
                                             chunk_data = Some(b);
                                             break;
@@ -356,7 +404,7 @@ pub async fn download_file(
                                     }
                                 }
                                 Err(e) => {
-                                    last_err = Some(e.to_string());
+                                    last_err = Some(sanitize_reqwest_error(e).to_string());
                                 }
                             }
                         }
@@ -383,7 +431,11 @@ pub async fn download_file(
             } else if status.is_success() {
                 // Non-range server (200 OK): stream with a client that has no total timeout
                 drop(first_resp);
-                let resp = stream_client.get(url).send().await?;
+                let resp = stream_client
+                    .get(url)
+                    .send()
+                    .await
+                    .map_err(sanitize_reqwest_error)?;
                 if !resp.status().is_success() {
                     return Err(format!("HTTP error: {}", resp.status()).into());
                 }
@@ -395,7 +447,11 @@ pub async fn download_file(
                     .timeout(Duration::from_secs(300))
                     .connect_timeout(Duration::from_secs(20))
                     .build()?;
-                let resp = fallback_client.get(url).send().await?;
+                let resp = fallback_client
+                    .get(url)
+                    .send()
+                    .await
+                    .map_err(sanitize_reqwest_error)?;
                 if !resp.status().is_success() {
                     return Err(format!("HTTP error: {}", resp.status()).into());
                 }

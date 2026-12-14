@@ -47,7 +47,30 @@ fn check_artwork_url(url: &str, strict_offline: bool) -> Result<reqwest::Url, Mp
     let parsed = reqwest::Url::parse(url).map_err(|err| error(ACK_ERROR_ARG, &err.to_string()))?;
     crate::offline::check_url_with(&parsed, strict_offline)
         .map_err(|err| error(ACK_ERROR_SYSTEM, &err))?;
+    crate::net::validate_http_url(&parsed, true)
+        .map_err(|err| error(ACK_ERROR_SYSTEM, &err))?;
     Ok(parsed)
+}
+
+const MAX_ARTWORK_BYTES: usize = 16 * 1024 * 1024;
+
+async fn read_limited_body(response: reqwest::Response) -> Result<Vec<u8>, MpdError> {
+    use futures::StreamExt;
+    if let Some(length) = response.content_length() {
+        if length > MAX_ARTWORK_BYTES as u64 {
+            return Err(error(ACK_ERROR_SYSTEM, "Artwork is too large"));
+        }
+    }
+    let mut stream = response.bytes_stream();
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|err| error(ACK_ERROR_SYSTEM, &err.without_url().to_string()))?;
+        if bytes.len().saturating_add(chunk.len()) > MAX_ARTWORK_BYTES {
+            return Err(error(ACK_ERROR_SYSTEM, "Artwork is too large"));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
 }
 
 async fn fetch_image(bridge: &Bridge, uri: &str) -> Result<Vec<u8>, MpdError> {
@@ -65,11 +88,7 @@ async fn fetch_image(bridge: &Bridge, uri: &str) -> Result<Vec<u8>, MpdError> {
         .await
         .and_then(|response| response.error_for_status())
         .map_err(|err| error(ACK_ERROR_SYSTEM, &err.without_url().to_string()))?;
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(|err| error(ACK_ERROR_SYSTEM, &err.without_url().to_string()))?;
-    Ok(bytes.to_vec())
+    read_limited_body(response).await
 }
 
 fn artwork_url<'a>(queue: &'a Value, uri: &str) -> Option<&'a str> {

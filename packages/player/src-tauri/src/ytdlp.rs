@@ -536,9 +536,17 @@ fn is_accepted_stream_status(status: reqwest::StatusCode) -> bool {
 // only useful check is one that uses the same UA. A 401 here means the URL is
 // already dead and the caller should move on to the next client.
 async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
+    let parsed = match reqwest::Url::parse(url) {
+        Ok(parsed) => parsed,
+        Err(_) => return false,
+    };
+    if crate::net::validate_http_url(&parsed, false).is_err() {
+        debug!("[yt-dlp] Refusing private or unsafe stream URL");
+        return false;
+    }
     let user_agent = crate::stream_server::user_agent_for_url(url);
     match client
-        .get(url)
+        .get(parsed)
         .header(reqwest::header::USER_AGENT, user_agent)
         .header(reqwest::header::RANGE, "bytes=0-1")
         .timeout(STREAM_PROBE_TIMEOUT)
@@ -551,7 +559,10 @@ async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
             false
         }
         Err(error) => {
-            debug!("[yt-dlp] Stream URL probe failed: {}", error);
+            debug!(
+                "[yt-dlp] Stream URL probe failed: {}",
+                error.without_url()
+            );
             false
         }
     }
