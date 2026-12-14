@@ -2,6 +2,11 @@ import { FC, useEffect } from 'react';
 
 import { playbackManager } from '../services/playback';
 import { playbackSettings } from '../services/playbackSettings';
+import {
+  pickSpatialTarget,
+  type Box,
+  type FocusDirection,
+} from '../services/spatialNav';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { isAndroidRuntime } from '../utils/runtime';
 
@@ -28,37 +33,69 @@ const isVisible = (element: HTMLElement): boolean => {
   if (element.closest('[aria-hidden="true"]')) {
     return false;
   }
-  const style = window.getComputedStyle(element);
-  if (style.display === 'none' || style.visibility === 'hidden') {
-    return false;
+  const checkVisibility = (
+    element as HTMLElement & { checkVisibility?: () => boolean }
+  ).checkVisibility;
+  if (typeof checkVisibility === 'function') {
+    if (!checkVisibility.call(element)) {
+      return false;
+    }
+  } else {
+    const style = window.getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden') {
+      return false;
+    }
   }
   const rect = element.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0;
 };
 
-const getFocusableElements = (): HTMLElement[] =>
-  Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    isVisible,
-  );
+const getFocusableCandidates = (): Array<{
+  item: HTMLElement;
+  box: Box;
+}> => {
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const candidates: Array<{ item: HTMLElement; box: Box }> = [];
+  document
+    .querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+    .forEach((element) => {
+      if (!isVisible(element)) {
+        return;
+      }
+      const rect = element.getBoundingClientRect();
+      // Ignore content scrolled off-screen so arrows stay on the current view.
+      if (
+        rect.bottom <= 0 ||
+        rect.right <= 0 ||
+        rect.top >= viewportHeight ||
+        rect.left >= viewportWidth
+      ) {
+        return;
+      }
+      candidates.push({ item: element, box: rect });
+    });
+  return candidates;
+};
 
-const focusSibling = (direction: 1 | -1): boolean => {
-  const focusable = getFocusableElements();
-  if (focusable.length === 0) {
-    return false;
-  }
+const focusSpatial = (direction: FocusDirection): boolean => {
   const active = document.activeElement;
-  const index = active instanceof HTMLElement ? focusable.indexOf(active) : -1;
-  const nextIndex =
-    index === -1
-      ? direction === 1
-        ? 0
-        : focusable.length - 1
-      : index + direction;
-  if (nextIndex < 0 || nextIndex >= focusable.length) {
+  const activeBox =
+    active instanceof HTMLElement &&
+    active !== document.body &&
+    active !== document.documentElement
+      ? active.getBoundingClientRect()
+      : null;
+  const target = pickSpatialTarget(
+    activeBox,
+    getFocusableCandidates(),
+    direction,
+  );
+  if (!target || target === active) {
     return false;
   }
-  const target = focusable[nextIndex];
-  target.focus();
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return document.activeElement === target;
 };
 
@@ -124,8 +161,15 @@ export const KeypadNavigation: FC = () => {
         return;
       }
 
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        if (focusSibling(event.key === 'ArrowDown' ? 1 : -1)) {
+      const arrowDirections: Record<string, FocusDirection> = {
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+      };
+      const direction = arrowDirections[event.key];
+      if (direction) {
+        if (focusSpatial(direction)) {
           event.preventDefault();
         }
         return;
