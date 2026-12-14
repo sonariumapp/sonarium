@@ -320,7 +320,7 @@ pub async fn backup_create(app: tauri::AppHandle, passphrase: String) -> Result<
         if fs::create_dir_all(&db_dir).is_ok() {
             let tmp_path = db_dir.join(format!(".backup-{}.db", uuid::Uuid::new_v4()));
             let quoted = tmp_path.to_string_lossy().replace('\'', "''");
-            match sqlx::query(&format!("VACUUM INTO '{quoted}'"))
+            match sqlx::query(sqlx::AssertSqlSafe(format!("VACUUM INTO '{quoted}'")))
                 .execute(history.pool())
                 .await
             {

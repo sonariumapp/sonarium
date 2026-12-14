@@ -65,8 +65,8 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
       try {
         invoke.resolveObject(MonochromeService.ensureSession(activity))
       } catch (error: Throwable) {
-        Log.e(TAG, "Monochrome session failed", error)
-        invoke.reject(error.userMessage(), error.asException())
+        Log.e(TAG, "Monochrome session failed: ${error.javaClass.simpleName}: ${error.monochromeLogMessage()}")
+        invoke.reject(error.userMessage(), Exception(error.userMessage()))
       }
     }
   }
@@ -106,8 +106,8 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
         val results = MonochromeService.search(args.query, args.maxResults)
         invoke.resolveObject(results)
       } catch (error: Throwable) {
-        Log.e(TAG, "Monochrome search failed", error)
-        invoke.reject(error.userMessage(), error.asException())
+        Log.e(TAG, "Monochrome search failed: ${error.javaClass.simpleName}: ${error.monochromeLogMessage()}")
+        invoke.reject(error.userMessage(), Exception(error.userMessage()))
       }
     }
   }
@@ -128,8 +128,8 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
           MonochromeService.getStream(activity, args.trackId, args.url, args.exclude)
         invoke.resolveObject(info)
       } catch (error: Throwable) {
-        Log.e(TAG, "Monochrome stream resolution failed", error)
-        invoke.reject(error.userMessage(), error.asException())
+        Log.e(TAG, "Monochrome stream resolution failed: ${error.javaClass.simpleName}: ${error.monochromeLogMessage()}")
+        invoke.reject(error.userMessage(), Exception(error.userMessage()))
       }
     }
   }
@@ -149,7 +149,7 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
         MonochromeService.report(activity, args.trackId, args.source, args.ok)
         invoke.resolveObject(mapOf("ok" to true))
       } catch (error: Throwable) {
-        Log.w(TAG, "Monochrome report failed", error)
+        Log.w(TAG, "Monochrome report failed: ${error.javaClass.simpleName}: ${error.monochromeLogMessage()}")
         invoke.resolveObject(mapOf("ok" to false))
       }
     }
@@ -160,7 +160,19 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
   }
 }
 
-private fun Throwable.userMessage(): String =
-  message?.takeIf { it.isNotBlank() } ?: toString()
+private val monochromeUrlLiteral = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+
+private fun String.monochromeRedactUrls(): String =
+  monochromeUrlLiteral.replace(this) { match ->
+    runCatching {
+      val uri = java.net.URI(match.value)
+      if (uri.host.isNullOrBlank()) "<url>" else "${uri.scheme}://${uri.host}"
+    }.getOrDefault("<url>")
+  }.take(240)
+
+private fun Throwable.monochromeLogMessage(): String =
+  (message?.takeIf { it.isNotBlank() } ?: javaClass.name).monochromeRedactUrls()
+
+private fun Throwable.userMessage(): String = monochromeLogMessage()
 
 private fun Throwable.asException(): Exception = this as? Exception ?: Exception(this)

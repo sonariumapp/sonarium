@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-15",
+    "description": "native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Android",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
     "description": "Hide Slop now includes the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist, with attribution notices and a refresh script",
     "type": "feat",
     "tags": [

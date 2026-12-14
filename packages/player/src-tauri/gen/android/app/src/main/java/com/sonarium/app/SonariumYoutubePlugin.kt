@@ -64,8 +64,8 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
         val results = YoutubeService.search(activity, args.query, args.maxResults)
         invoke.resolveObject(results)
       } catch (error: Throwable) {
-        Log.e(TAG, "YouTube search failed", error)
-        invoke.reject(error.userMessage(), error.asException())
+        Log.e(TAG, "YouTube search failed: ${error.javaClass.simpleName}: ${error.youtubeLogMessage()}")
+        invoke.reject(error.userMessage(), Exception(error.userMessage()))
       }
     }
   }
@@ -85,8 +85,8 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
         val info = YoutubeService.getStream(activity, args.url, args.videoId)
         invoke.resolveObject(info)
       } catch (error: Throwable) {
-        Log.e(TAG, "YouTube stream extraction failed", error)
-        invoke.reject(error.userMessage(), error.asException())
+        Log.e(TAG, "YouTube stream extraction failed: ${error.javaClass.simpleName}: ${error.youtubeLogMessage()}")
+        invoke.reject(error.userMessage(), Exception(error.userMessage()))
       }
     }
   }
@@ -106,8 +106,8 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
         val info = YoutubeService.getPlaylist(activity, args.url)
         invoke.resolveObject(info)
       } catch (error: Throwable) {
-        Log.e(TAG, "YouTube playlist extraction failed", error)
-        invoke.reject(error.userMessage(), error.asException())
+        Log.e(TAG, "YouTube playlist extraction failed: ${error.javaClass.simpleName}: ${error.youtubeLogMessage()}")
+        invoke.reject(error.userMessage(), Exception(error.userMessage()))
       }
     }
   }
@@ -121,11 +121,24 @@ class SonariumYoutubePlugin(private val activity: Activity) : Plugin(activity) {
  * Keep user-facing errors short. NewPipe's raw messages can include parser
  * details and request URLs, which are not helpful in the UI.
  */
+private val youtubeUrlLiteral = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+
+private fun String.youtubeRedactUrls(): String =
+  youtubeUrlLiteral.replace(this) { match ->
+    runCatching {
+      val uri = java.net.URI(match.value)
+      if (uri.host.isNullOrBlank()) "<url>" else "${uri.scheme}://${uri.host}"
+    }.getOrDefault("<url>")
+  }.take(240)
+
+private fun Throwable.youtubeLogMessage(): String =
+  (message?.takeIf { it.isNotBlank() } ?: javaClass.name).youtubeRedactUrls()
+
 private fun Throwable.userMessage(): String = when (this) {
   is ReCaptchaException -> "YouTube is asking for a captcha; please try again later"
   is AgeRestrictedContentException -> "This video is age-restricted and cannot be played here"
   is ContentNotAvailableException -> "This content is not available on YouTube"
-  else -> message?.takeIf { it.isNotBlank() } ?: toString()
+  else -> youtubeLogMessage()
 }
 
 private fun Throwable.asException(): Exception = this as? Exception ?: Exception(this)

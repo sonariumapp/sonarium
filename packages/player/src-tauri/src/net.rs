@@ -49,7 +49,10 @@ fn is_private_ipv4(ip: std::net::Ipv4Addr) -> bool {
         || ip.is_unspecified()
         || ip.is_multicast()
         || ip.is_broadcast()
-        || ip.is_documentation()
+        // Documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24).
+        || (octets[0] == 192 && octets[1] == 0 && octets[2] == 2)
+        || (octets[0] == 198 && octets[1] == 51 && octets[2] == 100)
+        || (octets[0] == 203 && octets[1] == 0 && octets[2] == 113)
         // Carrier-grade NAT (100.64.0.0/10).
         || (octets[0] == 100 && (octets[1] & 0xc0) == 64)
         // Benchmarking (198.18.0.0/15).
@@ -70,7 +73,8 @@ fn is_private_ip(ip: std::net::IpAddr) -> bool {
                 || ip
                     .to_ipv4_mapped()
                     .is_some_and(is_private_ipv4)
-                || ip.is_documentation()
+                // IPv6 documentation prefix 2001:db8::/32.
+                || (ip.segments()[0] == 0x2001 && ip.segments()[1] == 0x0db8)
         }
     }
 }

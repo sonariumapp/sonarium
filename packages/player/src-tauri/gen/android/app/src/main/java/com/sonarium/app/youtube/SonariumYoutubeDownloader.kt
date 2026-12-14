@@ -46,10 +46,26 @@ class SonariumYoutubeDownloader private constructor(@Suppress("UNUSED_PARAMETER"
       // YouTube occasionally leaves a stale HTTP/2 stream behind. A single
       // retry on a fresh connection avoids surfacing a transient timeout to
       // the user.
-      Log.w(TAG, "Request failed, retrying with a fresh connection", error)
+      Log.w(TAG, "Request failed, retrying with a fresh connection: ${error.javaClass.simpleName}")
       client.connectionPool.evictAll()
       executeOnce(request)
     }
+  }
+
+  private fun readBoundedBody(response: okhttp3.Response): String {
+    val body = response.body ?: return ""
+    val source = body.source()
+    val buffer = okio.Buffer()
+    var total = 0L
+    while (true) {
+      val read = source.read(buffer, 8192L)
+      if (read == -1L) break
+      total += read
+      if (total > MAX_RESPONSE_BYTES) {
+        throw IOException("YouTube response body too large")
+      }
+    }
+    return buffer.readString(Charsets.UTF_8)
   }
 
   private fun executeOnce(request: Request): Response {
@@ -70,7 +86,7 @@ class SonariumYoutubeDownloader private constructor(@Suppress("UNUSED_PARAMETER"
         throw ReCaptchaException("reCAPTCHA challenge requested", request.url())
       }
 
-      val responseBody = response.body?.string() ?: ""
+      val responseBody = readBoundedBody(response)
       return Response(
         response.code,
         response.message,
@@ -83,6 +99,7 @@ class SonariumYoutubeDownloader private constructor(@Suppress("UNUSED_PARAMETER"
 
   companion object {
     private const val TAG = "SonariumYoutube"
+    private const val MAX_RESPONSE_BYTES = 16L * 1024L * 1024L
     // NewPipe uses a Firefox user agent for the extractor transport. Keep it
     // in sync so YouTube keeps serving the same responses.
     private const val USER_AGENT =

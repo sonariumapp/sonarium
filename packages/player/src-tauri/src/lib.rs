@@ -89,6 +89,29 @@ macro_rules! specta_commands {
     };
 }
 
+fn is_allowed_app_navigation(url: &url::Url) -> bool {
+    match url.scheme() {
+        "tauri" => url.host_str() == Some("localhost"),
+        "http" | "https" => {
+            if url.host_str() == Some("tauri.localhost") {
+                return true;
+            }
+            cfg!(debug_assertions)
+                && url.scheme() == "http"
+                && matches!(url.host_str(), Some("localhost") | Some("127.0.0.1") | Some("10.0.2.2"))
+                && url.port() == Some(5173)
+        }
+        "about" => url.as_str() == "about:blank",
+        _ => false,
+    }
+}
+
+fn navigation_guard_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("sonarium-navigation-guard")
+        .on_navigation(|_webview, url| is_allowed_app_navigation(url))
+        .build()
+}
+
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
@@ -145,6 +168,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_upload::init())
+        .plugin(navigation_guard_plugin())
         .plugin(youtube_plugin::init())
         .plugin(monochrome_plugin::init())
         .plugin(setup::log_plugin());

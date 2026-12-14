@@ -18,9 +18,11 @@ import android.util.Log
 import android.util.LruCache
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -55,6 +57,7 @@ object MonochromeService {
 
   private const val SEARCH_TTL_MS = 5 * 60 * 1000L
   private const val META_TTL_MS = 30 * 60 * 1000L
+  private const val MAX_RESPONSE_BYTES = 8L * 1024L * 1024L
 
   private val client =
     OkHttpClient.Builder()
@@ -188,6 +191,9 @@ object MonochromeService {
       val body = runCatching { JSONObject(response.body) }.getOrNull()
         ?: throw IllegalStateException("Monochrome returned an invalid session response")
       val session = body.optString("session")
+      if (session.isBlank()) {
+        throw IllegalStateException("Monochrome returned an empty session")
+      }
       val expires =
         body.optLong("expires").takeIf { it > 0 }
           ?: (nowSeconds() + 60L * 60L)
@@ -471,7 +477,7 @@ object MonochromeService {
       )
       Log.i(TAG, "Reported source=$source ok=$ok")
     }.onFailure { error ->
-      Log.w(TAG, "Playback report failed", error)
+      Log.w(TAG, "Playback report failed: ${error.javaClass.simpleName}")
     }
   }
 
@@ -602,12 +608,28 @@ object MonochromeService {
         databaseEnabled = true
         mediaPlaybackRequiresUserGesture = false
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        allowFileAccess = false
+        allowContentAccess = false
+        javaScriptCanOpenWindowsAutomatically = false
+        setSupportMultipleWindows(false)
       }
       CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
       webView.setBackgroundColor(Color.TRANSPARENT)
       webView.addJavascriptInterface(bridge, "SonariumChallenge")
       webView.webViewClient =
         object : WebViewClient() {
+          override fun shouldOverrideUrlLoading(
+            view: WebView?,
+            request: WebResourceRequest?,
+          ): Boolean {
+            val uri = request?.url ?: return true
+            if (request.isForMainFrame) {
+              val allowed = uri.scheme == "https" && uri.host == "tauri.localhost"
+              return !allowed
+            }
+            return false
+          }
+
           override fun onReceivedError(
             view: WebView?,
             request: android.webkit.WebResourceRequest?,
@@ -790,12 +812,34 @@ object MonochromeService {
   private fun withSession(rawUrl: String, session: String): String {
     if (session.isBlank()) return rawUrl
     val parsed = rawUrl.toHttpUrlOrNull() ?: return rawUrl
+    // Only attach the Monochrome session to Monochrome-owned HTTPS hosts.
+    // Picker responses may point at third-party CDNs that must not see it.
+    val host = parsed.host.lowercase()
+    if (parsed.scheme != "https" || !(host == "monochrome.st" || host.endsWith(".monochrome.st"))) {
+      return rawUrl
+    }
     return parsed.newBuilder().setQueryParameter("s", session).build().toString()
+  }
+
+  private fun readBoundedBody(response: okhttp3.Response): String {
+    val body = response.body ?: return ""
+    val source = body.source()
+    val buffer = okio.Buffer()
+    var total = 0L
+    while (true) {
+      val read = source.read(buffer, 8192L)
+      if (read == -1L) break
+      total += read
+      if (total > MAX_RESPONSE_BYTES) {
+        throw IOException("Monochrome response body too large")
+      }
+    }
+    return buffer.readString(Charsets.UTF_8)
   }
 
   private fun execute(request: Request): HttpResponse =
     client.newCall(request).execute().use { response ->
-      HttpResponse(response.code, response.body?.string().orEmpty())
+      HttpResponse(response.code, readBoundedBody(response))
     }
 
   private fun dp(metrics: DisplayMetrics, value: Int): Int =

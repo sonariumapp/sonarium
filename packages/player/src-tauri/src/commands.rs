@@ -4,7 +4,7 @@ use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{command, AppHandle, Emitter, State};
+use tauri::{command, AppHandle, Emitter, Manager, State};
 use tokio_util::sync::CancellationToken;
 use zip::ZipArchive;
 
@@ -14,9 +14,59 @@ pub fn is_flatpak() -> bool {
     std::env::var("FLATPAK_ID").is_ok()
 }
 
+
+fn confine_to_app_data(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
+    let root = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Failed to resolve app data directory: {error}"))?;
+    fs::create_dir_all(&root).map_err(|error| format!("Failed to create app data directory: {error}"))?;
+    let root_canon = fs::canonicalize(&root).map_err(|error| error.to_string())?;
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        root_canon.join(path)
+    };
+    let mut clean = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            std::path::Component::Prefix(prefix) => clean.push(prefix.as_os_str()),
+            std::path::Component::RootDir => clean.push(std::path::Component::RootDir.as_os_str()),
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                if !clean.pop() {
+                    return Err("Path escapes app data directory".to_string());
+                }
+            }
+            std::path::Component::Normal(value) => clean.push(value),
+        }
+    }
+    let mut existing = clean.as_path();
+    let mut suffix = Vec::new();
+    while !existing.exists() {
+        let Some(name) = existing.file_name() else {
+            return Err("Path escapes app data directory".to_string());
+        };
+        suffix.push(name.to_os_string());
+        existing = existing
+            .parent()
+            .ok_or_else(|| "Path escapes app data directory".to_string())?;
+    }
+    let mut resolved = fs::canonicalize(existing).map_err(|error| error.to_string())?;
+    for part in suffix.iter().rev() {
+        resolved.push(part);
+    }
+    if !resolved.starts_with(&root_canon) {
+        return Err("Path is outside the app data directory".to_string());
+    }
+    Ok(resolved)
+}
+
 #[command]
 #[specta::specta]
-pub fn copy_dir_recursive(from: PathBuf, to: PathBuf) -> Result<(), String> {
+pub fn copy_dir_recursive(app: AppHandle, from: PathBuf, to: PathBuf) -> Result<(), String> {
+    let from = confine_to_app_data(&app, &from)?;
+    let to = confine_to_app_data(&app, &to)?;
     fn inner(from: &Path, to: &Path) -> Result<(), std::io::Error> {
         fs::create_dir_all(to)?;
         for entry in fs::read_dir(from)? {
@@ -61,7 +111,13 @@ pub fn copy_dir_recursive(from: PathBuf, to: PathBuf) -> Result<(), String> {
 
 #[command]
 #[specta::specta]
-pub fn extract_zip(zip_path: PathBuf, dest_path: PathBuf) -> Result<(), String> {
+pub fn extract_zip(app: AppHandle, zip_path: PathBuf, dest_path: PathBuf) -> Result<(), String> {
+    let zip_path = confine_to_app_data(&app, &zip_path)?;
+    let dest_path = confine_to_app_data(&app, &dest_path)?;
+    extract_zip_impl(&zip_path, &dest_path)
+}
+
+fn extract_zip_impl(zip_path: &Path, dest_path: &Path) -> Result<(), String> {
     fn inner(zip_path: &Path, dest_path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         let file = File::open(zip_path)?;
         let mut archive = ZipArchive::new(BufReader::new(file))?;
@@ -96,7 +152,7 @@ pub fn extract_zip(zip_path: PathBuf, dest_path: PathBuf) -> Result<(), String> 
         Ok(())
     }
 
-    inner(&zip_path, &dest_path).map_err(|e| {
+    inner(zip_path, dest_path).map_err(|e| {
         log::error!("extract_zip failed for {:?}: {}", zip_path, e);
         e.to_string()
     })?;
@@ -107,7 +163,8 @@ pub fn extract_zip(zip_path: PathBuf, dest_path: PathBuf) -> Result<(), String> 
 
 #[command]
 #[specta::specta]
-pub fn sha256_file(path: PathBuf) -> Result<String, String> {
+pub fn sha256_file(app: AppHandle, path: PathBuf) -> Result<String, String> {
+    let path = confine_to_app_data(&app, &path)?;
     fn inner(path: &Path) -> Result<String, Box<dyn std::error::Error>> {
         use std::io::Read;
         let mut file = File::open(path)?;
@@ -316,7 +373,9 @@ pub async fn download_file(
             Some((d, e)) => (d.to_string(), Some(e.to_string())),
             None => (raw_str.to_string(), None),
         };
-        let dest_path = Path::new(&dest_str);
+        let confined_dest = confine_to_app_data(app, Path::new(&dest_str))
+            .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
+        let dest_path = confined_dest.as_path();
 
         if cancel.is_some_and(|token| token.is_cancelled()) {
             return Err("download cancelled".into());
@@ -564,7 +623,7 @@ mod tests {
                 ],
             );
 
-            extract_zip(zip_path, dest_path.clone()).unwrap();
+            extract_zip_impl(&zip_path, &dest_path).unwrap();
 
             assert_eq!(
                 fs::read_to_string(dest_path.join("file1.txt")).unwrap(),
@@ -595,7 +654,7 @@ mod tests {
                 ],
             );
 
-            extract_zip(zip_path, dest_path.clone()).unwrap();
+            extract_zip_impl(&zip_path, &dest_path).unwrap();
 
             assert_eq!(
                 fs::read_to_string(dest_path.join("root.txt")).unwrap(),
@@ -620,7 +679,7 @@ mod tests {
             create_test_zip(&zip_path, &[("file.txt", b"content")]);
 
             assert!(!dest_path.exists());
-            extract_zip(zip_path, dest_path.clone()).unwrap();
+            extract_zip_impl(&zip_path, &dest_path).unwrap();
             assert!(dest_path.exists());
         }
 
@@ -630,7 +689,7 @@ mod tests {
             let zip_path = temp.path().join("nonexistent.zip");
             let dest_path = temp.path().join("output");
 
-            let result = extract_zip(zip_path, dest_path);
+            let result = extract_zip_impl(&zip_path, &dest_path);
 
             assert!(result.is_err());
         }
@@ -643,7 +702,7 @@ mod tests {
 
             fs::write(&zip_path, b"not a zip file").unwrap();
 
-            let result = extract_zip(zip_path, dest_path);
+            let result = extract_zip_impl(&zip_path, &dest_path);
 
             assert!(result.is_err());
         }

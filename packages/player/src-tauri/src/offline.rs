@@ -17,6 +17,17 @@ pub fn set_strict_offline_enabled(enabled: bool) {
     STRICT_OFFLINE.store(enabled, Ordering::SeqCst);
 }
 
+/// Kotlin-side network paths (currently the media service artwork loader) query
+/// the same process-wide flag through JNI so strict offline covers them too.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_com_sonarium_app_SonariumNative_isStrictOffline(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) -> u8 {
+    u8::from(is_strict_offline())
+}
+
 /// Loopback and unspecified local addresses stay usable so the stream proxy,
 /// MPD, and Sonarium Jam keep working while strict offline is on.
 pub fn is_loopback_host(host: Option<&str>) -> bool {

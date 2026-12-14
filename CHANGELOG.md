@@ -41,6 +41,7 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 - route params are encoded safely for IDs with special characters; empty search arrays no longer render empty tabs; invalid locales fall back to English; missing locale keys are filled; mobile settings and dialogs are localized; the settings scroll spy no longer crashes; textarea settings use a real multiline textarea.
 - native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, bound response sizes, redact signed URLs and restrict Jam from reading or changing protected settings.
 - plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
+- native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
 
 ## [1.0.4] - 2026-12-13
 

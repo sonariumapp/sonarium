@@ -206,6 +206,7 @@ class SonariumAndroidBridge(
       val safeName = displayName
         .replace(Regex("[/\\\\:*?\"<>|]"), "_")
         .trim()
+        .trim('.')
         .ifEmpty { "sonarium-backup.snb" }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val resolver = context.contentResolver
@@ -331,13 +332,21 @@ class SonariumAndroidBridge(
       return "ERROR: android 10 or newer is required for the public log folder"
     }
     return try {
+      val safeFileName = fileName
+        .substringAfterLast('/')
+        .substringAfterLast('\\')
+        .replace(Regex("[\\x00-\\x1f\\x7f/:*?\"<>|\\\\]"), "_")
+        .trim()
+        .trim('.')
+        .take(128)
+        .ifEmpty { "sonarium-logs.txt" }
       val relativePath = "${Environment.DIRECTORY_DOCUMENTS}/sonarium-logs/"
       val resolver = context.contentResolver
       val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
       val projection = arrayOf(MediaStore.MediaColumns._ID)
       val selection =
         "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"
-      val args = arrayOf(relativePath, fileName)
+      val args = arrayOf(relativePath, safeFileName)
       val existing = resolver.query(collection, projection, selection, args, null)?.use { cursor ->
         if (cursor.moveToFirst()) {
           ContentUris.withAppendedId(collection, cursor.getLong(0))
@@ -351,7 +360,7 @@ class SonariumAndroidBridge(
           ?: return "ERROR: cannot write log"
       } else {
         val values = ContentValues().apply {
-          put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+          put(MediaStore.MediaColumns.DISPLAY_NAME, safeFileName)
           put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
           put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
           put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -583,6 +592,7 @@ class SonariumAndroidBridge(
       val safeName = displayName
         .replace(Regex("[/\\\\:*?\"<>|]"), "_")
         .trim()
+        .trim('.')
         .ifEmpty { srcFile.name }
 
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

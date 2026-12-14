@@ -121,6 +121,7 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pending: NowPlaying? = null
     @Volatile private var pendingSource: Pair<String, Long>? = null
     @Volatile private var pendingQueue: Pair<String, Int>? = null
+    @Volatile private var pendingPlay = false
     @Volatile private var pendingReplayGainLinear: Float? = null
     @Volatile private var pendingLimiterEnabled: Boolean? = null
     @Volatile private var pendingUserVolume: Float? = null
@@ -192,12 +193,18 @@ class SonariumMediaService : MediaSessionService() {
       if (svc != null) {
         svc.mainHandler.post { svc.playNow() }
       } else {
+        pendingPlay = true
         start(context, true)
       }
     }
 
     fun pause(context: Context) {
-      instance?.mainHandler?.post { instance?.pauseNow() }
+      val svc = instance
+      if (svc != null) {
+        svc.mainHandler.post { svc.pauseNow() }
+      } else {
+        pendingPlay = false
+      }
     }
 
     fun seekTo(context: Context, positionMs: Long) {
@@ -239,6 +246,8 @@ class SonariumMediaService : MediaSessionService() {
     fun durationMs(): Long = instance?.currentDurationMs() ?: 0L
 
     fun stop(context: Context) {
+      pendingPlay = false
+      pending = null
       instance?.let { svc -> svc.mainHandler.post { svc.shutdown() } }
         ?: context.stopService(Intent(context, SonariumMediaService::class.java))
     }
@@ -272,10 +281,12 @@ class SonariumMediaService : MediaSessionService() {
   private var focusRequested = false
   private var resumeOnFocusGain = false
   private var userPaused = true
+  private var wantsPlayback = false
   private var ducked = false
   private var pausedForFocus = false
   private var focusResumeDeadline = 0L
   private var focusIdleChecks = 0
+  @Volatile private var destroyed = false
   private val audioManager by lazy {
     getSystemService(Context.AUDIO_SERVICE) as? AudioManager
   }
@@ -308,6 +319,7 @@ class SonariumMediaService : MediaSessionService() {
           // showing playing while another app has the audio.
           resumeOnFocusGain = false
           pausedForFocus = false
+          wantsPlayback = false
           abandonAudioFocus()
           emit("state", "playing" to false)
           return
@@ -396,10 +408,7 @@ class SonariumMediaService : MediaSessionService() {
       // Some OEMs emit the noisy broadcast while switching *to* a Bluetooth
       // or cast route. Keep playing when the selected route is still remote;
       // only a move back to a local speaker pauses.
-      if (isRemoteAudioRoute()) {
-        Log.i("SonariumMediaService", "Ignoring noisy broadcast on a remote audio route")
-        return
-      }
+      if (isRemoteAudioRoute()) return
       pauseFromSystem()
     }
   }
@@ -535,9 +544,13 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun currentDurationMs(): Long = mirrorDurationMs
 
+  private fun isTransportPlaying(exo: ExoPlayer): Boolean =
+    exo.playWhenReady &&
+      (exo.playbackState == Player.STATE_READY || exo.playbackState == Player.STATE_BUFFERING)
+
   private fun pauseFromSystem() {
     val exo = nativePlayer
-    if (nativeMode && exo != null) {
+    if (exo != null && (nativeMode || exo.isPlaying || exo.playWhenReady)) {
       // Treat a system pause (headphones unplugged) as a real user pause so
       // audio focus is released and a delayed focus request cannot resume it.
       pausePlaybackByUser()
@@ -597,14 +610,24 @@ class SonariumMediaService : MediaSessionService() {
           AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
           AudioDeviceInfo.TYPE_BLE_HEADSET,
           AudioDeviceInfo.TYPE_BLE_SPEAKER,
+          AudioDeviceInfo.TYPE_BLE_BROADCAST,
           AudioDeviceInfo.TYPE_USB_DEVICE,
           AudioDeviceInfo.TYPE_USB_HEADSET,
+          AudioDeviceInfo.TYPE_USB_ACCESSORY,
           AudioDeviceInfo.TYPE_HEARING_AID,
+          AudioDeviceInfo.TYPE_HDMI,
+          AudioDeviceInfo.TYPE_HDMI_ARC,
+          AudioDeviceInfo.TYPE_HDMI_EARC,
+          AudioDeviceInfo.TYPE_DOCK,
+          AudioDeviceInfo.TYPE_LINE_ANALOG,
+          AudioDeviceInfo.TYPE_LINE_DIGITAL,
+          AudioDeviceInfo.TYPE_AUX_LINE,
           -> true
           else -> false
         }
       } == true
-    } catch (_: Throwable) {
+    } catch (error: Throwable) {
+      Log.w("SonariumMediaService", "Remote audio route check failed: ${error.javaClass.simpleName}")
       false
     }
 
@@ -669,6 +692,9 @@ class SonariumMediaService : MediaSessionService() {
         // Focus is handled by startPlaybackWithFocus / handleAudioFocusChange.
         false,
       )
+      // The service owns noisy-route handling so OEM route-switch broadcasts
+      // cannot pause native playback while audio is still routed remotely.
+      .setHandleAudioBecomingNoisy(false)
       // Keep Wi-Fi/CPU alive for network playback when the screen is off.
       .setWakeMode(C.WAKE_MODE_NETWORK)
       .setLoadControl(
@@ -714,18 +740,38 @@ class SonariumMediaService : MediaSessionService() {
           }
 
           override fun onIsPlayingChanged(isPlaying: Boolean) {
+            val exo = nativePlayer
             // Do not cancel the stall watchdog here: ExoPlayer reports
             // isPlaying=false right after entering BUFFERING, which would
             // disarm the runnable for exactly the mid-track stalls it exists
             // for. The runnable re-checks playbackState and playWhenReady.
             syncMirrorFromNative()
+            // Recover if the player was paused outside the service's focus /
+            // noisy / user pause paths while playback was still wanted (for
+            // example an OEM or media-key side effect while leaving the app).
+            if (
+              !isPlaying &&
+              exo != null &&
+              nativeMode &&
+              wantsPlayback &&
+              !userPaused &&
+              !pausedForFocus &&
+              !exo.playWhenReady &&
+              exo.playbackState == Player.STATE_READY
+            ) {
+              Log.w(
+                "SonariumMediaService",
+                "ExoPlayer paused unexpectedly while playback was wanted; resuming",
+              )
+              startPlaybackWithFocus()
+              return
+            }
             // Keep the webview transport icon in sync when the service
             // resumes, pauses or hands playback back without a JS command.
             // A buffer underrun also reports isPlaying=false while
             // playWhenReady stays true; emitting that as a user pause made
             // the webview call playbackPause and paused the track for good.
             if (SystemClock.elapsedRealtime() >= suppressStateUntil) {
-              val exo = nativePlayer
               when {
                 isPlaying -> emit("state", "playing" to true, "reason" to "user")
                 pausedForFocus && !userPaused ->
@@ -825,15 +871,27 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    var appliedPending = false
+    pending?.let { state ->
+      pending = null
+      apply(state)
+      appliedPending = true
+    }
     when (intent?.action) {
       ACTION_PLAY -> {
-        dispatch("play")
+        playNow()
         goForeground(buildNotification(nowPlayingFromPlayer(), session))
+        if (current == null && nativePlayer?.mediaItemCount == 0 && actionListener == null) {
+          shutdown()
+        }
         return START_NOT_STICKY
       }
       ACTION_PAUSE -> {
-        dispatch("pause")
+        pauseNow()
         goForeground(buildNotification(nowPlayingFromPlayer(), session))
+        if (current == null && nativePlayer?.mediaItemCount == 0 && actionListener == null) {
+          shutdown()
+        }
         return START_NOT_STICKY
       }
       ACTION_NEXT -> {
@@ -847,7 +905,7 @@ class SonariumMediaService : MediaSessionService() {
         return START_NOT_STICKY
       }
       ACTION_STOP -> {
-        dispatch("pause")
+        pauseNow()
         // If the service was started with startForegroundService(ACTION_STOP)
         // the platform still requires a startForeground() call before stopping.
         goForeground(buildNotification(nowPlayingFromPlayer(), session))
@@ -858,17 +916,26 @@ class SonariumMediaService : MediaSessionService() {
         // Started via startForegroundService (metadata update) or a media
         // button press. Apply the first snapshot so the session is not left
         // empty, but never invent a playing state for a null-intent restart.
-        val state = pending ?: current
-        pending = null
+        val state = current
         // Fulfil the startForegroundService contract before any early return.
         // A queue-only start has no NowPlaying snapshot yet; without this the
         // platform kills the process after five seconds.
         goForeground(buildNotification(state ?: defaultNowPlaying(), session))
         if (state == null) {
-          stopSelf()
+          if (nativeMode && (nativePlayer?.mediaItemCount ?: 0) > 0) {
+            mainHandler.removeCallbacks(detachForegroundRunnable)
+            mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+          } else {
+            stopSelf()
+          }
           return START_NOT_STICKY
         }
-        apply(state)
+        if (!appliedPending) apply(state)
+        val shouldPlay = pendingPlay || state.isPlaying
+        pendingPlay = false
+        if (shouldPlay) {
+          if (nativeMode) startPlaybackWithFocus() else dispatch("play")
+        }
         super.onStartCommand(intent, flags, startId)
         return START_NOT_STICKY
       }
@@ -876,7 +943,10 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   override fun onDestroy() {
-    instance = null
+    destroyed = true
+    artworkRequestId += 1
+    if (instance === this) instance = null
+    wantsPlayback = false
     abandonAudioFocus()
     stopTicking()
     // Also removes the stall watchdog and any pending foreground detach, so
@@ -891,14 +961,20 @@ class SonariumMediaService : MediaSessionService() {
     releaseNativeDsp()
     nativePlayer?.release()
     nativePlayer = null
-    session.release()
-    player.release()
+    if (::session.isInitialized) session.release()
+    if (::player.isInitialized) player.release()
     super.onDestroy()
   }
 
   // ---- Playback source ---------------------------------------------------
 
   private fun stopPlaybackInternal() {
+    wantsPlayback = false
+    userPaused = true
+    pausedForFocus = false
+    resumeOnFocusGain = false
+    abandonAudioFocus()
+    cancelStallWatchdog()
     current = null
     metadataState = null
     artwork = null
@@ -995,7 +1071,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun defaultNowPlaying() =
-    NowPlaying("Sonarium", "", "", "", true, 0, 0, false, false)
+    NowPlaying("Sonarium", "", "", "", false, 0, 0, false, false)
 
   // ---- JS event pump ------------------------------------------------------
 
@@ -1034,15 +1110,43 @@ class SonariumMediaService : MediaSessionService() {
     eventListener?.invoke(json)
   }
 
+  private val urlLiteralPattern = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+
+  private fun redactUrlLiterals(value: String): String =
+    urlLiteralPattern.replace(value) { match ->
+      runCatching {
+        val uri = java.net.URI(match.value)
+        if (uri.host.isNullOrBlank()) "<url>" else "${uri.scheme}://${uri.host}"
+      }.getOrDefault("<url>")
+    }
+
+  private fun jsonString(value: String): String = buildString {
+    append('"')
+    for (ch in value) {
+      when (ch) {
+        '\\' -> append("\\\\")
+        '"' -> append("\\\"")
+        '\n' -> append("\\n")
+        '\r' -> append("\\r")
+        '\t' -> append("\\t")
+        '\b' -> append("\\b")
+        '\u000C' -> append("\\f")
+        else -> when {
+          ch < ' ' || ch == '\u2028' || ch == '\u2029' ->
+            append(String.format(java.util.Locale.ROOT, "\\u%04x", ch.code))
+          else -> append(ch)
+        }
+      }
+    }
+    append('"')
+  }
+
   private fun jsonValue(v: Any): String = when (v) {
     is Long, is Int -> v.toString()
-    is Double -> v.toString()
+    is Double -> if (v.isFinite()) v.toString() else "null"
+    is Float -> if (v.isFinite()) v.toString() else "null"
     is Boolean -> v.toString()
-    else -> "\"" + v.toString()
-      .replace("\\", "\\\\")
-      .replace("\"", "\\\"")
-      .replace("\n", " ")
-      .replace("\r", " ") + "\""
+    else -> jsonString(redactUrlLiterals(v.toString()))
   }
 
   private fun applyNativeDsp(eqJson: String, bassDb: Float, loudnessDb: Float) {
@@ -1360,8 +1464,15 @@ class SonariumMediaService : MediaSessionService() {
   private fun clearNativeQueue() {
     nativeMode = false
     nativeSourceUrl = null
+    wantsPlayback = false
+    userPaused = true
+    pausedForFocus = false
+    resumeOnFocusGain = false
+    abandonAudioFocus()
+    cancelStallWatchdog()
     nativePlayer?.clearMediaItems()
     stopTicking()
+    player.refresh()
   }
 
   private fun playNow() {
@@ -1384,13 +1495,14 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun isNativePlaybackWanted(): Boolean {
     val exo = nativePlayer ?: return false
-    return nativeMode && (exo.playWhenReady || exo.isPlaying)
+    return nativeMode && (wantsPlayback || exo.playWhenReady || exo.isPlaying)
   }
 
   private fun startPlaybackInternal() {
     val exo = nativePlayer ?: return
     mainHandler.removeCallbacks(focusResumePoll)
     pausedForFocus = false
+    wantsPlayback = true
     exo.play()
     startTicking()
   }
@@ -1408,6 +1520,14 @@ class SonariumMediaService : MediaSessionService() {
   private fun startPlaybackWithFocus() {
     userPaused = false
     mainHandler.removeCallbacks(focusResumePoll)
+    if (focusHeld) {
+      // Avoid duplicate AudioFocusRequest cycles when JS and MediaSession both
+      // ask to play; reusing the held request can desync focus state on OEMs.
+      ducked = false
+      resumeOnFocusGain = false
+      startPlaybackInternal()
+      return
+    }
     val am = audioManager
     if (am == null) {
       resumeOnFocusGain = false
@@ -1436,6 +1556,7 @@ class SonariumMediaService : MediaSessionService() {
         focusRequested = false
         resumeOnFocusGain = false
         pausedForFocus = false
+        wantsPlayback = false
         emit("state", "playing" to false)
       }
     }
@@ -1443,6 +1564,7 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun pausePlaybackByUser() {
     userPaused = true
+    wantsPlayback = false
     pausedForFocus = false
     resumeOnFocusGain = false
     abandonAudioFocus()
@@ -1454,13 +1576,22 @@ class SonariumMediaService : MediaSessionService() {
     mainHandler.removeCallbacks(focusResumePoll)
     focusResumeDeadline = 0L
     focusIdleChecks = 0
-    if (focusHeld || focusRequested) {
+    val requested = focusHeld || focusRequested
+    if (requested) {
       audioManager?.abandonAudioFocusRequest(audioFocusRequest)
     }
     focusHeld = false
     focusRequested = false
     ducked = false
     applyNativeVolume()
+  }
+
+  private fun scheduleFocusResumePoll(delayMs: Long) {
+    if (userPaused) return
+    mainHandler.removeCallbacks(focusResumePoll)
+    focusIdleChecks = 0
+    focusResumeDeadline = SystemClock.elapsedRealtime() + 5 * 60_000
+    mainHandler.postDelayed(focusResumePoll, delayMs)
   }
 
   private fun handleAudioFocusChange(change: Int) {
@@ -1483,6 +1614,9 @@ class SonariumMediaService : MediaSessionService() {
         if (isNativePlaybackWanted()) {
           resumeOnFocusGain = true
           stopPlaybackForFocus()
+          // Fallback in case the transient owner exits without a GAIN
+          // callback; the poll checks isMusicActive before asking again.
+          scheduleFocusResumePoll(1_000)
         }
       }
       AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
@@ -1501,10 +1635,7 @@ class SonariumMediaService : MediaSessionService() {
           // instead of stealing focus back and interrupting it. Stop looking
           // after five minutes so switching to another music app does not
           // start Sonarium again when that app pauses much later.
-          mainHandler.removeCallbacks(focusResumePoll)
-          focusIdleChecks = 0
-          focusResumeDeadline = SystemClock.elapsedRealtime() + 5 * 60_000
-          mainHandler.postDelayed(focusResumePoll, 1_000)
+          scheduleFocusResumePoll(1_000)
         }
       }
     }
@@ -1522,15 +1653,25 @@ class SonariumMediaService : MediaSessionService() {
   private fun stopNative() {
     nativeMode = false
     nativeSourceUrl = null
+    wantsPlayback = false
+    userPaused = true
+    pausedForFocus = false
+    resumeOnFocusGain = false
+    abandonAudioFocus()
+    cancelStallWatchdog()
     nativePlayer?.stop()
     nativePlayer?.clearMediaItems()
     stopTicking()
+    player.refresh()
   }
 
   private fun syncMirrorFromNative() {
     val exo = nativePlayer ?: return
+    // Keep the media session in the playing state while ExoPlayer is merely
+    // buffering; otherwise a transient underrun publishes PAUSED and can make
+    // controllers treat background playback as stopped.
     player.updateFromNative(
-      isPlaying = exo.isPlaying,
+      isPlaying = isTransportPlaying(exo),
       positionMs = exo.currentPosition.coerceAtLeast(0),
       durationMs = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs,
     )
@@ -1570,6 +1711,7 @@ class SonariumMediaService : MediaSessionService() {
     } catch (_: Exception) {
       // Background-start restriction or a bad notification; do not keep a
       // phantom foreground service alive without a client.
+      isForeground = false
       stopSelf()
     }
   }
@@ -1606,21 +1748,93 @@ class SonariumMediaService : MediaSessionService() {
     noisyRegistered = false
   }
 
+  private fun strictOfflineEnabled(): Boolean =
+    runCatching { SonariumNative.isStrictOffline() }.getOrDefault(true)
+
+  private fun isLoopbackHostname(host: String): Boolean {
+    val cleaned = host.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
+    if (cleaned == "localhost") return true
+    return runCatching { java.net.InetAddress.getByName(cleaned).isLoopbackAddress }.getOrDefault(false)
+  }
+
+  private fun isPrivateAddress(address: java.net.InetAddress): Boolean {
+    if (
+      address.isAnyLocalAddress ||
+      address.isLoopbackAddress ||
+      address.isLinkLocalAddress ||
+      address.isSiteLocalAddress ||
+      address.isMulticastAddress
+    ) {
+      return true
+    }
+    val bytes = address.address
+    if (bytes.size == 4) {
+      val a = bytes[0].toInt() and 0xff
+      val b = bytes[1].toInt() and 0xff
+      val c = bytes[2].toInt() and 0xff
+      if (a == 100 && (b and 0xc0) == 64) return true
+      if (a == 198 && (b == 18 || b == 19)) return true
+      if (a == 192 && b == 0 && c == 0) return true
+      if (a >= 224) return true
+    } else if (bytes.size == 16) {
+      val mappedPrefix = (0 until 10).all { bytes[it].toInt() == 0 } &&
+        (bytes[10].toInt() and 0xff) == 0xff &&
+        (bytes[11].toInt() and 0xff) == 0xff
+      if (mappedPrefix) {
+        return isPrivateAddress(
+          java.net.InetAddress.getByAddress(bytes.copyOfRange(12, 16)),
+        )
+      }
+    }
+    return false
+  }
+
+  private fun isAllowedArtworkUrl(url: URL): Boolean {
+    if (url.protocol != "https" && url.protocol != "http") return false
+    if (url.userInfo != null) return false
+    val host = url.host?.takeIf { it.isNotBlank() } ?: return false
+    if (isLoopbackHostname(host)) {
+      // Local downloaded-track artwork is served by the loopback stream proxy.
+      return true
+    }
+    if (url.protocol != "https") return false
+    if (strictOfflineEnabled()) return false
+    val addresses = runCatching { java.net.InetAddress.getAllByName(host) }.getOrNull()
+      ?: return false
+    if (addresses.isEmpty() || addresses.any { isPrivateAddress(it) }) return false
+    return true
+  }
+
   private fun loadArtwork(url: String) {
     val requestId = ++artworkRequestId
-    if (artworkExecutor.isShutdown) return
+    if (destroyed || artworkExecutor.isShutdown) return
     try {
       artworkExecutor.execute {
         var bmp: Bitmap? = null
         try {
-          val conn = URL(url).openConnection() as HttpURLConnection
-          try {
-            conn.connectTimeout = 8000
-            conn.readTimeout = 8000
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 Sonarium")
-            conn.inputStream.use { bmp = decodeBounded(it) }
-          } finally {
-            conn.disconnect()
+          var currentUrl = URL(url)
+          var redirects = 0
+          while (true) {
+            if (!isAllowedArtworkUrl(currentUrl)) break
+            val conn = currentUrl.openConnection() as? HttpURLConnection ?: break
+            try {
+              conn.connectTimeout = 8000
+              conn.readTimeout = 8000
+              conn.instanceFollowRedirects = false
+              conn.setRequestProperty("User-Agent", "Mozilla/5.0 Sonarium")
+              val code = conn.responseCode
+              if (code in 300..399) {
+                val location = conn.getHeaderField("Location") ?: break
+                if (++redirects > 5) break
+                currentUrl = URL(currentUrl, location)
+                continue
+              }
+              if (code !in 200..299) break
+              conn.inputStream.use { bmp = decodeBounded(it) }
+              break
+            } finally {
+              conn.disconnect()
+            }
           }
         } catch (_: Throwable) {
           // Throwable, not Exception: OutOfMemoryError is an Error, and one
@@ -1630,7 +1844,7 @@ class SonariumMediaService : MediaSessionService() {
         val decoded = bmp
         if (decoded == null) return@execute
         mainHandler.post {
-          if (artworkUrl != url || artworkRequestId != requestId) {
+          if (destroyed || artworkUrl != url || artworkRequestId != requestId) {
             decoded.recycle()
             return@post
           }
