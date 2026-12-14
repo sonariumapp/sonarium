@@ -77,6 +77,7 @@ declare global {
       ) => void;
       shareText?: (title: string, text: string) => string;
       isLowRamDevice?: () => boolean;
+      getManufacturer?: () => string;
       isIgnoringBatteryOptimizations?: () => boolean;
       requestIgnoreBatteryOptimizations?: () => void;
       openExternalUrl?: (url: string) => void;

@@ -4,10 +4,12 @@ import { BaseDirectory, writeFile } from '@tauri-apps/plugin-fs';
 import {
   AlertCircle,
   BatteryWarning,
+  BookOpen,
   Check,
   ChevronDown,
   Disc,
   Download,
+  ExternalLink,
   FolderDown,
   FolderSearch,
   Heart,
@@ -50,6 +52,12 @@ import { useLocalLibraryScan } from '../hooks/useLocalLibraryScan';
 import { useQueue } from '../hooks/useQueue';
 import { useTrackActions } from '../hooks/useTrackActions';
 import { haptic } from '../services/androidMediaBridge';
+import {
+  deviceManufacturer,
+  dkmaPageUrl,
+  loadDontKillMyAppGuide,
+  type DontKillMyAppGuide,
+} from '../services/dontKillMyApp';
 import {
   getActiveLyricLine,
   shuffleRemainingQueue,
@@ -397,6 +405,11 @@ export const MobileAndroidShell: FC = () => {
     (s) => s.offlineDrawerOpen,
   );
   const [batteryExempt, setBatteryExempt] = useState<boolean | null>(null);
+  const [dkmaOpen, setDkmaOpen] = useState(false);
+  const [dkmaLoading, setDkmaLoading] = useState(false);
+  const [dkmaGuide, setDkmaGuide] = useState<DontKillMyAppGuide | null>(null);
+  const [dkmaError, setDkmaError] = useState<string | null>(null);
+  const [dkmaVendor] = useState(() => deviceManufacturer());
   const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
   const setOfflineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.setOfflineDrawerOpen,
@@ -855,6 +868,27 @@ export const MobileAndroidShell: FC = () => {
     }
   };
 
+  const openDkmaGuide = (): void => {
+    setDkmaOpen(true);
+    if (dkmaGuide || dkmaLoading) {
+      return;
+    }
+    setDkmaError(null);
+    setDkmaLoading(true);
+    loadDontKillMyAppGuide(dkmaVendor)
+      .then((guide) => setDkmaGuide(guide))
+      .catch((error) =>
+        setDkmaError(
+          error instanceof Error ? error.message : 'Could not load the guide',
+        ),
+      )
+      .finally(() => setDkmaLoading(false));
+  };
+
+  const openExternal = (url: string): void => {
+    window.SonariumAndroid?.openExternalUrl?.(url);
+  };
+
   return (
     <>
       <input
@@ -1186,6 +1220,24 @@ export const MobileAndroidShell: FC = () => {
                 />
               </button>
             )}
+
+            <button
+              onClick={() => {
+                haptic('light');
+                openDkmaGuide();
+              }}
+              className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
+            >
+              <div>
+                <div className="font-extrabold">
+                  Keep playback alive on {dkmaVendor}
+                </div>
+                <div className="text-[11px] opacity-85">
+                  Device-specific battery instructions from dontkillmyapp.com.
+                </div>
+              </div>
+              <BookOpen size={18} className="shrink-0" />
+            </button>
 
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -2130,6 +2182,46 @@ export const MobileAndroidShell: FC = () => {
           </div>
         </div>
       )}
+
+      <Dialog.Root isOpen={dkmaOpen} onClose={() => setDkmaOpen(false)}>
+        <Dialog.Title>Keep background playback alive</Dialog.Title>
+        {dkmaLoading && (
+          <Dialog.Description>
+            Loading the guide for {dkmaVendor}...
+          </Dialog.Description>
+        )}
+        {!dkmaLoading && dkmaError && (
+          <Dialog.Description>{dkmaError}</Dialog.Description>
+        )}
+        {!dkmaLoading && dkmaGuide && (
+          <>
+            <Dialog.Description>
+              Guide for {dkmaGuide.name} from dontkillmyapp.com.
+            </Dialog.Description>
+            <div
+              className="text-muted-foreground [&_a]:text-primary [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ml-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
+              onClick={(event) => {
+                const link = (event.target as HTMLElement).closest('a');
+                if (link?.href) {
+                  event.preventDefault();
+                  openExternal(link.href);
+                }
+              }}
+              dangerouslySetInnerHTML={{ __html: dkmaGuide.userSolution }}
+            />
+          </>
+        )}
+        <Dialog.Actions>
+          <Button
+            variant="secondary"
+            onClick={() => openExternal(dkmaPageUrl(dkmaGuide))}
+          >
+            <ExternalLink size={14} />
+            <span className="ml-1">dontkillmyapp.com</span>
+          </Button>
+          <Dialog.Close>Close</Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Root>
 
       <Dialog.Root
         isOpen={clearDownloadsOpen}

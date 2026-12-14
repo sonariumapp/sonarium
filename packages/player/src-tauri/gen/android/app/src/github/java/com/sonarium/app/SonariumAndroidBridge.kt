@@ -68,6 +68,9 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun getManufacturer(): String = Build.MANUFACTURER ?: ""
+
+  @JavascriptInterface
   fun isLowRamDevice(): Boolean =
     (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
       ?.isLowRamDevice == true
