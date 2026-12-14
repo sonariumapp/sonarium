@@ -60,88 +60,94 @@ const runWithConcurrency = async <T>(
 export const hydratePluginsFromRegistry = async (): Promise<void> => {
   useStartupStore.getState().startStartup();
   const now = Date.now();
-  const entries = (await listRegistryEntries()).sort(
-    (a, b) =>
-      new Date(a.installedAt).getTime() - new Date(b.installedAt).getTime(),
-  );
+  try {
+    const entries = (await listRegistryEntries()).sort(
+      (a, b) =>
+        new Date(a.installedAt).getTime() - new Date(b.installedAt).getTime(),
+    );
 
-  const isAndroid = isAndroidRuntime();
+    const isAndroid = isAndroidRuntime();
 
-  // Compile in parallel with a small cap: one plugin at a time made startup
-  // scale with the number of installed plugins. Three keeps esbuild-wasm and
-  // the phone's memory in check.
-  await runWithConcurrency(entries, 3, async (entry) => {
-    if (isAndroid && entry.id === 'nuclear-mini-player') {
-      return;
-    }
-    // TODO: Support non-managed paths (dev plugins)
-    if (!(await isManagedPluginPath(entry.path))) {
-      return;
-    }
-    const pluginLoadStartTime = Date.now();
-    try {
-      const loader = new PluginLoader(entry.path);
-      const metadata = withRegistryIcon(
-        await loader.loadMetadata(),
-        entry.icon,
-      );
-      const api = createPluginAPI(
-        metadata.id,
-        metadata.displayName,
-        metadata.permissions,
-      );
-      // A plugin with a broken entry can hang its TypeScript compile forever.
-      // Time it out so one bad plugin cannot block startup or the rest of the
-      // registry.
-      const { instance } = await withTimeout(
-        loader.load(api),
-        `Plugin ${entry.id}`,
-      );
-      const warnings = entry.warnings ?? loader.getWarnings() ?? [];
-      usePluginStore.setState((state) => ({
-        plugins: {
-          ...state.plugins,
-          [entry.id]: {
-            metadata,
-            path: entry.path,
-            enabled: false,
-            warning: warnings.length > 0,
-            warnings,
-            installationMethod: entry.installationMethod,
-            originalPath: entry.originalPath,
-            instance,
-            api,
-          },
-        },
-      }));
-      if (entry.enabled) {
-        await usePluginStore.getState().enablePlugin(entry.id);
+    // Compile in parallel with a small cap: one plugin at a time made startup
+    // scale with the number of installed plugins. Three keeps esbuild-wasm and
+    // the phone's memory in check.
+    await runWithConcurrency(entries, 3, async (entry) => {
+      if (isAndroid && entry.id === 'nuclear-mini-player') {
+        return;
       }
-      // The plugin loaded cleanly this pass, so warnings persisted by an
-      // earlier failed attempt are stale; clear them.
-      await setRegistryEntryWarnings(entry.id, []);
-    } catch (error) {
-      const message = errorMessage(error);
-      const current = await getRegistryEntry(entry.id);
-      const merged = Array.from(
-        new Set([...(current?.warnings ?? []), message]),
-      );
-      await setRegistryEntryWarnings(entry.id, merged);
-    } finally {
-      const pluginLoadFinishTime = Date.now();
-      useStartupStore
-        .getState()
-        .setPluginDuration(
-          entry.id,
-          pluginLoadFinishTime - pluginLoadStartTime,
+      const pluginLoadStartTime = Date.now();
+      try {
+        // TODO: Support non-managed paths (dev plugins)
+        if (!(await isManagedPluginPath(entry.path))) {
+          return;
+        }
+        const loader = new PluginLoader(entry.path);
+        const metadata = withRegistryIcon(
+          await loader.loadMetadata(),
+          entry.icon,
         );
-    }
-  });
+        const api = createPluginAPI(
+          metadata.id,
+          metadata.displayName,
+          metadata.permissions,
+        );
+        // A plugin with a broken entry can hang its TypeScript compile forever.
+        // Time it out so one bad plugin cannot block startup or the rest of the
+        // registry.
+        const { instance } = await withTimeout(
+          loader.load(api),
+          `Plugin ${entry.id}`,
+        );
+        const warnings = entry.warnings ?? loader.getWarnings() ?? [];
+        usePluginStore.setState((state) => ({
+          plugins: {
+            ...state.plugins,
+            [entry.id]: {
+              metadata,
+              path: entry.path,
+              enabled: false,
+              warning: warnings.length > 0,
+              warnings,
+              installationMethod: entry.installationMethod,
+              originalPath: entry.originalPath,
+              instance,
+              api,
+            },
+          },
+        }));
+        if (entry.enabled) {
+          await usePluginStore.getState().enablePlugin(entry.id);
+        }
+        // The plugin loaded cleanly this pass, so warnings persisted by an
+        // earlier failed attempt are stale; clear them.
+        await setRegistryEntryWarnings(entry.id, []);
+      } catch (error) {
+        const message = errorMessage(error);
+        const current = await getRegistryEntry(entry.id);
+        const merged = Array.from(
+          new Set([...(current?.warnings ?? []), message]),
+        );
+        await setRegistryEntryWarnings(entry.id, merged);
+      } finally {
+        const pluginLoadFinishTime = Date.now();
+        useStartupStore
+          .getState()
+          .setPluginDuration(
+            entry.id,
+            pluginLoadFinishTime - pluginLoadStartTime,
+          );
+      }
+    });
 
-  providersHost.resolveActiveOnBootstrap();
-
-  const startupFinishTime = Date.now();
-  useStartupStore.getState().finishStartup(startupFinishTime - now);
+    providersHost.resolveActiveOnBootstrap();
+  } catch (error) {
+    console.error('Plugin bootstrap failed', error);
+  } finally {
+    // The dashboard skeleton depends on this flag; never leave startup stuck
+    // because one registry read or plugin path probe failed.
+    const startupFinishTime = Date.now();
+    useStartupStore.getState().finishStartup(startupFinishTime - now);
+  }
 
   void ensureDefaultPlugins();
   schedulePluginUpdateCheck();

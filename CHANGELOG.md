@@ -2,6 +2,36 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.5] - 2026-12-14
+
+native audio focus, faster monochrome starts, the dontkillmyapp battery guide, and audit fixes across playback, settings and networking.
+
+### playback
+
+- the native Media3 engine is now the default on Android, so audio focus, background playback and system media controls are handled by the native player.
+- sonarium pauses when another app takes audio focus, including ads and videos, and resumes once that audio finishes.
+- system media button and lock screen pauses update the in-app playback icon immediately, and a buffer underrun no longer pauses the track.
+- downloads win over prefetched remote URLs, prefetch skips downloaded tracks, and stream recovery keeps the current position and retries without excluding the working provider.
+- stream retries, failure memoization, abort checks, queue shuffle races and loading states no longer leave a track stuck or overwrite a newer queue order.
+- the native engine ignores noisy-route broadcasts on Bluetooth and releases audio focus on system pauses.
+
+### monochrome
+
+- stream start skips the extra flac/header probe and rejects track pages by URL up front, cutting provider resolution latency.
+- error responses and logs no longer include signed media URLs, search queries or resolved paths.
+
+### android
+
+- the battery guide from dontkillmyapp.com is available in the Downloads drawer for the detected manufacturer, cached for a week, sanitized before rendering and hidden for unknown vendors.
+- a corrupt settings file or a failed plugin registry read no longer blocks startup on the skeleton.
+- hide slop and performance mode toggles now persist and take effect; the AI music filter catches more generated upload patterns.
+
+### security
+
+- HTTP redirects are re-validated against strict offline, adblock, cleartext and private-network rules.
+- signed upstream URLs are kept out of stream errors and log messages.
+- the monochrome challenge webview disallows mixed content, and the file provider no longer exposes the whole cache directory.
+
 ## [1.0.4] - 2026-12-13
 
 playback, monochrome and low-end android fixes, plus a new theme and an AI music filter.

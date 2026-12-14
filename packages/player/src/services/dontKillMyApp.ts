@@ -123,8 +123,21 @@ const readCache = (slug: string): DontKillMyAppGuide | null => {
     }
     const parsed = JSON.parse(raw) as CachedGuide;
     if (parsed.expiresAt > Date.now() && parsed.guide?.name) {
-      memoryCache.set(slug, parsed);
-      return parsed.guide;
+      // Sanitize again on read: localStorage can outlive a sanitizer update
+      // or be edited. Never render cached HTML unverified.
+      const safeGuide: DontKillMyAppGuide = {
+        name: String(parsed.guide.name),
+        url: typeof parsed.guide.url === 'string' ? parsed.guide.url : '',
+        award:
+          typeof parsed.guide.award === 'number' ? parsed.guide.award : null,
+        position:
+          typeof parsed.guide.position === 'number'
+            ? parsed.guide.position
+            : null,
+        userSolution: sanitizeDkmaHtml(String(parsed.guide.userSolution ?? '')),
+      };
+      memoryCache.set(slug, { ...parsed, guide: safeGuide });
+      return safeGuide;
     }
   } catch {
     // Corrupt cache entry; refetch below.
@@ -188,12 +201,15 @@ export const loadDontKillMyAppGuide = async (
   }
 
   const guide: DontKillMyAppGuide = {
-    name: data.name?.trim() || manufacturer,
-    url: data.url || '',
+    name:
+      typeof data.name === 'string' && data.name.trim()
+        ? data.name.trim()
+        : manufacturer,
+    url: typeof data.url === 'string' ? data.url : '',
     award: typeof data.award === 'number' ? data.award : null,
     position: typeof data.position === 'number' ? data.position : null,
     userSolution: sanitizeDkmaHtml(
-      (data.user_solution ?? '')
+      (typeof data.user_solution === 'string' ? data.user_solution : '')
         .replace(/\[your app\]/gi, 'Sonarium')
         .replace(/\[app name\]/gi, 'Sonarium'),
     ),

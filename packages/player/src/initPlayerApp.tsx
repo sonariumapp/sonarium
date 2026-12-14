@@ -142,7 +142,9 @@ const initThemes = (marketplaceThemes: Promise<void>) =>
 const startBackgroundTasks = () => {
   initPerformanceMode();
   initMobileEnhancements();
-  void hydratePluginsFromRegistry();
+  void hydratePluginsFromRegistry().catch((error) => {
+    console.error('Plugin hydration failed', error);
+  });
 };
 
 export const initPlayerApp = async (

@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react';
 import { eventBus } from '../services/eventBus';
 import { Logger } from '../services/logger';
 import { playbackManager } from '../services/playback';
-import { providersHost } from '../services/providersHost';
 import { streamResolution } from '../services/streamResolution';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -11,18 +10,25 @@ import { useSoundStore } from '../stores/soundStore';
 export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
   const recoveringItemIdRef = useRef<string | null>(null);
   const attemptsRef = useRef(0);
+  const lastAttemptAtRef = useRef(0);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     return eventBus.on('streamSourceInvalid', async () => {
       const item = useQueueStore.getState().getCurrentItem();
-      if (!item) {
+      if (!item || inFlightRef.current) {
         return;
       }
 
-      if (item.id !== recoveringItemIdRef.current) {
+      const now = Date.now();
+      if (
+        item.id !== recoveringItemIdRef.current ||
+        now - lastAttemptAtRef.current > 60_000
+      ) {
         recoveringItemIdRef.current = item.id;
         attemptsRef.current = 0;
       }
+      lastAttemptAtRef.current = now;
       if (attemptsRef.current >= maxAttemptsPerItem) {
         Logger.streaming.warn(
           `Stream for '${item.track.title}' became invalid again after ${attemptsRef.current} recoveries; giving up`,
@@ -48,22 +54,26 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
       const failedProvider =
         item.track.streamCandidates?.find((candidate) => candidate.stream)
           ?.source?.provider ?? item.track.source?.provider;
-      const activeStreamingProvider = providersHost.getActive('streaming');
-
-      await streamResolution.resolveWithFreshStreams(item, {
-        autoPlay:
-          useSoundStore.getState().status === 'playing' ||
-          playbackManager.hasPendingPlayRequest(),
-        startPositionSeconds: useSoundStore.getState().seek,
-        allProviders: true,
-        excludeProviders: [
-          ...(failedProvider ? [failedProvider] : []),
-          ...(activeStreamingProvider &&
-          activeStreamingProvider !== failedProvider
-            ? [activeStreamingProvider]
-            : []),
-        ],
-      });
+      // Exclude only the provider whose stream failed. Excluding the active
+      // provider as well could leave no usable source when the failed
+      // candidate came from a non-active provider.
+      inFlightRef.current = true;
+      try {
+        await streamResolution.resolveWithFreshStreams(item, {
+          autoPlay:
+            useSoundStore.getState().status === 'playing' ||
+            playbackManager.hasPendingPlayRequest(),
+          startPositionSeconds: useSoundStore.getState().seek,
+          allProviders: true,
+          excludeProviders: failedProvider ? [failedProvider] : [],
+        });
+      } catch (error) {
+        Logger.streaming.error(
+          `Stream recovery failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      } finally {
+        inFlightRef.current = false;
+      }
     });
   }, [maxAttemptsPerItem]);
 };

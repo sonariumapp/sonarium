@@ -55,17 +55,20 @@ async fn fetch_image(bridge: &Bridge, uri: &str) -> Result<Vec<u8>, MpdError> {
     let url =
         artwork_url(&queue, uri).ok_or_else(|| error(ACK_ERROR_NO_EXIST, "No file exists"))?;
     let artwork_url = check_artwork_url(url, crate::offline::is_strict_offline())?;
-    let response = reqwest::Client::new()
-        .get(artwork_url)
+    let client = crate::net::http_client_builder()
         .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|err| error(ACK_ERROR_SYSTEM, &err.without_url().to_string()))?;
+    let response = client
+        .get(artwork_url)
         .send()
         .await
         .and_then(|response| response.error_for_status())
-        .map_err(|err| error(ACK_ERROR_SYSTEM, &err.to_string()))?;
+        .map_err(|err| error(ACK_ERROR_SYSTEM, &err.without_url().to_string()))?;
     let bytes = response
         .bytes()
         .await
-        .map_err(|err| error(ACK_ERROR_SYSTEM, &err.to_string()))?;
+        .map_err(|err| error(ACK_ERROR_SYSTEM, &err.without_url().to_string()))?;
     Ok(bytes.to_vec())
 }
 

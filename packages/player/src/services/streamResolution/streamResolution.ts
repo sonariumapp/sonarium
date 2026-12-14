@@ -67,6 +67,9 @@ export class StreamResolution {
     const downloaded = !isOfflineBypassed(item.id)
       ? await useDownloadStore.getState().getPlayableDownload(item.track)
       : undefined;
+    if (signal.aborted) {
+      return;
+    }
     // Only the head candidate is the selected/preferred one. An explicitly
     // selected candidate must win even if an older candidate has a fresh url.
     const cached = latest.track.streamCandidates?.[0];
@@ -77,7 +80,8 @@ export class StreamResolution {
       cached.stream?.url &&
       !isStreamExpired(cached) &&
       !options.allProviders &&
-      !options.providerId
+      !options.providerId &&
+      candidateMatchesTrack(latest.track, cached)
     ) {
       await this.startPlayback(latest, cached, signal, options);
       return;
@@ -88,81 +92,85 @@ export class StreamResolution {
     if (downloaded) {
       try {
         const port = await invoke<number>('stream_server_port');
-        if (!signal.aborted) {
-          const localUrl = `http://127.0.0.1:${port}/local/${encodeURIComponent(downloaded.fileName)}`;
-          const localBaseStream = {
-            url: localUrl,
-            protocol: 'http' as const,
-            durationMs: downloaded.durationMs,
-            container: downloaded.container,
-            codec: downloaded.codec,
-          };
-          let nextTrack = item.track;
-          if (!nextTrack.artwork && downloaded.artworkUrl) {
-            nextTrack = {
-              ...nextTrack,
-              artwork: {
-                items: [{ url: downloaded.artworkUrl, purpose: 'cover' }],
-              },
-            };
-          }
-          if (!nextTrack.replayGain && downloaded.replayGain) {
-            nextTrack = { ...nextTrack, replayGain: downloaded.replayGain };
-          }
-          if (
-            item.track.streamCandidates &&
-            item.track.streamCandidates.length > 0
-          ) {
-            const [head, ...rest] = item.track.streamCandidates;
-            nextTrack = {
-              ...nextTrack,
-              streamCandidates: [
-                head.stream
-                  ? head
-                  : {
-                      ...head,
-                      failed: false,
-                      stream: { ...localBaseStream, source: head.source },
-                    },
-                ...rest,
-              ],
-            };
-          } else if (downloaded.streamId) {
-            const candidateSource = {
-              provider: downloaded.provider || 'youtube',
-              id: downloaded.streamId,
-            };
-            nextTrack = {
-              ...nextTrack,
-              streamCandidates: [
-                {
-                  id: downloaded.streamId,
-                  title: downloaded.candidateTitle || item.track.title,
-                  durationMs: downloaded.durationMs,
-                  failed: false,
-                  source: candidateSource,
-                  stream: { ...localBaseStream, source: candidateSource },
-                },
-              ],
-            };
-          }
-          if (nextTrack !== item.track) {
-            updateItemState(item.id, { track: nextTrack });
-          }
-          updateItemState(item.id, { status: 'success' });
-          this.activeItemId = null;
-          playbackManager.startTrack(
-            { ...item, track: nextTrack },
-            {
-              url: localUrl,
-              protocol: 'http',
-              startPositionSeconds: options.startPositionSeconds,
-            },
-            { autoPlay: options.autoPlay },
-          );
+        if (signal.aborted) {
           return;
         }
+        const localUrl = `http://127.0.0.1:${port}/local/${encodeURIComponent(downloaded.fileName)}`;
+        const localBaseStream = {
+          url: localUrl,
+          protocol: 'http' as const,
+          durationMs: downloaded.durationMs,
+          container: downloaded.container,
+          codec: downloaded.codec,
+        };
+        let nextTrack = item.track;
+        if (!nextTrack.artwork && downloaded.artworkUrl) {
+          nextTrack = {
+            ...nextTrack,
+            artwork: {
+              items: [{ url: downloaded.artworkUrl, purpose: 'cover' }],
+            },
+          };
+        }
+        if (!nextTrack.replayGain && downloaded.replayGain) {
+          nextTrack = { ...nextTrack, replayGain: downloaded.replayGain };
+        }
+        if (
+          item.track.streamCandidates &&
+          item.track.streamCandidates.length > 0
+        ) {
+          const [head, ...rest] = item.track.streamCandidates;
+          // A prefetched remote URL must not survive on the head when the
+          // track is downloaded: native lookahead would read it.
+          nextTrack = {
+            ...nextTrack,
+            streamCandidates: [
+              {
+                ...head,
+                failed: false,
+                stream: { ...localBaseStream, source: head.source },
+              },
+              ...rest,
+            ],
+          };
+        } else if (downloaded.streamId) {
+          const candidateSource = {
+            provider: downloaded.provider || 'youtube',
+            id: downloaded.streamId,
+          };
+          nextTrack = {
+            ...nextTrack,
+            streamCandidates: [
+              {
+                id: downloaded.streamId,
+                title: downloaded.candidateTitle || item.track.title,
+                durationMs: downloaded.durationMs,
+                failed: false,
+                source: candidateSource,
+                stream: { ...localBaseStream, source: candidateSource },
+              },
+            ],
+          };
+        }
+        if (nextTrack !== item.track) {
+          updateItemState(item.id, { track: nextTrack });
+        }
+        updateItemState(item.id, { status: 'success' });
+        this.activeItemId = null;
+        playbackManager.startTrack(
+          { ...item, track: nextTrack },
+          {
+            url: localUrl,
+            protocol: 'http',
+            startPositionSeconds: options.startPositionSeconds,
+          },
+          { autoPlay: options.autoPlay },
+        );
+        return;
       } catch {
+        if (signal.aborted) {
+          return;
+        }
         // Fall through to online resolution if local stream server failed
       }
     }
@@ -201,10 +209,16 @@ export class StreamResolution {
       // The stream server can bind a different port on the next launch.
       try {
         const port = await invoke<number>('stream_server_port');
+        if (signal.aborted) {
+          return;
+        }
         const parsed = new URL(localFileUrl);
         parsed.port = String(port);
         localFileUrl = parsed.toString();
       } catch {
+        if (signal.aborted) {
+          return;
+        }
         // Keep the persisted URL; the candidate may still be reachable.
       }
     }
@@ -272,7 +286,11 @@ export class StreamResolution {
       ...item.track,
       streamCandidates: undefined,
     };
-    useQueueStore.getState().updateItemState(item.id, { track });
+    // Mark loading in the same update so the queue subscription does not
+    // start a second active-provider-only resolve for this item.
+    useQueueStore
+      .getState()
+      .updateItemState(item.id, { status: 'loading', error: undefined, track });
     return this.resolve({ ...item, track }, options);
   }
 
@@ -317,7 +335,22 @@ export class StreamResolution {
     }
 
     useQueueStore.getState().updateCandidate(item.id, resolved);
-    await this.startPlayback(item, resolved, signal, options);
+    try {
+      await this.startPlayback(item, resolved, signal, options);
+    } catch {
+      if (signal.aborted) {
+        return;
+      }
+      useQueueStore.getState().removeCandidate(item.id, candidate.id);
+      const remaining = candidates.filter(
+        (current) => current.id !== candidate.id,
+      );
+      if (remaining.length > 0) {
+        await this.tryCandidatesInOrder(item, remaining, signal, options);
+      } else {
+        this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
+      }
+    }
   }
 
   private async startPlayback(
@@ -383,7 +416,9 @@ export class StreamResolution {
       allProviders: true,
       excludeProviders: [...excluded],
     });
-    return useQueueStore.getState().getItemById(item.id)?.status === 'success';
+    // Candidates were found and attempted; keep their failure error instead of
+    // letting the caller overwrite it with "no candidates found".
+    return true;
   }
 
   private failItem(itemId: string, errorKey: string): void {

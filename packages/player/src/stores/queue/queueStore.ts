@@ -26,11 +26,19 @@ export const useQueueStore = create<QueueStore>()((...args) => ({
   ...createNavigationSlice(...args),
 }));
 
+let shuffleApplyToken = 0;
+
 const applyShuffledPlayOrder = async (): Promise<void> => {
-  const { items, currentIndex } = useQueueStore.getState();
+  const token = ++shuffleApplyToken;
   if (playbackSettings.shuffleMode !== 'random') {
     await refreshTrackPlayCounts();
   }
+  // Toggling shuffle off (or on again) while play counts load must not let a
+  // stale pass overwrite the current order with an empty or outdated queue.
+  if (!playbackSettings.shuffleEnabled || token !== shuffleApplyToken) {
+    return;
+  }
+  const { items, currentIndex } = useQueueStore.getState();
   const playOrder = PlayOrder.fromQueue(items, currentIndex).shuffle(
     shufflePickForItems(items),
   );
@@ -46,6 +54,7 @@ playbackSettings.onShuffleChange((shuffleEnabled) => {
     void applyShuffledPlayOrder();
     return;
   }
+  shuffleApplyToken += 1;
   useQueueStore.setState({
     playOrder: [],
     playCursor: 0,

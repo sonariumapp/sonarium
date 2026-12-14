@@ -174,28 +174,35 @@ const withRetry = async <T>(
   maxAttempts: number,
   baseDelayMs = 500,
 ): Promise<T> => {
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  const total = Math.max(1, maxAttempts);
+  let lastError: unknown;
+  let retryableFailures = 0;
+  for (let attempt = 0; attempt < total; attempt++) {
     try {
       return await fn();
     } catch (error) {
+      lastError = error;
       if (error instanceof NonRetryableStreamError) {
         throw error;
       }
       if (error instanceof RetryableStreamError) {
-        if (attempt >= error.maxAttempts - 1) {
+        retryableFailures += 1;
+        if (retryableFailures >= error.maxAttempts || attempt === total - 1) {
           throw error;
         }
         await sleep(error.retryAfterMs);
         continue;
       }
-      if (attempt === maxAttempts - 1) {
+      if (attempt === total - 1) {
         throw error;
       }
       const jitterMs = Math.floor(Math.random() * RETRY_JITTER_MAX_MS);
       await sleep(baseDelayMs * 2 ** attempt + jitterMs);
     }
   }
-  throw new Error('Unreachable');
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('Stream resolution failed');
 };
 
 export type SonariumStreamingHost = StreamingHost & {

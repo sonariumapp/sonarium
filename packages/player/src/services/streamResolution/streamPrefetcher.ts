@@ -1,5 +1,6 @@
 import type { QueueItem } from '@nuclearplayer/model';
 
+import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { errorMessage } from '../../utils/errorMessage';
 import { Logger } from '../logger';
@@ -35,6 +36,11 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
   if (hasFreshStream(item)) {
     return;
   }
+  // Downloaded tracks resolve from disk; prefetching a remote stream would
+  // waste data and can overwrite the local URL in the native lookahead.
+  if (useDownloadStore.getState().getDownloadedInfo(item.track)) {
+    return;
+  }
   if (!hasActiveStreamingProvider()) {
     return;
   }
@@ -47,14 +53,17 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
   // Do not overwrite a candidate the user selected while the prefetch was in
   // flight. Only write the fetched list when the head is unchanged.
   const latest = useQueueStore.getState().getItemById(item.id);
-  const latestHead = latest?.track.streamCandidates?.[0]?.id;
+  if (!latest) {
+    return;
+  }
+  const latestHead = latest.track.streamCandidates?.[0]?.id;
   const snapshotHead = item.track.streamCandidates?.[0]?.id;
-  if (latest && latestHead !== snapshotHead) {
+  if (latestHead !== snapshotHead || hasFreshStream(latest)) {
     return;
   }
 
   useQueueStore.getState().updateItemState(item.id, {
-    track: { ...item.track, streamCandidates: candidates },
+    track: { ...latest.track, streamCandidates: candidates },
   });
 
   for (const candidate of candidates) {

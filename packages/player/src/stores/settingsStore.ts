@@ -31,7 +31,14 @@ export const useSettingsStore = create<State>((set, get) => ({
   values: {},
   loaded: false,
   loadFromDisk: async () => {
-    const storeEntries = await store.entries();
+    let storeEntries: [string, unknown][] = [];
+    try {
+      storeEntries = await store.entries();
+    } catch (error) {
+      // A corrupt or unreadable settings file must not block startup with a
+      // blank window; fall back to defaults so the user can recover/change it.
+      console.warn('Failed to read settings; using defaults', error);
+    }
     const loadedValues: Values = {};
     for (const [key, entryValue] of storeEntries) {
       loadedValues[String(key)] = entryValue as SettingValue;

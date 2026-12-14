@@ -45,7 +45,7 @@ const SearchContent: FC<{
     useSettingsStore((s) => s.getValue(STRICT_OFFLINE_SETTING_ID)),
   );
   const hideSlop = useSettingsStore(
-    (s) => s.getValue('appearance.hideSlop') !== false,
+    (s) => s.getValue('core.appearance.hideSlop') !== false,
   );
   const results = useMemo(() => {
     if (!allResults || !hideSlop) {

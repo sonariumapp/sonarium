@@ -96,6 +96,10 @@ export const NativeSound: React.FC<SoundProps> = ({
           JSON.stringify(window.items),
           window.startIndex,
         );
+        const startMs = (src.startPositionSeconds ?? 0) * 1000;
+        if (startMs > 0) {
+          android.playbackSeek?.(startMs);
+        }
         // A source swap can arrive while the service is paused by the old
         // component teardown; keep the transport in step with the store.
         if (useSoundStore.getState().status === 'playing') {
@@ -271,10 +275,10 @@ export const NativeSound: React.FC<SoundProps> = ({
           if (event.playing) {
             playStartedAtRef.current = Date.now();
             useSoundStore.getState().syncStatus('playing');
-          } else if (Date.now() - playStartedAtRef.current > 2_500) {
-            // ExoPlayer reports a brief not-playing state while an HLS/FLAC
-            // source spins up. Mirroring that immediately paused the player
-            // through the status effect, so ignore pauses during startup.
+          } else {
+            // The service only emits a non-focus pause when playback was
+            // explicitly paused (user, system media button or focus refusal),
+            // never for a transient buffer underrun, so sync it immediately.
             useSoundStore.getState().syncStatus('paused');
           }
           break;

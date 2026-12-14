@@ -85,7 +85,11 @@ export class PlaybackManager {
         // Cold start deliberately deferred the first resolve; this is the
         // user's play intent. Import lazily to avoid a module cycle.
         void import('../streamResolution').then(({ streamResolution }) => {
-          void streamResolution.resolve(item, {
+          const current = useQueueStore.getState().getCurrentItem();
+          if (!current || current.id !== item.id) {
+            return;
+          }
+          void streamResolution.resolve(current, {
             autoPlay: true,
             startPositionSeconds: useSoundStore.getState().seek || undefined,
           });
@@ -151,7 +155,9 @@ export class PlaybackManager {
 
     useSoundStore.getState().play();
 
-    const isResumingMidTrack = source.startPositionSeconds !== undefined;
+    const isResumingMidTrack =
+      source.startPositionSeconds !== undefined &&
+      source.startPositionSeconds > 0;
     if (isResumingMidTrack) {
       return;
     }
@@ -277,9 +283,11 @@ export class PlaybackManager {
     if (item && looksLikeExpiredOrBadStream) {
       this.playRequested = wasPlaying;
       this.mountedItemId = null;
+      // Emit before stop(): stop() resets the seek position, and recovery
+      // needs the current position to resume mid-track.
+      eventBus.emit('streamSourceInvalid', item.track);
       useSoundStore.getState().stop();
       useSoundStore.getState().setSrc(null);
-      eventBus.emit('streamSourceInvalid', item.track);
       return;
     }
 

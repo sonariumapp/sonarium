@@ -32,6 +32,42 @@ pub fn is_allowed_cleartext_host(host: Option<&str>) -> bool {
     matches!(host, Some("127.0.0.1") | Some("localhost") | Some("::1"))
 }
 
+pub fn is_private_target(host: &str) -> bool {
+    if host.eq_ignore_ascii_case("localhost") {
+        return true;
+    }
+    match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(ip)) => {
+            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
+        }
+        Ok(std::net::IpAddr::V6(ip)) => {
+            ip.is_loopback()
+                || ip.is_unspecified()
+                || ip.is_unique_local()
+                || ip.is_unicast_link_local()
+        }
+        Err(_) => false,
+    }
+}
+
+fn validate_redirect_target(url: &reqwest::Url) -> Result<(), String> {
+    match url.scheme() {
+        "http" | "https" => {}
+        scheme => return Err(format!("blocked redirect scheme: {scheme}")),
+    }
+    if url.host_str().is_some_and(is_private_target) {
+        return Err("blocked redirect to private network target".to_string());
+    }
+    crate::offline::check_url(url)?;
+    if url.scheme() == "http" && !is_allowed_cleartext_host(url.host_str()) {
+        return Err("blocked cleartext redirect outside loopback".to_string());
+    }
+    if crate::adblock::is_blocked_host(url) {
+        return Err("blocked redirect by built-in adblocker".to_string());
+    }
+    Ok(())
+}
+
 pub fn http_client_builder() -> reqwest::ClientBuilder {
     // The rustls aws-lc-rs provider with prefer-post-quantum offers
     // X25519MLKEM768 first, then classic X25519/P-256/P-384. Android's
@@ -52,5 +88,21 @@ pub fn http_client_builder() -> reqwest::ClientBuilder {
             cfg
         })
         .clone();
-    reqwest::Client::builder().tls_backend_preconfigured(tls)
+    reqwest::Client::builder()
+        .tls_backend_preconfigured(tls)
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 10 {
+                return attempt.error(std::io::Error::new(
+                    std::io::ErrorKind::Other,
+                    "too many redirects",
+                ));
+            }
+            match validate_redirect_target(attempt.url()) {
+                Ok(()) => attempt.follow(),
+                Err(message) => attempt.error(std::io::Error::new(
+                    std::io::ErrorKind::Other,
+                    message,
+                )),
+            }
+        }))
 }

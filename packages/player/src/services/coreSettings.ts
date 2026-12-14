@@ -225,7 +225,7 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     description: 'preferences.playback.nativeAudio.description',
     category: 'playback',
     kind: 'boolean',
-    default: false,
+    default: true,
     widget: { type: 'toggle' },
   },
   {

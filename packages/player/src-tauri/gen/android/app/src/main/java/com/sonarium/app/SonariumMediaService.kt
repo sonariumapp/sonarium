@@ -275,6 +275,7 @@ class SonariumMediaService : MediaSessionService() {
   private var ducked = false
   private var pausedForFocus = false
   private var focusResumeDeadline = 0L
+  private var focusIdleChecks = 0
   private val audioManager by lazy {
     getSystemService(Context.AUDIO_SERVICE) as? AudioManager
   }
@@ -307,22 +308,35 @@ class SonariumMediaService : MediaSessionService() {
           // showing playing while another app has the audio.
           resumeOnFocusGain = false
           pausedForFocus = false
+          abandonAudioFocus()
           emit("state", "playing" to false)
           return
         }
         val am = audioManager ?: return
-        if (!am.isMusicActive) {
-          when (am.requestAudioFocus(audioFocusRequest)) {
-            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
-              focusHeld = true
-              focusRequested = true
-              resumeOnFocusGain = false
-              startPlaybackInternal()
-              return
-            }
-            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
-              focusRequested = true
-              return
+        if (am.isMusicActive) {
+          focusIdleChecks = 0
+        } else {
+          focusIdleChecks += 1
+          // Give the other app time to start its player. A video or ad keeps
+          // music active once it begins; resuming on the first quiet moment
+          // would steal focus back while it is still buffering.
+          if (focusIdleChecks >= 4) {
+            when (am.requestAudioFocus(audioFocusRequest)) {
+              AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+                focusHeld = true
+                focusRequested = true
+                ducked = false
+                resumeOnFocusGain = false
+                focusIdleChecks = 0
+                startPlaybackInternal()
+                return
+              }
+              AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+                focusRequested = true
+                focusIdleChecks = 0
+                mainHandler.postDelayed(this, 750)
+                return
+              }
             }
           }
         }
@@ -524,7 +538,11 @@ class SonariumMediaService : MediaSessionService() {
   private fun pauseFromSystem() {
     val exo = nativePlayer
     if (nativeMode && exo != null) {
-      exo.pause()
+      // Treat a system pause (headphones unplugged) as a real user pause so
+      // audio focus is released and a delayed focus request cannot resume it.
+      pausePlaybackByUser()
+    } else {
+      exo?.pause()
       stopTicking()
     }
     player.pauseNow()
@@ -703,14 +721,19 @@ class SonariumMediaService : MediaSessionService() {
             syncMirrorFromNative()
             // Keep the webview transport icon in sync when the service
             // resumes, pauses or hands playback back without a JS command.
-            // Skip the transient pause ExoPlayer reports while a queue or
-            // source is being replaced.
+            // A buffer underrun also reports isPlaying=false while
+            // playWhenReady stays true; emitting that as a user pause made
+            // the webview call playbackPause and paused the track for good.
             if (SystemClock.elapsedRealtime() >= suppressStateUntil) {
-              emit(
-                "state",
-                "playing" to isPlaying,
-                "reason" to if (!isPlaying && pausedForFocus) "focus" else "user",
-              )
+              val exo = nativePlayer
+              when {
+                isPlaying -> emit("state", "playing" to true, "reason" to "user")
+                pausedForFocus && !userPaused ->
+                  emit("state", "playing" to false, "reason" to "focus")
+                exo != null && !exo.playWhenReady ->
+                  emit("state", "playing" to false, "reason" to "user")
+                // Buffering with playWhenReady=true: stay playing in the UI.
+              }
             }
             if (isPlaying) startTicking() else stopTicking()
           }
@@ -825,6 +848,9 @@ class SonariumMediaService : MediaSessionService() {
       }
       ACTION_STOP -> {
         dispatch("pause")
+        // If the service was started with startForegroundService(ACTION_STOP)
+        // the platform still requires a startForeground() call before stopping.
+        goForeground(buildNotification(nowPlayingFromPlayer(), session))
         shutdown()
         return START_NOT_STICKY
       }
@@ -1393,6 +1419,7 @@ class SonariumMediaService : MediaSessionService() {
       AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
         focusHeld = true
         focusRequested = true
+        ducked = false
         resumeOnFocusGain = false
         startPlaybackInternal()
       }
@@ -1403,11 +1430,13 @@ class SonariumMediaService : MediaSessionService() {
         resumeOnFocusGain = true
       }
       else -> {
-        // Some roms refuse focus; honour the explicit play intent anyway.
+        // Focus refused (for example an ongoing call): stay paused instead
+        // of playing over the other app.
         focusHeld = false
         focusRequested = false
         resumeOnFocusGain = false
-        startPlaybackInternal()
+        pausedForFocus = false
+        emit("state", "playing" to false)
       }
     }
   }
@@ -1417,12 +1446,14 @@ class SonariumMediaService : MediaSessionService() {
     pausedForFocus = false
     resumeOnFocusGain = false
     abandonAudioFocus()
-    stopPlaybackForFocus()
+    nativePlayer?.pause()
+    stopTicking()
   }
 
   private fun abandonAudioFocus() {
     mainHandler.removeCallbacks(focusResumePoll)
     focusResumeDeadline = 0L
+    focusIdleChecks = 0
     if (focusHeld || focusRequested) {
       audioManager?.abandonAudioFocusRequest(audioFocusRequest)
     }
@@ -1471,6 +1502,7 @@ class SonariumMediaService : MediaSessionService() {
           // after five minutes so switching to another music app does not
           // start Sonarium again when that app pauses much later.
           mainHandler.removeCallbacks(focusResumePoll)
+          focusIdleChecks = 0
           focusResumeDeadline = SystemClock.elapsedRealtime() + 5 * 60_000
           mainHandler.postDelayed(focusResumePoll, 1_000)
         }

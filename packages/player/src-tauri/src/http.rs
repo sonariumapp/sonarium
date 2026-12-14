@@ -190,7 +190,7 @@ pub async fn http_fetch(request: HttpRequest) -> Result<HttpResponse, String> {
 
     let response = req_builder.send().await.map_err(|e| {
         error!(target: "http", "{} {} failed: {}", method_str, redacted_url, e);
-        format!("HTTP request failed: {}", e)
+        format!("HTTP request failed: {}", e.without_url())
     })?;
 
     let status = response.status().as_u16();
@@ -203,7 +203,7 @@ pub async fn http_fetch(request: HttpRequest) -> Result<HttpResponse, String> {
 
     let body = response.text().await.map_err(|e| {
         error!(target: "http", "{} {} failed to read body: {}", method_str, redacted_url, e);
-        format!("Failed to read response body: {}", e)
+        format!("Failed to read response body: {}", e.without_url())
     })?;
 
     let response_hdrs = redact_headers(&headers);

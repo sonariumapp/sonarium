@@ -73,26 +73,6 @@ fn decode_stream_url(encoded: &str) -> Result<String, String> {
 
 const ALLOWED_ORIGINS: &[&str] = &["tauri://localhost", "http://tauri.localhost"];
 
-/// The stream proxy is reachable by any local app. Never let it become an
-/// SSRF bridge into loopback or private-network services.
-fn is_private_target(host: &str) -> bool {
-    if host.eq_ignore_ascii_case("localhost") {
-        return true;
-    }
-    match host.parse::<std::net::IpAddr>() {
-        Ok(std::net::IpAddr::V4(ip)) => {
-            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
-        }
-        Ok(std::net::IpAddr::V6(ip)) => {
-            ip.is_loopback()
-                || ip.is_unspecified()
-                || ip.is_unique_local()
-                || ip.is_unicast_link_local()
-        }
-        Err(_) => false,
-    }
-}
-
 fn is_allowed_origin(origin: &str) -> bool {
     if ALLOWED_ORIGINS.contains(&origin) {
         return true;
@@ -166,11 +146,11 @@ async fn proxy_stream(
 
     let target_url = match reqwest::Url::parse(&url) {
         Ok(parsed) => parsed,
-        Err(err) => {
-            log::error!("[StreamServer] Invalid target URL: {err}");
+        Err(_) => {
+            log::error!("[StreamServer] Invalid target URL");
             return error_response(
                 StatusCode::BAD_REQUEST,
-                format!("Invalid URL: {err}"),
+                "Invalid URL".to_string(),
                 &headers,
             );
         }
@@ -195,7 +175,7 @@ async fn proxy_stream(
 
     if target_url
         .host_str()
-        .is_some_and(is_private_target)
+        .is_some_and(crate::net::is_private_target)
     {
         log::warn!("[StreamServer] Blocked private network target");
         return error_response(
@@ -230,10 +210,14 @@ async fn proxy_stream(
     let upstream_response = match upstream_request.send().await {
         Ok(response) => response,
         Err(err) => {
-            log::error!("[StreamServer] Request failed: {err:?}");
+            // Never include the signed upstream URL in logs or responses.
+            log::error!(
+                "[StreamServer] Request failed: {}",
+                err.without_url()
+            );
             return error_response(
                 StatusCode::BAD_GATEWAY,
-                format!("Failed to fetch: {err}"),
+                "Failed to fetch stream".to_string(),
                 &headers,
             );
         }

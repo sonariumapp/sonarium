@@ -162,7 +162,7 @@ export const PersonalizedDashboard: FC = () => {
   const feed = usePersonalizedFeedStore((s) => s.feed);
   const feedLoading = usePersonalizedFeedStore((s) => s.loading);
   const hideSlop = useSettingsStore(
-    (s) => s.getValue('appearance.hideSlop') !== false,
+    (s) => s.getValue('core.appearance.hideSlop') !== false,
   );
   const recommendedTracks = useMemo(
     () =>

@@ -77,7 +77,7 @@ object YoutubeService {
     val cacheKey = "$query|$limit"
 
     searchCache.readFresh(cacheKey)?.let { cached ->
-      Log.i(TAG, "Search cache hit for '$query' (limit=$limit)")
+      Log.i(TAG, "Search cache hit (limit=$limit)")
       return cached
     }
 
@@ -118,14 +118,14 @@ object YoutubeService {
     ensureInitialized(context)
 
     val target = normalizeStreamUrl(url, videoId)
-    val cacheKey = extractVideoId(target) ?: target
+    val cacheKey = extractVideoId(target) ?: "unknown"
 
     streamCache.readFresh(cacheKey)?.let { cached ->
       Log.i(TAG, "Stream cache hit for $cacheKey")
       return cached
     }
 
-    Log.i(TAG, "Resolving stream for $target")
+    Log.i(TAG, "Resolving stream for $cacheKey")
 
     val extractor =
       ServiceList.YouTube.getStreamExtractor(target) as YoutubeStreamExtractor
@@ -179,7 +179,7 @@ object YoutubeService {
 
     Log.i(
       TAG,
-      "Resolved '${title ?: target}' container=$container codec=$codec duration=$duration",
+      "Resolved stream container=$container codec=$codec duration=$duration",
     )
 
     val info =
@@ -205,7 +205,7 @@ object YoutubeService {
 
     val target = url.trim().takeIf { it.isNotBlank() }
       ?: throw IllegalArgumentException("Playlist url must be provided")
-    Log.i(TAG, "Resolving playlist for $target")
+    Log.i(TAG, "Resolving playlist")
 
     val extractor =
       ServiceList.YouTube.getPlaylistExtractor(target) as YoutubePlaylistExtractor
@@ -239,7 +239,7 @@ object YoutubeService {
       runCatching { extractor.name }.getOrNull()?.takeIf { it.isNotBlank() }
         ?: "Playlist"
 
-    Log.i(TAG, "Resolved playlist '$title' ($id) with ${entries.size} entries")
+    Log.i(TAG, "Resolved playlist ($id) with ${entries.size} entries")
 
     return mapOf(
       "id" to id,

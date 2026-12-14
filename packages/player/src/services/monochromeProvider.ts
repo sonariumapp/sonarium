@@ -144,32 +144,19 @@ const rankResults = (
 // the same track and remember recent failures so a slow/hung Cloudflare check
 // cannot spawn a new challenge for every retry.
 const streamRequests = new Map<string, Promise<MonochromeStreamInfo>>();
-const streamFailures = new Map<string, { error: unknown; expiresAt: number }>();
-const STREAM_FAILURE_TTL_MS = 20_000;
 
 const resolveStreamOnce = (trackId: string): Promise<MonochromeStreamInfo> => {
-  const failure = streamFailures.get(trackId);
-  if (failure && failure.expiresAt > Date.now()) {
-    return Promise.reject(failure.error);
-  }
-
   const pending = streamRequests.get(trackId);
   if (pending) {
     return pending;
   }
 
-  const request = monochromeHost
-    .getStream(trackId)
-    .catch((error) => {
-      streamFailures.set(trackId, {
-        error,
-        expiresAt: Date.now() + STREAM_FAILURE_TTL_MS,
-      });
-      throw error;
-    })
-    .finally(() => {
-      streamRequests.delete(trackId);
-    });
+  // Coalesce concurrent lookups but do not cache failures: the retry policy
+  // sleeps before retrying, and a failure memo shorter than that sleep would
+  // reject the retry without ever talking to the provider again.
+  const request = monochromeHost.getStream(trackId).finally(() => {
+    streamRequests.delete(trackId);
+  });
 
   streamRequests.set(trackId, request);
   return request;

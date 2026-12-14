@@ -113,7 +113,7 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
     <>
       {effectiveSrc && soundKey && useNativeEngine && (
         <NativeSound
-          key={soundKey}
+          key="native-engine"
           src={effectiveSrc}
           status={status}
           seek={seek}

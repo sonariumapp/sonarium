@@ -535,8 +535,8 @@
         "description": "Also save an extra copy of downloaded songs in your system Downloads/Sonarium folder."
       },
       "nativeAudio": {
-        "title": "Native audio engine (experimental)",
-        "description": "Play audio with Media3 instead of the WebView. Background playback and system controls use the native player. DSP, EQ and replaygain are bypassed until the native chain lands; Android only."
+        "title": "Native audio engine",
+        "description": "Play audio with the native Media3 engine instead of the WebView. Background playback, audio focus and system controls use the native player. Android only."
       }
     },
     "history": {

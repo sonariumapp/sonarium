@@ -1,5 +1,170 @@
 [
   {
+    "date": "2026-12-14",
+    "description": "the native media3 audio engine is now the default on Android, so audio focus, background playback and system media controls are handled by the native player",
+    "type": "feat",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "sonarium pauses when another app takes audio focus, including ads and videos, and resumes once that audio finishes",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "system media button and lock screen pauses update the in-app playback icon immediately, and a buffer underrun no longer pauses the track",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "downloads win over prefetched remote URLs, prefetch skips downloaded tracks, and stream recovery keeps the current position and tries the provider that actually failed",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "stream retry, failure memo, abort handling and queue shuffle races no longer leave tracks loading or overwrite a fresher order",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "stream start skips the extra header probe and rejects track pages from the URL, cutting provider resolution latency",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Monochrome",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "the battery guide from dontkillmyapp.com is shown for the device manufacturer, cached for a week and sanitized before rendering",
+    "type": "feat",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Android",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "usb headphones or speaker disconnects pause cleanly and release audio focus instead of leaving a delayed resume behind",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Android",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "the Hide Slop and Performance mode toggles now persist and take effect, and the AI music filter catches more generated upload patterns",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Settings",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "a corrupt settings file or a failed plugin registry read no longer leaves the app on the startup skeleton",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Settings",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "description": "HTTP redirects are re-checked against strict offline, adblock and private-network rules, signed URLs are kept out of errors and logs, and the challenge WebView no longer allows mixed content",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "blue"
+      }
+    ]
+  },
+  {
     "date": "2026-12-13",
     "description": "the next track is prefetched while the current one plays, and a cached candidate is reused, so next and auto-advance no longer wait for a provider round trip",
     "type": "feat",

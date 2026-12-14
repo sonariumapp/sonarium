@@ -285,7 +285,7 @@ object MonochromeService {
     }
 
     searchCache.put(cacheKey, TimedEntry(results, now() + SEARCH_TTL_MS))
-    Log.i(TAG, "Search '$cleanQuery' returned ${results.size} tracks")
+    Log.i(TAG, "Search returned ${results.size} tracks")
     return results
   }
 
@@ -330,69 +330,53 @@ object MonochromeService {
         break
       }
 
-      val streamUrl = withSession(pick.streamUrl, session.get("session") as String)
-      when (val probe = probeStream(streamUrl)) {
-        is ProbeResult.Ok -> {
-          val playableUrl = probe.url
-          val format = pick.format?.lowercase()
-            ?: if (pick.lossless) "flac" else "m4a"
-          val container = when (format) {
-            "mp4", "m4a" -> "m4a"
-            "flac", "mp3", "webm", "ogg" -> format
-            else -> format
-          }
-          val codec = when (container) {
-            "flac" -> "flac"
-            "m4a" -> "mp4a.40.2"
-            "mp3" -> "mp3"
-            "webm" -> "opus"
-            "ogg" -> "vorbis"
-            else -> null
-          }
-          // Return as soon as there is a playable URL. The picker already
-          // carries duration, depth and rate; waiting for catalog metadata or
-          // a separate flac header probe only delayed playback by seconds.
-          Log.i(
-            TAG,
-            "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
-              "lossless=${pick.lossless}",
-          )
-          return mapOf(
-            "stream_url" to playableUrl,
-            "duration" to null,
-            "title" to null,
-            "container" to container,
-            "codec" to codec,
-            "album" to null,
-            "artists" to emptyList<String>(),
-            "album_artists" to emptyList<String>(),
-            "upload_date" to null,
-            "source" to pick.source,
-            "bitrate" to pick.bitrate,
-            "lossless" to pick.lossless,
-            "bit_depth" to pick.bitDepth,
-            "sample_rate" to pick.sampleRateHz,
-          )
-        }
-
-        ProbeResult.Unauthorized -> {
-          if (!refreshed) {
-            refreshed = true
-            clearSession(context)
-            session = ensureSession(activity, force = true)
-            continue
-          }
-          lastError = "Monochrome stream session was rejected"
-        }
-
-        ProbeResult.Failed -> {
-          lastError = "Monochrome source ${pick.source} did not serve audio"
-        }
+      // The picker occasionally returns a track page instead of media. Catch
+      // it from the URL instead of spending a network probe on every resolve;
+      // ExoPlayer reports any other bad stream and JS recovery re-resolves it.
+      if (pick.streamUrl.contains("/default/track/")) {
+        Log.w(TAG, "Picker returned a track page, not audio; excluding ${pick.source}")
+        excluded.add(pick.source)
+        lastError = "Monochrome source ${pick.source} did not serve audio"
+        if (attempt == MAX_STREAM_ATTEMPTS - 1) break
+        continue
       }
 
-      Log.w(TAG, "Source ${pick.source} failed, excluding it and retrying")
-      excluded.add(pick.source)
-      if (attempt == MAX_STREAM_ATTEMPTS - 1) break
+      val playableUrl = withSession(pick.streamUrl, session.get("session") as String)
+      val format = pick.format?.lowercase() ?: if (pick.lossless) "flac" else "m4a"
+      val container = when (format) {
+        "mp4", "m4a" -> "m4a"
+        "flac", "mp3", "webm", "ogg" -> format
+        else -> format
+      }
+      val codec = when (container) {
+        "flac" -> "flac"
+        "m4a" -> "mp4a.40.2"
+        "mp3" -> "mp3"
+        "webm" -> "opus"
+        "ogg" -> "vorbis"
+        else -> null
+      }
+      Log.i(
+        TAG,
+        "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
+          "lossless=${pick.lossless}",
+      )
+      return mapOf(
+        "stream_url" to playableUrl,
+        "duration" to null,
+        "title" to null,
+        "container" to container,
+        "codec" to codec,
+        "album" to null,
+        "artists" to emptyList<String>(),
+        "album_artists" to emptyList<String>(),
+        "upload_date" to null,
+        "source" to pick.source,
+        "bitrate" to pick.bitrate,
+        "lossless" to pick.lossless,
+        "bit_depth" to pick.bitDepth,
+        "sample_rate" to pick.sampleRateHz,
+      )
     }
 
     throw IllegalStateException(
@@ -456,51 +440,6 @@ object MonochromeService {
           ?: body.optInt("sampleRate", 0).takeIf { it > 0 },
       ),
     )
-  }
-
-  private sealed class ProbeResult {
-    data class Ok(val url: String) : ProbeResult()
-    object Unauthorized : ProbeResult()
-    object Failed : ProbeResult()
-  }
-
-  private fun probeStream(streamUrl: String): ProbeResult {
-    return try {
-      client.newCall(
-        Request.Builder()
-          .url(streamUrl)
-          .header("Range", "bytes=0-1")
-          .get()
-          .build(),
-      ).execute().use { response ->
-        if (response.code == 401) return ProbeResult.Unauthorized
-        if (response.code !in 200..299) {
-          Log.w(TAG, "Stream probe returned ${response.code}")
-          return ProbeResult.Failed
-        }
-        val finalUrl = response.request.url.toString()
-        val contentType = response.header("Content-Type")?.lowercase().orEmpty()
-        // A track page is HTML, not audio. The picker occasionally returns
-        // /default/track/<id> instead of the media URL; ExoPlayer cannot play
-        // that and would error/skip through the queue.
-        if (finalUrl.contains("/default/track/")) {
-          // The track URL carries a short-lived session token; keep it out
-          // of logcat and bug reports.
-          Log.w(TAG, "Probe resolved to a track page, not audio: ${finalUrl.substringBefore('?')}")
-          return ProbeResult.Failed
-        }
-        if (contentType.contains("text/html")) {
-          Log.w(TAG, "Probe got HTML instead of audio: $contentType")
-          return ProbeResult.Failed
-        }
-        // Keep the provider URL: it redirects to a fresh, signed CDN target
-        // per request. Reusing the probe's redirect target can be rejected.
-        ProbeResult.Ok(streamUrl)
-      }
-    } catch (error: Throwable) {
-      Log.w(TAG, "Stream probe failed", error)
-      ProbeResult.Failed
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -662,7 +601,7 @@ object MonochromeService {
         domStorageEnabled = true
         databaseEnabled = true
         mediaPlaybackRequiresUserGesture = false
-        mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
       }
       CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
       webView.setBackgroundColor(Color.TRANSPARENT)

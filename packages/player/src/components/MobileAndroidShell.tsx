@@ -410,6 +410,8 @@ export const MobileAndroidShell: FC = () => {
   const [dkmaGuide, setDkmaGuide] = useState<DontKillMyAppGuide | null>(null);
   const [dkmaError, setDkmaError] = useState<string | null>(null);
   const [dkmaVendor] = useState(() => deviceManufacturer());
+  const dkmaVendorLabel =
+    dkmaVendor.charAt(0).toUpperCase() + dkmaVendor.slice(1);
   const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
   const setOfflineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.setOfflineDrawerOpen,
@@ -886,6 +888,9 @@ export const MobileAndroidShell: FC = () => {
   };
 
   const openExternal = (url: string): void => {
+    if (!/^https?:\/\//i.test(url)) {
+      return;
+    }
     window.SonariumAndroid?.openExternalUrl?.(url);
   };
 
@@ -1221,23 +1226,25 @@ export const MobileAndroidShell: FC = () => {
               </button>
             )}
 
-            <button
-              onClick={() => {
-                haptic('light');
-                openDkmaGuide();
-              }}
-              className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
-            >
-              <div>
-                <div className="font-extrabold">
-                  Keep playback alive on {dkmaVendor}
+            {dkmaVendor !== 'unknown' && (
+              <button
+                onClick={() => {
+                  haptic('light');
+                  openDkmaGuide();
+                }}
+                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
+              >
+                <div>
+                  <div className="font-extrabold">
+                    Keep playback alive on {dkmaVendorLabel}
+                  </div>
+                  <div className="text-[11px] opacity-85">
+                    Device-specific battery instructions from dontkillmyapp.com.
+                  </div>
                 </div>
-                <div className="text-[11px] opacity-85">
-                  Device-specific battery instructions from dontkillmyapp.com.
-                </div>
-              </div>
-              <BookOpen size={18} className="shrink-0" />
-            </button>
+                <BookOpen size={18} className="shrink-0" />
+              </button>
+            )}
 
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -2187,7 +2194,7 @@ export const MobileAndroidShell: FC = () => {
         <Dialog.Title>Keep background playback alive</Dialog.Title>
         {dkmaLoading && (
           <Dialog.Description>
-            Loading the guide for {dkmaVendor}...
+            Loading the guide for {dkmaVendorLabel}...
           </Dialog.Description>
         )}
         {!dkmaLoading && dkmaError && (

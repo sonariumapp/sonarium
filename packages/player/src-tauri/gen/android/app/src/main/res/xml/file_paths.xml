@@ -4,5 +4,4 @@
        app's external Pictures directory. Do not expose the whole external
        storage tree through the FileProvider. -->
   <external-files-path name="capture" path="Pictures/" />
-  <cache-path name="cache" path="." />
 </paths>

@@ -10,15 +10,18 @@ import {
 } from './slopFilter';
 
 afterEach(async () => {
-  await setSetting('appearance.hideSlop', true);
+  await setSetting('core.appearance.hideSlop', true);
 });
 
 describe('slopFilter', () => {
   it('matches explicit AI music wording', () => {
     expect(isSlopText('Suno AI')).toBe(true);
+    expect(isSlopText('SunoAI')).toBe(true);
     expect(isSlopText('AI cover of Bohemian Rhapsody')).toBe(true);
     expect(isSlopText('A.I. generated song')).toBe(true);
+    expect(isSlopText('AI–generated track')).toBe(true);
     expect(isSlopText('made with Udio')).toBe(true);
+    expect(isSlopText('Produced by AI')).toBe(true);
     expect(isSlopText('Artificial Intelligence Music')).toBe(true);
   });
 
@@ -29,6 +32,9 @@ describe('slopFilter', () => {
     expect(isSlopText('Sunn O)))')).toBe(false);
     expect(isSlopText('AI')).toBe(false);
     expect(isSlopText('Aim')).toBe(false);
+    expect(isSlopText('Suno')).toBe(false);
+    expect(isSlopText('Artificial Intelligence')).toBe(false);
+    expect(isSlopText('aimusic')).toBe(false);
   });
 
   it('checks tracks, albums and artists', () => {
@@ -36,7 +42,7 @@ describe('slopFilter', () => {
     expect(
       isSlopTrack({
         title: 'Song',
-        artists: [{ name: 'Suno', source }],
+        artists: [{ name: 'Suno AI', source }],
         source,
       }),
     ).toBe(true);
@@ -46,7 +52,7 @@ describe('slopFilter', () => {
         source,
       }),
     ).toBe(true);
-    expect(isSlopArtist({ name: 'Udio', source })).toBe(true);
+    expect(isSlopArtist({ name: 'Udio AI', source })).toBe(true);
     expect(
       isSlopTrack({
         title: 'Schism',
@@ -58,7 +64,7 @@ describe('slopFilter', () => {
 
   it('is on by default and can be turned off', async () => {
     expect(isHideSlopEnabled()).toBe(true);
-    await setSetting('appearance.hideSlop', false);
+    await setSetting('core.appearance.hideSlop', false);
     expect(isHideSlopEnabled()).toBe(false);
   });
 });
