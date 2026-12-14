@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Sonarium",
   "mainBinaryName": "sonarium",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "identifier": "com.sonarium.app",
   "build": {
     "frontendDist": "../dist",
@@ -33,7 +33,7 @@
     "createUpdaterArtifacts": false,
     "targets": [],
     "android": {
-      "versionCode": 1000040,
+      "versionCode": 1000050,
       "debugApplicationIdSuffix": ".debug"
     },
     "icon": [
