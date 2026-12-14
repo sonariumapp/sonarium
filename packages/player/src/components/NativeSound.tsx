@@ -42,6 +42,10 @@ export const NativeSound: React.FC<SoundProps> = ({
   eventsRef.current = { onTimeUpdate, onEnd, onCanPlay, onError };
   const sourceSetAtRef = useRef(0);
   const playStartedAtRef = useRef(0);
+  // Last transport state known to be reflected by the native service. Used so
+  // native-origin state events are not echoed back as commands; an echoed
+  // pause arriving after a quick resume made the media key look ignored.
+  const nativeStatusRef = useRef<'playing' | 'paused' | null>(null);
 
   // Hand the current track and a small resolved lookahead to ExoPlayer. When
   // the bridge has no queue support, or the next url is not resolved, this
@@ -103,6 +107,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         // A source swap can arrive while the service is paused by the old
         // component teardown; keep the transport in step with the store.
         if (useSoundStore.getState().status === 'playing') {
+          nativeStatusRef.current = 'playing';
           android.playbackPlay?.();
         }
         return;
@@ -120,14 +125,17 @@ export const NativeSound: React.FC<SoundProps> = ({
         (src.startPositionSeconds ?? 0) * 1000,
       );
       if (useSoundStore.getState().status === 'playing') {
+        nativeStatusRef.current = 'playing';
         android.playbackPlay?.();
       }
     };
 
     sync(true);
     const unsubscribe = useQueueStore.subscribe(() => sync(false));
+    const unsubscribeSettings = useSettingsStore.subscribe(() => sync(false));
     return () => {
       unsubscribe();
+      unsubscribeSettings();
     };
   }, [src.url, src.startPositionSeconds]);
 
@@ -160,8 +168,16 @@ export const NativeSound: React.FC<SoundProps> = ({
     }
     if (status === 'playing') {
       playStartedAtRef.current = Date.now();
+      if (nativeStatusRef.current === 'playing') {
+        return;
+      }
+      nativeStatusRef.current = 'playing';
       android.playbackPlay?.();
     } else if (status === 'paused' || status === 'stopped') {
+      if (nativeStatusRef.current === 'paused') {
+        return;
+      }
+      nativeStatusRef.current = 'paused';
       android.playbackPause?.();
     }
   }, [status]);
@@ -248,6 +264,7 @@ export const NativeSound: React.FC<SoundProps> = ({
     // Real pauses arrive through the state event above.
     const playing = window.SonariumAndroid?.playbackIsPlaying?.();
     if (playing === true) {
+      nativeStatusRef.current = 'playing';
       useSoundStore.getState().syncStatus('playing');
     }
     window.__NUCLEAR_NATIVE_PLAYBACK__ = (event) => {
@@ -274,11 +291,13 @@ export const NativeSound: React.FC<SoundProps> = ({
           }
           if (event.playing) {
             playStartedAtRef.current = Date.now();
+            nativeStatusRef.current = 'playing';
             useSoundStore.getState().syncStatus('playing');
           } else {
             // The service only emits a non-focus pause when playback was
             // explicitly paused (user, system media button or focus refusal),
             // never for a transient buffer underrun, so sync it immediately.
+            nativeStatusRef.current = 'paused';
             useSoundStore.getState().syncStatus('paused');
           }
           break;

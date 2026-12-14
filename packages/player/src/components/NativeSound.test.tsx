@@ -1,0 +1,172 @@
+import { act, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { AudioSource } from '@nuclearplayer/hifi';
+
+import { useQueueStore } from '../stores/queue/queueStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { useSoundStore } from '../stores/soundStore';
+import { createQueueItem } from '../test/fixtures/queue';
+import { NativeSound } from './NativeSound';
+
+const currentSrc: AudioSource = {
+  url: 'http://127.0.0.1:9100/stream/current',
+  protocol: 'http',
+};
+
+const queueItemWithLocalStream = (
+  id: string,
+  url: string,
+): ReturnType<typeof createQueueItem> => {
+  const item = createQueueItem(id);
+  return {
+    ...item,
+    id,
+    status: 'success',
+    track: {
+      ...item.track,
+      streamCandidates: [
+        {
+          id: `cand-${id}`,
+          title: id,
+          failed: false,
+          source: { provider: 'test', id: `cand-${id}` },
+          stream: {
+            url,
+            protocol: 'file',
+            source: { provider: 'test', id: `cand-${id}` },
+          },
+        },
+      ],
+    },
+  };
+};
+
+const Harness = () => {
+  const { src, status, seek, seekVersion } = useSoundStore();
+  if (!src) {
+    return null;
+  }
+  return (
+    <NativeSound
+      src={src}
+      status={status}
+      seek={seek}
+      seekVersion={seekVersion}
+      volume={100}
+    />
+  );
+};
+
+describe('NativeSound', () => {
+  let bridge: {
+    playbackSetQueue: ReturnType<typeof vi.fn>;
+    playbackSetSource: ReturnType<typeof vi.fn>;
+    playbackClearQueue: ReturnType<typeof vi.fn>;
+    playbackPlay: ReturnType<typeof vi.fn>;
+    playbackPause: ReturnType<typeof vi.fn>;
+    playbackSeek: ReturnType<typeof vi.fn>;
+    playbackSetVolume: ReturnType<typeof vi.fn>;
+    playbackSetDsp: ReturnType<typeof vi.fn>;
+    playbackSetReplayGain: ReturnType<typeof vi.fn>;
+    playbackSetLimiter: ReturnType<typeof vi.fn>;
+    playbackIsPlaying: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    bridge = {
+      playbackSetQueue: vi.fn(),
+      playbackSetSource: vi.fn(),
+      playbackClearQueue: vi.fn(),
+      playbackPlay: vi.fn(),
+      playbackPause: vi.fn(),
+      playbackSeek: vi.fn(),
+      playbackSetVolume: vi.fn(),
+      playbackSetDsp: vi.fn(),
+      playbackSetReplayGain: vi.fn(),
+      playbackSetLimiter: vi.fn(),
+      playbackIsPlaying: vi.fn(() => false),
+    };
+    window.SonariumAndroid = bridge as unknown as Window['SonariumAndroid'];
+    useSettingsStore.setState({ definitions: {}, values: {}, loaded: true });
+    useQueueStore.setState({
+      items: [
+        queueItemWithLocalStream('a', 'file:///music/a.flac'),
+        queueItemWithLocalStream('b', 'file:///music/b.flac'),
+      ],
+      currentIndex: 0,
+      playOrder: [],
+      playCursor: 0,
+      playNextTailId: null,
+      isReady: true,
+      isLoading: false,
+    });
+    useSoundStore.setState({
+      src: currentSrc,
+      status: 'playing',
+      seek: 12,
+      seekVersion: 0,
+      seekTarget: undefined,
+      seekTargetUrl: null,
+      duration: 100,
+    });
+  });
+
+  afterEach(() => {
+    delete window.SonariumAndroid;
+  });
+
+  it('rebuilds the native queue window when shuffle or repeat changes', () => {
+    render(<Harness />);
+    expect(bridge.playbackSetQueue).toHaveBeenCalledTimes(1);
+    const initialItems = JSON.parse(
+      bridge.playbackSetQueue.mock.calls[0][0] as string,
+    ) as Array<{ id: string }>;
+    expect(initialItems.map((item) => item.id)).toEqual(['a', 'b']);
+
+    act(() => {
+      useSettingsStore.setState({
+        values: { 'core.playback.shuffle': true },
+      });
+    });
+
+    expect(bridge.playbackSetQueue).toHaveBeenCalledTimes(2);
+    const shuffledItems = JSON.parse(
+      bridge.playbackSetQueue.mock.calls[1][0] as string,
+    ) as Array<{ id: string }>;
+    expect(shuffledItems.map((item) => item.id)).toEqual(['a']);
+  });
+
+  it('does not echo a native pause event back as a pause command', () => {
+    render(<Harness />);
+    expect(useSoundStore.getState().status).toBe('playing');
+    bridge.playbackPause.mockClear();
+
+    act(() => {
+      window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+        type: 'state',
+        playing: false,
+        reason: 'user',
+      });
+    });
+
+    expect(useSoundStore.getState().status).toBe('paused');
+    expect(bridge.playbackPause).not.toHaveBeenCalled();
+  });
+
+  it('mirrors user pause and play actions to the native service', () => {
+    render(<Harness />);
+    bridge.playbackPause.mockClear();
+    bridge.playbackPlay.mockClear();
+
+    act(() => {
+      useSoundStore.getState().pause();
+    });
+    expect(bridge.playbackPause).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      useSoundStore.getState().play();
+    });
+    expect(bridge.playbackPlay).toHaveBeenCalledTimes(1);
+  });
+});

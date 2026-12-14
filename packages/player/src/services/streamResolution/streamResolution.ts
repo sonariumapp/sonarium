@@ -39,6 +39,10 @@ export type ResolveOptions = {
   // Recovery: query every streaming provider and skip the one that failed.
   allProviders?: boolean;
   excludeProviders?: string[];
+  // Recovery last resort: when the preferred providers fail, retry the
+  // excluded (previously failing) provider with fresh candidates instead of
+  // giving up even though that provider may resolve a new URL.
+  retryExcludedProviders?: boolean;
 };
 
 export class StreamResolution {
@@ -47,7 +51,14 @@ export class StreamResolution {
 
   constructor(private readonly audioSourceFactory = new AudioSourceFactory()) {}
 
+  private hasQueuedItem(itemId: string): boolean {
+    return Boolean(useQueueStore.getState().getItemById(itemId));
+  }
+
   async resolve(item: QueueItem, options: ResolveOptions): Promise<void> {
+    if (!this.hasQueuedItem(item.id)) {
+      return;
+    }
     const signal = this.supersedeActiveResolution(item.id);
     const { updateItemState } = useQueueStore.getState();
     playbackManager.beginTrackLoad();
@@ -65,25 +76,29 @@ export class StreamResolution {
     // fresh prefetch would stream a track the user already saved, burning
     // data and breaking strict offline.
     const downloaded = !isOfflineBypassed(item.id)
-      ? await useDownloadStore.getState().getPlayableDownload(item.track)
+      ? await useDownloadStore.getState().getPlayableDownload(latest.track)
       : undefined;
-    if (signal.aborted) {
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
+      return;
+    }
+    let current = useQueueStore.getState().getItemById(item.id);
+    if (!current) {
       return;
     }
     // Only the head candidate is the selected/preferred one. An explicitly
     // selected candidate must win even if an older candidate has a fresh url.
-    const cached = latest.track.streamCandidates?.[0];
+    const cached = current.track.streamCandidates?.[0];
     if (
       !downloaded &&
       cached &&
       !cached.failed &&
-      cached.stream?.url &&
+      cached.stream?.url?.trim() &&
       !isStreamExpired(cached) &&
       !options.allProviders &&
       !options.providerId &&
-      candidateMatchesTrack(latest.track, cached)
+      candidateMatchesTrack(current.track, cached)
     ) {
-      await this.startPlayback(latest, cached, signal, options);
+      await this.startPlayback(current, cached, signal, options);
       return;
     }
 
@@ -95,6 +110,11 @@ export class StreamResolution {
         if (signal.aborted) {
           return;
         }
+        const queuedItem = useQueueStore.getState().getItemById(item.id);
+        if (!queuedItem) {
+          return;
+        }
+        const baseTrack = queuedItem.track;
         const localUrl = `http://127.0.0.1:${port}/local/${encodeURIComponent(downloaded.fileName)}`;
         const localBaseStream = {
           url: localUrl,
@@ -103,7 +123,7 @@ export class StreamResolution {
           container: downloaded.container,
           codec: downloaded.codec,
         };
-        let nextTrack = item.track;
+        let nextTrack = baseTrack;
         if (!nextTrack.artwork && downloaded.artworkUrl) {
           nextTrack = {
             ...nextTrack,
@@ -116,10 +136,10 @@ export class StreamResolution {
           nextTrack = { ...nextTrack, replayGain: downloaded.replayGain };
         }
         if (
-          item.track.streamCandidates &&
-          item.track.streamCandidates.length > 0
+          baseTrack.streamCandidates &&
+          baseTrack.streamCandidates.length > 0
         ) {
-          const [head, ...rest] = item.track.streamCandidates;
+          const [head, ...rest] = baseTrack.streamCandidates;
           // A prefetched remote URL must not survive on the head when the
           // track is downloaded: native lookahead would read it.
           nextTrack = {
@@ -143,7 +163,7 @@ export class StreamResolution {
             streamCandidates: [
               {
                 id: downloaded.streamId,
-                title: downloaded.candidateTitle || item.track.title,
+                title: downloaded.candidateTitle || baseTrack.title,
                 durationMs: downloaded.durationMs,
                 failed: false,
                 source: candidateSource,
@@ -152,13 +172,13 @@ export class StreamResolution {
             ],
           };
         }
-        if (nextTrack !== item.track) {
+        if (nextTrack !== baseTrack) {
           updateItemState(item.id, { track: nextTrack });
         }
         updateItemState(item.id, { status: 'success' });
         this.activeItemId = null;
         playbackManager.startTrack(
-          { ...item, track: nextTrack },
+          { ...queuedItem, track: nextTrack },
           {
             url: localUrl,
             protocol: 'http',
@@ -175,8 +195,13 @@ export class StreamResolution {
       }
     }
 
+    current = useQueueStore.getState().getItemById(item.id);
+    if (!current) {
+      return;
+    }
+
     // Local/blob tracks don't need a streaming provider
-    const localCandidate = item.track.streamCandidates?.find(
+    const localCandidate = current.track.streamCandidates?.find(
       (c) =>
         !c.failed &&
         c.stream?.url &&
@@ -190,7 +215,7 @@ export class StreamResolution {
       updateItemState(item.id, { status: 'success' });
       this.activeItemId = null;
       playbackManager.startTrack(
-        item,
+        current,
         {
           url: localCandidate.stream.url,
           protocol: localCandidate.stream.protocol,
@@ -204,7 +229,7 @@ export class StreamResolution {
 
     // Imported local files carry their playable URL in localFile when the
     // queue item was rebuilt from disk or an M3U playlist.
-    let localFileUrl = item.track.localFile?.fileUri;
+    let localFileUrl = current.track.localFile?.fileUri;
     if (localFileUrl?.startsWith('http://127.0.0.1:')) {
       // The stream server can bind a different port on the next launch.
       try {
@@ -212,9 +237,17 @@ export class StreamResolution {
         if (signal.aborted) {
           return;
         }
-        const parsed = new URL(localFileUrl);
-        parsed.port = String(port);
-        localFileUrl = parsed.toString();
+        const queuedItem = useQueueStore.getState().getItemById(item.id);
+        if (!queuedItem) {
+          return;
+        }
+        current = queuedItem;
+        localFileUrl = queuedItem.track.localFile?.fileUri;
+        if (localFileUrl?.startsWith('http://127.0.0.1:')) {
+          const parsed = new URL(localFileUrl);
+          parsed.port = String(port);
+          localFileUrl = parsed.toString();
+        }
       } catch {
         if (signal.aborted) {
           return;
@@ -223,10 +256,14 @@ export class StreamResolution {
       }
     }
     if (localFileUrl && isPlayableLocalUrl(localFileUrl)) {
+      const queuedItem = useQueueStore.getState().getItemById(item.id);
+      if (!queuedItem) {
+        return;
+      }
       updateItemState(item.id, { status: 'success' });
       this.activeItemId = null;
       playbackManager.startTrack(
-        item,
+        queuedItem,
         {
           url: localFileUrl,
           protocol: localFileUrl.startsWith('http') ? 'http' : 'file',
@@ -239,7 +276,7 @@ export class StreamResolution {
 
     // A local track without a playable local URL must not be matched against
     // streaming providers: that plays a different song with the same title.
-    if (item.track.source?.provider === 'local' || item.track.localFile) {
+    if (current.track.source?.provider === 'local' || current.track.localFile) {
       this.failItem(item.id, 'streaming:errors.localFileUnavailable');
       return;
     }
@@ -251,12 +288,12 @@ export class StreamResolution {
 
     const candidates = options.allProviders
       ? await resolveAllProviderCandidates(
-          item.track,
+          current.track,
           5_000,
           options.excludeProviders,
         )
-      : await candidatesForTrack(item.track, options.providerId);
-    if (signal.aborted) {
+      : await candidatesForTrack(current.track, options.providerId);
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
       return;
     }
     if (!candidates || candidates.length === 0) {
@@ -266,14 +303,35 @@ export class StreamResolution {
       if (await this.tryOtherProviders(item, signal, options)) {
         return;
       }
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
+        return;
+      }
+      if (await this.tryExcludedProviderFallback(item, signal, options)) {
+        return;
+      }
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.noCandidatesFound');
       return;
     }
 
+    const queuedAfterSearch = useQueueStore.getState().getItemById(item.id);
+    if (!queuedAfterSearch) {
+      return;
+    }
     updateItemState(item.id, {
-      track: { ...item.track, streamCandidates: candidates },
+      track: { ...queuedAfterSearch.track, streamCandidates: candidates },
     });
-    await this.tryCandidatesInOrder(item, candidates, signal, options);
+    await this.tryCandidatesInOrder(
+      {
+        ...queuedAfterSearch,
+        track: { ...queuedAfterSearch.track, streamCandidates: candidates },
+      },
+      candidates,
+      signal,
+      options,
+    );
   }
 
   async resolveWithFreshStreams(
@@ -291,7 +349,48 @@ export class StreamResolution {
     useQueueStore
       .getState()
       .updateItemState(item.id, { status: 'loading', error: undefined, track });
-    return this.resolve({ ...item, track }, options);
+    return this.resolve(
+      { ...item, track },
+      { ...options, retryExcludedProviders: true },
+    );
+  }
+
+  private async tryExcludedProviderFallback(
+    item: QueueItem,
+    signal: AbortSignal,
+    options: ResolveOptions,
+  ): Promise<boolean> {
+    if (!options.retryExcludedProviders || !options.excludeProviders?.length) {
+      return false;
+    }
+    const candidates = await resolveAllProviderCandidates(
+      item.track,
+      5_000,
+      [],
+      options.excludeProviders,
+    );
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
+      return true;
+    }
+    if (candidates.length === 0) {
+      return false;
+    }
+    const latest = useQueueStore.getState().getItemById(item.id);
+    if (!latest) {
+      return true;
+    }
+    const track = { ...latest.track, streamCandidates: candidates };
+    useQueueStore.getState().updateItemState(item.id, {
+      status: 'loading',
+      error: undefined,
+      track,
+    });
+    await this.tryCandidatesInOrder({ ...latest, track }, candidates, signal, {
+      ...options,
+      excludeProviders: [],
+      retryExcludedProviders: false,
+    });
+    return true;
   }
 
   private async tryCandidatesInOrder(
@@ -300,7 +399,7 @@ export class StreamResolution {
     signal: AbortSignal,
     options: ResolveOptions,
   ): Promise<void> {
-    if (signal.aborted) {
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
       return;
     }
 
@@ -312,12 +411,21 @@ export class StreamResolution {
       if (await this.tryOtherProviders(item, signal, options)) {
         return;
       }
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
+        return;
+      }
+      if (await this.tryExcludedProviderFallback(item, signal, options)) {
+        return;
+      }
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
       return;
     }
 
     const resolved = await streamingHost.resolveStreamForCandidate(candidate);
-    if (signal.aborted) {
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
       return;
     }
     if (!resolved) {
@@ -338,18 +446,14 @@ export class StreamResolution {
     try {
       await this.startPlayback(item, resolved, signal, options);
     } catch {
-      if (signal.aborted) {
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
         return;
       }
       useQueueStore.getState().removeCandidate(item.id, candidate.id);
       const remaining = candidates.filter(
         (current) => current.id !== candidate.id,
       );
-      if (remaining.length > 0) {
-        await this.tryCandidatesInOrder(item, remaining, signal, options);
-      } else {
-        this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
-      }
+      await this.tryCandidatesInOrder(item, remaining, signal, options);
     }
   }
 
@@ -360,7 +464,7 @@ export class StreamResolution {
     options: ResolveOptions,
   ): Promise<void> {
     const audioSource = await this.audioSourceFactory.fromCandidate(candidate);
-    if (signal.aborted) {
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
       return;
     }
 
@@ -368,9 +472,13 @@ export class StreamResolution {
       audioSource.startPositionSeconds = options.startPositionSeconds;
     }
 
+    const queuedItem = useQueueStore.getState().getItemById(item.id);
+    if (!queuedItem) {
+      return;
+    }
     useQueueStore.getState().updateItemState(item.id, { status: 'success' });
     this.activeItemId = null;
-    playbackManager.startTrack(item, audioSource, {
+    playbackManager.startTrack(queuedItem, audioSource, {
       autoPlay: options.autoPlay,
     });
     // Warm the next item while this one plays. Fire-and-forget; a failure is
@@ -404,17 +512,26 @@ export class StreamResolution {
     const candidates = await resolveAllProviderCandidates(item.track, 8_000, [
       ...excluded,
     ]);
-    if (signal.aborted || candidates.length === 0) {
+    if (signal.aborted || !this.hasQueuedItem(item.id)) {
+      return false;
+    }
+    if (candidates.length === 0) {
       return false;
     }
 
+    const latest = useQueueStore.getState().getItemById(item.id);
+    if (!latest) {
+      return false;
+    }
+    const track = { ...latest.track, streamCandidates: candidates };
     useQueueStore.getState().updateItemState(item.id, {
-      track: { ...item.track, streamCandidates: candidates },
+      track,
     });
-    await this.tryCandidatesInOrder(item, candidates, signal, {
+    await this.tryCandidatesInOrder({ ...latest, track }, candidates, signal, {
       ...options,
       allProviders: true,
       excludeProviders: [...excluded],
+      retryExcludedProviders: false,
     });
     // Candidates were found and attempted; keep their failure error instead of
     // letting the caller overwrite it with "no candidates found".
@@ -422,6 +539,9 @@ export class StreamResolution {
   }
 
   private failItem(itemId: string, errorKey: string): void {
+    if (!this.hasQueuedItem(itemId)) {
+      return;
+    }
     playbackManager.clearPendingPlayback(itemId);
     useQueueStore.getState().updateItemState(itemId, {
       status: 'error',

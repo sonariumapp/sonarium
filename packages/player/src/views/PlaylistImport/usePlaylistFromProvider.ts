@@ -17,7 +17,14 @@ export const usePlaylistFromProvider = (
 ) => {
   const { t } = useTranslation('playlists');
   const provider = providersHost.get<PlaylistProvider>(providerId, 'playlists');
-  const decodedUrl = decodeURIComponent(encodedUrl);
+  let decodedUrl = encodedUrl;
+  try {
+    decodedUrl = decodeURIComponent(encodedUrl);
+  } catch {
+    // A malformed percent sequence in a hand-edited or legacy link should
+    // stay as-is instead of crashing the import view during render.
+    decodedUrl = encodedUrl;
+  }
 
   const query = useQuery<Playlist>({
     queryKey: ['playlist-import', providerId, decodedUrl],

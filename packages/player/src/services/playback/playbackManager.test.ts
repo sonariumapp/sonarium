@@ -261,4 +261,50 @@ describe('PlaybackManager.finishTrack safeguards', () => {
       'cand-2',
     ]);
   });
+
+  it('loops a single-item queue when repeat-all is enabled', () => {
+    const manager = new PlaybackManager();
+    useSettingsStore.setState({
+      values: { 'core.playback.repeat': 'all' },
+    });
+    const only = createQueueItem('Single Repeat All');
+    useQueueStore.getState().addToQueue([only.track]);
+    const item = useQueueStore.getState().items[0];
+    manager.startTrack(item, DUMMY_SOURCE, { autoPlay: true });
+
+    const startedSpy = vi.fn();
+    const finishedSpy = vi.fn();
+    const unsubStarted = eventBus.on('trackStarted', startedSpy);
+    const unsubFinished = eventBus.on('trackFinished', finishedSpy);
+    try {
+      manager.finishTrack();
+      expect(finishedSpy).toHaveBeenCalledTimes(1);
+      expect(startedSpy).toHaveBeenCalledTimes(1);
+      expect(useQueueStore.getState().getCurrentItem()?.id).toBe(item.id);
+      expect(useSoundStore.getState().status).toBe('playing');
+      expect(useSoundStore.getState().seek).toBe(0);
+
+      vi.advanceTimersByTime(1100);
+      manager.finishTrack();
+      expect(finishedSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      unsubStarted();
+      unsubFinished();
+    }
+  });
+
+  it('does not resume an old source from paused state when the queue is empty', () => {
+    const manager = new PlaybackManager();
+    const item = createQueueItem('Removed Track');
+    useQueueStore.getState().addToQueue([item.track]);
+    const queued = useQueueStore.getState().items[0];
+    manager.startTrack(queued, DUMMY_SOURCE, { autoPlay: true });
+    useQueueStore.getState().clearQueue();
+    useSoundStore.setState({ status: 'paused' });
+
+    manager.play();
+
+    expect(useSoundStore.getState().status).toBe('paused');
+    expect(useSoundStore.getState().src?.url).toBe(DUMMY_SOURCE.url);
+  });
 });

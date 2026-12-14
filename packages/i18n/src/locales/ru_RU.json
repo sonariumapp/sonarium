@@ -208,6 +208,17 @@
       "removeFrom": "Убрать из папки",
       "empty": "Эта папка пуста",
       "emptyDescription": "Переместите сюда плейлисты из их меню или создайте новый плейлист"
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "cover": {
+      "change": "Change cover",
+      "title": "Playlist cover",
+      "description": "Pick artwork from a track in this playlist.",
+      "empty": "Add tracks with artwork before picking a cover.",
+      "choose": "Use this cover",
+      "selected": "Selected cover",
+      "reset": "Use track artwork"
     }
   },
   "search": {
@@ -234,7 +245,10 @@
     },
     "empty-state": "Плагин метаданных не установлен",
     "empty-state-description": "Установите плагин метаданных для поиска музыки.",
-    "empty-state-action": "Просмотреть плагины"
+    "empty-state-action": "Просмотреть плагины",
+    "start-title": "Search for music",
+    "start-description": "Type an artist, album or track in the search bar above.",
+    "failedStrictOffline": "Strict offline mode is on. Turn it off in Preferences → Privacy to search online."
   },
   "artist": {
     "title": "Исполнитель",
@@ -290,7 +304,8 @@
       "apply": "Применить",
       "active": "Активно",
       "uninstall": "Удалить",
-      "uninstallError": "Не удалось удалить {{name}}"
+      "uninstallError": "Не удалось удалить {{name}}",
+      "applyError": "Failed to apply {{name}}"
     }
   },
   "dashboard": {
@@ -307,7 +322,35 @@
     "filter-albums": "Фильтр альбомов...",
     "filter-playlists": "Фильтр плейлистов...",
     "filter-releases": "Фильтр релизов...",
-    "nothing-found": "Ничего не найдено"
+    "nothing-found": "Ничего не найдено",
+    "personalized": {
+      "showAll": "Show all ({{count}})",
+      "showLess": "Show less",
+      "yourPlaylists": "Your Playlists",
+      "yourTopArtists": "Your Top Artists",
+      "madeForYou": "Made for You",
+      "basedOn": "Based on {{artists}}",
+      "playMix": "Play Mix",
+      "queueAll": "Queue All",
+      "becauseYouListenTo": "Because You Listen to {{artist}}",
+      "playRadio": "Play Radio",
+      "similarArtists": "Similar Artists",
+      "newReleases": "New Releases",
+      "mixes": "Mixes",
+      "startListeningTitle": "Start listening to build your feed",
+      "startListeningDescription": "Play a few songs, favorite tracks, or import a playlist to build your feed.",
+      "recommendationsUnavailable": "Recommendations are unavailable",
+      "historyOffline": "Your history and playlists still work offline.",
+      "retry": "Retry",
+      "addedToQueue": "Added \"{{title}}\" to queue",
+      "playing": "Playing {{label}} ({{count}} tracks)",
+      "queued": "Queued {{count}} tracks from {{label}}",
+      "shufflingFavorites": "Shuffling {{count}} favorite tracks",
+      "unknownArtist": "Unknown Artist",
+      "play": "Play",
+      "trackActions": "Track actions",
+      "addToQueue": "Add to Queue"
+    }
   },
   "plugins": {
     "title": "Плагины",
@@ -321,7 +364,10 @@
       "empty-state-description": "Просмотрите магазин плагинов, чтобы найти плагины трансляции, метаданных и других.",
       "empty-state-action": "Перейти в магазин",
       "update-available": "Доступно обновление",
-      "by": "от"
+      "by": "от",
+      "on": "On",
+      "off": "Off",
+      "permissions": "permissions"
     },
     "store": {
       "searchPlaceholder": "Поиск плагинов...",
@@ -353,8 +399,10 @@
       "installError": {
         "title": "Не удалось установить {{name}}",
         "unverifiedRelease": "В реестре плагинов нет проверенного релиза для этого плагина"
-      }
-    }
+      },
+      "permissionNote": "Plugins run with the same access as the app. Install only from the curated registry."
+    },
+    "viewCrashed": "The view \"{{title}}\" from {{pluginName}} crashed and was removed."
   },
   "flatpak": {
     "sandboxWarning": "Вы используете Sonarium в среде Flatpak. Некоторые функции могут работать неправильно. Если вы столкнулись с проблемами, попробуйте .deb или AppImage.",
@@ -364,7 +412,9 @@
     "title": "Настройки",
     "navigation": {
       "general": "Настройки",
-      "app": "Приложение"
+      "app": "Приложение",
+      "pluginSettings": "Plugin settings",
+      "libraryHealth": "Library health"
     },
     "general": {
       "title": "Общие",
@@ -428,6 +478,14 @@
       "themeMode": {
         "title": "Режим темы",
         "description": "Следовать системной тёмной/светлой теме или выбрать фиксированную тему."
+      },
+      "performanceMode": {
+        "title": "Performance mode",
+        "description": "Flatten shadows and gradients and disable non-essential animations. Recommended on older phones."
+      },
+      "hideSlop": {
+        "title": "Hide Slop",
+        "description": "Hide AI-generated tracks, AI covers and AI music platform uploads from search and recommendations."
       }
     },
     "lyrics": {
@@ -463,6 +521,30 @@
         "description": "Насколько рекомендации отклоняются от того, что вы слушаете сейчас. Чем меньше значение, тем ближе рекомендации к текущему прослушиванию.",
         "startLabel": "Меньше сумасшедшего",
         "endLabel": "Больше сумасшедшего"
+      },
+      "shuffleMode": {
+        "title": "Shuffle mode",
+        "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."
+      },
+      "replayGain": {
+        "title": "ReplayGain",
+        "description": "Normalize loudness from track or album ReplayGain tags (MP3, FLAC, OGG, OPUS, MP4). Off by default."
+      },
+      "bitPerfect": {
+        "title": "DSP bypass / external EQ",
+        "description": "Bypass Sonarium DSP so a USB DAC or system equalizer such as Wavelet handles the stream. WebView audio is still decoded and mixed by Android, so this is not a bit-perfect guarantee."
+      },
+      "autoDownloadPlayed": {
+        "title": "Auto-download played songs",
+        "description": "Automatically save played songs for offline playback. Off by default to save storage space."
+      },
+      "exportDownloadsToPublicFolder": {
+        "title": "Export downloads to Downloads folder",
+        "description": "Also save an extra copy of downloaded songs in your system Downloads/Sonarium folder."
+      },
+      "nativeAudio": {
+        "title": "Native audio engine",
+        "description": "Play audio with the native Media3 engine instead of the WebView. Background playback, audio focus and system controls use the native player. Android only."
       }
     },
     "history": {
@@ -489,6 +571,10 @@
         "apiUrl": {
           "title": "URL-адрес API",
           "description": "Базовый URL-адрес HTTP API для программного доступа."
+        },
+        "lan": {
+          "title": "LAN access",
+          "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
       "mpd": {
@@ -507,6 +593,53 @@
           "description": "Показывает в профиле Discord, что вы слушаете."
         }
       }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "strictOffline": {
+        "title": "strict offline mode",
+        "description": "Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet."
+      },
+      "dashboard": {
+        "title": "network activity",
+        "localOnly": "local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.",
+        "strictOfflineOn": "strict offline is on: non-loopback requests are blocked",
+        "strictOfflineOff": "strict offline is off",
+        "empty": "no outgoing requests recorded yet",
+        "blockedCount": "{{count}} blocked",
+        "requestCount": "{{count}} requests",
+        "clear": "clear log"
+      }
+    },
+    "offlineCache": {
+      "summary_one": "Offline cache: {{count}} downloaded song",
+      "summary_other": "Offline cache: {{count}} downloaded songs",
+      "clear": "Clear offline downloads"
+    },
+    "backup": {
+      "title": "encrypted backup",
+      "description": "settings, playlists, queue, favorites, downloads metadata and history. audio files and plugin code stay out. argon2id + aes-256-gcm.",
+      "exportButton": "Export backup",
+      "restoreButton": "Restore backup",
+      "exportTitle": "Export backup",
+      "exportDescription": "Pick a passphrase. It is never stored; without it the backup cannot be restored.",
+      "passphrasePlaceholder": "passphrase (8+ characters)",
+      "repeatPlaceholder": "repeat passphrase",
+      "exportAction": "Export",
+      "encrypting": "Encrypting…",
+      "restoreTitle": "Restore backup",
+      "restoreDescription": "This replaces settings, playlists, queue, favorites, downloads metadata and history. Audio files are not touched.",
+      "passphrasePlaceholderShort": "passphrase",
+      "restoreAction": "Restore",
+      "restoring": "Restoring…",
+      "useAtLeast8": "Use at least 8 characters.",
+      "passphrasesDoNotMatch": "The passphrases do not match.",
+      "exportUnavailable": "Backup export is unavailable.",
+      "savedToDownloads": "Backup saved to Downloads/Sonarium.",
+      "savedToPath": "Backup saved to {{path}}",
+      "readFailed": "Could not read that file.",
+      "restored_one": "Restored {{count}} file. Reloading.",
+      "restored_other": "Restored {{count}} files. Reloading."
     }
   },
   "queue": {
@@ -584,7 +717,8 @@
         "unsupportedFormat": "Аудио трансляции имеет неподдерживаемый формат. Попробуйте другой источник для этой дорожки.",
         "mseUnavailable": "Трансляция недоступна, потому что в этой системе отсутствуют расширения MediaSource. Обновление вашего веб-движка может исправить это.",
         "appendRejected": "Аудио движок отклонил данные трансляции. Кодек может быть не поддерживается. Попробуйте другой источник для этой дорожки."
-      }
+      },
+      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads → Play local files."
     }
   },
   "dsp": {
@@ -644,7 +778,13 @@
     "entryCount_few": "{{count}} записи",
     "entryCount_many": "{{count}} записей",
     "entryCount_other": "{{count}} записи",
-    "exportSuccess": "Логи экспортированы"
+    "exportSuccess": "Логи экспортированы",
+    "publicLogsLabel": "Save logs to Documents/sonarium-logs",
+    "publicLogsDescription": "Off by default. When enabled, Sonarium keeps one plain-text log file outside the app so you can attach it to a bug report. Turn it off to remove that file.",
+    "saveNowButton": "Save now",
+    "publicLogsSaved": "Logs copied to Documents/sonarium-logs",
+    "publicLogsRemoved": "Public logs removed",
+    "publicLogsEnableHint": "Enable \"Save logs to Documents/sonarium-logs\" first to create the folder"
   },
   "remote": {
     "connecting": {
@@ -679,7 +819,11 @@
     },
     "qrCode": {
       "tooltip": "Пульт удалённого управления Sonarium Jam",
-      "instructions": "Отсканируйте QR-код или скопируйте адрес ниже, чтобы подключиться к Sonarium Jam"
+      "instructions": "Отсканируйте QR-код или скопируйте адрес ниже, чтобы подключиться к Sonarium Jam",
+      "warning": "Pairing required. Only devices with a valid token can control playback. Revoke devices you no longer use.",
+      "pairingCode": "Pairing code",
+      "revokeDevices": "Revoke paired devices",
+      "revoked": "Paired Jam devices revoked"
     }
   },
   "titleBar": {
@@ -701,6 +845,131 @@
       "chore": "Задача",
       "plugin": "Плагин",
       "docs": "Документация"
+    }
+  },
+  "mobile": {
+    "nav": {
+      "home": "Home",
+      "playlists": "Playlists",
+      "downloads": "Downloads",
+      "eq": "EQ"
+    },
+    "common": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "clearAll": "Clear all",
+      "offline": "Offline",
+      "localFile": "Local file",
+      "unknownArtist": "Unknown Artist",
+      "download": "Download",
+      "removeDownload": "Remove download",
+      "dismissFailedDownload": "Dismiss failed download",
+      "playPause": "Play or Pause",
+      "nextTrack": "Next track",
+      "previous": "Previous",
+      "next": "Next",
+      "shuffle": "Shuffle",
+      "repeat": "Repeat",
+      "favorite": "Favorite",
+      "sleepTimer": "Sleep Timer",
+      "clearQueue": "Clear queue",
+      "skipBack": "Skip back {{seconds}} seconds",
+      "skipForward": "Skip forward {{seconds}} seconds",
+      "dismissNowPlaying": "Dismiss Now Playing"
+    },
+    "tabs": {
+      "player": "Player",
+      "lyrics": "Lyrics",
+      "queue": "Queue",
+      "nowPlayingSections": "Now playing sections"
+    },
+    "permissions": {
+      "allowTitle": "Allow background playback and saving",
+      "allowDescription": "Disable battery optimizations for uninterrupted playback, and allow storage/media access when prompted so downloads can be saved.",
+      "allowAction": "Allow",
+      "infoTitle": "Background playback and saving",
+      "infoDescription": "If Android asks for notification or media/storage access, allow it so playback and downloads work reliably."
+    },
+    "local": {
+      "added_one": "Added {{count}} local audio file to queue",
+      "added_other": "Added {{count}} local audio files to queue",
+      "alreadyQueued": "Local library is already in the queue",
+      "importFailed": "Could not import the selected local files",
+      "importPartial_one": "{{count}} file could not be imported",
+      "importPartial_other": "{{count}} files could not be imported",
+      "scanFailed": "Could not scan local music"
+    },
+    "backup": {
+      "importedQueue_one": "Imported {{count}} track from backup",
+      "importedQueue_other": "Imported {{count}} tracks from backup",
+      "importedItems_one": "Imported {{count}} track into queue",
+      "importedItems_other": "Imported {{count}} tracks into queue",
+      "fileRead": "Backup file read",
+      "invalidJson": "Invalid backup JSON file"
+    },
+    "search": {
+      "noStreams": "No additional streams found across sources",
+      "found_one": "Found {{count}} stream across sources",
+      "found_other": "Found {{count}} streams across sources",
+      "failed": "Could not search additional streaming sources"
+    },
+    "player": {
+      "noTrack": "No Track Playing",
+      "tapToRetry": "{{error}} · tap to retry",
+      "artworkColors": "Use artwork colors for player theme",
+      "sourceOffline": "Offline",
+      "sourceLocal": "Local file",
+      "tapLineToSeek": "Tap any line to seek",
+      "fetchingLyrics": "Fetching synced lyrics...",
+      "noLyricsForTrack": "No lyrics for this track",
+      "nothingPlaying": "Nothing is playing",
+      "lyricsSourcesEmpty": "The lyrics sources did not return a result.",
+      "playSongForLyrics": "Play a song to pull synced lyrics automatically.",
+      "saveCount": "Save ({{count}})",
+      "nowPlayingSections": "Now playing sections"
+    },
+    "streamPicker": {
+      "title": "Switch audio stream",
+      "searchingAll": "Searching all streaming sources...",
+      "searchAll": "Search All Streaming Sources",
+      "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
+      "playingOfflineDescription": "Playing from local cache. Select an online stream below to switch.",
+      "noCandidates": "No cached stream candidates yet. Tap Search All Streaming Sources above!",
+      "switched": "Switched stream: {{title}}",
+      "failed": "Failed",
+      "lossless": "Lossless",
+      "qualityLossless": "Lossless{{container}}"
+    },
+    "downloads": {
+      "title": "Downloads",
+      "fixBackgroundTitle": "Fix background playback stopping",
+      "fixBackgroundDescription": "Allow unrestricted battery so Android does not freeze playback when the screen is off.",
+      "keepAliveVendorTitle": "Keep playback alive on {{vendor}}",
+      "keepAliveVendorDescription": "Device-specific battery instructions from dontkillmyapp.com.",
+      "localFiles": "Local files",
+      "queue": "Queue",
+      "scan": "Scan",
+      "scanning": "Scanning…",
+      "downloadedSongs": "Downloaded songs",
+      "needsAttention": "Needs attention ({{count}})",
+      "downloadFailed": "Download failed",
+      "nothingOfflineTitle": "Nothing offline yet",
+      "nothingOfflineDescription": "Tap the download button on any song, playlist, or the Mini-Player to save songs for 100% offline playback.",
+      "phaseDownloading": "Downloading",
+      "phaseVerifying": "Verifying",
+      "phaseWithPercent": "{{phase}} {{percent}}%",
+      "songCount_one": "{{count}} song",
+      "songCount_other": "{{count}} songs",
+      "clearAllTitle": "Clear all downloads?",
+      "clearAllDescription": "Every downloaded song is removed from this device. You can download them again later."
+    },
+    "dkma": {
+      "title": "Keep background playback alive",
+      "loading": "Loading the guide for {{vendor}}...",
+      "guideFrom": "Guide for {{name}} from dontkillmyapp.com.",
+      "error": "Could not load the guide",
+      "site": "dontkillmyapp.com"
     }
   }
 }

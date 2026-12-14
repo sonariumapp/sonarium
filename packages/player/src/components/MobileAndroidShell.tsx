@@ -55,6 +55,7 @@ import { haptic } from '../services/androidMediaBridge';
 import {
   deviceManufacturer,
   dkmaPageUrl,
+  hasDontKillMyAppVendor,
   loadDontKillMyAppGuide,
   type DontKillMyAppGuide,
 } from '../services/dontKillMyApp';
@@ -123,6 +124,7 @@ const MiniPlayerProgress: FC = () => {
 const SKIP_SECONDS = 10;
 
 const NowPlayingSeekBar: FC<{ trackId?: string }> = ({ trackId }) => {
+  const { t } = useTranslation('mobile');
   const position = useSoundStore((s) => s.seek);
   const duration = useSoundStore((s) => s.duration);
   const [scrubTime, setScrubTime] = useState<number | null>(null);
@@ -164,7 +166,7 @@ const NowPlayingSeekBar: FC<{ trackId?: string }> = ({ trackId }) => {
         <button
           className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-current/80 transition after:absolute after:-inset-1.5 after:rounded-full after:content-[''] active:scale-90 active:bg-white/10"
           onClick={() => handleSeekSkip(-SKIP_SECONDS)}
-          aria-label={`Skip back ${SKIP_SECONDS} seconds`}
+          aria-label={t('common.skipBack', { seconds: SKIP_SECONDS })}
         >
           <span className="relative">
             <RotateCcw size={21} />
@@ -208,7 +210,7 @@ const NowPlayingSeekBar: FC<{ trackId?: string }> = ({ trackId }) => {
         <button
           className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-current/80 transition after:absolute after:-inset-1.5 after:rounded-full after:content-[''] active:scale-90 active:bg-white/10"
           onClick={() => handleSeekSkip(SKIP_SECONDS)}
-          aria-label={`Skip forward ${SKIP_SECONDS} seconds`}
+          aria-label={t('common.skipForward', { seconds: SKIP_SECONDS })}
         >
           <span className="relative">
             <RotateCw size={21} />
@@ -277,21 +279,54 @@ const SyncedLyricsList: FC<{ lines: LrcLine[] }> = ({ lines }) => {
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  'sonarium-monochrome': 'Monochrome',
+  monochrome: 'Monochrome',
   'soundcloud-stream': 'SoundCloud',
   youtube: 'YouTube',
-  local: 'Local file',
-  offline: 'Offline',
 };
 
-const sourceLabel = (provider?: string): string | undefined => {
+const sourceLabel = (
+  provider: string | undefined,
+  labels: { local: string; offline: string },
+): string | undefined => {
   if (!provider) {
     return undefined;
   }
   const normalized = provider
     .replace(/^nuclear:/, '')
     .replace(/^sonarium-/, '');
+  if (normalized === 'local') {
+    return labels.local;
+  }
+  if (normalized === 'offline' || provider === 'offline') {
+    return labels.offline;
+  }
   return SOURCE_LABELS[provider] ?? SOURCE_LABELS[normalized] ?? normalized;
+};
+
+const isValidBackupTrack = (candidate: unknown): candidate is Track => {
+  if (!candidate || typeof candidate !== 'object') {
+    return false;
+  }
+  const track = candidate as Partial<Track>;
+  return (
+    typeof track.title === 'string' &&
+    Array.isArray(track.artists) &&
+    Boolean(track.source && typeof track.source === 'object')
+  );
+};
+
+const backupTracksFromList = (value: unknown): Track[] | null => {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  return value
+    .map((item) => {
+      if (item && typeof item === 'object' && 'track' in item) {
+        return (item as { track?: unknown }).track;
+      }
+      return item;
+    })
+    .filter(isValidBackupTrack);
 };
 
 export const MobileAndroidShell: FC = () => {
@@ -306,11 +341,12 @@ export const MobileAndroidShell: FC = () => {
 
   const status = useSoundStore((s) => s.status);
   const isPlaying = status === 'playing';
-  const { t } = useTranslation('streaming');
+  const { t } = useTranslation('mobile');
+  const { t: tStreaming } = useTranslation('streaming');
   const isResolving = currentItem?.status === 'loading';
   const playbackError =
     currentItem?.status === 'error' && currentItem.error
-      ? t(currentItem.error.replace(/^streaming:/, '') as never)
+      ? tStreaming(currentItem.error.replace(/^streaming:/, '') as never)
       : undefined;
 
   // The native Cloudflare challenge dialog is a separate WebView, so push the
@@ -378,8 +414,8 @@ export const MobileAndroidShell: FC = () => {
   const activePhase = activeDownloads.some(
     (state) => state.phase === 'verifying',
   )
-    ? 'Verifying'
-    : 'Downloading';
+    ? t('downloads.phaseVerifying')
+    : t('downloads.phaseDownloading');
   const activeProgress = activeDownloads.find(
     (state) => state.progress != null,
   )?.progress;
@@ -410,6 +446,7 @@ export const MobileAndroidShell: FC = () => {
   const [dkmaGuide, setDkmaGuide] = useState<DontKillMyAppGuide | null>(null);
   const [dkmaError, setDkmaError] = useState<string | null>(null);
   const [dkmaVendor] = useState(() => deviceManufacturer());
+  const hasDkmaVendor = hasDontKillMyAppVendor(dkmaVendor);
   const dkmaVendorLabel =
     dkmaVendor.charAt(0).toUpperCase() + dkmaVendor.slice(1);
   const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
@@ -428,9 +465,13 @@ export const MobileAndroidShell: FC = () => {
   // like a dead button.
   useEffect(() => {
     const refresh = () => {
-      setBatteryExempt(
-        window.SonariumAndroid?.isIgnoringBatteryOptimizations?.() ?? true,
-      );
+      try {
+        const value =
+          window.SonariumAndroid?.isIgnoringBatteryOptimizations?.();
+        setBatteryExempt(typeof value === 'boolean' ? value : true);
+      } catch {
+        setBatteryExempt(true);
+      }
     };
     if (offlineDrawerOpen) {
       refresh();
@@ -453,38 +494,70 @@ export const MobileAndroidShell: FC = () => {
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const lastArtTapRef = useRef<number>(0);
   const autoSearchedStreamItemRef = useRef<string | null>(null);
+  const permissionsPromptShownRef = useRef(false);
 
   useEffect(() => {
+    if (permissionsPromptShownRef.current) {
+      return;
+    }
+    permissionsPromptShownRef.current = true;
     const key = 'nuclear.mobile.permissionsPrompted.v1';
-    if (localStorage.getItem(key)) {
+    let alreadyPrompted: boolean;
+    try {
+      alreadyPrompted = localStorage.getItem(key) === '1';
+    } catch {
+      alreadyPrompted = false;
+    }
+    if (alreadyPrompted) {
       return;
     }
     const android = window.SonariumAndroid;
     if (!android) {
       return;
     }
-    localStorage.setItem(key, '1');
-    const needsBattery =
-      android.isIgnoringBatteryOptimizations &&
-      !android.isIgnoringBatteryOptimizations();
+    const markPrompted = () => {
+      try {
+        localStorage.setItem(key, '1');
+      } catch {
+        // Storage unavailable; the drawer row still offers the battery fix.
+      }
+    };
+    let needsBattery: boolean;
+    try {
+      needsBattery = Boolean(
+        android.isIgnoringBatteryOptimizations &&
+        !android.isIgnoringBatteryOptimizations(),
+      );
+    } catch {
+      needsBattery = false;
+    }
     if (needsBattery) {
-      toast('Allow background playback and saving', {
-        description:
-          'Disable battery optimizations for uninterrupted playback, and allow storage/media access when prompted so downloads can be saved.',
+      toast(t('permissions.allowTitle'), {
+        description: t('permissions.allowDescription'),
         action: {
-          label: 'Allow',
-          onClick: () => android.requestIgnoreBatteryOptimizations?.(),
+          label: t('permissions.allowAction'),
+          onClick: () => {
+            markPrompted();
+            try {
+              android.requestIgnoreBatteryOptimizations?.();
+            } catch {
+              // Native bridge unavailable.
+            }
+          },
         },
         duration: 12000,
       });
     } else {
-      toast('Background playback and saving', {
-        description:
-          'If Android asks for notification or media/storage access, allow it so playback and downloads work reliably.',
+      // Only remember the info toast; a missing battery exemption stays
+      // unmarked so the next launch still offers the permission action, and
+      // the Downloads drawer always re-checks it.
+      markPrompted();
+      toast(t('permissions.infoTitle'), {
+        description: t('permissions.infoDescription'),
         duration: 8000,
       });
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // Android WebView applies the OS font scale (e.g. 1.3x) as text zoom,
@@ -623,126 +696,136 @@ export const MobileAndroidShell: FC = () => {
       return;
     }
     const localTracks: Track[] = [];
+    let failed = 0;
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      const blobUrl = URL.createObjectURL(file);
-      // Fall back to the session-only blob if copying into app storage fails.
-      const stableUrl = (await persistLocalFile(file)) ?? blobUrl;
-      const baseName = file.name.replace(/\.[^.]+$/, '');
-      let title = baseName;
-      let artist = 'Local Audio';
-      let album: string | undefined;
-      let durationMs: number | undefined;
-      let artworkUrl: string | undefined;
-      let replayGain: Track['replayGain'];
-      let audioFormat:
-        | {
-            bitrate?: number;
-            codec?: string;
-            container?: string;
-            sampleRate?: number;
-            numberOfChannels?: number;
-          }
-        | undefined;
-
       try {
-        const metadata = await parseBlob(file);
-        const common = metadata.common;
-        audioFormat = metadata.format;
-        title = common.title?.trim() || title;
-        artist = common.artist?.trim() || common.artists?.[0]?.trim() || artist;
-        album = common.album?.trim();
-        if (metadata.format.duration) {
-          durationMs = Math.round(metadata.format.duration * 1000);
-        }
-        const trackGainDb = common.replaygain_track_gain?.dB;
-        const albumGainDb = common.replaygain_album_gain?.dB;
-        const trackPeak = common.replaygain_track_peak?.ratio;
-        const albumPeak = common.replaygain_album_peak?.ratio;
-        if (trackGainDb != null || albumGainDb != null) {
-          replayGain = { trackGainDb, albumGainDb, trackPeak, albumPeak };
-        }
-        const picture = common.picture?.[0];
-        if (picture?.data) {
-          const picBlob = new Blob([new Uint8Array(picture.data)], {
-            type: picture.format || 'image/jpeg',
-          });
-          const picFile = new File(
-            [picBlob],
-            `cover.${picture.format?.includes('png') ? 'png' : 'jpg'}`,
-            { type: picture.format || 'image/jpeg' },
-          );
-          artworkUrl =
-            (await persistLocalFile(picFile, '-cover')) ??
-            URL.createObjectURL(picBlob);
-        }
-      } catch {
-        // Fall back to filename parsing
-      }
-
-      if (title === baseName && baseName.includes(' - ')) {
-        const [artistPart, titlePart] = baseName.split(' - ', 2);
-        artist = artist === 'Local Audio' ? artistPart.trim() : artist;
-        title = titlePart.trim() || title;
-      }
-
-      localTracks.push({
-        title: title.trim(),
-        artists: [
-          {
-            name: artist.trim(),
-            roles: [],
-            source: { provider: 'local', id: `local-artist-${i}-${artist}` },
-          },
-        ],
-        album: album
-          ? {
-              title: album,
-              source: { provider: 'local', id: `local-album-${album}` },
+        const blobUrl = URL.createObjectURL(file);
+        // Fall back to the session-only blob if copying into app storage fails.
+        const stableUrl = (await persistLocalFile(file)) ?? blobUrl;
+        const baseName = file.name.replace(/\.[^.]+$/, '');
+        let title = baseName;
+        let artist = 'Local Audio';
+        let album: string | undefined;
+        let durationMs: number | undefined;
+        let artworkUrl: string | undefined;
+        let replayGain: Track['replayGain'];
+        let audioFormat:
+          | {
+              bitrate?: number;
+              codec?: string;
+              container?: string;
+              sampleRate?: number;
+              numberOfChannels?: number;
             }
-          : undefined,
-        durationMs,
-        replayGain,
-        localFile: {
-          fileUri: stableUrl,
-          fileSize: file.size,
-          format: audioFormat?.container ?? audioFormat?.codec,
-          bitrateKbps: audioFormat?.bitrate
-            ? Math.round(audioFormat.bitrate / 1000)
-            : undefined,
-          sampleRateHz: audioFormat?.sampleRate,
-          channels: audioFormat?.numberOfChannels,
-        },
-        artwork: artworkUrl
-          ? {
-              items: [{ url: artworkUrl, purpose: 'cover' as const }],
-            }
-          : undefined,
-        source: { provider: 'local', id: stableUrl },
-        streamCandidates: [
-          {
-            id: stableUrl,
-            title: title.trim(),
-            durationMs,
-            failed: false,
-            lastResolvedAtIso: new Date(Date.now() + 86400000).toISOString(),
-            source: { provider: 'local', id: stableUrl },
-            stream: {
-              url: stableUrl,
-              protocol: stableUrl.startsWith('blob:') ? 'file' : 'http',
-              durationMs,
-              bitrateKbps: audioFormat?.bitrate
-                ? Math.round(audioFormat.bitrate / 1000)
-                : undefined,
-              codec: audioFormat?.codec,
-              container: audioFormat?.container,
-              mimeType: file.type || undefined,
-              contentLengthBytes: file.size,
-              source: { provider: 'local', id: stableUrl },
+          | undefined;
+
+        try {
+          const metadata = await parseBlob(file);
+          const common = metadata.common;
+          audioFormat = metadata.format;
+          title = common.title?.trim() || title;
+          artist =
+            common.artist?.trim() || common.artists?.[0]?.trim() || artist;
+          album = common.album?.trim();
+          if (metadata.format.duration) {
+            durationMs = Math.round(metadata.format.duration * 1000);
+          }
+          const trackGainDb = common.replaygain_track_gain?.dB;
+          const albumGainDb = common.replaygain_album_gain?.dB;
+          const trackPeak = common.replaygain_track_peak?.ratio;
+          const albumPeak = common.replaygain_album_peak?.ratio;
+          if (trackGainDb != null || albumGainDb != null) {
+            replayGain = { trackGainDb, albumGainDb, trackPeak, albumPeak };
+          }
+          const picture = common.picture?.[0];
+          if (picture?.data) {
+            const picBlob = new Blob([new Uint8Array(picture.data)], {
+              type: picture.format || 'image/jpeg',
+            });
+            const picFile = new File(
+              [picBlob],
+              `cover.${picture.format?.includes('png') ? 'png' : 'jpg'}`,
+              { type: picture.format || 'image/jpeg' },
+            );
+            artworkUrl =
+              (await persistLocalFile(picFile, '-cover')) ??
+              URL.createObjectURL(picBlob);
+          }
+        } catch {
+          // Fall back to filename parsing
+        }
+
+        if (title === baseName && baseName.includes(' - ')) {
+          const [artistPart, titlePart] = baseName.split(' - ', 2);
+          artist = artist === 'Local Audio' ? artistPart.trim() : artist;
+          title = titlePart.trim() || title;
+        }
+
+        localTracks.push({
+          title: title.trim(),
+          artists: [
+            {
+              name: artist.trim(),
+              roles: [],
+              source: { provider: 'local', id: `local-artist-${i}-${artist}` },
             },
+          ],
+          album: album
+            ? {
+                title: album,
+                source: { provider: 'local', id: `local-album-${album}` },
+              }
+            : undefined,
+          durationMs,
+          replayGain,
+          localFile: {
+            fileUri: stableUrl,
+            fileSize: file.size,
+            format: audioFormat?.container ?? audioFormat?.codec,
+            bitrateKbps: audioFormat?.bitrate
+              ? Math.round(audioFormat.bitrate / 1000)
+              : undefined,
+            sampleRateHz: audioFormat?.sampleRate,
+            channels: audioFormat?.numberOfChannels,
           },
-        ],
-      });
+          artwork: artworkUrl
+            ? {
+                items: [{ url: artworkUrl, purpose: 'cover' as const }],
+              }
+            : undefined,
+          source: { provider: 'local', id: stableUrl },
+          streamCandidates: [
+            {
+              id: stableUrl,
+              title: title.trim(),
+              durationMs,
+              failed: false,
+              lastResolvedAtIso: new Date(Date.now() + 86400000).toISOString(),
+              source: { provider: 'local', id: stableUrl },
+              stream: {
+                url: stableUrl,
+                protocol: stableUrl.startsWith('blob:') ? 'file' : 'http',
+                durationMs,
+                bitrateKbps: audioFormat?.bitrate
+                  ? Math.round(audioFormat.bitrate / 1000)
+                  : undefined,
+                codec: audioFormat?.codec,
+                container: audioFormat?.container,
+                mimeType: file.type || undefined,
+                contentLengthBytes: file.size,
+                source: { provider: 'local', id: stableUrl },
+              },
+            },
+          ],
+        });
+      } catch {
+        failed += 1;
+      }
+    }
+    if (localTracks.length === 0) {
+      toast.error(t('local.importFailed'));
+      return;
     }
     const before = useQueueStore.getState().items.length;
     useQueueStore.getState().addToQueue(localTracks);
@@ -754,35 +837,44 @@ export const MobileAndroidShell: FC = () => {
       useQueueStore.getState().goToId(firstImported.id);
     }
     playbackManager.play();
-    toast.success(`Added ${localTracks.length} local audio file(s) to queue`);
+    toast.success(t('local.added', { count: localTracks.length }));
+    if (failed > 0) {
+      toast.error(t('local.importPartial', { count: failed }));
+    }
   };
 
   const handleScanLocalLibrary = async () => {
-    const result = await scanLocalLibrary();
-    if (result.tracks.length === 0) {
-      return;
+    try {
+      const result = await scanLocalLibrary();
+      if (result.tracks.length === 0) {
+        return;
+      }
+      const queued = new Set(
+        useQueueStore
+          .getState()
+          .items.map((item) => item.track.localFile?.fileUri)
+          .filter((uri): uri is string => Boolean(uri)),
+      );
+      const fresh = result.tracks.filter(
+        (track) =>
+          !track.localFile?.fileUri || !queued.has(track.localFile.fileUri),
+      );
+      if (fresh.length === 0) {
+        toast.info(t('local.alreadyQueued'));
+        return;
+      }
+      const before = useQueueStore.getState().items.length;
+      useQueueStore.getState().addToQueue(fresh);
+      const first = useQueueStore.getState().items[before];
+      if (first) {
+        useQueueStore.getState().goToId(first.id);
+      }
+      playbackManager.play();
+    } catch (error) {
+      toast.error(t('local.scanFailed'), {
+        description: error instanceof Error ? error.message : String(error),
+      });
     }
-    const queued = new Set(
-      useQueueStore
-        .getState()
-        .items.map((item) => item.track.localFile?.fileUri)
-        .filter((uri): uri is string => Boolean(uri)),
-    );
-    const fresh = result.tracks.filter(
-      (track) =>
-        !track.localFile?.fileUri || !queued.has(track.localFile.fileUri),
-    );
-    if (fresh.length === 0) {
-      toast.info('Local library is already in the queue');
-      return;
-    }
-    const before = useQueueStore.getState().items.length;
-    useQueueStore.getState().addToQueue(fresh);
-    const first = useQueueStore.getState().items[before];
-    if (first) {
-      useQueueStore.getState().goToId(first.id);
-    }
-    playbackManager.play();
   };
 
   const handleImportBackup = async (file: File | undefined) => {
@@ -791,20 +883,35 @@ export const MobileAndroidShell: FC = () => {
     }
     try {
       const text = await file.text();
-      const json = JSON.parse(text);
-      if (Array.isArray(json.queue) && json.queue.length > 0) {
-        const tracks = json.queue.map((i: { track?: Track }) => i.track ?? i);
-        useQueueStore.getState().addToQueue(tracks);
-        toast.success(`Imported ${tracks.length} tracks from backup`);
-      } else if (Array.isArray(json.items)) {
-        const tracks = json.items.map((i: { track?: Track }) => i.track ?? i);
-        useQueueStore.getState().addToQueue(tracks);
-        toast.success(`Imported ${tracks.length} tracks into queue`);
+      const json: unknown = JSON.parse(text);
+      if (!json || typeof json !== 'object') {
+        throw new Error('invalid backup');
+      }
+      const record = json as { queue?: unknown; items?: unknown };
+      const queueTracks =
+        Array.isArray(record.queue) && record.queue.length > 0
+          ? backupTracksFromList(record.queue)
+          : null;
+      if (queueTracks) {
+        if (queueTracks.length === 0) {
+          throw new Error('invalid backup');
+        }
+        useQueueStore.getState().addToQueue(queueTracks);
+        toast.success(t('backup.importedQueue', { count: queueTracks.length }));
+      } else if (Array.isArray(record.items)) {
+        const itemTracks = backupTracksFromList(record.items) ?? [];
+        if (itemTracks.length === 0 && record.items.length > 0) {
+          throw new Error('invalid backup');
+        }
+        if (itemTracks.length > 0) {
+          useQueueStore.getState().addToQueue(itemTracks);
+        }
+        toast.success(t('backup.importedItems', { count: itemTracks.length }));
       } else {
-        toast.info('Backup file read');
+        toast.info(t('backup.fileRead'));
       }
     } catch {
-      toast.error('Invalid backup JSON file');
+      toast.error(t('backup.invalidJson'));
     }
   };
 
@@ -817,7 +924,7 @@ export const MobileAndroidShell: FC = () => {
       const all = await resolveAllProviderCandidates(track);
       if (all.length === 0) {
         if (!silentEmpty) {
-          toast.info('No additional streams found across sources');
+          toast.info(t('search.noStreams'));
         }
       } else {
         const existing = track.streamCandidates ?? [];
@@ -832,10 +939,14 @@ export const MobileAndroidShell: FC = () => {
           track: { ...track, streamCandidates: combined },
         });
         if (!silentEmpty) {
-          toast.success(
-            `Found ${combined.length} stream${combined.length === 1 ? '' : 's'} across sources`,
-          );
+          toast.success(t('search.found', { count: combined.length }));
         }
+      }
+    } catch (error) {
+      if (!silentEmpty) {
+        toast.error(t('search.failed'), {
+          description: error instanceof Error ? error.message : String(error),
+        });
       }
     } finally {
       setSearchingAllStreams(false);
@@ -881,7 +992,9 @@ export const MobileAndroidShell: FC = () => {
       .then((guide) => setDkmaGuide(guide))
       .catch((error) =>
         setDkmaError(
-          error instanceof Error ? error.message : 'Could not load the guide',
+          error instanceof Error && error.message
+            ? error.message
+            : t('dkma.error'),
         ),
       )
       .finally(() => setDkmaLoading(false));
@@ -902,14 +1015,24 @@ export const MobileAndroidShell: FC = () => {
         accept="audio/*,.mp3,.flac,.m4a,.wav,.ogg"
         multiple
         className="hidden"
-        onChange={(e) => handleLocalAudioFiles(e.target.files)}
+        onChange={(e) => {
+          const input = e.currentTarget;
+          const files = input.files;
+          input.value = '';
+          void handleLocalAudioFiles(files);
+        }}
       />
       <input
         ref={backupInputRef}
         type="file"
         accept=".json,application/json"
         className="hidden"
-        onChange={(e) => void handleImportBackup(e.target.files?.[0])}
+        onChange={(e) => {
+          const input = e.currentTarget;
+          const file = input.files?.[0];
+          input.value = '';
+          void handleImportBackup(file);
+        }}
       />
 
       {/* Swipeable Android Mini-Player + Bottom Navigation Bar */}
@@ -1040,7 +1163,7 @@ export const MobileAndroidShell: FC = () => {
                 </button>
                 {isTrackDownloaded && (
                   <span className="shrink-0 text-[10px] font-medium text-emerald-400">
-                    • Offline
+                    • {t('common.offline')}
                   </span>
                 )}
               </div>
@@ -1059,7 +1182,7 @@ export const MobileAndroidShell: FC = () => {
                   haptic('medium');
                   playbackManager.toggle();
                 }}
-                aria-label="Play or Pause"
+                aria-label={t('common.playPause')}
                 disabled={isResolving}
               >
                 {isResolving ? (
@@ -1078,7 +1201,7 @@ export const MobileAndroidShell: FC = () => {
                   haptic('medium');
                   goToNext();
                 }}
-                aria-label="Next track"
+                aria-label={t('common.nextTrack')}
               >
                 <SkipForward size={20} fill="currentColor" strokeWidth={0} />
               </button>
@@ -1105,7 +1228,9 @@ export const MobileAndroidShell: FC = () => {
               size={22}
               strokeWidth={location.pathname.startsWith('/dashboard') ? 2.4 : 2}
             />
-            <span className="text-[11px] leading-none font-medium">Home</span>
+            <span className="text-[11px] leading-none font-medium">
+              {t('nav.home')}
+            </span>
           </button>
 
           <button
@@ -1134,7 +1259,7 @@ export const MobileAndroidShell: FC = () => {
               }
             />
             <span className="text-[11px] leading-none font-medium">
-              Playlists
+              {t('nav.playlists')}
             </span>
           </button>
 
@@ -1150,7 +1275,7 @@ export const MobileAndroidShell: FC = () => {
           >
             <FolderDown size={22} strokeWidth={offlineDrawerOpen ? 2.4 : 2} />
             <span className="text-[11px] leading-none font-medium">
-              Downloads
+              {t('nav.downloads')}
             </span>
           </button>
 
@@ -1171,7 +1296,9 @@ export const MobileAndroidShell: FC = () => {
               size={22}
               strokeWidth={nowPlayingOpen && nowPlayingTab === 'dsp' ? 2.4 : 2}
             />
-            <span className="text-[11px] leading-none font-medium">EQ</span>
+            <span className="text-[11px] leading-none font-medium">
+              {t('nav.eq')}
+            </span>
           </button>
         </nav>
       </div>
@@ -1188,7 +1315,9 @@ export const MobileAndroidShell: FC = () => {
           <div className="border-border flex items-center justify-between border-b px-4 py-3">
             <div className="flex items-center gap-2">
               <FolderDown size={19} />
-              <span className="text-base font-extrabold">Downloads</span>
+              <span className="text-base font-extrabold">
+                {t('downloads.title')}
+              </span>
             </div>
             <button
               className="flex min-h-[44px] items-center rounded-md border px-3 text-xs font-bold active:scale-95"
@@ -1197,7 +1326,7 @@ export const MobileAndroidShell: FC = () => {
                 setOfflineDrawerOpen(false);
               }}
             >
-              Close
+              {t('common.close')}
             </button>
           </div>
 
@@ -1212,11 +1341,10 @@ export const MobileAndroidShell: FC = () => {
               >
                 <div>
                   <div className="font-extrabold">
-                    Fix background playback stopping
+                    {t('downloads.fixBackgroundTitle')}
                   </div>
                   <div className="text-[11px] opacity-85">
-                    Allow unrestricted battery so Android does not freeze
-                    playback when the screen is off.
+                    {t('downloads.fixBackgroundDescription')}
                   </div>
                 </div>
                 <BatteryWarning
@@ -1226,7 +1354,7 @@ export const MobileAndroidShell: FC = () => {
               </button>
             )}
 
-            {dkmaVendor !== 'unknown' && (
+            {hasDkmaVendor && (
               <button
                 onClick={() => {
                   haptic('light');
@@ -1236,10 +1364,12 @@ export const MobileAndroidShell: FC = () => {
               >
                 <div>
                   <div className="font-extrabold">
-                    Keep playback alive on {dkmaVendorLabel}
+                    {t('downloads.keepAliveVendorTitle', {
+                      vendor: dkmaVendorLabel,
+                    })}
                   </div>
                   <div className="text-[11px] opacity-85">
-                    Device-specific battery instructions from dontkillmyapp.com.
+                    {t('downloads.keepAliveVendorDescription')}
                   </div>
                 </div>
                 <BookOpen size={18} className="shrink-0" />
@@ -1252,7 +1382,7 @@ export const MobileAndroidShell: FC = () => {
                 onClick={() => localAudioInputRef.current?.click()}
               >
                 <Disc size={15} />
-                <span>Local files</span>
+                <span>{t('downloads.localFiles')}</span>
               </button>
               <button
                 className="border-border text-muted-foreground flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-transparent px-2 text-[11px] font-bold active:scale-95"
@@ -1261,7 +1391,7 @@ export const MobileAndroidShell: FC = () => {
                 }
               >
                 <Download size={15} />
-                <span>Queue</span>
+                <span>{t('downloads.queue')}</span>
               </button>
               <button
                 className="border-border text-muted-foreground flex min-h-11 items-center justify-center gap-1.5 rounded-md border bg-transparent px-2 text-[11px] font-bold active:scale-95 disabled:opacity-60"
@@ -1273,7 +1403,11 @@ export const MobileAndroidShell: FC = () => {
                 ) : (
                   <FolderSearch size={15} />
                 )}
-                <span>{isScanningLibrary ? 'Scanning…' : 'Scan'}</span>
+                <span>
+                  {isScanningLibrary
+                    ? t('downloads.scanning')
+                    : t('downloads.scan')}
+                </span>
               </button>
             </div>
 
@@ -1281,7 +1415,7 @@ export const MobileAndroidShell: FC = () => {
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold">
-                  Downloaded songs{' '}
+                  {t('downloads.downloadedSongs')}{' '}
                   <span className="text-muted-foreground font-mono text-[11px]">
                     {Object.keys(downloadedItems).length}
                   </span>
@@ -1294,7 +1428,7 @@ export const MobileAndroidShell: FC = () => {
                     }}
                     className="text-accent-red inline-flex min-h-11 shrink-0 items-center gap-1 text-[11px] font-bold active:scale-95"
                   >
-                    <Trash2 size={12} /> Clear all
+                    <Trash2 size={12} /> {t('common.clearAll')}
                   </button>
                 )}
               </div>
@@ -1307,11 +1441,17 @@ export const MobileAndroidShell: FC = () => {
                   <Loader2 size={13} className="animate-spin" />
                   <div className="min-w-0 flex-1">
                     <div>
-                      {activePhase}
-                      {activeProgress != null ? ` ${activeProgress}%` : ''}{' '}
+                      {activeProgress != null
+                        ? t('downloads.phaseWithPercent', {
+                            phase: activePhase,
+                            percent: activeProgress,
+                          })
+                        : activePhase}{' '}
                       {batchProgress
                         ? `(${batchProgress.completed}/${batchProgress.total})`
-                        : `${activeDownloads.length} song${activeDownloads.length === 1 ? '' : 's'}`}
+                        : t('downloads.songCount', {
+                            count: activeDownloads.length,
+                          })}
                       ...
                     </div>
                     <div className="truncate font-normal opacity-60">
@@ -1328,7 +1468,7 @@ export const MobileAndroidShell: FC = () => {
                     onClick={() => void cancelBatch()}
                     className="border-border shrink-0 rounded-md border px-2 py-1 text-[10px] font-bold active:scale-95"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                 </div>
               )}
@@ -1336,7 +1476,9 @@ export const MobileAndroidShell: FC = () => {
               {failedDownloads.length > 0 && (
                 <div className="mb-3 space-y-1.5">
                   <h3 className="text-accent-red text-xs font-bold">
-                    Needs attention ({failedDownloads.length})
+                    {t('downloads.needsAttention', {
+                      count: failedDownloads.length,
+                    })}
                   </h3>
                   {failedDownloads.map((state) => (
                     <div
@@ -1352,18 +1494,18 @@ export const MobileAndroidShell: FC = () => {
                           {cleanTitle(state.track.title)}
                         </div>
                         <div className="truncate text-[10px] opacity-60">
-                          {state.error ?? 'Download failed'}
+                          {state.error ?? t('downloads.downloadFailed')}
                         </div>
                       </div>
                       <button
                         onClick={() => void retryDownload(state.track)}
                         className="border-border inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border px-2 text-[10px] font-bold active:scale-95"
                       >
-                        <RefreshCw size={12} /> Retry
+                        <RefreshCw size={12} /> {t('common.retry')}
                       </button>
                       <button
                         onClick={() => dismissFailedDownload(state.track)}
-                        aria-label="Dismiss failed download"
+                        aria-label={t('common.dismissFailedDownload')}
                         className="flex size-9 shrink-0 items-center justify-center rounded-full opacity-60 active:scale-90"
                       >
                         <X size={14} />
@@ -1376,10 +1518,11 @@ export const MobileAndroidShell: FC = () => {
               {Object.values(downloadedItems).length === 0 ? (
                 <div className="border-border flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center">
                   <FolderDown size={28} className="opacity-40" />
-                  <div className="text-xs font-bold">Nothing offline yet</div>
+                  <div className="text-xs font-bold">
+                    {t('downloads.nothingOfflineTitle')}
+                  </div>
                   <p className="text-[11px] opacity-70">
-                    Tap the download button on any song, playlist, or the
-                    Mini-Player to save songs for 100% offline playback.
+                    {t('downloads.nothingOfflineDescription')}
                   </p>
                 </div>
               ) : (
@@ -1462,7 +1605,7 @@ export const MobileAndroidShell: FC = () => {
                         <button
                           className="text-accent-red relative flex size-11 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1 after:rounded-full after:content-[''] active:scale-90"
                           onClick={() => void removeDownload(synthTrack)}
-                          aria-label="Remove download"
+                          aria-label={t('common.removeDownload')}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -1519,7 +1662,7 @@ export const MobileAndroidShell: FC = () => {
                 haptic('light');
                 setNowPlayingOpen(false);
               }}
-              aria-label="Dismiss Now Playing"
+              aria-label={t('common.dismissNowPlaying')}
             >
               <ChevronDown size={24} />
             </button>
@@ -1536,13 +1679,13 @@ export const MobileAndroidShell: FC = () => {
             <div
               className="surface-muted mx-2 flex min-w-0 flex-1 items-center rounded-full p-1"
               role="tablist"
-              aria-label="Now playing sections"
+              aria-label={t('tabs.nowPlayingSections')}
             >
               {(
                 [
-                  ['player', 'Player'],
-                  ['lyrics', 'Lyrics'],
-                  ['queue', 'Queue'],
+                  ['player', t('tabs.player')],
+                  ['lyrics', t('tabs.lyrics')],
+                  ['queue', t('tabs.queue')],
                 ] as const
               ).map(([tabKey, label]) => (
                 <button
@@ -1576,8 +1719,8 @@ export const MobileAndroidShell: FC = () => {
                   : 'text-current/80 active:bg-white/10'
               }`}
               onClick={handleCycleSleepTimer}
-              title="Sleep Timer"
-              aria-label="Sleep Timer"
+              title={t('common.sleepTimer')}
+              aria-label={t('common.sleepTimer')}
             >
               <Moon size={18} />
               {sleepRemainingMin ? <span>{sleepRemainingMin}m</span> : null}
@@ -1674,7 +1817,7 @@ export const MobileAndroidShell: FC = () => {
                         className="text-[clamp(20px,5.2vw,26px)] leading-tight font-bold tracking-tight"
                         data-testid="mobile-now-playing-title"
                       >
-                        {track?.title ?? 'No Track Playing'}
+                        {track?.title ?? t('player.noTrack')}
                       </MarqueeText>
                     </button>
                     <button
@@ -1705,7 +1848,7 @@ export const MobileAndroidShell: FC = () => {
                       <div className="mt-1 flex min-h-6 items-center gap-1.5 text-xs text-current/60">
                         {isTrackDownloaded &&
                         !isOfflineBypassed(currentItem.id) ? (
-                          <span>Offline</span>
+                          <span>{t('common.offline')}</span>
                         ) : (track.streamCandidates?.length ?? 0) > 0 ? (
                           <button
                             type="button"
@@ -1715,16 +1858,18 @@ export const MobileAndroidShell: FC = () => {
                             }}
                             className="relative flex items-center gap-1 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
                           >
-                            {activeStreamProvider === 'local'
-                              ? 'Local file'
-                              : sourceLabel(activeStreamProvider)}
+                            {sourceLabel(activeStreamProvider, {
+                              local: t('common.localFile'),
+                              offline: t('common.offline'),
+                            })}
                             <ChevronDown size={12} />
                           </button>
                         ) : (
                           <span>
-                            {activeStreamProvider === 'local'
-                              ? 'Local file'
-                              : sourceLabel(activeStreamProvider)}
+                            {sourceLabel(activeStreamProvider, {
+                              local: t('common.localFile'),
+                              offline: t('common.offline'),
+                            })}
                           </span>
                         )}
                         {playbackSpeed !== 1 && (
@@ -1741,7 +1886,7 @@ export const MobileAndroidShell: FC = () => {
                         onClick={() => playbackManager.play()}
                         className="text-accent-red mt-1 max-w-full truncate text-left text-xs font-medium"
                       >
-                        {playbackError} · tap to retry
+                        {t('player.tapToRetry', { error: playbackError })}
                       </button>
                     )}
                   </div>
@@ -1757,7 +1902,7 @@ export const MobileAndroidShell: FC = () => {
                             setHeartBurstKey((k) => k + 1);
                           }
                         }}
-                        aria-label="Favorite"
+                        aria-label={t('common.favorite')}
                         aria-pressed={isTrackFavorite}
                       >
                         <Heart
@@ -1785,7 +1930,9 @@ export const MobileAndroidShell: FC = () => {
                             }
                           }}
                           aria-label={
-                            isTrackDownloaded ? 'Remove download' : 'Download'
+                            isTrackDownloaded
+                              ? t('common.removeDownload')
+                              : t('common.download')
                           }
                           aria-pressed={isTrackDownloaded}
                         >
@@ -1811,7 +1958,7 @@ export const MobileAndroidShell: FC = () => {
                       shuffleEnabled ? 'text-primary' : 'text-current/60'
                     }`}
                     onClick={handleToggleShuffle}
-                    aria-label="Shuffle"
+                    aria-label={t('common.shuffle')}
                   >
                     <Shuffle size={20} />
                   </button>
@@ -1826,7 +1973,7 @@ export const MobileAndroidShell: FC = () => {
                         goToPrevious();
                       }
                     }}
-                    aria-label="Previous"
+                    aria-label={t('common.previous')}
                   >
                     <SkipBack size={26} fill="currentColor" strokeWidth={2} />
                   </button>
@@ -1837,7 +1984,7 @@ export const MobileAndroidShell: FC = () => {
                       haptic('medium');
                       playbackManager.toggle();
                     }}
-                    aria-label="Play/Pause"
+                    aria-label={t('common.playPause')}
                     disabled={isResolving}
                   >
                     {isResolving ? (
@@ -1864,7 +2011,7 @@ export const MobileAndroidShell: FC = () => {
                       haptic('medium');
                       goToNext();
                     }}
-                    aria-label="Next"
+                    aria-label={t('common.next')}
                   >
                     <SkipForward
                       size={26}
@@ -1880,7 +2027,7 @@ export const MobileAndroidShell: FC = () => {
                         : 'text-current/60'
                     }`}
                     onClick={handleToggleRepeat}
-                    aria-label="Repeat"
+                    aria-label={t('common.repeat')}
                   >
                     {repeatMode === 'one' ? (
                       <Repeat1 size={20} />
@@ -1898,12 +2045,12 @@ export const MobileAndroidShell: FC = () => {
             <div className="mx-auto w-full max-w-[560px] flex-1 overflow-y-auto px-[clamp(16px,5vw,24px)] py-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <span className="text-[11px] opacity-65">
-                  Tap any line to seek
+                  {t('player.tapLineToSeek')}
                 </span>
               </div>
               {lyricsLoading ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 opacity-75">
-                  <span className="text-sm">Fetching synced lyrics...</span>
+                  <span className="text-sm">{t('player.fetchingLyrics')}</span>
                 </div>
               ) : syncedLyrics.length > 0 ? (
                 <SyncedLyricsList lines={syncedLyrics} />
@@ -1915,12 +2062,14 @@ export const MobileAndroidShell: FC = () => {
                 <div className="flex h-full flex-col items-center justify-center text-center opacity-70">
                   <MicVocal size={42} className="mb-2 opacity-50" />
                   <p className="text-sm font-bold">
-                    {track ? 'No lyrics for this track' : 'Nothing is playing'}
+                    {track
+                      ? t('player.noLyricsForTrack')
+                      : t('player.nothingPlaying')}
                   </p>
                   <p className="text-xs opacity-75">
                     {track
-                      ? 'The lyrics sources did not return a result.'
-                      : 'Play a song to pull synced lyrics automatically.'}
+                      ? t('player.lyricsSourcesEmpty')
+                      : t('player.playSongForLyrics')}
                   </p>
                 </div>
               )}
@@ -1931,7 +2080,7 @@ export const MobileAndroidShell: FC = () => {
           {nowPlayingTab === 'dsp' && (
             <div className="mx-auto w-full max-w-[560px] flex-1 overflow-y-auto px-[clamp(16px,5vw,24px)] py-3">
               <label className="mb-3 flex items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs font-semibold">
-                <span>Use artwork colors for player theme</span>
+                <span>{t('player.artworkColors')}</span>
                 <input
                   type="checkbox"
                   checked={artworkPlayerTheme}
@@ -1953,7 +2102,7 @@ export const MobileAndroidShell: FC = () => {
                     shuffleRemainingQueue();
                   }}
                 >
-                  <Shuffle size={13} /> Shuffle
+                  <Shuffle size={13} /> {t('common.shuffle')}
                 </button>
                 <button
                   className="flex h-11 items-center gap-1 rounded-lg bg-black/25 px-3 text-xs font-bold active:scale-95"
@@ -1961,12 +2110,13 @@ export const MobileAndroidShell: FC = () => {
                     void downloadTracks(queueItems.map((i) => i.track))
                   }
                 >
-                  <Download size={13} /> Save ({queueItems.length})
+                  <Download size={13} />{' '}
+                  {t('player.saveCount', { count: queueItems.length })}
                 </button>
                 <button
                   className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg bg-black/25 px-3 text-xs font-bold active:scale-95"
                   onClick={clearQueue}
-                  aria-label="Clear queue"
+                  aria-label={t('common.clearQueue')}
                 >
                   <Trash2 size={13} />
                 </button>
@@ -2014,7 +2164,7 @@ export const MobileAndroidShell: FC = () => {
                       <div className="ml-3 flex shrink-0 items-center gap-1.5 text-[11px]">
                         {isDl && (
                           <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
-                            Offline
+                            {t('common.offline')}
                           </span>
                         )}
                       </div>
@@ -2047,7 +2197,7 @@ export const MobileAndroidShell: FC = () => {
             <div className="border-border flex items-center justify-between border-b px-4 py-3">
               <div className="min-w-0 flex-1 pr-2">
                 <div className="text-sm font-extrabold">
-                  Switch audio stream
+                  {t('streamPicker.title')}
                 </div>
                 <div className="truncate text-[11px] opacity-70">
                   {cleanTitle(track.title)} • {artistName}
@@ -2057,7 +2207,7 @@ export const MobileAndroidShell: FC = () => {
                 onClick={() => setStreamPickerOpen(false)}
                 className="flex min-h-[44px] items-center rounded-md border px-3 text-xs font-bold active:scale-95"
               >
-                Close
+                {t('common.close')}
               </button>
             </div>
 
@@ -2077,8 +2227,8 @@ export const MobileAndroidShell: FC = () => {
                 )}
                 <span>
                   {searchingAllStreams
-                    ? 'Searching all streaming sources...'
-                    : 'Search All Streaming Sources'}
+                    ? t('streamPicker.searchingAll')
+                    : t('streamPicker.searchAll')}
                 </span>
               </button>
             </div>
@@ -2088,11 +2238,10 @@ export const MobileAndroidShell: FC = () => {
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 py-2.5 text-left">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-bold text-emerald-200">
-                      ▶ Playing Offline Download (Local File)
+                      {t('streamPicker.playingOfflineTitle')}
                     </div>
                     <div className="mt-0.5 text-[10px] text-emerald-100/80">
-                      Playing from local cache. Select an online stream below to
-                      switch.
+                      {t('streamPicker.playingOfflineDescription')}
                     </div>
                   </div>
                   <Check size={16} className="shrink-0 text-emerald-300" />
@@ -2101,8 +2250,8 @@ export const MobileAndroidShell: FC = () => {
               {(track.streamCandidates ?? []).length === 0 ? (
                 <div className="rounded-xl border border-dashed p-6 text-center text-xs opacity-70">
                   {searchingAllStreams
-                    ? 'Searching all streaming sources...'
-                    : 'No cached stream candidates yet. Tap Search All Streaming Sources above!'}
+                    ? t('streamPicker.searchingAll')
+                    : t('streamPicker.noCandidates')}
                 </div>
               ) : (
                 (track.streamCandidates ?? []).map((cand, idx) => {
@@ -2111,7 +2260,10 @@ export const MobileAndroidShell: FC = () => {
                     !cand.failed &&
                     !(isTrackDownloaded && !isOfflineBypassed(currentItem.id));
                   const providerLabel =
-                    cand.source?.provider?.replace(/^nuclear:/, '') || 'stream';
+                    sourceLabel(cand.source?.provider, {
+                      local: t('common.localFile'),
+                      offline: t('common.offline'),
+                    }) ?? 'stream';
                   const mime = cand.stream?.mimeType?.toLowerCase() ?? '';
                   const lossless =
                     mime.includes('flac') ||
@@ -2119,7 +2271,11 @@ export const MobileAndroidShell: FC = () => {
                     mime.includes('alac');
                   const qualityLabel = [
                     lossless
-                      ? `Lossless${cand.stream?.container ? ` ${cand.stream.container.toUpperCase()}` : ''}`
+                      ? t('streamPicker.qualityLossless', {
+                          container: cand.stream?.container
+                            ? ` ${cand.stream.container.toUpperCase()}`
+                            : '',
+                        })
                       : cand.stream?.codec?.toUpperCase(),
                     cand.stream?.bitDepth
                       ? `${cand.stream.bitDepth}-bit`
@@ -2147,7 +2303,9 @@ export const MobileAndroidShell: FC = () => {
                         playbackManager.play();
                         setStreamPickerOpen(false);
                         toast.success(
-                          `Switched stream: ${cleanTitle(cand.title) || cand.id}`,
+                          t('streamPicker.switched', {
+                            title: cleanTitle(cand.title) || cand.id,
+                          }),
                         );
                       }}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
@@ -2176,7 +2334,9 @@ export const MobileAndroidShell: FC = () => {
                             </span>
                           ) : null}
                           {cand.failed && (
-                            <span className="text-rose-400">• Failed</span>
+                            <span className="text-rose-400">
+                              • {t('streamPicker.failed')}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -2191,10 +2351,10 @@ export const MobileAndroidShell: FC = () => {
       )}
 
       <Dialog.Root isOpen={dkmaOpen} onClose={() => setDkmaOpen(false)}>
-        <Dialog.Title>Keep background playback alive</Dialog.Title>
+        <Dialog.Title>{t('dkma.title')}</Dialog.Title>
         {dkmaLoading && (
           <Dialog.Description>
-            Loading the guide for {dkmaVendorLabel}...
+            {t('dkma.loading', { vendor: dkmaVendorLabel })}
           </Dialog.Description>
         )}
         {!dkmaLoading && dkmaError && (
@@ -2203,7 +2363,7 @@ export const MobileAndroidShell: FC = () => {
         {!dkmaLoading && dkmaGuide && (
           <>
             <Dialog.Description>
-              Guide for {dkmaGuide.name} from dontkillmyapp.com.
+              {t('dkma.guideFrom', { name: dkmaGuide.name })}
             </Dialog.Description>
             <div
               className="text-muted-foreground [&_a]:text-primary [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ml-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
@@ -2224,9 +2384,9 @@ export const MobileAndroidShell: FC = () => {
             onClick={() => openExternal(dkmaPageUrl(dkmaGuide))}
           >
             <ExternalLink size={14} />
-            <span className="ml-1">dontkillmyapp.com</span>
+            <span className="ml-1">{t('dkma.site')}</span>
           </Button>
-          <Dialog.Close>Close</Dialog.Close>
+          <Dialog.Close>{t('common.close')}</Dialog.Close>
         </Dialog.Actions>
       </Dialog.Root>
 
@@ -2234,13 +2394,12 @@ export const MobileAndroidShell: FC = () => {
         isOpen={clearDownloadsOpen}
         onClose={() => setClearDownloadsOpen(false)}
       >
-        <Dialog.Title>Clear all downloads?</Dialog.Title>
+        <Dialog.Title>{t('downloads.clearAllTitle')}</Dialog.Title>
         <Dialog.Description>
-          Every downloaded song is removed from this device. You can download
-          them again later.
+          {t('downloads.clearAllDescription')}
         </Dialog.Description>
         <Dialog.Actions>
-          <Dialog.Close>Cancel</Dialog.Close>
+          <Dialog.Close>{t('common.cancel')}</Dialog.Close>
           <Button
             intent="danger"
             onClick={() => {
@@ -2248,7 +2407,7 @@ export const MobileAndroidShell: FC = () => {
               void clearAllDownloads();
             }}
           >
-            Clear all
+            {t('common.clearAll')}
           </Button>
         </Dialog.Actions>
       </Dialog.Root>

@@ -1,4 +1,4 @@
-import { readDir, remove, stat } from '@tauri-apps/plugin-fs';
+import { readDir, remove, stat, writeTextFile } from '@tauri-apps/plugin-fs';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,9 +20,27 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(),
 }));
 
+const { downloadFileMock, cancelDownloadMock, fetchLyricsMock } = vi.hoisted(
+  () => ({
+    downloadFileMock: vi.fn(),
+    cancelDownloadMock: vi.fn(),
+    fetchLyricsMock: vi.fn(),
+  }),
+);
+
+vi.mock('../services/tauri/commands', () => ({
+  downloadFile: downloadFileMock,
+  cancelDownload: cancelDownloadMock,
+}));
+
+vi.mock('../services/mobileLyrics', () => ({
+  fetchMobileLyrics: fetchLyricsMock,
+}));
+
 const statMock = vi.mocked(stat);
 const readDirMock = vi.mocked(readDir);
 const removeMock = vi.mocked(remove);
+const writeTextFileMock = vi.mocked(writeTextFile);
 
 type FileInfo = Awaited<ReturnType<typeof stat>>;
 const fileInfo = (size: number) => ({ size }) as unknown as FileInfo;
@@ -32,6 +50,29 @@ const makeTrack = (artist: string, title: string): Track => ({
   artists: [{ name: artist, roles: [] }],
   source: { provider: 'spotify', id: `${artist}-${title}` },
 });
+
+const makeDownloadableTrack = (artist: string, title: string): Track => {
+  const track = makeTrack(artist, title);
+  return {
+    ...track,
+    streamCandidates: [
+      {
+        id: `${artist}-${title}-candidate`,
+        title,
+        durationMs: 1000,
+        failed: false,
+        lastResolvedAtIso: new Date().toISOString(),
+        source: { provider: 'spotify', id: `${artist}-${title}` },
+        stream: {
+          url: 'https://example.com/audio.m4a',
+          protocol: 'https',
+          container: 'm4a',
+          source: { provider: 'spotify', id: `${artist}-${title}` },
+        },
+      },
+    ],
+  };
+};
 
 const downloadedInfo = (
   track: Track,
@@ -56,6 +97,10 @@ describe('downloadStore', () => {
     statMock.mockResolvedValue(fileInfo(1024));
     readDirMock.mockResolvedValue([]);
     removeMock.mockResolvedValue(undefined);
+    writeTextFileMock.mockResolvedValue(undefined);
+    downloadFileMock.mockResolvedValue(undefined);
+    cancelDownloadMock.mockResolvedValue(true);
+    fetchLyricsMock.mockResolvedValue(null);
     useDownloadStore.setState({
       items: {},
       downloadingKeys: {},
@@ -207,6 +252,126 @@ describe('downloadStore', () => {
     expect(state.isBatchDownloading).toBe(false);
     expect(state.batchProgress).toBeNull();
     expect(state.batchCancelRequested).toBe(true);
+  });
+
+  it('does not keep a cancelled flag that blocks a later download', async () => {
+    const track = makeDownloadableTrack('Stale', 'Cancel');
+    const key = getTrackDownloadKey(track);
+
+    useDownloadStore.setState({
+      downloadStates: {
+        [key]: {
+          phase: 'downloading',
+          track,
+          startedAtIso: '2026-12-05T00:00:00.000Z',
+        },
+      },
+      downloadingKeys: { [key]: true },
+      isBatchDownloading: true,
+      batchProgress: { completed: 0, total: 1, failed: 0 },
+    });
+    await useDownloadStore.getState().cancelBatch();
+    expect(useDownloadStore.getState().cancelledKeys[key]).toBe(true);
+
+    await expect(
+      useDownloadStore.getState().downloadTrack(track),
+    ).resolves.toBe(true);
+    expect(useDownloadStore.getState().isDownloaded(track)).toBe(true);
+    expect(useDownloadStore.getState().cancelledKeys[key]).toBeUndefined();
+  });
+
+  it('cancels an in-flight download when clearing all downloads and does not resurrect it', async () => {
+    const track = makeDownloadableTrack('Clear', 'Race');
+    const key = getTrackDownloadKey(track);
+    let resolveDownload: (() => void) | undefined;
+    downloadFileMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveDownload = resolve;
+        }),
+    );
+
+    const downloadPromise = useDownloadStore.getState().downloadTrack(track);
+    await vi.waitFor(() => {
+      expect(downloadFileMock).toHaveBeenCalledTimes(1);
+    });
+    const clearPromise = useDownloadStore.getState().clearAllDownloads();
+    resolveDownload?.();
+    await Promise.all([downloadPromise, clearPromise]);
+
+    const state = useDownloadStore.getState();
+    expect(state.items[key]).toBeUndefined();
+    expect(state.isDownloaded(track)).toBe(false);
+    expect(state.downloadStates[key]).toBeUndefined();
+    expect(cancelDownloadMock).toHaveBeenCalledWith(key);
+  });
+
+  it('clears failed and active state even when no completed downloads remain', async () => {
+    const track = makeTrack('Only', 'Failed');
+    const key = getTrackDownloadKey(track);
+    useDownloadStore.setState({
+      downloadStates: {
+        [key]: {
+          phase: 'failed',
+          track,
+          error: 'boom',
+          startedAtIso: '2026-12-05T00:00:00.000Z',
+        },
+      },
+    });
+
+    await useDownloadStore.getState().clearAllDownloads();
+
+    expect(useDownloadStore.getState().downloadStates).toEqual({});
+  });
+
+  it('does not mark a removed download as failed when play-time verification finishes late', async () => {
+    const track = makeTrack('Removed', 'Verify');
+    const key = getTrackDownloadKey(track);
+    let rejectStat: ((error: Error) => void) | undefined;
+    statMock.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectStat = reject;
+        }) as ReturnType<typeof stat>,
+    );
+    useDownloadStore.setState({
+      items: { [key]: downloadedInfo(track) },
+    });
+
+    const verifyPromise = useDownloadStore
+      .getState()
+      .getPlayableDownload(track);
+    await useDownloadStore.getState().removeDownload(track);
+    rejectStat?.(new Error('ENOENT'));
+    await expect(verifyPromise).resolves.toBeUndefined();
+
+    const state = useDownloadStore.getState();
+    expect(state.items[key]).toBeUndefined();
+    expect(state.downloadStates[key]).toBeUndefined();
+  });
+
+  it('does not reconcile a download removed while its file check was pending', async () => {
+    const track = makeTrack('Reconcile', 'Race');
+    const key = getTrackDownloadKey(track);
+    const info = downloadedInfo(track);
+    let rejectStat: ((error: Error) => void) | undefined;
+    statMock.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectStat = reject;
+        }) as ReturnType<typeof stat>,
+    );
+    useDownloadStore.setState({ items: { [key]: info } });
+
+    const reconcilePromise = useDownloadStore.getState().reconcileDownloads();
+    await useDownloadStore.getState().removeDownload(track);
+    rejectStat?.(new Error('ENOENT'));
+    await reconcilePromise;
+
+    const state = useDownloadStore.getState();
+    expect(state.items[key]).toBeUndefined();
+    expect(state.downloadStates[key]).toBeUndefined();
   });
 
   describe('integrity reconciliation', () => {

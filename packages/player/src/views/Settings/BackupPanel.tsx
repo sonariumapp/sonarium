@@ -4,6 +4,7 @@ import { mkdir, writeFile } from '@tauri-apps/plugin-fs';
 import { ChangeEvent, FC, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useTranslation } from '@nuclearplayer/i18n';
 import { Button, Dialog } from '@nuclearplayer/ui';
 
 import { isAndroidRuntime } from '../../utils/runtime';
@@ -36,6 +37,7 @@ const readFileAsBase64 = (file: File) =>
   });
 
 export const BackupPanel: FC = () => {
+  const { t } = useTranslation('preferences');
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [passphrase, setPassphrase] = useState('');
@@ -43,25 +45,39 @@ export const BackupPanel: FC = () => {
   const [busy, setBusy] = useState(false);
   const [pendingImport, setPendingImport] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const busyRef = useRef(false);
+  const readTokenRef = useRef(0);
 
-  const close = () => {
+  const resetForm = () => {
     setExportOpen(false);
     setImportOpen(false);
     setPassphrase('');
     setConfirm('');
     setBusy(false);
     setPendingImport(null);
+    busyRef.current = false;
+  };
+
+  const close = () => {
+    if (busyRef.current) {
+      return;
+    }
+    resetForm();
   };
 
   const exportBackup = async () => {
+    if (busyRef.current) {
+      return;
+    }
     if (passphrase.length < 8) {
-      toast.error('Use at least 8 characters.');
+      toast.error(t('backup.useAtLeast8'));
       return;
     }
     if (passphrase !== confirm) {
-      toast.error('The passphrases do not match.');
+      toast.error(t('backup.passphrasesDoNotMatch'));
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     try {
       const data = await invoke<string>('backup_create', { passphrase });
@@ -69,21 +85,22 @@ export const BackupPanel: FC = () => {
       if (isAndroidRuntime()) {
         const result = window.SonariumAndroid?.exportBackup?.(data, name);
         if (!result || result.startsWith('ERROR')) {
-          toast.error(result ?? 'Backup export is unavailable.');
+          toast.error(result ?? t('backup.exportUnavailable'));
           return;
         }
-        toast.success('Backup saved to Downloads/Sonarium.');
+        toast.success(t('backup.savedToDownloads'));
       } else {
         const dir = await join(await appDataDir(), 'backups');
         await mkdir(dir, { recursive: true });
         const path = await join(dir, name);
         await writeFile(path, fromBase64(data));
-        toast.success(`Backup saved to ${path}`);
+        toast.success(t('backup.savedToPath', { path }));
       }
-      close();
+      resetForm();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -91,58 +108,73 @@ export const BackupPanel: FC = () => {
   const pickImport = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) {
+    if (!file || busyRef.current) {
       return;
     }
+    const token = ++readTokenRef.current;
     void readFileAsBase64(file)
       .then((data) => {
+        if (token !== readTokenRef.current || busyRef.current) {
+          return;
+        }
         setPendingImport(data);
+        setPassphrase('');
         setImportOpen(true);
       })
-      .catch(() => toast.error('Could not read that file.'));
+      .catch(() => {
+        if (token === readTokenRef.current) {
+          toast.error(t('backup.readFailed'));
+        }
+      });
   };
 
   const importBackup = async () => {
-    if (!pendingImport) {
+    if (!pendingImport || busyRef.current) {
       return;
     }
+    busyRef.current = true;
     setBusy(true);
+    let reloading = false;
     try {
       const info = await invoke<BackupInfo>('backup_restore', {
         passphrase,
         data: pendingImport,
       });
-      toast.success(
-        `Restored ${info.files} file${info.files === 1 ? '' : 's'}. Reloading.`,
-      );
-      close();
+      toast.success(t('backup.restored', { count: info.files }));
+      reloading = true;
+      readTokenRef.current += 1;
+      setExportOpen(false);
+      setImportOpen(false);
+      setPassphrase('');
+      setConfirm('');
+      setPendingImport(null);
       // Reload immediately so in-memory stores cannot flush over the restored
-      // files.
-      window.setTimeout(() => window.location.reload(), 800);
+      // files. Keep busy/close locked in case reload is delayed by the host.
+      window.location.reload();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
-      setBusy(false);
+      if (!reloading) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   };
 
   return (
     <div className="border-border bg-muted/40 mt-6 rounded-lg border px-4 py-4 text-sm">
-      <div className="mb-1 font-bold">encrypted backup</div>
-      <p className="text-muted-foreground mb-4">
-        settings, playlists, queue, favorites, downloads metadata and history.
-        audio files and plugin code stay out. argon2id + aes-256-gcm.
-      </p>
+      <div className="mb-1 font-bold">{t('backup.title')}</div>
+      <p className="text-muted-foreground mb-4">{t('backup.description')}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => setExportOpen(true)}>
-          Export backup
+          {t('backup.exportButton')}
         </Button>
         <Button
           size="sm"
           variant="secondary"
           onClick={() => fileRef.current?.click()}
         >
-          Restore backup
+          {t('backup.restoreButton')}
         </Button>
       </div>
       <input
@@ -154,52 +186,48 @@ export const BackupPanel: FC = () => {
       />
 
       <Dialog.Root isOpen={exportOpen} onClose={close}>
-        <Dialog.Title>Export backup</Dialog.Title>
-        <Dialog.Description>
-          Pick a passphrase. It is never stored; without it the backup cannot be
-          restored.
-        </Dialog.Description>
+        <Dialog.Title>{t('backup.exportTitle')}</Dialog.Title>
+        <Dialog.Description>{t('backup.exportDescription')}</Dialog.Description>
         <div className="mt-3 flex flex-col gap-2">
           <input
             type="password"
             className="border-border bg-background rounded-md border px-3 py-2"
-            placeholder="passphrase (8+ characters)"
+            placeholder={t('backup.passphrasePlaceholder')}
             value={passphrase}
             onChange={(event) => setPassphrase(event.target.value)}
           />
           <input
             type="password"
             className="border-border bg-background rounded-md border px-3 py-2"
-            placeholder="repeat passphrase"
+            placeholder={t('backup.repeatPlaceholder')}
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
           />
         </div>
         <Dialog.Actions>
-          <Dialog.Close>Cancel</Dialog.Close>
+          <Dialog.Close>{t('common:actions.cancel')}</Dialog.Close>
           <Button disabled={busy} onClick={() => void exportBackup()}>
-            {busy ? 'Encrypting…' : 'Export'}
+            {busy ? t('backup.encrypting') : t('backup.exportAction')}
           </Button>
         </Dialog.Actions>
       </Dialog.Root>
 
       <Dialog.Root isOpen={importOpen} onClose={close}>
-        <Dialog.Title>Restore backup</Dialog.Title>
+        <Dialog.Title>{t('backup.restoreTitle')}</Dialog.Title>
         <Dialog.Description>
-          This replaces settings, playlists, queue, favorites, downloads
-          metadata and history. Audio files are not touched.
+          {t('backup.restoreDescription')}
         </Dialog.Description>
         <input
           type="password"
           className="border-border bg-background mt-3 w-full rounded-md border px-3 py-2"
-          placeholder="passphrase"
+          placeholder={t('backup.passphrasePlaceholderShort')}
           value={passphrase}
           onChange={(event) => setPassphrase(event.target.value)}
         />
         <Dialog.Actions>
-          <Dialog.Close>Cancel</Dialog.Close>
+          <Dialog.Close>{t('common:actions.cancel')}</Dialog.Close>
           <Button disabled={busy} onClick={() => void importBackup()}>
-            {busy ? 'Restoring…' : 'Restore'}
+            {busy ? t('backup.restoring') : t('backup.restoreAction')}
           </Button>
         </Dialog.Actions>
       </Dialog.Root>

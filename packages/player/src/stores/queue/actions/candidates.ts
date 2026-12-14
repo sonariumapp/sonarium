@@ -4,7 +4,10 @@ import { StateCreator } from 'zustand';
 
 import type { QueueItem, StreamCandidate } from '@nuclearplayer/model';
 
-import { bypassOfflineForItem } from '../../../services/streamResolution/offlineBypass';
+import {
+  bypassOfflineForItem,
+  clearOfflineBypass,
+} from '../../../services/streamResolution/offlineBypass';
 import { withPersistence } from '../persistence';
 import type { QueueStore } from '../types';
 
@@ -74,12 +77,21 @@ export const createCandidatesSlice: StateCreator<
     if (!item) {
       return;
     }
-    bypassOfflineForItem(itemId);
     const { track } = item;
     const [selected, rest] = partition(
       track.streamCandidates ?? [],
       (candidate) => candidate.id === candidateId,
     );
+    // Selecting the local download must keep using the offline copy; selecting
+    // a remote candidate explicitly overrides the downloaded local file.
+    const selectedIsLocalDownload = Boolean(
+      selected[0]?.stream?.url?.includes('/local/'),
+    );
+    if (selectedIsLocalDownload) {
+      clearOfflineBypass(itemId);
+    } else {
+      bypassOfflineForItem(itemId);
+    }
     const retried = selected.map((candidate) => ({
       ...candidate,
       failed: false,

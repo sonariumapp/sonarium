@@ -64,7 +64,7 @@ describe('queue shuffle modes', () => {
     });
 
     await vi.waitFor(() =>
-      expect(useQueueStore.getState().playOrder).toHaveLength(5),
+      expect(currentTitles()).toEqual(['A', 'C', 'B', 'D', 'E']),
     );
 
     // The current item keeps the first slot, the rest follow play counts.
@@ -94,7 +94,7 @@ describe('queue shuffle modes', () => {
     });
 
     await vi.waitFor(() =>
-      expect(useQueueStore.getState().playOrder).toHaveLength(5),
+      expect(currentTitles()).toEqual(['A', 'B', 'C', 'D', 'E']),
     );
 
     expect(currentTitles()).toEqual(['A', 'B', 'C', 'D', 'E']);
@@ -114,6 +114,53 @@ describe('queue shuffle modes', () => {
 
     expect(commandMocks.command('historyTopTracks')).not.toHaveBeenCalled();
     expect(currentTitles()).toHaveLength(3);
+  });
+
+  it('keeps a valid order while explore play counts load and preserves edits made meanwhile', async () => {
+    let resolveHistory:
+      ((entries: Array<Record<string, unknown>>) => void) | undefined;
+    commandMocks.command('historyTopTracks').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveHistory = resolve;
+        }),
+    );
+    useQueueStore
+      .getState()
+      .addToQueue(['A', 'B', 'C'].map((title) => createQueueItem(title).track));
+    useSettingsStore.setState({
+      values: {
+        'core.playback.shuffle': true,
+        'core.playback.shuffleMode': 'explore',
+      },
+    });
+    await vi.waitFor(() => expect(resolveHistory).toBeDefined());
+
+    const immediate = useQueueStore.getState();
+    expect(immediate.playOrder).toHaveLength(3);
+    expect(immediate.playOrder[immediate.playCursor]).toBe(
+      immediate.getCurrentItem()?.id,
+    );
+
+    useQueueStore.getState().goToNext();
+    useQueueStore.getState().addNext([createQueueItem('Extra').track]);
+    const edited = useQueueStore.getState();
+    expect(edited.currentIndex).toBeGreaterThanOrEqual(0);
+    expect(edited.playNextTailId).not.toBeNull();
+
+    resolveHistory?.([
+      playedEntry('A', 100),
+      playedEntry('B', 100),
+      playedEntry('C', 0),
+      playedEntry('Extra', 100),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const after = useQueueStore.getState();
+    expect(after.playOrder).toEqual(edited.playOrder);
+    expect(after.playCursor).toEqual(edited.playCursor);
+    expect(after.playNextTailId).toEqual(edited.playNextTailId);
+    expect(after.currentIndex).toEqual(edited.currentIndex);
   });
 
   it('re-shuffles the whole queue by play count on shuffleQueue in explore mode', async () => {
@@ -138,7 +185,7 @@ describe('queue shuffle modes', () => {
       },
     });
     await vi.waitFor(() =>
-      expect(useQueueStore.getState().playOrder).toHaveLength(5),
+      expect(currentTitles()).toEqual(['A', 'C', 'B', 'D', 'E']),
     );
 
     useQueueStore.getState().shuffleQueue(true);

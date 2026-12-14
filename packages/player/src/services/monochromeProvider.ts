@@ -97,7 +97,7 @@ const scoreResult = (
     }
   }
 
-  const wantedHasVersion = VERSION_WORDS.test(normalize(title));
+  const wantedHasVersion = VERSION_WORDS.test(title);
   const resultHasVersion = VERSION_WORDS.test(result.title);
   if (resultHasVersion && !wantedHasVersion) {
     score -= 45;
@@ -154,11 +154,14 @@ const resolveStreamOnce = (trackId: string): Promise<MonochromeStreamInfo> => {
   // Coalesce concurrent lookups but do not cache failures: the retry policy
   // sleeps before retrying, and a failure memo shorter than that sleep would
   // reject the retry without ever talking to the provider again.
-  const request = monochromeHost.getStream(trackId).finally(() => {
-    streamRequests.delete(trackId);
-  });
-
+  const request = monochromeHost.getStream(trackId);
   streamRequests.set(trackId, request);
+  const clear = () => {
+    if (streamRequests.get(trackId) === request) {
+      streamRequests.delete(trackId);
+    }
+  };
+  void request.then(clear, clear);
   return request;
 };
 
@@ -183,17 +186,24 @@ const searchOnce = async (
   }
   const request = monochromeHost
     .search(query, 12)
+    .then((results) => {
+      searchFailures.delete(key);
+      return results;
+    })
     .catch((error) => {
       searchFailures.set(key, {
         error,
         expiresAt: Date.now() + SEARCH_FAILURE_TTL_MS,
       });
       throw error;
-    })
-    .finally(() => {
-      searchRequests.delete(key);
     });
   searchRequests.set(key, request);
+  const clear = () => {
+    if (searchRequests.get(key) === request) {
+      searchRequests.delete(key);
+    }
+  };
+  void request.then(clear, clear);
   return request;
 };
 
@@ -245,22 +255,18 @@ export const registerBuiltInMonochromeProvider = (): void => {
       try {
         info = await resolveStreamOnce(candidateId);
       } catch (error) {
-        // A 404/"no stream" is final for this candidate. Retrying it four
-        // times only holds the queue in loading.
         const message = errorMessage(error);
-        if (/no stream for this track/i.test(message)) {
-          throw new NonRetryableStreamError(message);
-        }
-        // A dismissed Cloudflare check is not a transient network error;
-        // retrying reopens the dialog 8 seconds later.
+        // A dismissed/cancelled Cloudflare check or a strict-offline refusal
+        // is not transient; retrying only reopens the challenge or stalls
+        // playback. Only real network/rate-limit/5xx failures retry.
         const retryable =
           /timeout|timed out|failed to connect|enetunreach|429|too many requests|\b5\d\d\b/i.test(
             message,
-          ) && !/playback check/i.test(message);
+          ) && !/playback check|strict offline/i.test(message);
         if (retryable) {
           throw new RetryableStreamError(message, 8_000, 2);
         }
-        throw error;
+        throw new NonRetryableStreamError(message);
       }
       const container = info.container ?? 'flac';
       const mimeType =

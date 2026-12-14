@@ -6,7 +6,7 @@ import { getSetting } from '../../stores/settingsStore';
 import { errorMessage } from '../../utils/errorMessage';
 import { isAndroidRuntime } from '../../utils/runtime';
 import { Logger } from '../logger';
-import { downloadAndExtractPlugin } from './pluginDownloader';
+import { cleanupDownload, downloadAndExtractPlugin } from './pluginDownloader';
 import { pluginIconsEqual } from './pluginIcon';
 import {
   listRegistryEntries,
@@ -43,25 +43,38 @@ export const checkAndUpdatePlugins = async (): Promise<void> => {
       continue;
     }
 
-    // Icon fixes should reach existing installs without waiting for a release.
-    if (remote.icon && !pluginIconsEqual(remote.icon, entry.icon)) {
-      await setRegistryEntryIcon(entry.id, remote.icon);
-      usePluginStore.getState().setPluginIcon(entry.id, remote.icon);
-    }
-
-    if (!remote.version || !remote.downloadUrl || !remote.sha256) {
-      continue;
-    }
-
-    if (!gt(remote.version, entry.version)) {
-      continue;
-    }
-
-    if (entry.lastUpdatedSha256 && entry.lastUpdatedSha256 === remote.sha256) {
-      continue;
-    }
-
+    let extracted = false;
     try {
+      // Icon fixes should reach existing installs without waiting for a release.
+      if (remote.icon && !pluginIconsEqual(remote.icon, entry.icon)) {
+        await setRegistryEntryIcon(entry.id, remote.icon);
+        usePluginStore.getState().setPluginIcon(entry.id, remote.icon);
+      }
+
+      if (!remote.version || !remote.downloadUrl || !remote.sha256) {
+        continue;
+      }
+
+      let isNewer = false;
+      try {
+        isNewer = gt(remote.version, entry.version);
+      } catch {
+        Logger.plugins.warn(
+          `Skipping plugin ${entry.id}: invalid version ${entry.version} or ${remote.version}`,
+        );
+        continue;
+      }
+      if (!isNewer) {
+        continue;
+      }
+
+      if (
+        entry.lastUpdatedSha256 &&
+        entry.lastUpdatedSha256 === remote.sha256
+      ) {
+        continue;
+      }
+
       Logger.plugins.info(
         `Updating plugin ${entry.id} from version ${entry.version} to ${remote.version}...`,
       );
@@ -72,11 +85,15 @@ export const checkAndUpdatePlugins = async (): Promise<void> => {
         downloadUrl: remote.downloadUrl,
         sha256: remote.sha256,
       });
+      extracted = true;
 
       if (usePluginStore.getState().plugins[entry.id]) {
         await usePluginStore.getState().unloadPlugin(entry.id);
       }
       await usePluginStore.getState().loadPluginFromPath(extractedPath);
+      if (!usePluginStore.getState().plugins[entry.id]) {
+        throw new Error(`plugin ${entry.id} did not load after update`);
+      }
 
       if (wasEnabled) {
         await usePluginStore.getState().enablePlugin(entry.id);
@@ -89,6 +106,10 @@ export const checkAndUpdatePlugins = async (): Promise<void> => {
       Logger.plugins.warn(
         `Failed to auto-update plugin ${entry.id}: ${errorMessage(error)}`,
       );
+    } finally {
+      if (extracted) {
+        await cleanupDownload(entry.id).catch(() => {});
+      }
     }
   }
 };

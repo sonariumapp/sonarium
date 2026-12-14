@@ -7,6 +7,7 @@ import { eventBus } from './eventBus';
 import { Logger } from './logger';
 import { playbackManager } from './playback';
 import { isStreamExpired } from './streamingHost';
+import { candidateMatchesTrack } from './streamResolution/candidateMatch';
 
 /**
  * Native queue support for the experimental ExoPlayer engine.
@@ -108,14 +109,15 @@ export const playableNativeUrl = (
   raw: string | undefined,
   proxyOrigin: string | undefined,
 ): string | undefined => {
-  if (!raw) {
+  const url = raw?.trim();
+  if (!url) {
     return undefined;
   }
-  if (isLocalStreamUrl(raw) || proxyOriginFor(raw)) {
-    return raw;
+  if (isLocalStreamUrl(url) || proxyOriginFor(url)) {
+    return url;
   }
-  if (/^https?:\/\//i.test(raw)) {
-    return proxyOrigin ? proxiedUrl(raw, proxyOrigin) : undefined;
+  if (/^https?:\/\//i.test(url)) {
+    return proxyOrigin ? proxiedUrl(url, proxyOrigin) : undefined;
   }
   return undefined;
 };
@@ -124,7 +126,10 @@ const firstResolvedCandidateUrl = (item: QueueItem): string | undefined => {
   const candidates = item.track.streamCandidates ?? [];
   const candidate = candidates.find(
     (entry) =>
-      !entry.failed && Boolean(entry.stream?.url) && !isStreamExpired(entry),
+      !entry.failed &&
+      Boolean(entry.stream?.url?.trim()) &&
+      !isStreamExpired(entry) &&
+      candidateMatchesTrack(item.track, entry),
   );
   return candidate?.stream?.url;
 };
@@ -163,7 +168,7 @@ export const buildNativeQueueWindow = (
   options: NativeQueueWindowOptions = {},
 ): NativeQueueWindow | null => {
   const current = items[currentIndex];
-  if (!current || !currentUrl) {
+  if (!current || !currentUrl?.trim()) {
     return null;
   }
 

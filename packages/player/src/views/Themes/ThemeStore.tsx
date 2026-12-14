@@ -8,6 +8,7 @@ import { useInstallTheme } from '../../hooks/useInstallTheme';
 import { useUninstallTheme } from '../../hooks/useUninstallTheme';
 import { loadAndApplyMarketplaceTheme } from '../../services/advancedThemeService';
 import { useThemeStore } from '../../stores/themeStore';
+import { reportError } from '../../utils/logging';
 import { ThemeStoreSkeletonList } from './ThemeStoreSkeletonList';
 
 export const ThemeStore: FC = () => {
@@ -45,7 +46,14 @@ export const ThemeStore: FC = () => {
           key={theme.id}
           {...theme}
           onInstall={() => installTheme({ theme })}
-          onApply={() => loadAndApplyMarketplaceTheme(theme.id)}
+          onApply={() => {
+            void loadAndApplyMarketplaceTheme(theme.id).catch((error) =>
+              reportError('themes', {
+                userMessage: t('store.applyError', { name: theme.name }),
+                error,
+              }),
+            );
+          }}
           onUninstall={() =>
             uninstallTheme({
               id: theme.id,

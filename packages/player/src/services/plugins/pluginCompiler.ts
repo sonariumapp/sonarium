@@ -117,7 +117,12 @@ async function ensureInit() {
       }
       await es.mod.initialize({ wasmURL: wasmUrl, worker: false });
       es.initialized = true;
-    })();
+    })().catch((error) => {
+      // Let the next plugin attempt retry initialization instead of
+      // permanently caching a transient failure.
+      es.initPromise = null;
+      throw error;
+    });
   }
   await es.initPromise;
 }

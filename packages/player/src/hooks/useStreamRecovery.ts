@@ -21,7 +21,9 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
       }
 
       const now = Date.now();
+      const explicitRetry = item.status === 'error';
       if (
+        explicitRetry ||
         item.id !== recoveringItemIdRef.current ||
         now - lastAttemptAtRef.current > 60_000
       ) {
@@ -66,6 +68,7 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
           startPositionSeconds: useSoundStore.getState().seek,
           allProviders: true,
           excludeProviders: failedProvider ? [failedProvider] : [],
+          retryExcludedProviders: true,
         });
       } catch (error) {
         Logger.streaming.error(

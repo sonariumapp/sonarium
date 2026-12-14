@@ -1,12 +1,13 @@
 import { Settings } from 'luxon';
 
-import { i18n } from '@nuclearplayer/i18n';
+import { i18n, resolveLocale } from '@nuclearplayer/i18n';
 
 import { coreSettingsHost } from './settingsHost';
 
 export const changeLanguage = async (locale: string) => {
-  await i18n.changeLanguage(locale);
-  Settings.defaultLocale = locale.replaceAll('_', '-');
+  const resolved = resolveLocale(locale);
+  await i18n.changeLanguage(resolved);
+  Settings.defaultLocale = resolved.replaceAll('_', '-');
 };
 
 export const applyLanguageFromSettings = async () => {

@@ -12,6 +12,25 @@ import { withPersistence } from '../persistence';
 import { PlayOrder } from '../playOrder';
 import type { QueueStore } from '../types';
 
+const hasUsablePlayOrder = (state: QueueStore): boolean => {
+  const { items, playOrder, playCursor, currentIndex } = state;
+  if (items.length === 0 || playOrder.length !== items.length) {
+    return false;
+  }
+  if (playCursor < 0 || playCursor >= playOrder.length) {
+    return false;
+  }
+  const currentItemId = items[currentIndex]?.id;
+  if (!currentItemId || playOrder[playCursor] !== currentItemId) {
+    return false;
+  }
+  const ids = new Set(items.map((item) => item.id));
+  return (
+    new Set(playOrder).size === playOrder.length &&
+    playOrder.every((id) => ids.has(id))
+  );
+};
+
 const getPositionAfter = (
   state: QueueStore,
   move: (
@@ -26,7 +45,7 @@ const getPositionAfter = (
   }
 
   const { repeatMode, shuffleEnabled } = playbackSettings;
-  if (!shuffleEnabled) {
+  if (!shuffleEnabled || !hasUsablePlayOrder(state)) {
     const visibleOrder = PlayOrder.fromQueue(items, currentIndex);
     return {
       currentIndex: move(visibleOrder, repeatMode, shuffleEnabled).cursor,
@@ -118,7 +137,7 @@ export const createNavigationSlice: StateCreator<
       emitSkip();
       useSoundStore.getState().stop();
 
-      if (playbackSettings.shuffleEnabled) {
+      if (playbackSettings.shuffleEnabled && hasUsablePlayOrder(state)) {
         const playOrder = new PlayOrder(
           state.playOrder,
           state.playCursor,
@@ -141,16 +160,18 @@ export const createNavigationSlice: StateCreator<
   },
 
   isCurrentItemLastToPlay: () => {
-    const { items, currentIndex, playOrder, playCursor } = get();
-    if (playbackSettings.shuffleEnabled) {
+    const state = get();
+    const { items, currentIndex, playOrder, playCursor } = state;
+    if (playbackSettings.shuffleEnabled && hasUsablePlayOrder(state)) {
       return playCursor >= playOrder.length - 1;
     }
     return currentIndex >= items.length - 1;
   },
 
   getQueue: () => {
-    const { items, currentIndex, playOrder, playCursor } = get();
-    if (playbackSettings.shuffleEnabled) {
+    const state = get();
+    const { items, currentIndex, playOrder, playCursor } = state;
+    if (playbackSettings.shuffleEnabled && hasUsablePlayOrder(state)) {
       return {
         items,
         currentIndex,

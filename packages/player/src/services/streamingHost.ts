@@ -96,14 +96,16 @@ const coalesce = <T>(
     return existing;
   }
 
-  const promise = (async () => {
-    try {
-      return await task();
-    } finally {
+  const promise = (async () => await task())();
+  inFlight.set(key, promise);
+  // Only clear our own entry; a cache reset can allow a newer request for the
+  // same key to be registered before this one settles.
+  const clear = () => {
+    if (inFlight.get(key) === promise) {
       inFlight.delete(key);
     }
-  })();
-  inFlight.set(key, promise);
+  };
+  void promise.then(clear, clear);
   return promise;
 };
 
@@ -139,12 +141,15 @@ export const isStreamExpired = (candidate: StreamCandidate): boolean => {
     (getSetting('playback.streamExpiryMs') as number) ??
     30 * 60 * 1000;
   const resolvedAt = new Date(candidate.lastResolvedAtIso).getTime();
+  if (!Number.isFinite(resolvedAt)) {
+    return true;
+  }
 
   return Date.now() - resolvedAt > expiryMs;
 };
 
 export const hasFreshStream = (candidate: StreamCandidate): boolean =>
-  Boolean(candidate.stream) &&
+  Boolean(candidate.stream?.url?.trim()) &&
   Boolean(candidate.lastResolvedAtIso) &&
   !isStreamExpired(candidate);
 
@@ -308,13 +313,17 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
 
       try {
         // Temporarily provide both methods to avoid breaking existing providers until we have autoupdate for plugins
-        const stream = await withRetry(
-          () =>
-            provider.getStreamUrlV2
-              ? provider.getStreamUrlV2(candidate)
-              : provider.getStreamUrl(candidate.id),
-          retries,
-        );
+        const stream = await withRetry(async () => {
+          const resolved = provider.getStreamUrlV2
+            ? await provider.getStreamUrlV2(candidate)
+            : await provider.getStreamUrl(candidate.id);
+          if (!resolved?.url?.trim()) {
+            throw new NonRetryableStreamError(
+              'Provider returned a stream without a URL',
+            );
+          }
+          return resolved;
+        }, retries);
 
         return {
           ...candidate,
@@ -344,11 +353,16 @@ export const resolveAllProviderCandidates = async (
   track: Track,
   timeoutMs = 8_000,
   excludeProviderIds: string[] = [],
+  onlyProviderIds?: string[],
 ): Promise<StreamCandidate[]> => {
   const excluded = new Set(excludeProviderIds);
+  const allowed = onlyProviderIds ? new Set(onlyProviderIds) : null;
   const providers = (
     providersHost.list('streaming') as StreamingProvider[]
-  ).filter((provider) => !excluded.has(provider.id));
+  ).filter(
+    (provider) =>
+      !excluded.has(provider.id) && (!allowed || allowed.has(provider.id)),
+  );
   if (providers.length === 0) {
     return [];
   }

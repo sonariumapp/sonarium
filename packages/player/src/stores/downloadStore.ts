@@ -126,6 +126,41 @@ const DOWNLOADED_LYRICS_VERSION = 1;
 const LYRICS_FETCH_TIMEOUT_MS = 8_000;
 const store = new LazyStore(DOWNLOADS_STORE_FILE);
 
+let downloadRunSeq = 0;
+const activeDownloadRuns = new Map<string, number>();
+let batchRunSeq = 0;
+let activeBatchRunId = 0;
+
+const isBatchCancelActive = (): boolean =>
+  activeBatchRunId !== 0 &&
+  Boolean(useDownloadStore.getState().batchCancelRequested);
+
+const startDownloadRun = (key: string): number => {
+  const runId = ++downloadRunSeq;
+  activeDownloadRuns.set(key, runId);
+  return runId;
+};
+
+const isDownloadRunCurrent = (key: string, runId: number): boolean =>
+  activeDownloadRuns.get(key) === runId;
+
+const finishDownloadRun = (key: string, runId: number): void => {
+  if (activeDownloadRuns.get(key) === runId) {
+    activeDownloadRuns.delete(key);
+  }
+};
+
+// Serialize writes to downloads.json so an older snapshot cannot land after a
+// later clear/remove and resurrect stale metadata on disk.
+let storeWriteQueue: Promise<void> = Promise.resolve();
+const enqueueStoreWrite = (task: () => Promise<void>): Promise<void> => {
+  const next = storeWriteQueue.then(task, task).catch(() => {
+    // Ignore store save errors; the in-memory state remains authoritative.
+  });
+  storeWriteQueue = next;
+  return next;
+};
+
 export type DownloadedTrackInfo = {
   key: string;
   fileName: string;
@@ -411,25 +446,28 @@ export const fetchAndStoreDownloadedLyrics = async (
   }
 };
 
-const persistItems = async (items: Record<string, DownloadedTrackInfo>) => {
-  try {
-    await store.set('items', items);
-    await store.save();
-  } catch {
-    // Ignore store save errors
-  }
-};
+const persistItems = (items: Record<string, DownloadedTrackInfo>) =>
+  enqueueStoreWrite(async () => {
+    try {
+      await store.set('items', items);
+      await store.save();
+    } catch {
+      // Ignore store save errors
+    }
+  });
 
-const persistFailures = async (states: Record<string, DownloadState>) => {
+const persistFailures = (states: Record<string, DownloadState>) => {
   const failures = Object.fromEntries(
     Object.entries(states).filter(([, state]) => state.phase === 'failed'),
   );
-  try {
-    await store.set('failures', failures);
-    await store.save();
-  } catch {
-    // Ignore store save errors
-  }
+  return enqueueStoreWrite(async () => {
+    try {
+      await store.set('failures', failures);
+      await store.save();
+    } catch {
+      // Ignore store save errors
+    }
+  });
 };
 
 // Keep the full-file read small enough to avoid OOM on low-end phones.
@@ -473,11 +511,12 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
 
   loadFromDisk: async () => {
     try {
+      await storeWriteQueue;
       const saved =
         await store.get<Record<string, DownloadedTrackInfo>>('items');
       const migrated: Record<string, DownloadedTrackInfo> = {};
+      let changed = false;
       if (saved && typeof saved === 'object') {
-        let changed = false;
         for (const [existingKey, entry] of Object.entries(saved)) {
           if (!entry || typeof entry !== 'object') {
             continue;
@@ -508,24 +547,37 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
             migrated[existingKey] = entry;
           }
         }
-        set({ items: migrated });
+      }
+      // Preserve entries committed in memory while a disk refresh was in
+      // flight (for example the local-library scanner reloading downloads).
+      const mergedItems = { ...migrated, ...get().items };
+      if (saved && typeof saved === 'object') {
+        set({ items: mergedItems });
         if (changed) {
-          await persistItems(migrated);
+          await persistItems(mergedItems);
         }
+      } else if (Object.keys(get().items).length === 0) {
+        set({ items: {} });
       }
 
       const savedFailures =
         await store.get<Record<string, DownloadState>>('failures');
       if (savedFailures && typeof savedFailures === 'object') {
         const items = get().items;
+        const existingStates = get().downloadStates;
         const restored = Object.fromEntries(
           Object.entries(savedFailures).filter(
             ([key, state]) =>
-              state?.phase === 'failed' && Boolean(state.track) && !items[key],
+              state?.phase === 'failed' &&
+              Boolean(state.track) &&
+              !items[key] &&
+              !existingStates[key],
           ),
         ) as Record<string, DownloadState>;
         if (Object.keys(restored).length > 0) {
-          set({ downloadStates: restored });
+          set({
+            downloadStates: { ...existingStates, ...restored },
+          });
         }
       }
     } catch {
@@ -534,29 +586,35 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   },
 
   reconcileDownloads: async () => {
-    const { items, downloadStates } = get();
+    const { items } = get();
     const keys = Object.keys(items);
 
     if (keys.length > 0) {
       const verdicts = await Promise.all(
         keys.map(async (key) => {
-          const verdict = await verifyDownloadedFile(items[key]);
-          return { key, verdict };
+          const entry = items[key];
+          const verdict = await verifyDownloadedFile(entry);
+          return { key, entry, verdict };
         }),
       );
 
-      const nextItems = { ...items };
-      const nextStates = { ...downloadStates };
+      // Re-read live state: downloads may have been removed, cleared, or
+      // replaced while the filesystem checks were pending.
+      const currentItems = get().items;
+      const nextItems = { ...currentItems };
+      const nextStates = { ...get().downloadStates };
       const invalid: Array<{
         entry: DownloadedTrackInfo;
         verdict: DownloadIntegrity;
       }> = [];
 
-      for (const { key, verdict } of verdicts) {
+      for (const { key, entry, verdict } of verdicts) {
         if (verdict === 'ok') {
           continue;
         }
-        const entry = items[key];
+        if (currentItems[key] !== entry) {
+          continue;
+        }
         invalid.push({ entry, verdict });
         delete nextItems[key];
         const existing = nextStates[key];
@@ -600,8 +658,12 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     }
 
     const verdict = await verifyDownloadedFile(entry);
+    const stillCurrent = get().items[key] === entry;
     if (verdict === 'ok') {
-      return entry;
+      return stillCurrent ? entry : undefined;
+    }
+    if (!stillCurrent) {
+      return undefined;
     }
 
     const nextItems = { ...get().items };
@@ -671,11 +733,20 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
       return false;
     }
     if (get().cancelledKeys[key]) {
-      return false;
+      // A cancelled queued/failed entry left a flag behind. A new explicit
+      // download request starts fresh instead of staying blocked forever.
+      set((state) => {
+        const nextCancelled = { ...state.cancelledKeys };
+        delete nextCancelled[key];
+        return { cancelledKeys: nextCancelled };
+      });
     }
 
+    const runId = startDownloadRun(key);
     const isCancelled = () =>
-      Boolean(get().cancelledKeys[key]) || get().batchCancelRequested;
+      !isDownloadRunCurrent(key, runId) ||
+      Boolean(get().cancelledKeys[key]) ||
+      isBatchCancelActive();
     const throwIfCancelled = () => {
       if (isCancelled()) {
         throw new Error('download cancelled');
@@ -683,6 +754,8 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     };
 
     const startedAtIso = new Date().toISOString();
+    let activeFileName = '';
+    let committed = false;
     set((state) => ({
       downloadingKeys: { ...state.downloadingKeys, [key]: true },
       downloadStates: {
@@ -735,6 +808,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         }
         ext = stream.container === 'webm' ? 'webm' : 'm4a';
         fileName = `${key}.${ext}`;
+        activeFileName = fileName;
         const niceExportName = `${artistName} - ${track.title}.${ext}`;
         const destFile = await join(downloadsDir, fileName);
         throwIfCancelled();
@@ -766,6 +840,9 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
             break;
           }
         } catch (err) {
+          if (isCancelled()) {
+            throw err;
+          }
           lastError = err;
           console.error('[downloadStore] Candidate download failed:', err);
           if (is403(err)) {
@@ -783,10 +860,16 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
                     break;
                   }
                 } catch (retryErr) {
+                  if (isCancelled()) {
+                    throw retryErr;
+                  }
                   lastError = retryErr;
                 }
               }
-            } catch {
+            } catch (refreshErr) {
+              if (isCancelled()) {
+                throw refreshErr;
+              }
               // ignore refresh failure
             }
           }
@@ -806,10 +889,16 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
                 break;
               }
             } catch (err) {
+              if (isCancelled()) {
+                throw err;
+              }
               lastError = err;
             }
           }
-        } catch {
+        } catch (freshErr) {
+          if (isCancelled()) {
+            throw freshErr;
+          }
           // ignore
         }
       }
@@ -858,7 +947,11 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         downloadedAtIso: new Date().toISOString(),
       };
 
+      if (isCancelled()) {
+        throw new Error('download cancelled');
+      }
       const nextItems = { ...get().items, [key]: info };
+      committed = true;
       set((state) => {
         const nextDownloading = { ...state.downloadingKeys };
         const nextStates = { ...state.downloadStates };
@@ -871,6 +964,10 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         };
       });
       await persistItems(nextItems);
+      if (get().items[key] !== info) {
+        // Cleared or removed while the metadata write was in flight.
+        return false;
+      }
 
       // Tag parsing reads the downloaded file once, after the download finishes,
       // so it never blocks the queue and only pays for files that carry gain.
@@ -880,7 +977,11 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
           return;
         }
         const current = get().items[key];
-        if (!current) {
+        if (
+          !current ||
+          current.fileName !== info.fileName ||
+          current.downloadedAtIso !== info.downloadedAtIso
+        ) {
           return;
         }
         const updatedItems = {
@@ -897,16 +998,32 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
       return true;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
+      if (!isDownloadRunCurrent(key, runId)) {
+        return false;
+      }
       const cancelled =
-        Boolean(get().cancelledKeys[key]) || get().batchCancelRequested;
+        Boolean(get().cancelledKeys[key]) || isBatchCancelActive();
+
+      // Remove the file left behind by a cancelled or unverified attempt.
+      // Rust removes its .part on cancel, but a rename may have completed
+      // before the JS side observed the cancellation.
+      if (!committed && activeFileName) {
+        await removeFileIfPresent(activeFileName);
+      }
 
       if (cancelled) {
         set((state) => {
           const nextDownloading = { ...state.downloadingKeys };
           const nextStates = { ...state.downloadStates };
           const nextCancelled = { ...state.cancelledKeys };
-          delete nextDownloading[key];
-          delete nextStates[key];
+          const current = state.downloadStates[key];
+          // A new batch may already have queued this key again while the old
+          // run was unwinding; leave that fresh queued state alone.
+          const freshQueued = current?.phase === 'queued';
+          if (!freshQueued) {
+            delete nextDownloading[key];
+            delete nextStates[key];
+          }
           delete nextCancelled[key];
           return {
             downloadingKeys: nextDownloading,
@@ -943,11 +1060,25 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         });
       }
       return false;
+    } finally {
+      finishDownloadRun(key, runId);
     }
   },
 
   downloadTracks: async (tracks: Track[]) => {
-    const pending = tracks.filter((t) => !get().isDownloaded(t));
+    const pending = tracks.filter((t) => {
+      const key = getTrackDownloadKey(t);
+      if (get().isDownloaded(t)) {
+        return false;
+      }
+      if (get().downloadingKeys[key]) {
+        return false;
+      }
+      const phase = get().downloadStates[key]?.phase;
+      return (
+        phase !== 'queued' && phase !== 'downloading' && phase !== 'verifying'
+      );
+    });
     if (pending.length === 0) {
       toast.info('All songs are already downloaded!');
       return;
@@ -962,12 +1093,20 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     let succeeded = 0;
     let failed = 0;
     const toastId = 'batch-download-toast';
+    const batchRunId = ++batchRunSeq;
+    activeBatchRunId = batchRunId;
+    const isCurrentBatch = () => activeBatchRunId === batchRunId;
 
     const queuedStates = { ...get().downloadStates };
     const queuedDownloading = { ...get().downloadingKeys };
+    const queuedCancelled = { ...get().cancelledKeys };
     const startedAtIso = new Date().toISOString();
     for (const track of pending) {
       const key = getTrackDownloadKey(track);
+      // Invalidate any lingering cancelled run for this key before the new
+      // batch queues it, so the old unwind cannot touch the fresh queued state.
+      activeDownloadRuns.delete(key);
+      delete queuedCancelled[key];
       queuedStates[key] = { phase: 'queued', track, startedAtIso };
       queuedDownloading[key] = true;
     }
@@ -978,18 +1117,52 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
       batchProgress: { completed: 0, total, failed: 0 },
       downloadStates: queuedStates,
       downloadingKeys: queuedDownloading,
+      cancelledKeys: queuedCancelled,
     });
     toast.loading(`Downloading songs (0/${total})...`, { id: toastId });
 
     const queue = [...pending];
     const worker = async () => {
-      while (queue.length > 0 && !get().batchCancelRequested) {
+      while (
+        queue.length > 0 &&
+        isCurrentBatch() &&
+        !get().batchCancelRequested
+      ) {
         const next = queue.shift();
         if (!next) {
           break;
         }
+        const key = getTrackDownloadKey(next);
+        if (get().cancelledKeys[key]) {
+          if (!isCurrentBatch()) {
+            break;
+          }
+          set((state) => {
+            const nextDownloading = { ...state.downloadingKeys };
+            const nextStates = { ...state.downloadStates };
+            const nextCancelled = { ...state.cancelledKeys };
+            delete nextDownloading[key];
+            delete nextStates[key];
+            delete nextCancelled[key];
+            return {
+              downloadingKeys: nextDownloading,
+              downloadStates: nextStates,
+              cancelledKeys: nextCancelled,
+            };
+          });
+          if (get().batchCancelRequested) {
+            break;
+          }
+          completed += 1;
+          failed += 1;
+          set({ batchProgress: { completed, total, failed } });
+          toast.loading(`Downloading (${completed}/${total}): ${next.title}`, {
+            id: toastId,
+          });
+          continue;
+        }
         const ok = await get().downloadTrack(next, true);
-        if (get().batchCancelRequested) {
+        if (!isCurrentBatch() || get().batchCancelRequested) {
           break;
         }
         completed += 1;
@@ -1007,11 +1180,23 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
 
     await Promise.all([worker(), worker()]);
 
+    if (!isCurrentBatch()) {
+      return;
+    }
     const cancelled = get().batchCancelRequested;
-    set({
-      isBatchDownloading: false,
-      batchProgress: null,
-      batchCancelRequested: false,
+    const batchKeys = pending.map((track) => getTrackDownloadKey(track));
+    activeBatchRunId = 0;
+    set((state) => {
+      const nextCancelled = { ...state.cancelledKeys };
+      for (const key of batchKeys) {
+        delete nextCancelled[key];
+      }
+      return {
+        isBatchDownloading: false,
+        batchProgress: null,
+        batchCancelRequested: false,
+        cancelledKeys: nextCancelled,
+      };
     });
     if (cancelled) {
       return;
@@ -1054,41 +1239,68 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
 
   cancelDownload: async (track: Track) => {
     const key = getTrackDownloadKey(track);
-    if (!get().downloadStates[key]) {
+    const state = get().downloadStates[key];
+    const downloading = Boolean(get().downloadingKeys[key]);
+    if (!state && !downloading) {
       return;
     }
+    const active = Boolean(state && state.phase !== 'failed');
 
-    set((state) => {
-      const nextDownloading = { ...state.downloadingKeys };
-      const nextStates = { ...state.downloadStates };
+    set((current) => {
+      const nextDownloading = { ...current.downloadingKeys };
+      const nextStates = { ...current.downloadStates };
+      const nextCancelled = { ...current.cancelledKeys };
       delete nextDownloading[key];
       delete nextStates[key];
+      if (active || downloading) {
+        nextCancelled[key] = true;
+      }
       return {
         downloadingKeys: nextDownloading,
         downloadStates: nextStates,
-        cancelledKeys: { ...state.cancelledKeys, [key]: true },
+        cancelledKeys: nextCancelled,
       };
     });
 
-    try {
-      await cancelDownloadCommand(key);
-    } catch {
-      // The command may already have finished.
+    if (active || downloading) {
+      try {
+        await cancelDownloadCommand(key);
+      } catch {
+        // The command may already have finished.
+      }
     }
     await persistFailures(get().downloadStates);
     toast.info(`Cancelled download: "${track.title}"`);
   },
 
   cancelBatch: async () => {
-    const keys = Object.keys(get().downloadStates);
+    const { downloadStates, downloadingKeys, isBatchDownloading } = get();
+    const keys = Array.from(
+      new Set([
+        ...Object.keys(downloadStates),
+        ...Object.keys(downloadingKeys),
+      ]),
+    );
     if (keys.length === 0) {
       return;
     }
-    const stopBatch = get().isBatchDownloading;
+    const stopBatch = isBatchDownloading;
+    const activeKeys = keys.filter((key) => {
+      const phase = downloadStates[key]?.phase;
+      return Boolean(downloadingKeys[key]) || (phase && phase !== 'failed');
+    });
 
     set((state) => {
       const nextCancelled = { ...state.cancelledKeys };
       for (const key of keys) {
+        const phase = state.downloadStates[key]?.phase;
+        if (phase === 'failed') {
+          delete nextCancelled[key];
+        }
+      }
+      // Mark every in-flight key too: a newer batch could reset the global
+      // batch flag before the old run unwinds.
+      for (const key of activeKeys) {
         nextCancelled[key] = true;
       }
       return {
@@ -1194,20 +1406,47 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   },
 
   clearAllDownloads: async () => {
-    const entries = Object.values(get().items);
-    if (entries.length === 0) {
+    const state = get();
+    const entries = Object.values(state.items);
+    const failedCount = Object.values(state.downloadStates).filter(
+      (download) => download.phase === 'failed',
+    ).length;
+    const activeKeys = Array.from(
+      new Set([
+        ...Object.keys(state.downloadingKeys),
+        ...Object.entries(state.downloadStates)
+          .filter(([, download]) => download.phase !== 'failed')
+          .map(([key]) => key),
+      ]),
+    );
+    if (entries.length === 0 && activeKeys.length === 0 && failedCount === 0) {
       return;
     }
+    const stopBatch = state.isBatchDownloading;
 
-    set({
-      items: {},
-      downloadStates: {},
-      downloadingKeys: {},
-      cancelledKeys: {},
-      batchCancelRequested: false,
+    set((current) => {
+      const nextCancelled = { ...current.cancelledKeys };
+      for (const key of activeKeys) {
+        nextCancelled[key] = true;
+      }
+      return {
+        items: {},
+        downloadStates: {},
+        downloadingKeys: {},
+        cancelledKeys: nextCancelled,
+        batchCancelRequested: stopBatch,
+        batchProgress: stopBatch ? null : current.batchProgress,
+        isBatchDownloading: stopBatch ? false : current.isBatchDownloading,
+      };
     });
     await persistItems({});
     await persistFailures({});
+
+    if (activeKeys.length > 0) {
+      await Promise.all(
+        activeKeys.map((key) => cancelDownloadCommand(key).catch(() => false)),
+      );
+    }
 
     for (const entry of entries) {
       for (const fileName of [entry.fileName, entry.lyricsFileName]) {
@@ -1224,9 +1463,11 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
       }
     }
 
-    toast.success(
-      `Cleared ${entries.length} offline download${entries.length === 1 ? '' : 's'}`,
-    );
+    if (entries.length > 0) {
+      toast.success(
+        `Cleared ${entries.length} offline download${entries.length === 1 ? '' : 's'}`,
+      );
+    }
   },
 }));
 

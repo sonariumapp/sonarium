@@ -98,4 +98,47 @@ describe('BackupPanel restore', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(toastSuccess).not.toHaveBeenCalled();
   });
+
+  it('reloads immediately after a successful restore and ignores duplicate submits', async () => {
+    let resolveRestore:
+      ((value: { files: number; bytes: number }) => void) | undefined;
+    invokeMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRestore = resolve;
+        }),
+    );
+    const reload = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, reload },
+    });
+    try {
+      render(<BackupPanel />);
+      const dialog = await openRestoreDialog();
+      await submitPassphrase(dialog, 'correct horse battery');
+
+      await waitFor(() => {
+        expect(invokeMock).toHaveBeenCalledTimes(1);
+      });
+      const restoreButton = within(dialog).getByRole('button', {
+        name: 'Restoring…',
+      });
+      expect(restoreButton).toBeDisabled();
+
+      resolveRestore?.({ files: 2, bytes: 100 });
+      await waitFor(() => {
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+      expect(toastSuccess).toHaveBeenCalledWith('Restored 2 files. Reloading.');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(invokeMock).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
 });

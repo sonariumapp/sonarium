@@ -91,56 +91,71 @@ const SearchContent: FC<{
   }
 
   const tabsItems = [
-    results?.albums && {
-      id: 'albums',
-      label: t('search:results.albums'),
-      content: (
-        <CardGrid>
-          {results.albums.map((item) => (
-            <Card
-              key={item.source.id}
-              title={item.title}
-              src={pickArtwork(item.artwork, 'cover', 300)?.url}
-              onClick={() => {
-                haptic('light');
-                navigate({ to: `/album/${provider.id}/${item.source.id}` });
-              }}
+    results?.albums &&
+      results.albums.length > 0 && {
+        id: 'albums',
+        label: t('search:results.albums'),
+        content: (
+          <CardGrid>
+            {results.albums.map((item) => (
+              <Card
+                key={item.source.id}
+                title={item.title}
+                src={pickArtwork(item.artwork, 'cover', 300)?.url}
+                onClick={() => {
+                  haptic('light');
+                  void navigate({
+                    to: '/album/$providerId/$albumId',
+                    params: {
+                      providerId: provider.id,
+                      albumId: item.source.id,
+                    },
+                  });
+                }}
+              />
+            ))}
+          </CardGrid>
+        ),
+      },
+    results?.artists &&
+      results.artists.length > 0 && {
+        id: 'artists',
+        label: t('search:results.artists'),
+        content: (
+          <CardGrid>
+            {results.artists.map((item) => (
+              <Card
+                key={item.source.id}
+                title={item.name}
+                src={pickArtwork(item.artwork, 'cover', 300)?.url}
+                onClick={() => {
+                  haptic('light');
+                  void navigate({
+                    to: '/artist/$providerId/$artistId',
+                    params: {
+                      providerId: provider.id,
+                      artistId: item.source.id,
+                    },
+                  });
+                }}
+              />
+            ))}
+          </CardGrid>
+        ),
+      },
+    results?.tracks &&
+      results.tracks.length > 0 && {
+        id: 'tracks',
+        label: t('search:results.tracks'),
+        content: (
+          <div className="flex flex-col">
+            <ConnectedTrackTable
+              features={{ playAll: true, addAllToQueue: true }}
+              tracks={results.tracks}
             />
-          ))}
-        </CardGrid>
-      ),
-    },
-    results?.artists && {
-      id: 'artists',
-      label: t('search:results.artists'),
-      content: (
-        <CardGrid>
-          {results.artists.map((item) => (
-            <Card
-              key={item.source.id}
-              title={item.name}
-              src={pickArtwork(item.artwork, 'cover', 300)?.url}
-              onClick={() => {
-                haptic('light');
-                navigate({ to: `/artist/${provider.id}/${item.source.id}` });
-              }}
-            />
-          ))}
-        </CardGrid>
-      ),
-    },
-    results?.tracks && {
-      id: 'tracks',
-      label: t('search:results.tracks'),
-      content: (
-        <div className="flex flex-col">
-          <ConnectedTrackTable
-            features={{ playAll: true, addAllToQueue: true }}
-            tracks={results.tracks}
-          />
-        </div>
-      ),
-    },
+          </div>
+        ),
+      },
   ].filter(Boolean);
 
   if (results && tabsItems.length === 0) {

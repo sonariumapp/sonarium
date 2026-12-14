@@ -58,6 +58,79 @@ describe('Search view', () => {
     expect(await SearchWrapper.settingsDialog()).toBeInTheDocument();
     expect(await SearchWrapper.pluginsHeading()).toBeInTheDocument();
   });
+
+  it('shows no results when every result list is an empty array', async () => {
+    providersHost.register(
+      MetadataProviderBuilder.bioStyleProvider()
+        .withId('empty-search-provider')
+        .withSearch(async () => ({ albums: [], artists: [], tracks: [] }))
+        .build(),
+    );
+
+    await SearchWrapper.mount('test');
+
+    expect(await screen.findByTestId('search-no-results')).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+  it('omits empty result tabs while keeping non-empty ones', async () => {
+    providersHost.register(
+      MetadataProviderBuilder.bioStyleProvider()
+        .withId('partial-search-provider')
+        .withSearch(async () => ({
+          albums: [],
+          artists: [
+            {
+              name: 'Only Artist',
+              source: { provider: 'partial-search-provider', id: 'artist-1' },
+            },
+          ],
+          tracks: [],
+        }))
+        .build(),
+    );
+
+    await SearchWrapper.mount('test');
+
+    expect(await screen.findByRole('tab', { name: 'Artists' })).toBeVisible();
+    expect(
+      screen.queryByRole('tab', { name: 'Albums' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('tab', { name: 'Tracks' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('encodes route params for ids containing reserved URL characters', async () => {
+    const albumId = 'album/with?chars#and space';
+    providersHost.register(
+      MetadataProviderBuilder.bioStyleProvider()
+        .withId('encoded-search-provider')
+        .withSearch(async () => ({
+          albums: [
+            {
+              title: 'Encoded Album',
+              source: { provider: 'encoded-search-provider', id: albumId },
+            },
+          ],
+        }))
+        .build(),
+    );
+    const history = createMemoryHistory({
+      initialEntries: ['/search?q=encoded'],
+    });
+    const router = createRouter({ routeTree, history });
+    render(<App routerProp={router} />);
+
+    await user.click(await screen.findByText('Encoded Album'));
+
+    await waitFor(() => {
+      expect(router.state.matches.at(-1)?.params).toMatchObject({
+        providerId: 'encoded-search-provider',
+        albumId,
+      });
+    });
+  });
 });
 
 describe('Search box', () => {

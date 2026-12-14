@@ -237,6 +237,43 @@ describe('buildNativeQueueWindow', () => {
     expect(window?.items[1].url).toBe(`${origin}/stream/${b64url(fresh)}`);
   });
 
+  it('skips a monochrome lookahead candidate that does not match the track', () => {
+    const source = { provider: 'sonarium-monochrome', id: 'b' };
+    const monochromeCandidate = (
+      id: string,
+      title: string,
+      url: string,
+    ): StreamCandidate => ({
+      ...candidate(id, url, { title }),
+      source,
+      stream: {
+        url,
+        protocol: 'https',
+        source,
+      },
+    });
+    const next = queueItemWithCandidates('b', [
+      monochromeCandidate('wrong', 'Bleed', 'https://cdn.example/wrong.mp3'),
+      monochromeCandidate('right', 'Demiurge', 'https://cdn.example/right.mp3'),
+    ]);
+    next.track = {
+      ...next.track,
+      title: 'Demiurge',
+      durationMs: 442_000,
+    };
+
+    const window = buildNativeQueueWindow(
+      [queueItem('a'), next],
+      0,
+      currentUrl,
+    );
+
+    expect(window?.items.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(window?.items[1].url).toBe(
+      `${origin}/stream/${b64url('https://cdn.example/right.mp3')}`,
+    );
+  });
+
   it('includes a loopback stream-server lookahead without a proxy origin', () => {
     const local = 'http://127.0.0.1:9100/local/downloaded.flac';
     const items = [queueItem('a'), queueItem('b', local)];

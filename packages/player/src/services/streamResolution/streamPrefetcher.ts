@@ -27,7 +27,7 @@ const hasFreshStream = (item: QueueItem): boolean =>
     item.track.streamCandidates?.some(
       (candidate) =>
         !candidate.failed &&
-        candidate.stream?.url &&
+        candidate.stream?.url?.trim() &&
         !isStreamExpired(candidate),
     ),
   );
@@ -47,6 +47,9 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
 
   const candidates = await candidatesForTrack(item.track);
   if (!candidates || candidates.length === 0) {
+    return;
+  }
+  if (!useQueueStore.getState().getItemById(item.id)) {
     return;
   }
 
@@ -71,7 +74,7 @@ const prefetchItem = async (item: QueueItem): Promise<void> => {
       continue;
     }
     const resolved = await streamingHost.resolveStreamForCandidate(candidate);
-    if (resolved && !resolved.failed && resolved.stream?.url) {
+    if (resolved && !resolved.failed && resolved.stream?.url?.trim()) {
       useQueueStore.getState().updateCandidate(item.id, resolved);
       return;
     }

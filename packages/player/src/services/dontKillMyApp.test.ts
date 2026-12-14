@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setSetting } from '../stores/settingsStore';
 import {
+  deviceManufacturer,
+  dkmaPageUrl,
+  hasDontKillMyAppVendor,
   loadDontKillMyAppGuide,
   sanitizeDkmaHtml,
   vendorSlug,
@@ -40,7 +43,7 @@ describe('dontKillMyApp', () => {
 
   it('sanitizes guide html and replaces the app placeholder', () => {
     const html = sanitizeDkmaHtml(
-      '<h3>App locking</h3><p>Lock Sonarium</p><script>alert(1)</script><img src=x onerror=alert(1)><a href="https://example.com" onclick="bad()">read</a><a href="javascript:alert(1)">bad</a>',
+      '<h3>App locking</h3><p>Lock Sonarium</p><script>alert(1)</script><style>.x{color:red}</style><img src=x onerror=alert(1)><a href="https://example.com" onclick="bad()">read</a><a href="javascript:alert(1)">bad</a>',
     );
     expect(html).toContain('<h3>App locking</h3>');
     expect(html).toContain('https://example.com');
@@ -48,6 +51,77 @@ describe('dontKillMyApp', () => {
     expect(html).not.toContain('onclick');
     expect(html).not.toContain('javascript:');
     expect(html).not.toContain('<script');
+    expect(html).not.toContain('alert(1)');
+    expect(html).not.toContain('color:red');
+  });
+
+  it('re-sanitizes cached guide html and drops expired or corrupt entries', async () => {
+    const slug = vendorSlug('CachedVendor');
+    const key = `sonarium.dkma.v2.${slug}`;
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        expiresAt: Date.now() + 60_000,
+        guide: {
+          name: 'CachedVendor',
+          url: '/cached',
+          award: null,
+          position: null,
+          userSolution:
+            '<p>Keep [your app]</p><script>alert(1)</script><a href="https://ok.example/x" onclick="bad()">ok</a>',
+        },
+      }),
+    );
+
+    const guide = await loadDontKillMyAppGuide('CachedVendor');
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(guide.userSolution).toContain('<p>Keep [your app]</p>');
+    expect(guide.userSolution).not.toContain('<script');
+    expect(guide.userSolution).not.toContain('alert(1)');
+    expect(guide.userSolution).not.toContain('onclick');
+
+    const corruptSlug = vendorSlug('CorruptVendor');
+    const corruptKey = `sonarium.dkma.v2.${corruptSlug}`;
+    localStorage.setItem(corruptKey, '{not-json');
+    fetch.mockResolvedValue({
+      status: 200,
+      headers: {},
+      body: JSON.stringify({
+        name: 'CorruptVendor',
+        user_solution: '<p>ok</p>',
+      }),
+    });
+    await loadDontKillMyAppGuide('CorruptVendor');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(corruptKey)).toContain('CorruptVendor');
+  });
+
+  it('rejects unknown vendors without fetching and tolerates bridge failures', () => {
+    expect(hasDontKillMyAppVendor('unknown')).toBe(false);
+    expect(hasDontKillMyAppVendor('***')).toBe(false);
+    expect(hasDontKillMyAppVendor('OnePlus')).toBe(true);
+    expect(dkmaPageUrl({ url: '//evil.example' } as never)).toBe(
+      'https://dontkillmyapp.com?app=Sonarium',
+    );
+    const original = window.SonariumAndroid;
+    window.SonariumAndroid = {
+      getManufacturer: () => {
+        throw new Error('bridge down');
+      },
+    };
+    expect(deviceManufacturer()).toBe('unknown');
+    window.SonariumAndroid = original;
+  });
+
+  it('rejects an unknown vendor before touching the network', async () => {
+    await expect(loadDontKillMyAppGuide('unknown')).rejects.toThrow(
+      /Unknown device vendor/,
+    );
+    await expect(loadDontKillMyAppGuide('   ')).rejects.toThrow(
+      /Unknown device vendor/,
+    );
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('fetches, sanitizes and caches the vendor guide', async () => {

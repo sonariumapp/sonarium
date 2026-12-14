@@ -28,16 +28,7 @@ export const useQueueStore = create<QueueStore>()((...args) => ({
 
 let shuffleApplyToken = 0;
 
-const applyShuffledPlayOrder = async (): Promise<void> => {
-  const token = ++shuffleApplyToken;
-  if (playbackSettings.shuffleMode !== 'random') {
-    await refreshTrackPlayCounts();
-  }
-  // Toggling shuffle off (or on again) while play counts load must not let a
-  // stale pass overwrite the current order with an empty or outdated queue.
-  if (!playbackSettings.shuffleEnabled || token !== shuffleApplyToken) {
-    return;
-  }
+const applyShuffleOrderNow = (): void => {
   const { items, currentIndex } = useQueueStore.getState();
   const playOrder = PlayOrder.fromQueue(items, currentIndex).shuffle(
     shufflePickForItems(items),
@@ -47,6 +38,41 @@ const applyShuffledPlayOrder = async (): Promise<void> => {
     playCursor: playOrder.cursor,
     playNextTailId: playOrder.playNextTailId,
   });
+};
+
+const playbackOrderSnapshot = (): string => {
+  const { items, currentIndex, playOrder, playCursor, playNextTailId } =
+    useQueueStore.getState();
+  return JSON.stringify([
+    items.map((item) => item.id),
+    currentIndex,
+    playOrder,
+    playCursor,
+    playNextTailId,
+  ]);
+};
+
+const applyShuffledPlayOrder = async (): Promise<void> => {
+  const token = ++shuffleApplyToken;
+  // Seed a valid play order immediately. Awaiting history for weighted modes
+  // used to leave shuffle enabled with an empty playOrder, so next/remove/add
+  // during the fetch could corrupt currentIndex or drop the queue order.
+  applyShuffleOrderNow();
+  if (playbackSettings.shuffleMode === 'random') {
+    return;
+  }
+  const snapshot = playbackOrderSnapshot();
+  await refreshTrackPlayCounts();
+  // Toggling shuffle off/on or mutating the queue while play counts load must
+  // not let this pass clobber the newer order or play-next list.
+  if (
+    !playbackSettings.shuffleEnabled ||
+    token !== shuffleApplyToken ||
+    playbackOrderSnapshot() !== snapshot
+  ) {
+    return;
+  }
+  applyShuffleOrderNow();
 };
 
 playbackSettings.onShuffleChange((shuffleEnabled) => {

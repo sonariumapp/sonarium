@@ -49,7 +49,7 @@ const APP_TABS = [
   },
   {
     id: 'library-health',
-    labelKey: 'Library health',
+    labelKey: 'navigation.libraryHealth',
     icon: <ActivityIcon />,
     view: <LibraryHealth />,
   },

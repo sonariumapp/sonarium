@@ -51,7 +51,12 @@ export const ConnectedAlbumCard: FC<ConnectedAlbumCardProps> = ({ album }) => {
       title={album.title}
       subtitle={album.artists?.map((artist) => artist.name).join(', ')}
       src={pickArtwork(album.artwork, 'cover', 300)?.url}
-      onClick={() => navigate({ to: `/album/${provider}/${id}` })}
+      onClick={() =>
+        void navigate({
+          to: '/album/$providerId/$albumId',
+          params: { providerId: provider, albumId: id },
+        })
+      }
       onPlay={play}
       isLoading={isLoading}
       menuItems={

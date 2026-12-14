@@ -28,13 +28,24 @@ describe('plugin permissions', () => {
 
   it('parses scoped network hosts and wildcards', () => {
     const capabilities = parsePluginPermissions([
-      'network:api.example.com, *.music.example, https://cdn.example.com/path',
+      'network:api.example.com, *.music.example, https://cdn.example.com/path, https://api.port.example:8443/v1',
     ]);
 
     expect(capabilities.network).toEqual({
       kind: 'scoped',
-      hosts: ['api.example.com', '*.music.example', 'cdn.example.com'],
+      hosts: [
+        'api.example.com',
+        '*.music.example',
+        'cdn.example.com',
+        'api.port.example',
+      ],
     });
+    expect(
+      networkAllows(
+        capabilities.network,
+        'https://api.port.example:8443/v1/search',
+      ),
+    ).toBe(true);
     expect(
       networkAllows(capabilities.network, 'https://api.example.com/x'),
     ).toBe(true);

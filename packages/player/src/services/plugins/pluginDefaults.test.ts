@@ -148,4 +148,16 @@ describe('ensureDefaultPlugins', () => {
       localStorage.getItem('sonarium.plugins.defaultsSeeded.v1'),
     ).toBeNull();
   });
+
+  it('marks seeded when the marketplace stops offering a default plugin', async () => {
+    mocks.getPlugins.mockResolvedValue([youtube, soundcloud]);
+    mocks.listRegistryEntries.mockResolvedValue([]);
+
+    await ensureDefaultPlugins();
+
+    expect(mocks.installMarketplacePlugin).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem('sonarium.plugins.defaultsSeeded.v1')).toBe(
+      '1',
+    );
+  });
 });

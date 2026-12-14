@@ -241,7 +241,11 @@ export const createEditingSlice: StateCreator<
         return;
       }
       const state = get();
-      if (playbackSettings.shuffleEnabled && state.playOrder.length > 0) {
+      if (
+        playbackSettings.shuffleEnabled &&
+        state.playOrder.length === state.items.length &&
+        state.playOrder.includes(itemId)
+      ) {
         const nextOrder = new PlayOrder(
           state.playOrder,
           state.playCursor,

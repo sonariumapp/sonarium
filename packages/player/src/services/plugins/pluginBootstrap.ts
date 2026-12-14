@@ -98,7 +98,9 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
           loader.load(api),
           `Plugin ${entry.id}`,
         );
-        const warnings = entry.warnings ?? loader.getWarnings() ?? [];
+        // Warnings persisted from an earlier failed pass are stale once the
+        // plugin loads cleanly; only show warnings from this manifest pass.
+        const warnings = loader.getWarnings() ?? [];
         usePluginStore.setState((state) => ({
           plugins: {
             ...state.plugins,
@@ -120,14 +122,28 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
         }
         // The plugin loaded cleanly this pass, so warnings persisted by an
         // earlier failed attempt are stale; clear them.
-        await setRegistryEntryWarnings(entry.id, []);
+        try {
+          await setRegistryEntryWarnings(entry.id, []);
+        } catch (error) {
+          console.warn(
+            `Could not clear plugin warnings for ${entry.id}`,
+            error,
+          );
+        }
       } catch (error) {
         const message = errorMessage(error);
-        const current = await getRegistryEntry(entry.id);
-        const merged = Array.from(
-          new Set([...(current?.warnings ?? []), message]),
-        );
-        await setRegistryEntryWarnings(entry.id, merged);
+        try {
+          const current = await getRegistryEntry(entry.id);
+          const merged = Array.from(
+            new Set([...(current?.warnings ?? []), message]),
+          );
+          await setRegistryEntryWarnings(entry.id, merged);
+        } catch (registryError) {
+          console.warn(
+            `Could not persist plugin warning for ${entry.id}`,
+            registryError,
+          );
+        }
       } finally {
         const pluginLoadFinishTime = Date.now();
         useStartupStore
@@ -158,7 +174,9 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
 // keeps the check from being postponed forever on a busy phone.
 const schedulePluginUpdateCheck = (): void => {
   const run = () => {
-    void checkAndUpdatePlugins();
+    void checkAndUpdatePlugins().catch((error) => {
+      console.warn('Plugin update check failed', error);
+    });
   };
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(run, { timeout: 15_000 });

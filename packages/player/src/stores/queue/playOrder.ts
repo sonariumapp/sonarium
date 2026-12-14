@@ -119,11 +119,16 @@ export class PlayOrder {
     return new PlayOrder(
       remainingItemIds,
       Math.max(0, cursor),
-      this.playNextTailId,
+      this.playNextTailId && removed.has(this.playNextTailId)
+        ? null
+        : this.playNextTailId,
     );
   }
 
   jumpTo(selectedItemId: string) {
+    if (!this.itemIds.includes(selectedItemId)) {
+      return this;
+    }
     const otherItemIds = this.itemIds.filter(
       (itemId) => itemId !== selectedItemId,
     );

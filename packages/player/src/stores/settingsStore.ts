@@ -71,8 +71,15 @@ export const useSettingsStore = create<State>((set, get) => ({
   setValue: async (fullyQualifiedId, value) => {
     const nextValues = { ...get().values, [fullyQualifiedId]: value };
     set({ values: nextValues });
-    await store.set(fullyQualifiedId, value as unknown);
-    await store.save();
+    try {
+      await store.set(fullyQualifiedId, value as unknown);
+      await store.save();
+    } catch (error) {
+      // Keep the in-memory value usable even if the settings file cannot be
+      // written (read-only storage, transient I/O error); UI callers should
+      // not get an unhandled rejection from a toggle or theme selection.
+      console.warn('Failed to persist setting; keeping it in memory', error);
+    }
   },
 }));
 

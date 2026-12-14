@@ -24,9 +24,23 @@ export const useNavigateToEntity = () => {
       entityType: EntityType,
     ) => {
       if (result.metadataProviderId) {
-        navigate({
-          to: `/${entityType}/${result.metadataProviderId}/${entity.sourceId}`,
-        });
+        if (entityType === 'artist') {
+          void navigate({
+            to: '/artist/$providerId/$artistId',
+            params: {
+              providerId: result.metadataProviderId,
+              artistId: entity.sourceId,
+            },
+          });
+        } else {
+          void navigate({
+            to: '/album/$providerId/$albumId',
+            params: {
+              providerId: result.metadataProviderId,
+              albumId: entity.sourceId,
+            },
+          });
+        }
       } else {
         navigate({
           to: '/search',

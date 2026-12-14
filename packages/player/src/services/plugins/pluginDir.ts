@@ -20,12 +20,29 @@ export const getPluginsDir = async (): Promise<string> => {
   return join(base, PLUGINS_DIR_NAME);
 };
 
+const withoutTrailingSeparators = (value: string): string =>
+  value.replace(/[\\/]+$/, '');
+
+const isStrictlyInside = (candidate: string, parent: string): boolean => {
+  const child = withoutTrailingSeparators(candidate);
+  const base = withoutTrailingSeparators(parent);
+  if (!child || !base || child === base) {
+    return false;
+  }
+  return (
+    child.startsWith(`${base}/`) ||
+    child.startsWith(`${base}\\`) ||
+    (base.endsWith('/') && child.startsWith(base)) ||
+    (base.endsWith('\\') && child.startsWith(base))
+  );
+};
+
 export const isManagedPluginPath = async (
   absPath: string,
 ): Promise<boolean> => {
   const normalizedPath = await normalize(absPath);
   const normalizedBase = await normalize(await getPluginsDir());
-  return normalizedPath.startsWith(normalizedBase);
+  return isStrictlyInside(normalizedPath, normalizedBase);
 };
 
 export const ensurePluginsDir = async (): Promise<string> => {
@@ -92,14 +109,16 @@ const resolveRelativeManagedPath = async (
   absolutePath: string,
 ): Promise<string | undefined> => {
   const normalizedPath = await normalize(absolutePath);
-  const normalizedBase = await normalize(await getCachedAppDataDir());
-  if (!normalizedPath.startsWith(normalizedBase)) {
+  const normalizedBase = withoutTrailingSeparators(
+    await normalize(await getCachedAppDataDir()),
+  );
+  if (!isStrictlyInside(normalizedPath, normalizedBase)) {
     return undefined;
   }
-  const trimmed = normalizedPath
+  const trimmed = withoutTrailingSeparators(normalizedPath)
     .slice(normalizedBase.length)
-    .replace(/^[/\\]/, '');
-  return trimmed;
+    .replace(/^[/\\]+/, '');
+  return trimmed || undefined;
 };
 
 export const removeManagedPluginInstall = async (

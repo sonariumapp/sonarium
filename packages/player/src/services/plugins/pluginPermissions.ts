@@ -37,8 +37,8 @@ const hostPattern = (value: string): string =>
     .trim()
     .toLowerCase()
     .replace(/^[a-z]+:\/\//, '')
-    .replace(/:\d+$/, '')
-    .replace(/\/.*$/, '');
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '');
 
 export const parsePluginPermissions = (
   permissions?: readonly string[],

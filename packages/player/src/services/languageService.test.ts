@@ -25,4 +25,21 @@ describe('changeLanguage', () => {
       'Plugin settings',
     );
   });
+
+  it('falls back to english for unsupported or malformed locales', async () => {
+    await changeLanguage('de_DE');
+    await changeLanguage('not-a-real-locale');
+
+    expect(i18n.language).toBe('en_US');
+    expect(Settings.defaultLocale).toBe('en-US');
+    expect(document.documentElement.lang).toBe('en-US');
+    expect(i18n.t('search:noResults')).toBe('No results found');
+  });
+
+  it('normalises region variants to a supported locale', async () => {
+    await changeLanguage('pt-BR');
+
+    expect(i18n.language).toBe('pt_BR');
+    expect(Settings.defaultLocale).toBe('pt-BR');
+  });
 });

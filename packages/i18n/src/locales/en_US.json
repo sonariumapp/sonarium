@@ -298,7 +298,8 @@
       "apply": "Apply",
       "active": "Active",
       "uninstall": "Uninstall",
-      "uninstallError": "Failed to uninstall {{name}}"
+      "uninstallError": "Failed to uninstall {{name}}",
+      "applyError": "Failed to apply {{name}}"
     }
   },
   "dashboard": {
@@ -406,7 +407,8 @@
     "navigation": {
       "general": "Settings",
       "app": "App",
-      "pluginSettings": "Plugin settings"
+      "pluginSettings": "Plugin settings",
+      "libraryHealth": "Library health"
     },
     "general": {
       "title": "General",
@@ -602,6 +604,36 @@
           "description": "Show what you're listening to on your Discord profile."
         }
       }
+    },
+    "offlineCache": {
+      "summary_one": "Offline cache: {{count}} downloaded song",
+      "summary_other": "Offline cache: {{count}} downloaded songs",
+      "clear": "Clear offline downloads"
+    },
+    "backup": {
+      "title": "encrypted backup",
+      "description": "settings, playlists, queue, favorites, downloads metadata and history. audio files and plugin code stay out. argon2id + aes-256-gcm.",
+      "exportButton": "Export backup",
+      "restoreButton": "Restore backup",
+      "exportTitle": "Export backup",
+      "exportDescription": "Pick a passphrase. It is never stored; without it the backup cannot be restored.",
+      "passphrasePlaceholder": "passphrase (8+ characters)",
+      "repeatPlaceholder": "repeat passphrase",
+      "exportAction": "Export",
+      "encrypting": "Encrypting…",
+      "restoreTitle": "Restore backup",
+      "restoreDescription": "This replaces settings, playlists, queue, favorites, downloads metadata and history. Audio files are not touched.",
+      "passphrasePlaceholderShort": "passphrase",
+      "restoreAction": "Restore",
+      "restoring": "Restoring…",
+      "useAtLeast8": "Use at least 8 characters.",
+      "passphrasesDoNotMatch": "The passphrases do not match.",
+      "exportUnavailable": "Backup export is unavailable.",
+      "savedToDownloads": "Backup saved to Downloads/Sonarium.",
+      "savedToPath": "Backup saved to {{path}}",
+      "readFailed": "Could not read that file.",
+      "restored_one": "Restored {{count}} file. Reloading.",
+      "restored_other": "Restored {{count}} files. Reloading."
     }
   },
   "queue": {
@@ -657,14 +689,14 @@
   "streaming": {
     "ytdlp": {
       "install": {
-        "progress": "Downloading yt-dlp\u2026 {{percent}}%",
-        "progressUnknown": "Downloading yt-dlp\u2026",
+        "progress": "Downloading yt-dlp… {{percent}}%",
+        "progressUnknown": "Downloading yt-dlp…",
         "finished": "yt-dlp downloaded",
         "failed": "Couldn't download yt-dlp"
       },
       "update": {
-        "progress": "Updating yt-dlp\u2026 {{percent}}%",
-        "progressUnknown": "Updating yt-dlp\u2026",
+        "progress": "Updating yt-dlp… {{percent}}%",
+        "progressUnknown": "Updating yt-dlp…",
         "finished": "yt-dlp updated",
         "failed": "Couldn't update yt-dlp"
       }
@@ -680,7 +712,7 @@
         "mseUnavailable": "Streaming is not available because this system lacks MediaSource Extensions. Updating your system web engine may fix this.",
         "appendRejected": "The audio engine rejected the stream data. The codec may be unsupported. Try a different source for this track."
       },
-      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads \u2192 Play local files."
+      "localFileUnavailable": "This local file is no longer available. Add it again from Downloads → Play local files."
     }
   },
   "dsp": {
@@ -803,6 +835,131 @@
       "chore": "Chore",
       "plugin": "Plugin",
       "docs": "Docs"
+    }
+  },
+  "mobile": {
+    "nav": {
+      "home": "Home",
+      "playlists": "Playlists",
+      "downloads": "Downloads",
+      "eq": "EQ"
+    },
+    "common": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "clearAll": "Clear all",
+      "offline": "Offline",
+      "localFile": "Local file",
+      "unknownArtist": "Unknown Artist",
+      "download": "Download",
+      "removeDownload": "Remove download",
+      "dismissFailedDownload": "Dismiss failed download",
+      "playPause": "Play or Pause",
+      "nextTrack": "Next track",
+      "previous": "Previous",
+      "next": "Next",
+      "shuffle": "Shuffle",
+      "repeat": "Repeat",
+      "favorite": "Favorite",
+      "sleepTimer": "Sleep Timer",
+      "clearQueue": "Clear queue",
+      "skipBack": "Skip back {{seconds}} seconds",
+      "skipForward": "Skip forward {{seconds}} seconds",
+      "dismissNowPlaying": "Dismiss Now Playing"
+    },
+    "tabs": {
+      "player": "Player",
+      "lyrics": "Lyrics",
+      "queue": "Queue",
+      "nowPlayingSections": "Now playing sections"
+    },
+    "permissions": {
+      "allowTitle": "Allow background playback and saving",
+      "allowDescription": "Disable battery optimizations for uninterrupted playback, and allow storage/media access when prompted so downloads can be saved.",
+      "allowAction": "Allow",
+      "infoTitle": "Background playback and saving",
+      "infoDescription": "If Android asks for notification or media/storage access, allow it so playback and downloads work reliably."
+    },
+    "local": {
+      "added_one": "Added {{count}} local audio file to queue",
+      "added_other": "Added {{count}} local audio files to queue",
+      "alreadyQueued": "Local library is already in the queue",
+      "importFailed": "Could not import the selected local files",
+      "importPartial_one": "{{count}} file could not be imported",
+      "importPartial_other": "{{count}} files could not be imported",
+      "scanFailed": "Could not scan local music"
+    },
+    "backup": {
+      "importedQueue_one": "Imported {{count}} track from backup",
+      "importedQueue_other": "Imported {{count}} tracks from backup",
+      "importedItems_one": "Imported {{count}} track into queue",
+      "importedItems_other": "Imported {{count}} tracks into queue",
+      "fileRead": "Backup file read",
+      "invalidJson": "Invalid backup JSON file"
+    },
+    "search": {
+      "noStreams": "No additional streams found across sources",
+      "found_one": "Found {{count}} stream across sources",
+      "found_other": "Found {{count}} streams across sources",
+      "failed": "Could not search additional streaming sources"
+    },
+    "player": {
+      "noTrack": "No Track Playing",
+      "tapToRetry": "{{error}} · tap to retry",
+      "artworkColors": "Use artwork colors for player theme",
+      "sourceOffline": "Offline",
+      "sourceLocal": "Local file",
+      "tapLineToSeek": "Tap any line to seek",
+      "fetchingLyrics": "Fetching synced lyrics...",
+      "noLyricsForTrack": "No lyrics for this track",
+      "nothingPlaying": "Nothing is playing",
+      "lyricsSourcesEmpty": "The lyrics sources did not return a result.",
+      "playSongForLyrics": "Play a song to pull synced lyrics automatically.",
+      "saveCount": "Save ({{count}})",
+      "nowPlayingSections": "Now playing sections"
+    },
+    "streamPicker": {
+      "title": "Switch audio stream",
+      "searchingAll": "Searching all streaming sources...",
+      "searchAll": "Search All Streaming Sources",
+      "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
+      "playingOfflineDescription": "Playing from local cache. Select an online stream below to switch.",
+      "noCandidates": "No cached stream candidates yet. Tap Search All Streaming Sources above!",
+      "switched": "Switched stream: {{title}}",
+      "failed": "Failed",
+      "lossless": "Lossless",
+      "qualityLossless": "Lossless{{container}}"
+    },
+    "downloads": {
+      "title": "Downloads",
+      "fixBackgroundTitle": "Fix background playback stopping",
+      "fixBackgroundDescription": "Allow unrestricted battery so Android does not freeze playback when the screen is off.",
+      "keepAliveVendorTitle": "Keep playback alive on {{vendor}}",
+      "keepAliveVendorDescription": "Device-specific battery instructions from dontkillmyapp.com.",
+      "localFiles": "Local files",
+      "queue": "Queue",
+      "scan": "Scan",
+      "scanning": "Scanning…",
+      "downloadedSongs": "Downloaded songs",
+      "needsAttention": "Needs attention ({{count}})",
+      "downloadFailed": "Download failed",
+      "nothingOfflineTitle": "Nothing offline yet",
+      "nothingOfflineDescription": "Tap the download button on any song, playlist, or the Mini-Player to save songs for 100% offline playback.",
+      "phaseDownloading": "Downloading",
+      "phaseVerifying": "Verifying",
+      "phaseWithPercent": "{{phase}} {{percent}}%",
+      "songCount_one": "{{count}} song",
+      "songCount_other": "{{count}} songs",
+      "clearAllTitle": "Clear all downloads?",
+      "clearAllDescription": "Every downloaded song is removed from this device. You can download them again later."
+    },
+    "dkma": {
+      "title": "Keep background playback alive",
+      "loading": "Loading the guide for {{vendor}}...",
+      "guideFrom": "Guide for {{name}} from dontkillmyapp.com.",
+      "error": "Could not load the guide",
+      "site": "dontkillmyapp.com"
     }
   }
 }

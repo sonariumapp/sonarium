@@ -84,7 +84,14 @@ export const ensureDefaultPlugins = async (): Promise<void> => {
       }
     }
 
-    if (DEFAULT_PLUGIN_IDS.every((id) => installed.has(id))) {
+    // If the registry stops offering one of the defaults, don't retry the
+    // seeding network request on every launch forever.
+    const offeredDefaults = new Set(
+      marketplace
+        .map((plugin) => plugin.id)
+        .filter((id) => (DEFAULT_PLUGIN_IDS as readonly string[]).includes(id)),
+    );
+    if (Array.from(offeredDefaults).every((id) => installed.has(id))) {
       markSeeded();
     }
     // Defaults are installed after the first bootstrap pass; resolve again so

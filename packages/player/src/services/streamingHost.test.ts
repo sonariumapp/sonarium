@@ -665,6 +665,72 @@ describe('streamingHost', () => {
       expect(getStreamUrl).toHaveBeenCalledWith('candidate-1');
       expect(result!.stream).toEqual(newStream);
     });
+
+    it('does not reuse a fresh candidate whose stream url is blank', async () => {
+      const freshStream = {
+        url: 'https://example.com/fresh.mp3',
+        protocol: 'https' as const,
+        source: { provider: 'youtube', id: 'vid1' },
+      };
+      const getStreamUrl = vi.fn().mockResolvedValue(freshStream);
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: vi.fn(),
+        getStreamUrl,
+      });
+
+      const candidate: StreamCandidate = {
+        id: 'candidate-1',
+        title: 'Test Track',
+        source: { provider: 'youtube', id: 'vid1' },
+        failed: false,
+        stream: {
+          url: '   ',
+          protocol: 'https',
+          source: { provider: 'youtube', id: 'vid1' },
+        },
+        lastResolvedAtIso: new Date().toISOString(),
+      };
+
+      const result = await streamingHost.resolveStreamForCandidate(candidate);
+
+      expect(getStreamUrl).toHaveBeenCalledTimes(1);
+      expect(result?.stream).toEqual(freshStream);
+      expect(result?.failed).toBe(false);
+    });
+
+    it('fails a candidate once when the provider returns a blank stream url', async () => {
+      const getStreamUrl = vi.fn().mockResolvedValue({
+        url: '   ',
+        protocol: 'https' as const,
+        source: { provider: 'youtube', id: 'vid1' },
+      });
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: vi.fn(),
+        getStreamUrl,
+      });
+
+      const candidate: StreamCandidate = {
+        id: 'candidate-1',
+        title: 'Test Track',
+        source: { provider: 'youtube', id: 'vid1' },
+        failed: false,
+      };
+
+      const result = await streamingHost.resolveStreamForCandidate(candidate);
+
+      expect(getStreamUrl).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        ...candidate,
+        failed: true,
+        stream: undefined,
+      });
+    });
   });
 
   describe('isStreamExpired', () => {

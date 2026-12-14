@@ -4,6 +4,7 @@ import { SectionShell, Select } from '@nuclearplayer/ui';
 import { useMarketplaceThemeOptions } from '../../hooks/useMarketplaceThemeOptions';
 import { loadAndApplyMarketplaceTheme } from '../../services/advancedThemeService';
 import { useThemeStore } from '../../stores/themeStore';
+import { reportError } from '../../utils/logging';
 
 export const MarketplaceThemeSelect = () => {
   const { t } = useTranslation('themes');
@@ -23,7 +24,17 @@ export const MarketplaceThemeSelect = () => {
           placeholder={t('selectPlaceholder')}
           options={options}
           value={value}
-          onValueChange={loadAndApplyMarketplaceTheme}
+          onValueChange={(id) => {
+            const theme = marketplaceThemes.find((entry) => entry.id === id);
+            void loadAndApplyMarketplaceTheme(id).catch((error) =>
+              reportError('themes', {
+                userMessage: t('store.applyError', {
+                  name: theme?.name ?? id,
+                }),
+                error,
+              }),
+            );
+          }}
         />
       </div>
     </SectionShell>

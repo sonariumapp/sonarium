@@ -46,7 +46,12 @@ export const FavoriteArtistCard: FC<FavoriteArtistCardProps> = ({ artist }) => {
     <Card
       title={artist.name}
       src={pickArtwork(artist.artwork, 'cover', 300)?.url}
-      onClick={() => navigate({ to: `/artist/${provider}/${id}` })}
+      onClick={() =>
+        void navigate({
+          to: '/artist/$providerId/$artistId',
+          params: { providerId: provider, artistId: id },
+        })
+      }
       onPlay={play}
       isLoading={isLoading}
       menuItems={

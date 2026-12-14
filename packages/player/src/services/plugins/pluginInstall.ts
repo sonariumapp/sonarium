@@ -2,7 +2,11 @@ import { type MarketplacePlugin } from '../../apis/pluginMarketplaceApi';
 import { usePluginStore } from '../../stores/pluginStore';
 import { providersHost } from '../providersHost';
 import { cleanupDownload, downloadAndExtractPlugin } from './pluginDownloader';
-import { getRegistryEntry, upsertRegistryEntry } from './pluginRegistry';
+import {
+  getRegistryEntry,
+  removeRegistryEntry,
+  upsertRegistryEntry,
+} from './pluginRegistry';
 import { assertNoDowngrade } from './pluginVersion';
 
 export const installMarketplacePlugin = async (
@@ -24,6 +28,7 @@ export const installMarketplacePlugin = async (
     sha256,
   });
 
+  let wroteRegistry = false;
   try {
     // Reinstalling over a loaded plugin: unload it first, so
     // loadPluginFromPath does not early-return and leave the registry
@@ -40,13 +45,30 @@ export const installMarketplacePlugin = async (
       installationMethod: 'store',
       icon: plugin.icon,
       enabled: false,
-      installedAt: now,
+      installedAt: installed?.installedAt ?? now,
       lastUpdatedAt: now,
     });
+    wroteRegistry = true;
 
     await usePluginStore.getState().loadPluginFromPath(extractedPath);
+    if (!usePluginStore.getState().plugins[plugin.id]) {
+      throw new Error(`Failed to load plugin ${plugin.id}`);
+    }
     await usePluginStore.getState().enablePlugin(plugin.id);
     providersHost.resolveActiveOnBootstrap();
+  } catch (error) {
+    if (wroteRegistry) {
+      try {
+        if (installed) {
+          await upsertRegistryEntry(installed);
+        } else {
+          await removeRegistryEntry(plugin.id);
+        }
+      } catch {
+        // Best-effort registry rollback; keep the original install error.
+      }
+    }
+    throw error;
   } finally {
     await cleanupDownload(plugin.id);
   }

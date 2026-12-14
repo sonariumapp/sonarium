@@ -2,6 +2,10 @@ import { LazyStore } from '@tauri-apps/plugin-store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { playbackManager } from '../../services/playback';
+import {
+  clearAllOfflineBypass,
+  isOfflineBypassed,
+} from '../../services/streamResolution/offlineBypass';
 import { createMockCandidate } from '../../test/builders/StreamingProviderBuilder';
 import { createQueueItem } from '../../test/fixtures/queue';
 import { resetInMemoryTauriStore } from '../../test/utils/inMemoryTauriStore';
@@ -337,6 +341,34 @@ describe('useQueueStore', () => {
 
       expect(useQueueStore.getState()).toEqual(stateBefore);
     });
+
+    it('keeps offline download precedence when selecting the local candidate', () => {
+      clearAllOfflineBypass();
+      useQueueStore.getState().addToQueue([createMockTrack('Track')]);
+      const itemId = useQueueStore.getState().items[0].id;
+      useQueueStore.getState().updateItemState(itemId, {
+        track: {
+          ...useQueueStore.getState().items[0].track,
+          streamCandidates: [
+            {
+              ...createMockCandidate('local', 'Local'),
+              stream: {
+                url: 'http://127.0.0.1:9100/local/track.m4a',
+                protocol: 'http',
+                source: { provider: 'local', id: 'local' },
+              },
+            },
+            createMockCandidate('remote', 'Remote'),
+          ],
+        },
+      });
+
+      useQueueStore.getState().selectCandidate(itemId, 'remote');
+      expect(isOfflineBypassed(itemId)).toBe(true);
+      useQueueStore.getState().selectCandidate(itemId, 'local');
+      expect(isOfflineBypassed(itemId)).toBe(false);
+      clearAllOfflineBypass();
+    });
   });
 
   describe('navigation', () => {
@@ -491,6 +523,53 @@ describe('useQueueStore', () => {
       await initializeQueueStore();
 
       expect(useQueueStore.getState().currentIndex).toBe(0);
+    });
+
+    it('persists playNextTailId with the shuffle order', async () => {
+      useQueueStore
+        .getState()
+        .addToQueue([createMockTrack('A'), createMockTrack('B')]);
+      useSettingsStore.setState({
+        values: { 'core.playback.shuffle': true },
+      });
+      await vi.waitFor(() =>
+        expect(useQueueStore.getState().playOrder).toHaveLength(2),
+      );
+
+      useQueueStore.getState().addNext([createMockTrack('C')]);
+      const tail = useQueueStore.getState().playNextTailId;
+      expect(tail).not.toBeNull();
+      await queueSaved();
+
+      useQueueStore.setState(useQueueStore.getInitialState());
+      await useQueueStore.getState().loadFromDisk();
+
+      const restored = useQueueStore.getState();
+      expect(restored.playNextTailId).toBe(tail);
+      expect(restored.playOrder).toContain(tail!);
+    });
+
+    it('rebuilds a corrupted shuffle order that contains duplicate ids', async () => {
+      const queueFile = new LazyStore('queue.json');
+      const items = [createQueueItem('A'), createQueueItem('B')];
+      await queueFile.set('queue.items', items);
+      await queueFile.set('queue.currentIndex', 0);
+      await queueFile.set('queue.playOrder', [items[0].id, items[0].id]);
+      await queueFile.set('queue.playCursor', 0);
+      useSettingsStore.setState({
+        values: { 'core.playback.shuffle': true },
+      });
+
+      await initializeQueueStore();
+
+      const restored = useQueueStore.getState();
+      expect(restored.playOrder).toHaveLength(2);
+      expect(new Set(restored.playOrder)).toEqual(
+        new Set(items.map((item) => item.id)),
+      );
+      expect(restored.playOrder[restored.playCursor]).toBe(
+        restored.getCurrentItem()?.id,
+      );
     });
   });
 

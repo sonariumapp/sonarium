@@ -60,7 +60,8 @@ export class PlaybackManager {
     if (status === 'paused') {
       if (
         src &&
-        (this.mountedItemId === null || !item || this.mountedItemId === item.id)
+        item &&
+        (this.mountedItemId === null || this.mountedItemId === item.id)
       ) {
         useSoundStore.getState().play();
         return;
@@ -203,23 +204,7 @@ export class PlaybackManager {
     eventBus.emit('trackFinished', item.track);
 
     if (playbackSettings.repeatMode === 'one') {
-      useSoundStore.getState().seekTo(0);
-      useSoundStore.getState().play();
-      if (!isLinuxWebKitRuntime() && typeof document !== 'undefined') {
-        const audio = document.querySelector('audio');
-        if (audio) {
-          const restartAudio = () => {
-            if (useSoundStore.getState().status !== 'playing') {
-              return;
-            }
-            void audio.play().catch(() => {});
-          };
-          audio.pause();
-          audio.currentTime = 0;
-          audio.addEventListener('seeked', restartAudio, { once: true });
-          restartAudio();
-        }
-      }
+      this.replayCurrentTrack();
       eventBus.emit('trackStarted', item.track);
       return;
     }
@@ -232,12 +217,46 @@ export class PlaybackManager {
       return;
     }
 
+    if (
+      nextItem &&
+      nextItem.id === item.id &&
+      playbackSettings.repeatMode === 'all'
+    ) {
+      // Repeat-all on a single-item queue loops that item like repeat-one.
+      // goToNext() intentionally did not change the index, so restore the
+      // mounted bookkeeping before restarting.
+      this.mountedItemId = item.id;
+      this.replayCurrentTrack();
+      eventBus.emit('trackStarted', item.track);
+      return;
+    }
+
     // Nothing else to play (single-item queue or end of the queue with repeat
     // off). Keep the track loaded at zero so Play restarts it, like a normal
     // music player, instead of unloading the source or looping the track.
     useSoundStore.getState().pause();
     useSoundStore.getState().seekTo(0);
   };
+
+  private replayCurrentTrack(): void {
+    useSoundStore.getState().seekTo(0);
+    useSoundStore.getState().play();
+    if (!isLinuxWebKitRuntime() && typeof document !== 'undefined') {
+      const audio = document.querySelector('audio');
+      if (audio) {
+        const restartAudio = () => {
+          if (useSoundStore.getState().status !== 'playing') {
+            return;
+          }
+          void audio.play().catch(() => {});
+        };
+        audio.pause();
+        audio.currentTime = 0;
+        audio.addEventListener('seeked', restartAudio, { once: true });
+        restartAudio();
+      }
+    }
+  }
 
   /**
    * ExoPlayer advanced the queue on its own. The JS queue index is updated by

@@ -47,16 +47,52 @@ export const vendorSlug = (manufacturer: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+const DROPPED_CONTENT_TAGS = new Set([
+  'SCRIPT',
+  'STYLE',
+  'NOSCRIPT',
+  'TEMPLATE',
+  'IFRAME',
+  'OBJECT',
+  'EMBED',
+]);
+
 export const deviceManufacturer = (): string => {
   if (typeof window === 'undefined') {
     return 'unknown';
   }
-  const raw = window.SonariumAndroid?.getManufacturer?.()?.trim();
-  return raw || 'unknown';
+  try {
+    const raw = window.SonariumAndroid?.getManufacturer?.()?.trim();
+    if (!raw) {
+      return 'unknown';
+    }
+    const slug = vendorSlug(raw);
+    const lower = raw.toLowerCase();
+    if (
+      !slug ||
+      lower === 'unknown' ||
+      slug === 'unknown' ||
+      slug === 'unknown-vendor'
+    ) {
+      return 'unknown';
+    }
+    return raw;
+  } catch {
+    return 'unknown';
+  }
+};
+
+export const hasDontKillMyAppVendor = (manufacturer: string): boolean => {
+  const slug = vendorSlug(manufacturer);
+  return Boolean(slug) && slug !== 'unknown';
 };
 
 export const dkmaPageUrl = (guide?: DontKillMyAppGuide | null): string => {
-  const path = guide?.url?.startsWith('/') ? guide.url : '';
+  const raw = guide?.url?.trim() ?? '';
+  const path =
+    raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')
+      ? raw
+      : '';
   return `${DKMA_BASE}${path}?app=Sonarium`;
 };
 
@@ -65,6 +101,8 @@ export const sanitizeDkmaHtml = (html: string): string => {
   if (typeof document === 'undefined') {
     return '';
   }
+  // Parse an inert document, and use that document's nodes so sanitizing does
+  // not depend on the page DOM (or its global Node constants).
   const parsed = new DOMParser().parseFromString(
     `<div>${html}</div>`,
     'text/html',
@@ -73,28 +111,40 @@ export const sanitizeDkmaHtml = (html: string): string => {
   if (!root) {
     return '';
   }
+  const doc = parsed;
 
   const clean = (node: Node): Node[] => {
     const out: Node[] = [];
     node.childNodes.forEach((child) => {
-      if (child.nodeType === Node.TEXT_NODE) {
-        out.push(document.createTextNode(child.textContent ?? ''));
+      if (child.nodeType === 3) {
+        out.push(doc.createTextNode(child.textContent ?? ''));
         return;
       }
-      if (child.nodeType !== Node.ELEMENT_NODE) {
+      if (child.nodeType !== 1) {
         return;
       }
       const element = child as HTMLElement;
+      if (DROPPED_CONTENT_TAGS.has(element.tagName)) {
+        return;
+      }
       const children = clean(element);
       if (!ALLOWED_TAGS.has(element.tagName)) {
         out.push(...children);
         return;
       }
-      const replacement = document.createElement(element.tagName.toLowerCase());
+      const replacement = doc.createElement(element.tagName.toLowerCase());
       if (element.tagName === 'A') {
-        const href = element.getAttribute('href') ?? '';
+        const href = (element.getAttribute('href') ?? '').trim();
         if (/^https?:\/\//i.test(href)) {
-          replacement.setAttribute('href', href);
+          try {
+            const url = new URL(href);
+            if (url.protocol === 'http:' || url.protocol === 'https:') {
+              replacement.setAttribute('href', url.href);
+              replacement.setAttribute('rel', 'noopener noreferrer');
+            }
+          } catch {
+            // Ignore malformed links; keep the link text.
+          }
         }
       }
       children.forEach((childNode) => replacement.appendChild(childNode));
@@ -103,30 +153,43 @@ export const sanitizeDkmaHtml = (html: string): string => {
     return out;
   };
 
-  const container = document.createElement('div');
+  const container = doc.createElement('div');
   clean(root).forEach((node) => container.appendChild(node));
   return container.innerHTML;
 };
 
 const readCache = (slug: string): DontKillMyAppGuide | null => {
   const cached = memoryCache.get(slug);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.guide;
+  if (cached) {
+    if (cached.expiresAt > Date.now()) {
+      return cached.guide;
+    }
+    memoryCache.delete(slug);
   }
   if (typeof localStorage === 'undefined') {
     return null;
   }
+  const key = `${CACHE_KEY_PREFIX}${slug}`;
   try {
-    const raw = localStorage.getItem(`${CACHE_KEY_PREFIX}${slug}`);
+    const raw = localStorage.getItem(key);
     if (!raw) {
       return null;
     }
-    const parsed = JSON.parse(raw) as CachedGuide;
-    if (parsed.expiresAt > Date.now() && parsed.guide?.name) {
+    const parsed = JSON.parse(raw) as Partial<CachedGuide> | null;
+    const expiresAt =
+      typeof parsed?.expiresAt === 'number' && Number.isFinite(parsed.expiresAt)
+        ? parsed.expiresAt
+        : 0;
+    if (
+      expiresAt > Date.now() &&
+      parsed?.guide &&
+      typeof parsed.guide.name === 'string' &&
+      parsed.guide.name.trim()
+    ) {
       // Sanitize again on read: localStorage can outlive a sanitizer update
       // or be edited. Never render cached HTML unverified.
       const safeGuide: DontKillMyAppGuide = {
-        name: String(parsed.guide.name),
+        name: parsed.guide.name.trim(),
         url: typeof parsed.guide.url === 'string' ? parsed.guide.url : '',
         award:
           typeof parsed.guide.award === 'number' ? parsed.guide.award : null,
@@ -136,11 +199,17 @@ const readCache = (slug: string): DontKillMyAppGuide | null => {
             : null,
         userSolution: sanitizeDkmaHtml(String(parsed.guide.userSolution ?? '')),
       };
-      memoryCache.set(slug, { ...parsed, guide: safeGuide });
+      memoryCache.set(slug, { expiresAt, guide: safeGuide });
       return safeGuide;
     }
+    localStorage.removeItem(key);
   } catch {
-    // Corrupt cache entry; refetch below.
+    // Corrupt cache entry; remove it and refetch below.
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Storage unavailable.
+    }
   }
   return null;
 };
@@ -165,7 +234,7 @@ export const loadDontKillMyAppGuide = async (
   manufacturer = deviceManufacturer(),
 ): Promise<DontKillMyAppGuide> => {
   const slug = vendorSlug(manufacturer);
-  if (!slug || slug === 'unknown') {
+  if (!hasDontKillMyAppVendor(manufacturer) || slug === 'unknown') {
     throw new Error('Unknown device vendor');
   }
   const cached = readCache(slug);

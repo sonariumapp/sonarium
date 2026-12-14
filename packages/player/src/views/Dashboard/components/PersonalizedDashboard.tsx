@@ -47,7 +47,7 @@ import {
   type PersonalizedMixCard,
 } from '../../../services/personalizedFeed';
 import { playbackManager } from '../../../services/playback';
-import { isSlopText, isSlopTrack } from '../../../services/slopFilter';
+import { isSlopArtistName, isSlopTrack } from '../../../services/slopFilter';
 import { commands } from '../../../services/tauri/bindings';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
 import { usePlaylistStore } from '../../../stores/playlistStore';
@@ -186,7 +186,7 @@ export const PersonalizedDashboard: FC = () => {
   const similarArtists = useMemo(
     () =>
       (feed?.similarArtists ?? []).filter(
-        (artist) => !hideSlop || !isSlopText(artist.name),
+        (artist) => !hideSlop || !isSlopArtistName(artist.name),
       ),
     [feed, hideSlop],
   );
