@@ -57,24 +57,25 @@ const getFocusableCandidates = (): Array<{
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const candidates: Array<{ item: HTMLElement; box: Box }> = [];
-  document
-    .querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-    .forEach((element) => {
-      if (!isVisible(element)) {
-        return;
-      }
-      const rect = element.getBoundingClientRect();
-      // Ignore content scrolled off-screen so arrows stay on the current view.
-      if (
-        rect.bottom <= 0 ||
-        rect.right <= 0 ||
-        rect.top >= viewportHeight ||
-        rect.left >= viewportWidth
-      ) {
-        return;
-      }
-      candidates.push({ item: element, box: rect });
-    });
+  // Keep arrows inside an open dialog/sheet instead of jumping behind it.
+  const scope =
+    document.querySelector<HTMLElement>('[role="dialog"]') ?? document;
+  scope.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR).forEach((element) => {
+    if (!isVisible(element)) {
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    // Ignore content scrolled off-screen so arrows stay on the current view.
+    if (
+      rect.bottom <= 0 ||
+      rect.right <= 0 ||
+      rect.top >= viewportHeight ||
+      rect.left >= viewportWidth
+    ) {
+      return;
+    }
+    candidates.push({ item: element, box: rect });
+  });
   return candidates;
 };
 

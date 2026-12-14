@@ -302,7 +302,14 @@ class SonariumMediaService : MediaSessionService() {
     object : Runnable {
       override fun run() {
         if (userPaused || !pausedForFocus) return
-        if (SystemClock.elapsedRealtime() > focusResumeDeadline) return
+        if (SystemClock.elapsedRealtime() > focusResumeDeadline) {
+          // Give up waiting and let the UI settle on paused instead of
+          // showing playing while another app has the audio.
+          resumeOnFocusGain = false
+          pausedForFocus = false
+          emit("state", "playing" to false)
+          return
+        }
         val am = audioManager ?: return
         if (!am.isMusicActive) {
           when (am.requestAudioFocus(audioFocusRequest)) {
