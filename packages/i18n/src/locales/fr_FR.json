@@ -346,7 +346,22 @@
       "unknownArtist": "Unknown Artist",
       "play": "Play",
       "trackActions": "Track actions",
-      "addToQueue": "Add to Queue"
+      "addToQueue": "Add to Queue",
+      "shuffleFavorites": "Shuffle Favorites ({{count}})",
+      "shuffleFavoritesEmpty": "Heart some songs first to shuffle your favorites!",
+      "searchMusic": "Search Music",
+      "playlists": "Playlists",
+      "seeAll": "See all",
+      "trackCount_one": "{{count}} track",
+      "trackCount_other": "{{count}} tracks",
+      "radioLabel": "{{artist}} Radio",
+      "artistActions": "Artist actions",
+      "searchArtist": "Search Artist",
+      "playAlbum": "Play album",
+      "playMixAction": "Play mix",
+      "mixActions": "Mix actions",
+      "mixSubtitle": "{{count}} tracks · {{artist}}",
+      "saveToPlaylists": "Save to Playlists"
     }
   },
   "plugins": {
@@ -637,6 +652,20 @@
       "readFailed": "Could not read that file.",
       "restored_one": "Restored {{count}} file. Reloading.",
       "restored_other": "Restored {{count}} files. Reloading."
+    },
+    "options": {
+      "auto": "Auto",
+      "macos": "macOS",
+      "windows": "Windows / Linux",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "random": "Fully random",
+      "explore": "Explore",
+      "balanced": "Balanced",
+      "off": "Off",
+      "trackGain": "Track gain",
+      "albumGain": "Album gain"
     }
   },
   "queue": {

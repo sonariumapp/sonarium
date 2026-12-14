@@ -2,7 +2,7 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
-## [1.0.5] - 2026-12-14
+## [1.0.5] - 2026-12-15
 
 native audio focus, faster monochrome starts, the dontkillmyapp battery guide, and audit fixes across playback, settings and networking.
 
@@ -31,6 +31,16 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 - HTTP redirects are re-validated against strict offline, adblock, cleartext and private-network rules.
 - signed upstream URLs are kept out of stream errors and log messages.
 - the monochrome challenge webview disallows mixed content, and the file provider no longer exposes the whole cache directory.
+
+### audit fixes
+
+- Hide Slop now includes the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist, with attribution notices and a refresh script. Dashboard albums, mixes, history and top artists also respect the filter.
+- cancelled or removed items can no longer start later; recovery retries the failed provider with fresh candidates; single-item repeat-all loops correctly; shuffle order and play-next survive restarts.
+- native play/pause state events are no longer echoed back as commands, so a quick resume is not cancelled by a stale pause.
+- download cancellation, clear-all, queueing and metadata writes are serialized behind run tokens; backup restore reloads immediately under an operation lock and uses bounded, allowlisted archives.
+- route params are encoded safely for IDs with special characters; empty search arrays no longer render empty tabs; invalid locales fall back to English; missing locale keys are filled; mobile settings and dialogs are localized; the settings scroll spy no longer crashes; textarea settings use a real multiline textarea.
+- native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, bound response sizes, redact signed URLs and restrict Jam from reading or changing protected settings.
+- plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
 
 ## [1.0.4] - 2026-12-13
 

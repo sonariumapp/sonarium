@@ -1,5 +1,140 @@
 [
   {
+    "date": "2026-12-15",
+    "description": "Hide Slop now includes the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist, with attribution notices and a refresh script",
+    "type": "feat",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Settings",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "cancelled or removed items can no longer start later, recovery retries the failed provider with fresh candidates, single-item repeat-all loops correctly, and shuffle order/play-next survive restarts",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "native play/pause state events are no longer echoed back as commands, preventing quick resume from being cancelled by a stale pause",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "download cancellation, clear-all, queueing and metadata writes are serialized behind run tokens so stale work cannot resurrect or corrupt newer state",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Downloads",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "backup restore reloads immediately under an operation lock, route params are encoded safely for IDs with special characters, and empty search arrays no longer render empty tabs",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "invalid locales fall back to English, missing locale keys are filled, mobile settings/dialogs are localized, the settings scroll spy no longer crashes, and textarea settings use a real multiline textarea",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "downloads, now playing and stream switcher sheets expose dialog semantics, and dashboard albums, mixes, history and top artists respect Hide Slop with translated labels",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, bound response sizes, redact signed URLs and restrict Jam from reading or changing protected settings",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "plugin directories enforce separator-safe confinement, backup archives validate entry limits and allowed paths, and the native service validates bridge state and foreground lifecycles",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "blue"
+      }
+    ]
+  },
+  {
     "date": "2026-12-14",
     "description": "the native media3 audio engine is now the default on Android, so audio focus, background playback and system media controls are handled by the native player",
     "type": "feat",

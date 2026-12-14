@@ -1306,6 +1306,9 @@ export const MobileAndroidShell: FC = () => {
       {/* Downloads / Offline Drawer */}
       {offlineDrawerOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('downloads.title')}
           className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] duration-200"
           style={{
             backgroundColor: oledBlackMode ? '#000000' : 'var(--background)',
@@ -1622,6 +1625,9 @@ export const MobileAndroidShell: FC = () => {
       {/* Full-Screen Now Playing Sheet */}
       {nowPlayingOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('tabs.player')}
           className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(3.5rem,env(safe-area-inset-bottom))] duration-200 select-none"
           style={{
             backgroundImage:
@@ -2187,6 +2193,9 @@ export const MobileAndroidShell: FC = () => {
           onClick={() => setStreamPickerOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('streamPicker.title')}
             className="animate-in slide-in-from-bottom-6 border-border flex max-h-[75dvh] flex-col rounded-t-2xl border-t pb-[max(1rem,env(safe-area-inset-bottom))] duration-200"
             style={{
               backgroundColor: oledBlackMode ? '#09090b' : 'var(--background)',

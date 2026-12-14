@@ -14,6 +14,7 @@ import { InfoField } from './InfoField';
 import { NumberInputField } from './NumberInputField';
 import { SelectField } from './SelectField';
 import { SliderField } from './SliderField';
+import { TextareaField } from './TextareaField';
 import { TextField } from './TextField';
 import { ToggleField } from './ToggleField';
 import { useSettingTranslation } from './useSettingTranslation';
@@ -111,7 +112,10 @@ export const SettingField: FC<SettingFieldProps> = ({
                     o.value === 'system' ||
                     (supportedModes as readonly string[]).includes(o.value),
                 )
-                .map((o) => ({ id: o.value, label: o.label }))
+                .map((o) => ({
+                  id: o.value,
+                  label: translateField(o.label) ?? o.label,
+                }))
             : []
         }
       />
@@ -124,7 +128,10 @@ export const SettingField: FC<SettingFieldProps> = ({
         setValue={(v) => setValue(v)}
         options={
           isEnumDefinition(definition)
-            ? definition.options.map((o) => ({ id: o.value, label: o.label }))
+            ? definition.options.map((o) => ({
+                id: o.value,
+                label: translateField(o.label) ?? o.label,
+              }))
             : []
         }
       />
@@ -148,12 +155,11 @@ export const SettingField: FC<SettingFieldProps> = ({
       />
     ),
     textarea: () => (
-      <TextField
+      <TextareaField
         label={label}
         description={description}
         value={String(value ?? '')}
         setValue={(v) => setValue(v)}
-        variant="text"
       />
     ),
     info: () => (

@@ -47,7 +47,11 @@ import {
   type PersonalizedMixCard,
 } from '../../../services/personalizedFeed';
 import { playbackManager } from '../../../services/playback';
-import { isSlopArtistName, isSlopTrack } from '../../../services/slopFilter';
+import {
+  isSlopArtistName,
+  isSlopText,
+  isSlopTrack,
+} from '../../../services/slopFilter';
 import { commands } from '../../../services/tauri/bindings';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
 import { usePlaylistStore } from '../../../stores/playlistStore';
@@ -190,6 +194,24 @@ export const PersonalizedDashboard: FC = () => {
       ),
     [feed, hideSlop],
   );
+  const visibleAlbums = useMemo(
+    () =>
+      (feed?.albums ?? []).filter(
+        (album) =>
+          !hideSlop ||
+          (!isSlopText(album.title) && !isSlopArtistName(album.artistName)),
+      ),
+    [feed, hideSlop],
+  );
+  const visibleMixes = useMemo(
+    () =>
+      (feed?.mixes ?? []).filter(
+        (mix) =>
+          !hideSlop ||
+          (!isSlopText(mix.title) && !isSlopArtistName(mix.seedArtist)),
+      ),
+    [feed, hideSlop],
+  );
   const refreshFeed = usePersonalizedFeedStore((s) => s.refreshFeed);
   const [historyTopTracks, setHistoryTopTracks] = useState<JumpBackItem[]>([]);
   const [historyTopArtists, setHistoryTopArtists] = useState<
@@ -297,12 +319,30 @@ export const PersonalizedDashboard: FC = () => {
     [playlistIndex],
   );
 
+  const visibleHistoryTopTracks = useMemo(
+    () =>
+      historyTopTracks.filter(
+        (item) =>
+          !hideSlop ||
+          (!isSlopText(item.title) &&
+            !item.artist.split(', ').some((name) => isSlopArtistName(name))),
+      ),
+    [historyTopTracks, hideSlop],
+  );
+  const visibleHistoryTopArtists = useMemo(
+    () =>
+      historyTopArtists.filter(
+        (artist) => !hideSlop || !isSlopArtistName(artist.name),
+      ),
+    [historyTopArtists, hideSlop],
+  );
+
   const hasSeeds =
     favoriteTracks.length > 0 ||
     favoriteArtists.length > 0 ||
     playlists.length > 0 ||
-    historyTopTracks.length > 0 ||
-    historyTopArtists.length > 0 ||
+    visibleHistoryTopTracks.length > 0 ||
+    visibleHistoryTopArtists.length > 0 ||
     Boolean(feed && feed.seedArtists.length > 0);
 
   const playTrackNow = (track: Track) => {
@@ -359,7 +399,7 @@ export const PersonalizedDashboard: FC = () => {
   const shuffleFavorites = () => {
     haptic('medium');
     if (favoriteTracks.length === 0) {
-      toast.info('Heart some songs first to shuffle your favorites!');
+      toast.info(t('personalized.shuffleFavoritesEmpty'));
       return;
     }
     const shuffled = favoriteTracks.map((f) => f.ref);
@@ -421,7 +461,11 @@ export const PersonalizedDashboard: FC = () => {
             onClick={shuffleFavorites}
           >
             <Heart size={13} fill="currentColor" />
-            <span>Shuffle Favorites ({favoriteTracks.length})</span>
+            <span>
+              {t('personalized.shuffleFavorites', {
+                count: favoriteTracks.length,
+              })}
+            </span>
           </Button>
         </div>
       )}
@@ -444,7 +488,7 @@ export const PersonalizedDashboard: FC = () => {
                   void navigate({ to: '/search' });
                 }}
               >
-                Search Music
+                {t('personalized.searchMusic')}
               </Button>
               <Button
                 variant="secondary"
@@ -454,7 +498,7 @@ export const PersonalizedDashboard: FC = () => {
                   void navigate({ to: '/playlists' });
                 }}
               >
-                Playlists
+                {t('personalized.playlists')}
               </Button>
             </div>
           }
@@ -462,9 +506,9 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Jump Back In */}
-      {historyTopTracks.length > 0 && (
+      {visibleHistoryTopTracks.length > 0 && (
         <JumpBackInSection
-          items={historyTopTracks}
+          items={visibleHistoryTopTracks}
           historyLabel={tNavigation('history')}
           onPlay={(item) => playTrackNow(makeStatTrack(item))}
           onOpenHistory={() => {
@@ -489,7 +533,7 @@ export const PersonalizedDashboard: FC = () => {
                 void navigate({ to: '/playlists' });
               }}
             >
-              See all
+              {t('personalized.seeAll')}
             </DashboardQuietAction>
           }
           renderCard={(pl) => {
@@ -506,7 +550,9 @@ export const PersonalizedDashboard: FC = () => {
                   ) : undefined
                 }
                 title={pl.name}
-                subtitle={`${pl.itemCount} track${pl.itemCount === 1 ? '' : 's'}`}
+                subtitle={t('personalized.trackCount', {
+                  count: pl.itemCount,
+                })}
                 onClick={() => {
                   haptic('light');
                   void navigate({
@@ -521,11 +567,11 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Your Top Artists */}
-      {historyTopArtists.length > 0 && (
+      {visibleHistoryTopArtists.length > 0 && (
         <section className="flex w-full flex-col gap-3">
           <DashboardSectionHeader title={t('personalized.yourTopArtists')} />
           <div className="flex flex-wrap gap-2">
-            {historyTopArtists.map((a) => (
+            {visibleHistoryTopArtists.map((a) => (
               <Button
                 key={a.name}
                 variant="secondary"
@@ -557,10 +603,10 @@ export const PersonalizedDashboard: FC = () => {
         <div className="border-border surface-card flex flex-wrap items-center justify-between gap-3 rounded-md border-(length:--border-width) p-4">
           <div className="min-w-0">
             <div className="text-sm font-bold">
-              Recommendations are unavailable
+              {t('personalized.recommendationsUnavailable')}
             </div>
             <div className="text-xs opacity-60">
-              Your history and playlists still work offline.
+              {t('personalized.historyOffline')}
             </div>
           </div>
           <Button
@@ -680,7 +726,10 @@ export const PersonalizedDashboard: FC = () => {
               size="xs"
               className="gap-1"
               onClick={() =>
-                playTrackList(shelf.tracks, `${shelf.seedArtist} Radio`)
+                playTrackList(
+                  shelf.tracks,
+                  t('personalized.radioLabel', { artist: shelf.seedArtist }),
+                )
               }
             >
               <Play size={12} fill="currentColor" />
@@ -747,7 +796,7 @@ export const PersonalizedDashboard: FC = () => {
               onPlay={() => void handlePlaySimilarArtist(artist)}
               labels={{
                 play: `${t('personalized.play')} ${artist.name}`,
-                menu: 'Artist actions',
+                menu: t('personalized.artistActions'),
               }}
               menuItems={
                 <Popover.Item
@@ -760,7 +809,7 @@ export const PersonalizedDashboard: FC = () => {
                     });
                   }}
                 >
-                  Search Artist
+                  {t('personalized.searchArtist')}
                 </Popover.Item>
               }
             />
@@ -769,11 +818,11 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Albums & Releases */}
-      {feed && feed.albums.length > 0 && (
+      {feed && visibleAlbums.length > 0 && (
         <ShelfSection
           shelfKey="albums"
           titleText={t('personalized.newReleases')}
-          items={feed.albums}
+          items={visibleAlbums}
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['albums'])}
           onToggleExpand={toggleShelfExpanded}
@@ -791,7 +840,7 @@ export const PersonalizedDashboard: FC = () => {
                 subtitle={subtitle}
                 onClick={() => void handleOpenAlbum(album)}
                 onPlay={() => void handleOpenAlbum(album)}
-                labels={{ play: 'Play album' }}
+                labels={{ play: t('personalized.playAlbum') }}
               />
             );
           }}
@@ -799,11 +848,11 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Mixes for You */}
-      {feed && feed.mixes.length > 0 && (
+      {feed && visibleMixes.length > 0 && (
         <ShelfSection
           shelfKey="mixes"
           titleText={t('personalized.mixes')}
-          items={feed.mixes}
+          items={visibleMixes}
           containerWidth={containerWidth}
           expanded={Boolean(expandedShelves['mixes'])}
           onToggleExpand={toggleShelfExpanded}
@@ -813,16 +862,22 @@ export const PersonalizedDashboard: FC = () => {
               className="w-full"
               src={mix.pictureUrl}
               title={mix.title}
-              subtitle={`${mix.trackCount} tracks · ${mix.seedArtist}`}
+              subtitle={t('personalized.mixSubtitle', {
+                count: mix.trackCount,
+                artist: mix.seedArtist,
+              })}
               onClick={() => void handleMixAction(mix, 'play')}
               onPlay={() => void handleMixAction(mix, 'play')}
-              labels={{ play: 'Play mix', menu: 'Mix actions' }}
+              labels={{
+                play: t('personalized.playMixAction'),
+                menu: t('personalized.mixActions'),
+              }}
               menuItems={
                 <Popover.Item
                   icon={<Bookmark size={14} />}
                   onClick={() => void handleMixAction(mix, 'save')}
                 >
-                  Save to Playlists
+                  {t('personalized.saveToPlaylists')}
                 </Popover.Item>
               }
             />
