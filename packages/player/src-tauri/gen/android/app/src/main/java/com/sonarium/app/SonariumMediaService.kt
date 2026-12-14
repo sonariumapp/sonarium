@@ -13,6 +13,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioDeviceInfo
+import android.media.AudioAttributes as PlatformAudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
@@ -262,6 +264,63 @@ class SonariumMediaService : MediaSessionService() {
   private var lastPlayerErrorAt = 0L
   private var stallCheck: Runnable? = null
 
+  // Audio focus is managed here instead of inside ExoPlayer. ExoPlayer stops
+  // on a permanent focus loss and never asks again, so a video or ad in
+  // another app paused Sonarium for good. A delayed-gain request queues us
+  // behind the other app and hands focus back when it finishes.
+  private var focusHeld = false
+  private var focusRequested = false
+  private var resumeOnFocusGain = false
+  private var userPaused = true
+  private var ducked = false
+  private var pausedForFocus = false
+  private val audioManager by lazy {
+    getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+  }
+  private val platformAudioAttributes: PlatformAudioAttributes by lazy {
+    PlatformAudioAttributes.Builder()
+      .setUsage(PlatformAudioAttributes.USAGE_MEDIA)
+      .setContentType(PlatformAudioAttributes.CONTENT_TYPE_MUSIC)
+      .build()
+  }
+  private val audioFocusListener =
+    AudioManager.OnAudioFocusChangeListener { change ->
+      mainHandler.post { handleAudioFocusChange(change) }
+    }
+  private val audioFocusRequest: AudioFocusRequest by lazy {
+    AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+      .setAudioAttributes(platformAudioAttributes)
+      .setAcceptsDelayedFocusGain(true)
+      .setWillPauseWhenDucked(false)
+      .setOnAudioFocusChangeListener(audioFocusListener, mainHandler)
+      .build()
+  }
+  // There is no callback when another media app abandons focus. Wait for
+  // music to stop on the device, then ask for focus and resume.
+  private val focusResumePoll =
+    object : Runnable {
+      override fun run() {
+        if (userPaused || !pausedForFocus) return
+        val am = audioManager ?: return
+        if (!am.isMusicActive) {
+          when (am.requestAudioFocus(audioFocusRequest)) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+              focusHeld = true
+              focusRequested = true
+              resumeOnFocusGain = false
+              startPlaybackInternal()
+              return
+            }
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+              focusRequested = true
+              return
+            }
+          }
+        }
+        mainHandler.postDelayed(this, 750)
+      }
+    }
+
   // Low-RAM devices decode smaller covers; 512px is wasteful on a 1 GB phone.
   private val artworkMaxDimension: Int
     get() =
@@ -400,7 +459,7 @@ class SonariumMediaService : MediaSessionService() {
       mirrorPlaying = playWhenReady
       invalidateState()
       if (nativeMode) {
-        if (playWhenReady) nativePlayer?.play() else nativePlayer?.pause()
+        if (playWhenReady) startPlaybackWithFocus() else pausePlaybackByUser()
       } else {
         dispatch(if (playWhenReady) "play" else "pause")
       }
@@ -580,7 +639,8 @@ class SonariumMediaService : MediaSessionService() {
           .setUsage(C.USAGE_MEDIA)
           .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
           .build(),
-        true,
+        // Focus is handled by startPlaybackWithFocus / handleAudioFocusChange.
+        false,
       )
       // Keep Wi-Fi/CPU alive for network playback when the screen is off.
       .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -637,7 +697,11 @@ class SonariumMediaService : MediaSessionService() {
             // Skip the transient pause ExoPlayer reports while a queue or
             // source is being replaced.
             if (SystemClock.elapsedRealtime() >= suppressStateUntil) {
-              emit("state", "playing" to isPlaying)
+              emit(
+                "state",
+                "playing" to isPlaying,
+                "reason" to if (!isPlaying && pausedForFocus) "focus" else "user",
+              )
             }
             if (isPlaying) startTicking() else stopTicking()
           }
@@ -778,6 +842,7 @@ class SonariumMediaService : MediaSessionService() {
 
   override fun onDestroy() {
     instance = null
+    abandonAudioFocus()
     stopTicking()
     // Also removes the stall watchdog and any pending foreground detach, so
     // no runnable holds the destroyed service.
@@ -1035,7 +1100,8 @@ class SonariumMediaService : MediaSessionService() {
 
   /** ExoPlayer volume is 0..1, so the gain sits on top of the user volume. */
   private fun applyNativeVolume() {
-    nativePlayer?.volume = (userVolume * replayGainLinear).coerceIn(0f, 1f)
+    val duck = if (ducked) 0.2f else 1f
+    nativePlayer?.volume = (userVolume * replayGainLinear * duck).coerceIn(0f, 1f)
   }
 
   private fun applyNativeLimiter(enabled: Boolean) {
@@ -1266,8 +1332,7 @@ class SonariumMediaService : MediaSessionService() {
   private fun playNow() {
     val exo = nativePlayer
     if (nativeMode && exo != null) {
-      exo.play()
-      startTicking()
+      startPlaybackWithFocus()
     } else {
       dispatch("play")
     }
@@ -1276,10 +1341,127 @@ class SonariumMediaService : MediaSessionService() {
   private fun pauseNow() {
     val exo = nativePlayer
     if (nativeMode && exo != null) {
-      exo.pause()
-      stopTicking()
+      pausePlaybackByUser()
     } else {
       dispatch("pause")
+    }
+  }
+
+  private fun isNativePlaybackWanted(): Boolean {
+    val exo = nativePlayer ?: return false
+    return nativeMode && (exo.playWhenReady || exo.isPlaying)
+  }
+
+  private fun startPlaybackInternal() {
+    val exo = nativePlayer ?: return
+    mainHandler.removeCallbacks(focusResumePoll)
+    pausedForFocus = false
+    exo.play()
+    startTicking()
+  }
+
+  private fun stopPlaybackForFocus() {
+    val exo = nativePlayer ?: return
+    // Internal pause: leave userPaused alone so focus gain can resume, and
+    // mark the state event so the webview does not mirror it back as a user
+    // pause (which would cancel the delayed focus request).
+    pausedForFocus = true
+    exo.pause()
+    stopTicking()
+  }
+
+  private fun startPlaybackWithFocus() {
+    userPaused = false
+    mainHandler.removeCallbacks(focusResumePoll)
+    val am = audioManager
+    if (am == null) {
+      resumeOnFocusGain = false
+      startPlaybackInternal()
+      return
+    }
+    val result = am.requestAudioFocus(audioFocusRequest)
+    when (result) {
+      AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+        focusHeld = true
+        focusRequested = true
+        resumeOnFocusGain = false
+        startPlaybackInternal()
+      }
+      AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+        // Queued behind another app. Do not start until focus is handed over.
+        focusHeld = false
+        focusRequested = true
+        resumeOnFocusGain = true
+      }
+      else -> {
+        // Some roms refuse focus; honour the explicit play intent anyway.
+        focusHeld = false
+        focusRequested = false
+        resumeOnFocusGain = false
+        startPlaybackInternal()
+      }
+    }
+  }
+
+  private fun pausePlaybackByUser() {
+    userPaused = true
+    pausedForFocus = false
+    resumeOnFocusGain = false
+    abandonAudioFocus()
+    stopPlaybackForFocus()
+  }
+
+  private fun abandonAudioFocus() {
+    mainHandler.removeCallbacks(focusResumePoll)
+    if (focusHeld || focusRequested) {
+      audioManager?.abandonAudioFocusRequest(audioFocusRequest)
+    }
+    focusHeld = false
+    focusRequested = false
+    ducked = false
+    applyNativeVolume()
+  }
+
+  private fun handleAudioFocusChange(change: Int) {
+    when (change) {
+      AudioManager.AUDIOFOCUS_GAIN -> {
+        mainHandler.removeCallbacks(focusResumePoll)
+        focusHeld = true
+        focusRequested = true
+        if (ducked) {
+          ducked = false
+          applyNativeVolume()
+        }
+        if (resumeOnFocusGain && !userPaused) {
+          resumeOnFocusGain = false
+          startPlaybackInternal()
+        }
+      }
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+        focusHeld = false
+        if (isNativePlaybackWanted()) {
+          resumeOnFocusGain = true
+          stopPlaybackForFocus()
+        }
+      }
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+        ducked = true
+        applyNativeVolume()
+      }
+      AudioManager.AUDIOFOCUS_LOSS -> {
+        focusHeld = false
+        focusRequested = false
+        if (isNativePlaybackWanted()) {
+          resumeOnFocusGain = true
+          stopPlaybackForFocus()
+        }
+        if (!userPaused) {
+          // An ad or video took focus permanently. Wait for its audio to stop
+          // instead of stealing focus back and interrupting it.
+          mainHandler.removeCallbacks(focusResumePoll)
+          mainHandler.postDelayed(focusResumePoll, 750)
+        }
+      }
     }
   }
 

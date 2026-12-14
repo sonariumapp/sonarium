@@ -112,6 +112,7 @@ declare global {
       code?: string;
       message?: string;
       playing?: boolean;
+      reason?: string;
     }) => void;
     __NUCLEAR_SHAKE_SKIP__?: () => void;
     __SONARIUM_POWER_SAVE__?: (enabled: boolean) => void;

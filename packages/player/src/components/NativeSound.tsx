@@ -262,6 +262,12 @@ export const NativeSound: React.FC<SoundProps> = ({
           handlers.onEnd?.();
           break;
         case 'state':
+          // A pause caused by another app taking audio focus is temporary;
+          // mirroring it as a user pause would cancel the delayed focus
+          // request that resumes playback when the other app finishes.
+          if (event.reason === 'focus') {
+            break;
+          }
           if (event.playing) {
             playStartedAtRef.current = Date.now();
             useSoundStore.getState().syncStatus('playing');
