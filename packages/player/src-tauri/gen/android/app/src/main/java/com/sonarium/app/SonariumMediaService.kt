@@ -274,6 +274,7 @@ class SonariumMediaService : MediaSessionService() {
   private var userPaused = true
   private var ducked = false
   private var pausedForFocus = false
+  private var focusResumeDeadline = 0L
   private val audioManager by lazy {
     getSystemService(Context.AUDIO_SERVICE) as? AudioManager
   }
@@ -301,6 +302,7 @@ class SonariumMediaService : MediaSessionService() {
     object : Runnable {
       override fun run() {
         if (userPaused || !pausedForFocus) return
+        if (SystemClock.elapsedRealtime() > focusResumeDeadline) return
         val am = audioManager ?: return
         if (!am.isMusicActive) {
           when (am.requestAudioFocus(audioFocusRequest)) {
@@ -1413,6 +1415,7 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun abandonAudioFocus() {
     mainHandler.removeCallbacks(focusResumePoll)
+    focusResumeDeadline = 0L
     if (focusHeld || focusRequested) {
       audioManager?.abandonAudioFocusRequest(audioFocusRequest)
     }
@@ -1457,9 +1460,12 @@ class SonariumMediaService : MediaSessionService() {
         }
         if (!userPaused) {
           // An ad or video took focus permanently. Wait for its audio to stop
-          // instead of stealing focus back and interrupting it.
+          // instead of stealing focus back and interrupting it. Stop looking
+          // after five minutes so switching to another music app does not
+          // start Sonarium again when that app pauses much later.
           mainHandler.removeCallbacks(focusResumePoll)
-          mainHandler.postDelayed(focusResumePoll, 750)
+          focusResumeDeadline = SystemClock.elapsedRealtime() + 5 * 60_000
+          mainHandler.postDelayed(focusResumePoll, 1_000)
         }
       }
     }
