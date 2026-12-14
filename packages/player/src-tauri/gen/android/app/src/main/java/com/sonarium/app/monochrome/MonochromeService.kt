@@ -22,9 +22,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -51,9 +48,6 @@ object MonochromeService {
   private const val CHALLENGE_TIMEOUT_MS = 45_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
-  // Metadata and FLAC-header probes are blocking OkHttp calls. Keep them off
-  // ForkJoinPool.commonPool so a slow lookup cannot starve the shared pool.
-  private val ioExecutor: ExecutorService = Executors.newFixedThreadPool(2)
 
   private const val PREFS_NAME = "sonarium-monochrome"
   private const val KEY_SESSION = "session"
@@ -306,9 +300,6 @@ object MonochromeService {
     exclude: List<String>,
   ): Map<String, Any?> {
     val id = normalizeTrackId(trackId, url)
-    // The metadata request only needs the id, so start it before the session,
-    // pick and probe round trips and let it overlap with them.
-    val metaFuture = CompletableFuture.supplyAsync({ fetchMetadata(id) }, ioExecutor)
     val context = activity.applicationContext
     val excluded = LinkedHashSet<String>()
     exclude.mapNotNull { it.trim().takeIf(String::isNotBlank) }
@@ -358,41 +349,29 @@ object MonochromeService {
             "ogg" -> "vorbis"
             else -> null
           }
-          // The flac header is independent of the metadata request, so fetch
-          // it on the same pool while the metadata future finishes.
-          val flacFuture =
-            if (container == "flac") {
-              CompletableFuture.supplyAsync({ fetchFlacInfo(playableUrl) }, ioExecutor)
-            } else {
-              CompletableFuture.completedFuture(null)
-            }
-          val meta =
-            runCatching { metaFuture.get(20, TimeUnit.SECONDS) }
-              .getOrNull()
-              ?: TrackMeta(null, null, null, emptyList(), emptyList(), null)
-          val flacInfo = runCatching { flacFuture.get(20, TimeUnit.SECONDS) }.getOrNull()
+          // Return as soon as there is a playable URL. The picker already
+          // carries duration, depth and rate; waiting for catalog metadata or
+          // a separate flac header probe only delayed playback by seconds.
           Log.i(
             TAG,
             "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
-              "lossless=${pick.lossless} title=${meta.title} " +
-              "artists=${meta.artists.joinToString(" / ")} " +
-              "duration=${meta.durationSeconds}",
+              "lossless=${pick.lossless}",
           )
           return mapOf(
             "stream_url" to playableUrl,
-            "duration" to meta.durationSeconds,
-            "title" to meta.title,
+            "duration" to null,
+            "title" to null,
             "container" to container,
             "codec" to codec,
-            "album" to meta.album,
-            "artists" to meta.artists,
-            "album_artists" to meta.albumArtists,
-            "upload_date" to meta.uploadDate,
+            "album" to null,
+            "artists" to emptyList<String>(),
+            "album_artists" to emptyList<String>(),
+            "upload_date" to null,
             "source" to pick.source,
             "bitrate" to pick.bitrate,
             "lossless" to pick.lossless,
-            "bit_depth" to (pick.bitDepth ?: flacInfo?.second),
-            "sample_rate" to (pick.sampleRateHz ?: flacInfo?.first),
+            "bit_depth" to pick.bitDepth,
+            "sample_rate" to pick.sampleRateHz,
           )
         }
 
@@ -483,50 +462,6 @@ object MonochromeService {
     data class Ok(val url: String) : ProbeResult()
     object Unauthorized : ProbeResult()
     object Failed : ProbeResult()
-  }
-
-  /** Read FLAC STREAMINFO so the UI can show the real depth and rate. */
-  private fun fetchFlacInfo(streamUrl: String): Pair<Int, Int>? {
-    return try {
-      client
-        .newCall(
-          Request.Builder()
-            .url(streamUrl)
-            .header("Range", "bytes=0-63")
-            .build(),
-        )
-        .execute()
-        .use { response ->
-          if (response.code !in 200..299) return null
-          // A CDN that ignores Range can send the whole file. Never buffer it
-          // beyond the 64-byte STREAMINFO header.
-          val source = response.body?.source() ?: return null
-          source.request(64)
-          val bytes = source.buffer.readByteArray(minOf(64L, source.buffer.size))
-          if (bytes.size < 26) return null
-          if (bytes[0] != 'f'.code.toByte() ||
-            bytes[1] != 'L'.code.toByte() ||
-            bytes[2] != 'a'.code.toByte() ||
-            bytes[3] != 'C'.code.toByte()
-          ) {
-            return null
-          }
-          val sampleRate =
-            ((bytes[18].toInt() and 0xFF) shl 12) or
-              ((bytes[19].toInt() and 0xFF) shl 4) or
-              ((bytes[20].toInt() and 0xF0) ushr 4)
-          val bitDepth =
-            (((bytes[20].toInt() and 0x01) shl 4) or
-              ((bytes[21].toInt() and 0xF0) ushr 4)) + 1
-          if (sampleRate in 1..384000 && bitDepth in 8..32) {
-            sampleRate to bitDepth
-          } else {
-            null
-          }
-        }
-    } catch (_: Exception) {
-      null
-    }
   }
 
   private fun probeStream(streamUrl: String): ProbeResult {
