@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-15",
+    "description": "style-src keeps its explicit inline-style policy without conflicting with Tauri's style nonce injection, restoring inline layout and toast styles and clearing the WebView console",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
     "description": "backup restore validates and migrates the history database before replacing live files, swaps the live SQLite pool safely, clears stale WAL/SHM sidecars, rejects malformed, truncated, duplicate or backslash archives, and snapshots WAL state under concurrent writes",
     "type": "fix",
     "tags": [

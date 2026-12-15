@@ -43,6 +43,7 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 - native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, including numeric/IPv4-mapped/tunnel IPv6 forms and mixed public/private DNS answers; the stream proxy now shares the same URL predicate, loopback allowlisting is exact, and responses are bounded, signed URLs redacted and Jam restricted from protected settings.
 - plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
 - native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
+- Tauri's style nonce injection is disabled for `style-src` (script asset injection stays enabled), so inline layout/toast styles are applied under the existing CSP and the console no longer logs inline-style violations.
 - rapid next/previous taps no longer start a provider resolution and rewrite the whole queue for every intermediate track; the previous source stays audible until the chosen item resolves, auto-advance still resolves immediately, and two upcoming tracks are prefetched.
 - native playback now applies preamp and playback speed/pitch alongside EQ, bass, loudness, ReplayGain and limiter; DSP bypass neutralises the native chain too. USB DAC diagnostics remain non-exclusive (Android mixer), so no bit-perfect claim is made.
 
