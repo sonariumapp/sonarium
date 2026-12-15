@@ -214,7 +214,7 @@ jobs:
 
       - name: Attest APK build provenance
         if: steps.keystore.outputs.signed == 'true'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: sonarium-${{ steps.version.outputs.version }}.apk
 
