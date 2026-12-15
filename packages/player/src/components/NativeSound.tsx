@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import type { SoundProps } from '@nuclearplayer/hifi';
 
@@ -27,6 +27,10 @@ import { useSoundStore } from '../stores/soundStore';
  * teardown, audio focus / system media controls are handled by the service.
  * The WebView remains the owner of the queue and of all playback logic.
  */
+// A play request is only a request; the UI must wait for native confirmation
+// (a native state event or playbackIsPlaying()) before treating it as playing.
+const NATIVE_PLAY_CONFIRM_TIMEOUT_MS = 4_000;
+
 export const nativePlaybackAvailable = (): boolean =>
   typeof window !== 'undefined' &&
   typeof window.SonariumAndroid?.playbackSetSource === 'function';
@@ -50,6 +54,42 @@ export const NativeSound: React.FC<SoundProps> = ({
   // native-origin state events are not echoed back as commands; an echoed
   // pause arriving after a quick resume made the media key look ignored.
   const nativeStatusRef = useRef<'playing' | 'paused' | null>(null);
+  const playConfirmTimerRef = useRef<number | null>(null);
+
+  const clearPlayConfirmTimer = useCallback(() => {
+    if (playConfirmTimerRef.current !== null) {
+      window.clearTimeout(playConfirmTimerRef.current);
+      playConfirmTimerRef.current = null;
+    }
+  }, []);
+
+  const armPlayConfirmTimer = useCallback(() => {
+    clearPlayConfirmTimer();
+    playConfirmTimerRef.current = window.setTimeout(() => {
+      playConfirmTimerRef.current = null;
+      if (useSoundStore.getState().status !== 'playing') {
+        return;
+      }
+      if (window.SonariumAndroid?.playbackIsPlaying?.() === true) {
+        return;
+      }
+      // The play request never became native playback (for example a denied
+      // background foreground-service start). Revert the derived UI without
+      // echoing a pause command that would cancel a delayed focus request.
+      nativeStatusRef.current = 'paused';
+      useSoundStore.getState().syncStatus('paused');
+    }, NATIVE_PLAY_CONFIRM_TIMEOUT_MS);
+  }, [clearPlayConfirmTimer]);
+
+  const requestNativePlay = useCallback(
+    (android: NonNullable<Window['SonariumAndroid']>) => {
+      playStartedAtRef.current = Date.now();
+      nativeStatusRef.current = 'playing';
+      android.playbackPlay?.();
+      armPlayConfirmTimer();
+    },
+    [armPlayConfirmTimer],
+  );
 
   // Hand the current track and a small resolved lookahead to ExoPlayer. When
   // the bridge has no queue support, or the next url is not resolved, this
@@ -111,8 +151,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         // A source swap can arrive while the service is paused by the old
         // component teardown; keep the transport in step with the store.
         if (useSoundStore.getState().status === 'playing') {
-          nativeStatusRef.current = 'playing';
-          android.playbackPlay?.();
+          requestNativePlay(android);
         }
         return;
       }
@@ -129,8 +168,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         (src.startPositionSeconds ?? 0) * 1000,
       );
       if (useSoundStore.getState().status === 'playing') {
-        nativeStatusRef.current = 'playing';
-        android.playbackPlay?.();
+        requestNativePlay(android);
       }
     };
 
@@ -141,7 +179,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       unsubscribe();
       unsubscribeSettings();
     };
-  }, [src.url, src.startPositionSeconds]);
+  }, [src.url, src.startPositionSeconds, requestNativePlay]);
 
   // Only tear the native queue down when the native engine itself unmounts
   // (engine switch or app teardown). Doing this on every src.url change
@@ -171,20 +209,19 @@ export const NativeSound: React.FC<SoundProps> = ({
       return;
     }
     if (status === 'playing') {
-      playStartedAtRef.current = Date.now();
       if (nativeStatusRef.current === 'playing') {
         return;
       }
-      nativeStatusRef.current = 'playing';
-      android.playbackPlay?.();
+      requestNativePlay(android);
     } else if (status === 'paused' || status === 'stopped') {
+      clearPlayConfirmTimer();
       if (nativeStatusRef.current === 'paused') {
         return;
       }
       nativeStatusRef.current = 'paused';
       android.playbackPause?.();
     }
-  }, [status]);
+  }, [status, requestNativePlay, clearPlayConfirmTimer]);
 
   // Seek: only fires when the seek command version changes, mirroring hifi.
   const appliedSeekVersionRef = useRef<number | undefined>(undefined);
@@ -307,14 +344,16 @@ export const NativeSound: React.FC<SoundProps> = ({
           if (event.reason === 'focus') {
             break;
           }
+          clearPlayConfirmTimer();
           if (event.playing) {
             playStartedAtRef.current = Date.now();
             nativeStatusRef.current = 'playing';
             useSoundStore.getState().syncStatus('playing');
           } else {
             // The service only emits a non-focus pause when playback was
-            // explicitly paused (user, system media button or focus refusal),
-            // never for a transient buffer underrun, so sync it immediately.
+            // explicitly paused (user, system media button, focus refusal or
+            // a denied background service start), never for a transient
+            // buffer underrun, so sync it immediately.
             nativeStatusRef.current = 'paused';
             useSoundStore.getState().syncStatus('paused');
           }
@@ -329,6 +368,7 @@ export const NativeSound: React.FC<SoundProps> = ({
           applyNativeTrackChange(event.index, event.mediaId);
           break;
         case 'error':
+          clearPlayConfirmTimer();
           handlers.onError?.(
             new Error(event.message || event.code || 'Playback error'),
           );
@@ -336,9 +376,10 @@ export const NativeSound: React.FC<SoundProps> = ({
       }
     };
     return () => {
+      clearPlayConfirmTimer();
       delete window.__NUCLEAR_NATIVE_PLAYBACK__;
     };
-  }, []);
+  }, [clearPlayConfirmTimer]);
 
   return null;
 };

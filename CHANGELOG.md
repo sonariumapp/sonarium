@@ -44,6 +44,7 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 - plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
 - native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
 - Tauri's style nonce injection is disabled for `style-src` (script asset injection stays enabled), so inline layout/toast styles are applied under the existing CSP and the console no longer logs inline-style violations.
+- the WebView no longer keeps an optimistic playing icon when Android denies a background foreground-service start: native start failures emit a paused state with `reason=background-start`, and an unconfirmed play request reverts to paused after four seconds without echoing a pause command.
 - rapid next/previous taps no longer start a provider resolution and rewrite the whole queue for every intermediate track; the previous source stays audible until the chosen item resolves, auto-advance still resolves immediately, and two upcoming tracks are prefetched.
 - native playback now applies preamp and playback speed/pitch alongside EQ, bass, loudness, ReplayGain and limiter; DSP bypass neutralises the native chain too. USB DAC diagnostics remain non-exclusive (Android mixer), so no bit-perfect claim is made.
 

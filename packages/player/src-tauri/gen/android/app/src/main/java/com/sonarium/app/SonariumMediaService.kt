@@ -129,18 +129,31 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pendingPreservePitch = true
     @Volatile private var pendingPreampDb = 0f
 
-    private fun start(context: Context, forPlayback: Boolean) {
-      if (instance != null) return
-      if (!forPlayback) return
+    private fun start(context: Context, forPlayback: Boolean): Boolean {
+      if (instance != null) return true
+      if (!forPlayback) return false
       val intent = Intent(context, SonariumMediaService::class.java)
-      try {
+      return try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           context.startForegroundService(intent)
         } else {
           context.startService(intent)
         }
-      } catch (_: Exception) {
-        // Background-start restrictions: will retry on next update from foreground.
+        true
+      } catch (error: Exception) {
+        // Background-start restrictions (for example a locked/backgrounded
+        // activity): tell the WebView that playback did not start instead of
+        // letting its optimistic play icon claim that audio is running.
+        Log.w(
+          "SonariumMediaService",
+          "Playback service could not start: ${error.javaClass.simpleName}",
+        )
+        pendingPlay = false
+        pending = pending?.copy(isPlaying = false)
+        eventListener?.invoke(
+          "{\"type\":\"state\",\"playing\":false,\"reason\":\"background-start\"}",
+        )
+        false
       }
     }
 
@@ -1752,10 +1765,19 @@ class SonariumMediaService : MediaSessionService() {
         startForeground(NOTIFICATION_ID, notification)
       }
       isForeground = true
-    } catch (_: Exception) {
+    } catch (error: Exception) {
       // Background-start restriction or a bad notification; do not keep a
-      // phantom foreground service alive without a client.
+      // phantom foreground service alive without a client, and do not let the
+      // WebView keep an optimistic playing icon.
+      Log.w(
+        "SonariumMediaService",
+        "Could not enter foreground: ${error.javaClass.simpleName}",
+      )
       isForeground = false
+      wantsPlayback = false
+      userPaused = true
+      pendingPlay = false
+      emit("state", "playing" to false, "reason" to "background-start")
       stopSelf()
     }
   }

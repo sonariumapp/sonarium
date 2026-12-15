@@ -16,7 +16,11 @@ contract for which one is authoritative and which ones are derived.
 
 1. **Native confirms transport.** `NativeSound` emits `playing` only from a
    native state event or `playbackIsPlaying()`. A click may request play and
-   show a spinner/loading state, but it must not override a native pause.
+   show a spinner/loading state, but it must not override a native pause. If
+   the native service cannot start (for example a denied background
+   foreground-service start) it emits a paused `background-start` state; an
+   unconfirmed play request reverts the derived UI to paused after four
+   seconds without sending a pause command back to native.
 2. **Focus is not a user pause.** A pause with `reason=focus` is ignored by the
    WebView so the delayed focus request can resume playback. Native keeps the
    desired-play state while focus is held elsewhere.

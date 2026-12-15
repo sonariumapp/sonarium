@@ -214,4 +214,65 @@ describe('NativeSound', () => {
     expect(bridge.playbackSetReplayGain).toHaveBeenLastCalledWith(1);
     expect(bridge.playbackSetLimiter).toHaveBeenLastCalledWith(false);
   });
+
+  it('reverts optimistic playing when native never confirms the play request', () => {
+    vi.useFakeTimers();
+    try {
+      bridge.playbackIsPlaying.mockReturnValue(false);
+      render(<Harness />);
+      expect(useSoundStore.getState().status).toBe('playing');
+      bridge.playbackPause.mockClear();
+
+      act(() => {
+        vi.advanceTimersByTime(4_000);
+      });
+
+      expect(useSoundStore.getState().status).toBe('paused');
+      expect(bridge.playbackPause).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps playing when native confirms via state event or playbackIsPlaying', () => {
+    vi.useFakeTimers();
+    try {
+      bridge.playbackIsPlaying.mockReturnValue(true);
+      render(<Harness />);
+      act(() => {
+        vi.advanceTimersByTime(4_000);
+      });
+      expect(useSoundStore.getState().status).toBe('playing');
+      act(() => {
+        useSoundStore.getState().pause();
+        useSoundStore.getState().play();
+      });
+      bridge.playbackIsPlaying.mockReturnValue(false);
+      act(() => {
+        window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+          type: 'state',
+          playing: true,
+          reason: 'user',
+        });
+      });
+      act(() => {
+        vi.advanceTimersByTime(4_000);
+      });
+      expect(useSoundStore.getState().status).toBe('playing');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('treats a native background-start refusal as paused immediately', () => {
+    render(<Harness />);
+    act(() => {
+      window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+        type: 'state',
+        playing: false,
+        reason: 'background-start',
+      });
+    });
+    expect(useSoundStore.getState().status).toBe('paused');
+  });
 });
