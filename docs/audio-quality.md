@@ -1,5 +1,22 @@
 # audio quality
 
+## 1.0.5 update (native DSP)
+
+On Android, Media3/ExoPlayer is now the default audible engine. The native
+service applies the 5-band EQ (mapped onto the device Equalizer bands), bass
+boost, loudness, preamp, playback speed/pitch, ReplayGain and limiter without
+routing the stream through the WebView. The DSP bypass setting now neutralises
+the native effects too, not just the Web Audio graph.
+
+USB DACs are detected and their route/sample rate is reported. Android's
+system mixer is still in the path, so this is not bit-perfect and there is no
+exclusive USB path like UAPP's custom driver. See `bit-perfect-usb.md` for the
+honest boundary and the work required to change it.
+
+The older sections below describe the WebView-era details and remain useful for
+the fallback path; where they say WebView is the default, the 1.0.5 native
+engine is now the default.
+
 what sonarium can actually deliver today, where the ceiling is, and the
 experiments that decide the 1.0.0 audio work. this is a working note, not a
 claim of measurements that have not been made.

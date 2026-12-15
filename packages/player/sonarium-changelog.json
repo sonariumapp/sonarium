@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-15",
+    "description": "native audio customization applies preamp and playback speed/pitch, DSP bypass neutralises native effects, and USB DAC diagnostics are clearly non-exclusive",
+    "type": "feat",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Android",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
     "description": "rapid skipping keeps the previous source audible, coalesces queue persistence and provider resolution around the chosen track, and prefetches two upcoming tracks; auto-advance stays immediate",
     "type": "fix",
     "tags": [

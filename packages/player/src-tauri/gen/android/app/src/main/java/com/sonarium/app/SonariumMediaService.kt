@@ -125,6 +125,9 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pendingReplayGainLinear: Float? = null
     @Volatile private var pendingLimiterEnabled: Boolean? = null
     @Volatile private var pendingUserVolume: Float? = null
+    @Volatile private var pendingSpeed = 1f
+    @Volatile private var pendingPreservePitch = true
+    @Volatile private var pendingPreampDb = 0f
 
     private fun start(context: Context, forPlayback: Boolean) {
       if (instance != null) return
@@ -234,6 +237,19 @@ class SonariumMediaService : MediaSessionService() {
     fun setVolume(context: Context, volume: Float) {
       pendingUserVolume = volume
       instance?.mainHandler?.post { instance?.applyNativeUserVolume(volume) }
+    }
+
+    fun setSpeed(context: Context, speed: Float, preservePitch: Boolean) {
+      pendingSpeed = speed
+      pendingPreservePitch = preservePitch
+      instance?.mainHandler?.post {
+        instance?.applyNativeSpeed(speed, preservePitch)
+      }
+    }
+
+    fun setPreamp(context: Context, preampDb: Float) {
+      pendingPreampDb = preampDb
+      instance?.mainHandler?.post { instance?.applyNativePreamp(preampDb) }
     }
 
     fun stopPlayback(context: Context) {
@@ -373,10 +389,14 @@ class SonariumMediaService : MediaSessionService() {
   private var dspBandsJson = "[0,0,0,0,0]"
   private var dspBassDb = 0f
   private var dspLoudnessDb = 0f
+  private var dspPreampDb = 0f
   // User volume and ReplayGain are kept apart: a gain change must never
   // overwrite the volume slider, and the product is clamped to full scale.
   private var userVolume = 1f
   private var replayGainLinear = 1f
+  private var preampLinear = 1f
+  private var nativeSpeed = 1f
+  private var nativePreservePitch = true
   private var limiterRequested = false
   private var current: NowPlaying? = null
   private var artworkUrl: String? = null
@@ -832,6 +852,8 @@ class SonariumMediaService : MediaSessionService() {
           }
         })
       }
+    applyNativeSpeed(pendingSpeed, pendingPreservePitch)
+    applyNativePreamp(pendingPreampDb)
     val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
     wakeLock = powerManager?.newWakeLock(
       PowerManager.PARTIAL_WAKE_LOCK,
@@ -1228,6 +1250,27 @@ class SonariumMediaService : MediaSessionService() {
     applyNativeVolume()
   }
 
+  private fun applyNativeSpeed(speed: Float, preservePitch: Boolean) {
+    val exo = nativePlayer ?: return
+    nativeSpeed = if (speed.isFinite()) speed.coerceIn(0.25f, 3f) else 1f
+    nativePreservePitch = preservePitch
+    val pitch = if (preservePitch) 1f else nativeSpeed
+    runCatching {
+      exo.playbackParameters =
+        androidx.media3.common.PlaybackParameters(nativeSpeed, pitch)
+    }
+  }
+
+  private fun applyNativePreamp(preampDb: Float) {
+    dspPreampDb = preampDb
+    preampLinear = if (preampDb.isFinite()) {
+      Math.pow(10.0, (preampDb.coerceIn(-12f, 12f) / 20f).toDouble()).toFloat()
+    } else {
+      1f
+    }
+    applyNativeVolume()
+  }
+
   private fun applyNativeReplayGain(gainLinear: Float) {
     replayGainLinear = if (gainLinear.isFinite()) {
       gainLinear.coerceIn(0f, MAX_NATIVE_GAIN)
@@ -1240,7 +1283,8 @@ class SonariumMediaService : MediaSessionService() {
   /** ExoPlayer volume is 0..1, so the gain sits on top of the user volume. */
   private fun applyNativeVolume() {
     val duck = if (ducked) 0.2f else 1f
-    nativePlayer?.volume = (userVolume * replayGainLinear * duck).coerceIn(0f, 1f)
+    nativePlayer?.volume =
+      (userVolume * replayGainLinear * preampLinear * duck).coerceIn(0f, 1f)
   }
 
   private fun applyNativeLimiter(enabled: Boolean) {

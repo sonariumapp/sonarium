@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AudioSource } from '@nuclearplayer/hifi';
 
+import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -67,6 +68,8 @@ describe('NativeSound', () => {
     playbackPause: ReturnType<typeof vi.fn>;
     playbackSeek: ReturnType<typeof vi.fn>;
     playbackSetVolume: ReturnType<typeof vi.fn>;
+    playbackSetSpeed: ReturnType<typeof vi.fn>;
+    playbackSetPreamp: ReturnType<typeof vi.fn>;
     playbackSetDsp: ReturnType<typeof vi.fn>;
     playbackSetReplayGain: ReturnType<typeof vi.fn>;
     playbackSetLimiter: ReturnType<typeof vi.fn>;
@@ -82,6 +85,8 @@ describe('NativeSound', () => {
       playbackPause: vi.fn(),
       playbackSeek: vi.fn(),
       playbackSetVolume: vi.fn(),
+      playbackSetSpeed: vi.fn(),
+      playbackSetPreamp: vi.fn(),
       playbackSetDsp: vi.fn(),
       playbackSetReplayGain: vi.fn(),
       playbackSetLimiter: vi.fn(),
@@ -168,5 +173,45 @@ describe('NativeSound', () => {
       useSoundStore.getState().play();
     });
     expect(bridge.playbackPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('mirrors native speed, pitch and preamp, and neutralises them in bit-perfect mode', () => {
+    render(<Harness />);
+    bridge.playbackSetSpeed.mockClear();
+    bridge.playbackSetPreamp.mockClear();
+    bridge.playbackSetDsp.mockClear();
+
+    act(() => {
+      useMobileEnhancementsStore.setState({
+        playbackSpeed: 1.25,
+        preservePitch: false,
+        eqBands: [3, 2, 1, 0, -1],
+      });
+      useSettingsStore.setState({ values: { 'core.dsp.preampDb': 4 } });
+    });
+
+    expect(bridge.playbackSetSpeed).toHaveBeenLastCalledWith(1.25, false);
+    expect(bridge.playbackSetPreamp).toHaveBeenLastCalledWith(4);
+    expect(bridge.playbackSetDsp).toHaveBeenLastCalledWith(
+      JSON.stringify([3, 2, 1, 0, -1]),
+      0,
+      0,
+    );
+
+    act(() => {
+      useSettingsStore.setState({
+        values: { 'core.playback.bitPerfect': true },
+      });
+    });
+
+    expect(bridge.playbackSetSpeed).toHaveBeenLastCalledWith(1, false);
+    expect(bridge.playbackSetPreamp).toHaveBeenLastCalledWith(0);
+    expect(bridge.playbackSetDsp).toHaveBeenLastCalledWith(
+      JSON.stringify([0, 0, 0, 0, 0]),
+      0,
+      0,
+    );
+    expect(bridge.playbackSetReplayGain).toHaveBeenLastCalledWith(1);
+    expect(bridge.playbackSetLimiter).toHaveBeenLastCalledWith(false);
   });
 });

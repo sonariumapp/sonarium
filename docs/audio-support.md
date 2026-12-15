@@ -3,8 +3,7 @@
 what sonarium actually supports on android today, with code evidence and honest
 limits. this is a support matrix, not a roadmap.
 
-baseline: `packages/player` at `1.0.0-beta.10`. line numbers refer to the
-current tree.
+baseline: `packages/player` at 1.0.5-dev. line numbers refer to the current tree.
 
 status meanings:
 
@@ -19,9 +18,9 @@ status meanings:
 | area | status | what works today |
 | --- | --- | --- |
 | replaygain | partial | tag reading for local files and finished downloads, track/album gain, peak clamp, applied through web audio |
-| dsp | partial | preamp, five-band eq, bass, loudness, limiter and clip light on the webview `<audio>` path |
-| usb dac | partial | output device detection and sample-rate reporting; no exclusive or native output |
-| media3 / exoplayer | partial | a native media3/exoplayer path runs behind `playback.nativeAudio` (opt-in) with a gapless queue window. the default path still plays in the webview and the media session mirrors it |
+| dsp | partial | preamp, five-band eq, bass, loudness, limiter, speed/pitch and clip light; native Media3 and WebView fallback paths |
+| usb dac | partial | output device detection and sample-rate reporting; no exclusive or bit-perfect USB output |
+| media3 / exoplayer | working | the default Android audio engine, with a gapless queue window and native DSP/focus; the WebView fallback remains behind `playback.nativeAudio` |
 | bluetooth / headset controls | partial | notification, lock-screen and headset play/pause, seek and next/previous reach the webview player; no android instrumentation test |
 | dsd | not supported | no dsd, dsf or dff decode path |
 

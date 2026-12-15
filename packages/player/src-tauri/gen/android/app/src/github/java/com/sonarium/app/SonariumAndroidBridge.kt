@@ -309,6 +309,18 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun playbackSetSpeed(speed: Double, preservePitch: Boolean) {
+    try {
+      SonariumMediaService.setSpeed(context, speed.toFloat(), preservePitch)
+    } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun playbackSetPreamp(preampDb: Double) {
+    try { SonariumMediaService.setPreamp(context, preampDb.toFloat()) } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
   fun playbackPosition(): Double = try {
     SonariumMediaService.positionMs().toDouble()
   } catch (_: Throwable) {

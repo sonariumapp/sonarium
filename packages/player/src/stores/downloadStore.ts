@@ -91,6 +91,8 @@ declare global {
       playbackSeek?: (positionMs: number) => void;
       playbackStop?: () => void;
       playbackSetVolume?: (volume: number) => void;
+      playbackSetSpeed?: (speed: number, preservePitch: boolean) => void;
+      playbackSetPreamp?: (preampDb: number) => void;
       playbackSetReplayGain?: (gainLinear: number) => void;
       playbackSetLimiter?: (enabled: boolean) => void;
       playbackSetDsp?: (

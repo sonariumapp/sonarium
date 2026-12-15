@@ -43,6 +43,7 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 - plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
 - native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
 - rapid next/previous taps no longer start a provider resolution and rewrite the whole queue for every intermediate track; the previous source stays audible until the chosen item resolves, auto-advance still resolves immediately, and two upcoming tracks are prefetched.
+- native playback now applies preamp and playback speed/pitch alongside EQ, bass, loudness, ReplayGain and limiter; DSP bypass neutralises the native chain too. USB DAC diagnostics remain non-exclusive (Android mixer), so no bit-perfect claim is made.
 
 ## [1.0.4] - 2026-12-13
 

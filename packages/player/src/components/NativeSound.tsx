@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 
 import type { SoundProps } from '@nuclearplayer/hifi';
 
-import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
+import {
+  getPreampDb,
+  isBitPerfectMode,
+  useMobileEnhancementsStore,
+} from '../services/mobileEnhancements';
 import { nativeDspWiringFor } from '../services/nativeDsp';
 import {
   applyNativeTrackChange,
@@ -202,14 +206,26 @@ export const NativeSound: React.FC<SoundProps> = ({
   useEffect(() => {
     const push = () => {
       const state = useMobileEnhancementsStore.getState();
+      const bitPerfect = isBitPerfectMode();
+      // DSP bypass applies to the native engine as well; otherwise switching
+      // to the default native path would silently keep EQ/bass/speed active.
       window.SonariumAndroid?.playbackSetDsp?.(
-        JSON.stringify(state.eqBands),
-        state.bassBoostDb,
-        state.loudnessBoostDb,
+        JSON.stringify(bitPerfect ? [0, 0, 0, 0, 0] : state.eqBands),
+        bitPerfect ? 0 : state.bassBoostDb,
+        bitPerfect ? 0 : state.loudnessBoostDb,
+      );
+      window.SonariumAndroid?.playbackSetSpeed?.(
+        bitPerfect ? 1 : state.playbackSpeed,
+        state.preservePitch,
       );
     };
     push();
-    return useMobileEnhancementsStore.subscribe(push);
+    const unsubscribeDsp = useMobileEnhancementsStore.subscribe(push);
+    const unsubscribeSettings = useSettingsStore.subscribe(push);
+    return () => {
+      unsubscribeDsp();
+      unsubscribeSettings();
+    };
   }, [src.url]);
 
   // ReplayGain follows the current track, the gain setting and the DSP state;
@@ -229,8 +245,10 @@ export const NativeSound: React.FC<SoundProps> = ({
         bassBoostDb: dsp.bassBoostDb,
         loudnessBoostDb: dsp.loudnessBoostDb,
       });
-      android.playbackSetReplayGain?.(wiring.replayGainLinear);
-      android.playbackSetLimiter?.(wiring.limiterEnabled);
+      const bitPerfect = isBitPerfectMode();
+      android.playbackSetReplayGain?.(bitPerfect ? 1 : wiring.replayGainLinear);
+      android.playbackSetLimiter?.(!bitPerfect && wiring.limiterEnabled);
+      android.playbackSetPreamp?.(bitPerfect ? 0 : getPreampDb());
     };
     push();
     const unsubscribeDsp = useMobileEnhancementsStore.subscribe(push);

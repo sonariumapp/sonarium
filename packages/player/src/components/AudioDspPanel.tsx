@@ -76,9 +76,13 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
     bassBoostDb,
     loudnessBoostDb,
     eqBands,
+    playbackSpeed,
+    preservePitch,
     setBassBoostDb,
     setLoudnessBoostDb,
     setEqBand,
+    setPlaybackSpeed,
+    setPreservePitch,
     applyEqPreset,
     resetDsp,
   } = useMobileEnhancementsStore();
@@ -131,6 +135,12 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             {outputInfo.deviceName ?? 'System output'}
             {outputInfo.isUsbDac ? ' (USB DAC)' : ''}
           </div>
+          {outputInfo.isUsbDac && (
+            <p className="mt-2 text-[10px] leading-snug opacity-60">
+              USB DAC detected. Android's system mixer is still in the path;
+              exclusive/bit-perfect USB output is not available in this build.
+            </p>
+          )}
         </div>
       )}
 
@@ -164,8 +174,8 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
         {bitPerfect && (
           <p className="text-[11px] leading-snug opacity-70">
             Sonarium DSP is bypassed so the DAC or a system equalizer such as
-            Wavelet handles the stream. WebView audio is still decoded and mixed
-            by Android.
+            Wavelet handles the stream. Android's system mixer still sits before
+            the output, so this is not a bit-perfect guarantee.
           </p>
         )}
       </div>
@@ -248,6 +258,31 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           onChange={(e) => void setPreampDb(Number(e.target.value))}
           className="accent-primary mt-1 h-11 w-full"
         />
+      </div>
+
+      <div className="rounded-xl bg-black/25 p-3">
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>Playback speed</span>
+          <span className="font-mono">{playbackSpeed.toFixed(2)}x</span>
+        </div>
+        <input
+          type="range"
+          min={0.5}
+          max={2}
+          step={0.05}
+          value={playbackSpeed}
+          aria-label="Playback speed"
+          onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
+          className="accent-primary mt-1 h-11 w-full"
+        />
+        <label className="mt-1 flex min-h-[44px] items-center justify-between gap-3 text-xs font-bold">
+          <span>Preserve pitch</span>
+          <input
+            type="checkbox"
+            checked={preservePitch}
+            onChange={(e) => setPreservePitch(e.target.checked)}
+          />
+        </label>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
