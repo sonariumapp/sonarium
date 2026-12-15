@@ -1,0 +1,70 @@
+# playback state ownership
+
+Sonarium has several moving parts that can describe playback. This file is the
+contract for which one is authoritative and which ones are derived.
+
+| state | authority | notes |
+| --- | --- | --- |
+| actual playback | native Media3/ExoPlayer on Android; HTML audio on the fallback path | only this layer confirms that audio is actually running |
+| audio focus | Android `AudioManager` through `SonariumMediaService` | transient gain/loss and permanent loss drive pause/resume policy |
+| queue and order | `useQueueStore` | items, current index, shuffle order and play-next tail |
+| current selection | `useQueueStore`, reconciled with native `track-changed` events | native auto-advance is mapped back by media id/relative index |
+| stream resolution | `streamResolution` and candidate state in the queue item | UI shows resolving/error; it does not invent a playable URL |
+| transport UI | derived from `useSoundStore` plus native state events | the icon must not report “playing” after a native pause |
+
+## rules
+
+1. **Native confirms transport.** `NativeSound` emits `playing` only from a
+   native state event or `playbackIsPlaying()`. A click may request play and
+   show a spinner/loading state, but it must not override a native pause.
+2. **Focus is not a user pause.** A pause with `reason=focus` is ignored by the
+   WebView so the delayed focus request can resume playback. Native keeps the
+   desired-play state while focus is held elsewhere.
+3. **The queue owns selection.** The native queue is a window derived from the
+   JS queue. A native `track-changed` event is reconciled into the queue; JS
+   does not rebuild a new window from the previous source URL.
+4. **Resolution is atomic.** Rapid skips update selection immediately, but the
+   provider resolution is coalesced. The previous source remains audible until
+   the selected item has a playable source; failure stops cleanly and leaves an
+   honest error state.
+5. **Buffering is not pause.** ExoPlayer `playWhenReady=true` with a buffering
+   state stays “playing” in the session/UI. Only an actual pause or focus loss
+   changes the transport state.
+6. **Teardown clears intent.** `stop`, queue clear, service destruction and
+   task removal clear desired-play/focus state so a later system callback
+   cannot resurrect a stopped session.
+
+## transition sketch
+
+```
+user tap / media key
+        |
+        v
+queue selection + soundStore intent
+        |
+        v
+streamResolution -> audio source -> native ExoPlayer
+        |                                  |
+        |                                  v
+        |                         native state event
+        |                                  |
+        +---------- reconcile <------------+
+                         |
+                         v
+                 transport UI (derived)
+```
+
+## code anchors
+
+- native service: `SonariumMediaService.kt` (`startPlaybackWithFocus`,
+  `pausePlaybackByUser`, `handleAudioFocusChange`, `onIsPlayingChanged`)
+- WebView bridge: `NativeSound.tsx`, `nativeQueue.ts`, `androidMediaBridge.ts`
+- resolution/queue: `useStreamResolution.ts`, `streamResolution.ts`,
+  `stores/queue/**`
+- focus and state tests: `NativeSound.test.tsx`,
+  `integration-tests/stream-resolution.test.tsx`,
+  `integration-tests/listening-history.test.tsx`
+
+The rule of thumb: if a state is visible in the transport UI, it must be
+reconciled from native or explicitly marked as a pending request. Do not add a
+second source of truth for “is playing”.
