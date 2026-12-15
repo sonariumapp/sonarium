@@ -105,7 +105,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
   const sourceLabel = stream
     ? [stream.codec, stream.container].filter(Boolean).join(' / ') ||
       stream.protocol
-    : (localFormat ?? 'not resolved');
+    : (localFormat ?? t('notResolved'));
   const bitrateKbps = stream?.bitrateKbps ?? localFile?.bitrateKbps;
   const gain = currentItem?.track.replayGain;
   const gainMode = typeof replayGainMode === 'string' ? replayGainMode : 'off';
@@ -123,22 +123,21 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
       {outputInfo && !outputInfo.error && (
         <div className="rounded-xl bg-black/25 p-3">
           <div className="flex items-center justify-between text-xs font-bold">
-            <span>Output</span>
+            <span>{t('output')}</span>
             <span className="font-mono text-[11px] opacity-75">
               {typeof outputInfo.sampleRate === 'number' &&
               outputInfo.sampleRate > 0
                 ? `${Math.round(outputInfo.sampleRate / 1000)} kHz`
-                : 'device rate'}
+                : t('deviceRate')}
             </span>
           </div>
           <div className="mt-1 truncate text-[11px] opacity-75">
-            {outputInfo.deviceName ?? 'System output'}
-            {outputInfo.isUsbDac ? ' (USB DAC)' : ''}
+            {outputInfo.deviceName ?? t('systemOutput')}
+            {outputInfo.isUsbDac ? ` (${t('usbDac')})` : ''}
           </div>
           {outputInfo.isUsbDac && (
             <p className="mt-2 text-[10px] leading-snug opacity-60">
-              USB DAC detected. Android's system mixer is still in the path;
-              exclusive/bit-perfect USB output is not available in this build.
+              {t('usbDacNote')}
             </p>
           )}
         </div>
@@ -146,7 +145,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
 
       <div className="grid gap-2.5 rounded-xl bg-black/25 p-3 text-xs">
         <label className="flex min-h-[44px] items-center justify-between gap-3 font-bold">
-          <span>ReplayGain</span>
+          <span>{t('replayGain')}</span>
           <select
             className="min-h-[44px] rounded-md border border-white/20 bg-black/30 px-2 font-mono text-[11px]"
             value={typeof replayGainMode === 'string' ? replayGainMode : 'off'}
@@ -155,13 +154,13 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
               syncAudioElementDsp();
             }}
           >
-            <option value="off">Off</option>
-            <option value="track">Track gain</option>
-            <option value="album">Album gain</option>
+            <option value="off">{t('replayGainOff')}</option>
+            <option value="track">{t('replayGainTrack')}</option>
+            <option value="album">{t('replayGainAlbum')}</option>
           </select>
         </label>
         <label className="flex min-h-[44px] items-center justify-between gap-3 font-bold">
-          <span>DSP bypass / external EQ</span>
+          <span>{t('dspBypass')}</span>
           <input
             type="checkbox"
             checked={bitPerfect}
@@ -173,63 +172,60 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
         </label>
         {bitPerfect && (
           <p className="text-[11px] leading-snug opacity-70">
-            Sonarium DSP is bypassed so the DAC or a system equalizer such as
-            Wavelet handles the stream. Android's system mixer still sits before
-            the output, so this is not a bit-perfect guarantee.
+            {t('dspBypassNote')}
           </p>
         )}
       </div>
 
       <details className="rounded-xl bg-black/25 p-3 text-xs">
         <summary className="flex min-h-[44px] cursor-pointer items-center font-bold">
-          Playback diagnostics
+          {t('diagnostics')}
         </summary>
         <dl className="mt-2 space-y-1.5 font-mono text-[11px]">
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">Source</dt>
+            <dt className="opacity-60">{t('source')}</dt>
             <dd className="truncate text-right">{sourceLabel}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">Bitrate</dt>
-            <dd>{bitrateKbps ? `${bitrateKbps} kbps` : 'unknown'}</dd>
+            <dt className="opacity-60">{t('bitrate')}</dt>
+            <dd>{bitrateKbps ? `${bitrateKbps} kbps` : t('unknown')}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">Output</dt>
+            <dt className="opacity-60">{t('output')}</dt>
             <dd className="truncate text-right">
-              {outputInfo?.deviceName ?? 'system'}
-              {outputInfo?.isUsbDac ? ' (USB DAC)' : ''}
+              {outputInfo?.deviceName ?? t('system')}
+              {outputInfo?.isUsbDac ? ` (${t('usbDac')})` : ''}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">Device rate</dt>
+            <dt className="opacity-60">{t('deviceRateLabel')}</dt>
             <dd>
               {outputInfo?.sampleRate
                 ? `${Math.round(outputInfo.sampleRate / 1000)} kHz`
-                : 'unknown'}
+                : t('unknown')}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">ReplayGain</dt>
+            <dt className="opacity-60">{t('replayGain')}</dt>
             <dd>
               {gainDb != null && gainMode !== 'off'
                 ? `${gainMode} ${gainDb > 0 ? '+' : ''}${gainDb.toFixed(1)} dB`
-                : 'no tag'}
+                : t('noTag')}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">DSP</dt>
-            <dd>{bitPerfect ? 'bypassed' : 'active when effects are on'}</dd>
+            <dt className="opacity-60">{t('dspState')}</dt>
+            <dd>{bitPerfect ? t('dspBypassed') : t('dspActive')}</dd>
           </div>
         </dl>
         <p className="mt-2 text-[10px] leading-snug opacity-60">
-          Streamed ReplayGain only appears when the provider supplies a reliable
-          tag. Local files and finished downloads read their tags directly.
+          {t('streamedReplayGainNote')}
         </p>
       </details>
 
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-sm font-extrabold">
-          <Sliders size={16} /> EQ &amp; Sound
+          <Sliders size={16} /> {t('eqAndSound')}
           <ClipLight />
         </span>
         <button
@@ -237,7 +233,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           className="flex min-h-[44px] items-center gap-1 rounded-md bg-black/25 px-2.5 text-xs font-bold active:scale-95"
           onClick={resetDsp}
         >
-          <RotateCcw size={13} /> Reset
+          <RotateCcw size={13} /> {t('reset')}
         </button>
       </div>
 
@@ -262,7 +258,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
 
       <div className="rounded-xl bg-black/25 p-3">
         <div className="flex items-center justify-between text-xs font-bold">
-          <span>Playback speed</span>
+          <span>{t('playbackSpeed')}</span>
           <span className="font-mono">{playbackSpeed.toFixed(2)}x</span>
         </div>
         <input
@@ -271,12 +267,12 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           max={2}
           step={0.05}
           value={playbackSpeed}
-          aria-label="Playback speed"
+          aria-label={t('playbackSpeed')}
           onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
           className="accent-primary mt-1 h-11 w-full"
         />
         <label className="mt-1 flex min-h-[44px] items-center justify-between gap-3 text-xs font-bold">
-          <span>Preserve pitch</span>
+          <span>{t('preservePitch')}</span>
           <input
             type="checkbox"
             checked={preservePitch}
@@ -299,7 +295,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
       </div>
 
       <div className="rounded-xl bg-black/25 p-3">
-        <div className="mb-2 text-xs font-bold">5-Band Equalizer</div>
+        <div className="mb-2 text-xs font-bold">{t('equalizer')}</div>
         <div className="space-y-2">
           {EQ_LABELS.map((label, idx) => (
             <div key={label} className="flex items-center gap-2 text-xs">
@@ -324,7 +320,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
       <div className="grid grid-cols-2 gap-2.5">
         <div className="rounded-xl bg-black/25 p-3">
           <div className="mb-1 flex justify-between text-xs font-bold">
-            <span>Bass Boost</span>
+            <span>{t('bassBoost')}</span>
             <span>+{bassBoostDb} dB</span>
           </div>
           <input
@@ -339,7 +335,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
         </div>
         <div className="rounded-xl bg-black/25 p-3">
           <div className="mb-1 flex justify-between text-xs font-bold">
-            <span>Loudness</span>
+            <span>{t('loudness')}</span>
             <span>+{loudnessBoostDb} dB</span>
           </div>
           <input
