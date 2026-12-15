@@ -3,6 +3,7 @@ use crate::history::HistoryDb;
 
 impl HistoryDb {
     pub async fn entries(&self, limit: i64, offset: i64) -> Result<Vec<HistoryEntry>, String> {
+        let pool = self.pool().await;
         sqlx::query_as::<_, HistoryEntryRow>(
             "SELECT e.play_id, e.provider, e.provider_id, \
              t.title, t.artists, t.album_title, t.duration_ms, t.artwork_url, \
@@ -17,7 +18,7 @@ impl HistoryDb {
         )
         .bind(limit)
         .bind(offset)
-        .fetch_all(self.pool())
+        .fetch_all(&*pool)
         .await
         .map_err(|err| format!("Failed to fetch recent plays: {err}"))?
         .into_iter()
@@ -26,8 +27,9 @@ impl HistoryDb {
     }
 
     pub async fn count_plays(&self) -> Result<i64, String> {
+        let pool = self.pool().await;
         sqlx::query_scalar("SELECT COUNT(*) FROM play_events WHERE kind = 'started'")
-            .fetch_one(self.pool())
+            .fetch_one(&*pool)
             .await
             .map_err(|err| format!("Failed to count plays: {err}"))
     }
@@ -47,7 +49,7 @@ mod tests {
 
     #[tokio::test]
     async fn entries_returns_track_metadata_with_each_play() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
 
         db.record_event(PlayEvent {
             play_id: "play-1".into(),
@@ -102,7 +104,7 @@ mod tests {
 
     #[tokio::test]
     async fn entries_orders_newest_first() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_finished_play(&db, "play-1", "First", 1000).await;
         fixtures::seed_finished_play(&db, "play-2", "Second", 5000).await;
         fixtures::seed_finished_play(&db, "play-3", "Third", 9000).await;
@@ -114,7 +116,7 @@ mod tests {
 
     #[tokio::test]
     async fn entries_paginates_with_limit_and_offset() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_finished_play(&db, "play-1", "First", 1000).await;
         fixtures::seed_finished_play(&db, "play-2", "Second", 5000).await;
         fixtures::seed_finished_play(&db, "play-3", "Third", 9000).await;
@@ -128,7 +130,7 @@ mod tests {
 
     #[tokio::test]
     async fn entries_includes_interrupted_plays() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_started(&db, "play-1", "Interrupted", 1000).await;
 
         let entries = db.entries(10, 0).await.unwrap();
@@ -140,7 +142,7 @@ mod tests {
 
     #[tokio::test]
     async fn seeking_while_paused_does_not_count_as_listening_time() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_events_for(
             &db,
             "play-1",
@@ -162,7 +164,7 @@ mod tests {
 
     #[tokio::test]
     async fn entries_record_the_position_a_play_was_abandoned_at() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_events_for(
             &db,
             "play-1",
@@ -200,7 +202,7 @@ mod tests {
 
     #[tokio::test]
     async fn count_plays_counts_plays() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_finished_play(&db, "play-1", "First", 1000).await;
         fixtures::seed_finished_play(&db, "play-2", "Second", 5000).await;
 
@@ -209,7 +211,7 @@ mod tests {
 
     #[tokio::test]
     async fn delete_range_removes_plays_started_within_it_and_keeps_the_rest() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_finished_play(&db, "play-1", "First", 1000).await;
         fixtures::seed_finished_play(&db, "play-2", "Second", 5000).await;
         fixtures::seed_finished_play(&db, "play-3", "Third", 9000).await;
@@ -224,14 +226,15 @@ mod tests {
 
     #[tokio::test]
     async fn delete_range_drops_tracks_that_no_longer_have_any_plays() {
-        let db = HistoryDb(fixtures::pool().await);
+        let db = HistoryDb::new(fixtures::pool().await);
         fixtures::seed_finished_play(&db, "play-1", "Kept", 1000).await;
         fixtures::seed_finished_play(&db, "play-2", "Deleted", 5000).await;
 
         db.delete_range(5000, 6000).await.unwrap();
 
+        let pool = db.pool().await;
         let titles: Vec<String> = sqlx::query_scalar("SELECT title FROM tracks")
-            .fetch_all(&db.0)
+            .fetch_all(&*pool)
             .await
             .unwrap();
         assert_eq!(titles, ["Kept"]);

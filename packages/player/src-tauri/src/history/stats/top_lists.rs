@@ -73,6 +73,7 @@ impl HistoryDb {
         to: i64,
         limit: i64,
     ) -> Result<Vec<TopArtist>, String> {
+        let pool = self.pool().await;
         sqlx::query_as::<_, TopArtist>(
             "\
             WITH track_totals AS ( \
@@ -107,7 +108,7 @@ impl HistoryDb {
         .bind(from)
         .bind(to)
         .bind(limit)
-        .fetch_all(self.pool())
+        .fetch_all(&*pool)
         .await
         .map_err(|err| format!("Failed to aggregate top artists: {err}"))
     }
@@ -118,6 +119,7 @@ impl HistoryDb {
         to: i64,
         limit: i64,
     ) -> Result<Vec<TopAlbum>, String> {
+        let pool = self.pool().await;
         sqlx::query_as::<_, TopAlbum>(
             "\
             WITH track_totals AS ( \
@@ -157,7 +159,7 @@ impl HistoryDb {
         .bind(from)
         .bind(to)
         .bind(limit)
-        .fetch_all(self.pool())
+        .fetch_all(&*pool)
         .await
         .map_err(|err| format!("Failed to aggregate top albums: {err}"))
     }
@@ -168,6 +170,7 @@ impl HistoryDb {
         to: i64,
         limit: i64,
     ) -> Result<Vec<TopTrack>, String> {
+        let pool = self.pool().await;
         sqlx::query_as::<_, TopTrackRow>(
             "\
             WITH track_totals AS ( \
@@ -189,7 +192,7 @@ impl HistoryDb {
         .bind(from)
         .bind(to)
         .bind(limit)
-        .fetch_all(self.pool())
+        .fetch_all(&*pool)
         .await
         .map_err(|err| format!("Failed to aggregate top tracks: {err}"))?
         .into_iter()

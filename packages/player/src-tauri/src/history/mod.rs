@@ -5,15 +5,41 @@ pub mod stats;
 pub mod types;
 pub mod writes;
 
+use std::path::Path;
+
 use sqlx::sqlite::SqlitePool;
 use tauri::Manager;
+use tokio::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-pub struct HistoryDb(pub SqlitePool);
+pub struct HistoryDb {
+    pool: RwLock<SqlitePool>,
+}
 
 impl HistoryDb {
-    pub(crate) fn pool(&self) -> &SqlitePool {
-        &self.0
+    pub fn new(pool: SqlitePool) -> Self {
+        Self {
+            pool: RwLock::new(pool),
+        }
     }
+
+    pub async fn pool(&self) -> RwLockReadGuard<'_, SqlitePool> {
+        self.pool.read().await
+    }
+
+    /// Held by backup restore while the database is closed, replaced and
+    /// reopened, so no query can run against a closed or half-replaced file.
+    pub(crate) async fn write_pool(&self) -> RwLockWriteGuard<'_, SqlitePool> {
+        self.pool.write().await
+    }
+}
+
+pub(crate) async fn open_and_migrate(path: &Path) -> Result<SqlitePool, String> {
+    let pool = crate::db::open(path).await?;
+    if let Err(err) = sqlx::migrate!("./migrations/history").run(&pool).await {
+        pool.close().await;
+        return Err(format!("Failed to run history migrations: {err}"));
+    }
+    Ok(pool)
 }
 
 pub fn init_history(app_handle: tauri::AppHandle) {
@@ -26,7 +52,7 @@ pub fn init_history(app_handle: tauri::AppHandle) {
             }
         };
 
-        let pool = match crate::db::open(&data_dir.join("databases").join("history.db")).await {
+        let pool = match open_and_migrate(&data_dir.join("databases").join("history.db")).await {
             Ok(pool) => pool,
             Err(err) => {
                 log::error!("Failed to open history database: {err}");
@@ -34,12 +60,7 @@ pub fn init_history(app_handle: tauri::AppHandle) {
             }
         };
 
-        if let Err(err) = sqlx::migrate!("./migrations/history").run(&pool).await {
-            log::error!("Failed to run history migrations: {err}");
-            return;
-        }
-
-        app_handle.manage(HistoryDb(pool));
+        app_handle.manage(HistoryDb::new(pool));
         log::info!("History database initialized");
     });
 }

@@ -27,6 +27,7 @@ pub struct FirstPlay {
 
 impl HistoryDb {
     pub async fn hourly_listening_time(&self, from: i64, to: i64) -> Result<Vec<i64>, String> {
+        let pool = self.pool().await;
         let rows: Vec<(i64, i64)> = sqlx::query_as(
             "\
             SELECT \
@@ -38,7 +39,7 @@ impl HistoryDb {
         )
         .bind(from)
         .bind(to)
-        .fetch_all(self.pool())
+        .fetch_all(&*pool)
         .await
         .map_err(|err| format!("Failed to aggregate hourly stats: {err}"))?;
 
@@ -54,6 +55,7 @@ impl HistoryDb {
         from: i64,
         to: i64,
     ) -> Result<Vec<DailyListeningTime>, String> {
+        let pool = self.pool().await;
         let rows: Vec<(String, i64)> = sqlx::query_as(
             "\
             WITH RECURSIVE dates(day) AS ( \
@@ -77,7 +79,7 @@ impl HistoryDb {
         )
         .bind(from)
         .bind(to)
-        .fetch_all(self.pool())
+        .fetch_all(&*pool)
         .await
         .map_err(|err| format!("Failed to aggregate daily stats: {err}"))?;
 
@@ -88,9 +90,10 @@ impl HistoryDb {
     }
 
     pub async fn first_play_at(&self) -> Result<Option<FirstPlay>, String> {
+        let pool = self.pool().await;
         let at: Option<i64> =
             sqlx::query_scalar("SELECT MIN(at) FROM play_events WHERE kind = 'started'")
-                .fetch_one(self.pool())
+                .fetch_one(&*pool)
                 .await
                 .map_err(|err| format!("Failed to fetch first play: {err}"))?;
 

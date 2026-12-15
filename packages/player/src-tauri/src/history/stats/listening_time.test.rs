@@ -24,7 +24,7 @@ fn daily(date: &str, value: i64) -> DailyListeningTime {
 
 #[tokio::test]
 async fn credits_listening_time_to_the_hour_a_play_started_in() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     seed_play(&db, "play-1", local_time(14), 90_000).await;
 
     let stats = db.hourly_listening_time(0, i64::MAX).await.unwrap();
@@ -35,7 +35,7 @@ async fn credits_listening_time_to_the_hour_a_play_started_in() {
 
 #[tokio::test]
 async fn excludes_paused_time_from_the_hourly_total() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let start = local_time(9);
     fixtures::seed_events(
         &db,
@@ -57,7 +57,7 @@ async fn excludes_paused_time_from_the_hourly_total() {
 
 #[tokio::test]
 async fn seeking_while_playing_does_not_interrupt_listening_time() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let start = local_time(21);
     fixtures::seed_events(
         &db,
@@ -78,7 +78,7 @@ async fn seeking_while_playing_does_not_interrupt_listening_time() {
 
 #[tokio::test]
 async fn accumulates_listening_time_from_multiple_plays_in_the_same_hour() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let start = local_time(15);
     seed_play(&db, "play-1", start, 30_000).await;
     seed_play(&db, "play-2", start + 60_000, 45_000).await;
@@ -90,7 +90,7 @@ async fn accumulates_listening_time_from_multiple_plays_in_the_same_hour() {
 
 #[tokio::test]
 async fn excludes_plays_started_outside_the_requested_range() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let before = local_time(10);
     let inside = local_time(14);
     let after = local_time(22);
@@ -106,7 +106,7 @@ async fn excludes_plays_started_outside_the_requested_range() {
 
 #[tokio::test]
 async fn credits_listening_time_to_the_local_date_a_play_started_on() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     seed_play(&db, "play-1", local_date(15), 90_000).await;
 
     let stats = db
@@ -126,7 +126,7 @@ async fn credits_listening_time_to_the_local_date_a_play_started_on() {
 
 #[tokio::test]
 async fn accumulates_listening_time_from_multiple_plays_on_the_same_date() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let start = local_date(15);
     seed_play(&db, "play-1", start, 30_000).await;
     seed_play(&db, "play-2", start + 60_000, 45_000).await;
@@ -144,7 +144,7 @@ async fn accumulates_listening_time_from_multiple_plays_on_the_same_date() {
 
 #[tokio::test]
 async fn returns_dates_in_ascending_order() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     seed_play(&db, "play-later", local_date(16), 30_000).await;
     seed_play(&db, "play-earlier", local_date(14), 60_000).await;
 
@@ -165,7 +165,7 @@ async fn returns_dates_in_ascending_order() {
 
 #[tokio::test]
 async fn excludes_paused_time_from_the_daily_total() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let start = local_date(15);
     fixtures::seed_events(
         &db,
@@ -193,7 +193,7 @@ async fn excludes_paused_time_from_the_daily_total() {
 
 #[tokio::test]
 async fn excludes_days_outside_the_requested_range() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     seed_play(&db, "play-before", local_date(10), 60_000).await;
     seed_play(&db, "play-inside", local_date(15), 90_000).await;
     seed_play(&db, "play-after", local_date(20), 30_000).await;
@@ -215,7 +215,7 @@ async fn excludes_days_outside_the_requested_range() {
 
 #[tokio::test]
 async fn first_play_at_returns_the_earliest_plays_timestamp() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     seed_play(&db, "play-later", local_date(16), 30_000).await;
     seed_play(&db, "play-earlier", local_date(14), 60_000).await;
 
@@ -226,7 +226,7 @@ async fn first_play_at_returns_the_earliest_plays_timestamp() {
 
 #[tokio::test]
 async fn first_play_at_returns_none_when_there_is_no_history() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
 
     let first_play_at = db.first_play_at().await.unwrap();
 

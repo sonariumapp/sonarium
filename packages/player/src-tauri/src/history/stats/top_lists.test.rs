@@ -5,7 +5,7 @@ use crate::history::HistoryDb;
 
 #[tokio::test]
 async fn sums_listening_time_across_every_track_by_an_artist() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let believer = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .build();
@@ -24,7 +24,7 @@ async fn sums_listening_time_across_every_track_by_an_artist() {
 
 #[tokio::test]
 async fn credits_a_track_with_multiple_artists_to_every_artist_on_it() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let duet = TrackSnapshotBuilder::new("Fright Night")
         .artists(&["Ariel Pink", "Devin Lynn"])
         .build();
@@ -53,7 +53,7 @@ async fn credits_a_track_with_multiple_artists_to_every_artist_on_it() {
 
 #[tokio::test]
 async fn orders_artists_by_listening_time_and_respects_the_limit() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let maus = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .build();
@@ -76,7 +76,7 @@ async fn orders_artists_by_listening_time_and_respects_the_limit() {
 
 #[tokio::test]
 async fn takes_artwork_from_the_artists_most_played_track() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let believer = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .artwork("believer.jpg")
@@ -95,7 +95,7 @@ async fn takes_artwork_from_the_artists_most_played_track() {
 
 #[tokio::test]
 async fn leaves_artwork_empty_when_no_track_by_the_artist_has_any() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let believer = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .build();
@@ -108,7 +108,7 @@ async fn leaves_artwork_empty_when_no_track_by_the_artist_has_any() {
 
 #[tokio::test]
 async fn counts_only_plays_that_started_inside_the_range() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let believer = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .build();
@@ -125,7 +125,7 @@ async fn counts_only_plays_that_started_inside_the_range() {
 
 #[tokio::test]
 async fn sums_listening_time_across_every_track_on_an_album() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let opener = TrackSnapshotBuilder::new("Lust for Life")
         .artists(&["Iggy Pop"])
         .album("Lust for Life")
@@ -153,7 +153,7 @@ async fn sums_listening_time_across_every_track_on_an_album() {
 
 #[tokio::test]
 async fn keeps_albums_with_the_same_title_by_different_artists_apart() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let iggy = TrackSnapshotBuilder::new("The Passenger")
         .artists(&["Iggy Pop"])
         .album("Lust for Life")
@@ -190,7 +190,7 @@ async fn keeps_albums_with_the_same_title_by_different_artists_apart() {
 
 #[tokio::test]
 async fn skips_tracks_that_belong_to_no_album() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let single = TrackSnapshotBuilder::new("Sister Midnight")
         .artists(&["Iggy Pop"])
         .build();
@@ -217,7 +217,7 @@ async fn skips_tracks_that_belong_to_no_album() {
 
 #[tokio::test]
 async fn orders_albums_by_listening_time_and_respects_the_limit() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let lust = TrackSnapshotBuilder::new("The Passenger")
         .artists(&["Iggy Pop"])
         .album("Lust for Life")
@@ -259,7 +259,7 @@ async fn orders_albums_by_listening_time_and_respects_the_limit() {
 
 #[tokio::test]
 async fn takes_artwork_from_the_albums_most_played_track() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let opener = TrackSnapshotBuilder::new("Lust for Life")
         .artists(&["Iggy Pop"])
         .album("Lust for Life")
@@ -289,7 +289,7 @@ async fn takes_artwork_from_the_albums_most_played_track() {
 
 #[tokio::test]
 async fn counts_only_album_plays_that_started_inside_the_range() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let passenger = TrackSnapshotBuilder::new("The Passenger")
         .artists(&["Iggy Pop"])
         .album("Lust for Life")
@@ -316,7 +316,7 @@ async fn counts_only_album_plays_that_started_inside_the_range() {
 
 #[tokio::test]
 async fn sums_listening_time_across_repeated_plays_of_a_track() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let duet = TrackSnapshotBuilder::new("Fright Night")
         .artists(&["Ariel Pink", "Devin Lynn"])
         .artwork("fright-night.jpg")
@@ -340,7 +340,7 @@ async fn sums_listening_time_across_repeated_plays_of_a_track() {
 
 #[tokio::test]
 async fn orders_tracks_by_listening_time_and_respects_the_limit() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let believer = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .build();
@@ -379,7 +379,7 @@ async fn orders_tracks_by_listening_time_and_respects_the_limit() {
 
 #[tokio::test]
 async fn counts_only_track_plays_that_started_inside_the_range() {
-    let db = HistoryDb(fixtures::pool().await);
+    let db = HistoryDb::new(fixtures::pool().await);
     let believer = TrackSnapshotBuilder::new("Believer")
         .artists(&["John Maus"])
         .build();

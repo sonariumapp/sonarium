@@ -5,7 +5,11 @@ use crate::history::types::{PlayEvent, PlayEventKind, TrackSnapshot};
 use crate::history::HistoryDb;
 
 impl HistoryDb {
-    async fn upsert_track(&self, snapshot: &TrackSnapshot, at: i64) -> Result<i64, String> {
+    async fn upsert_track(
+        pool: &sqlx::SqlitePool,
+        snapshot: &TrackSnapshot,
+        at: i64,
+    ) -> Result<i64, String> {
         let fp = fingerprint::fingerprint(&snapshot.artists, &snapshot.title);
         let artists_json = serde_json::to_string(&snapshot.artists)
             .map_err(|err| format!("Failed to serialize artists: {err}"))?;
@@ -28,7 +32,7 @@ impl HistoryDb {
         .bind(&snapshot.artwork_url)
         .bind(at)
         .bind(at)
-        .fetch_one(self.pool())
+        .fetch_one(pool)
         .await
         .map(|row| row.get("id"))
         .map_err(|err| format!("Failed to upsert track: {err}"))
@@ -43,8 +47,9 @@ impl HistoryDb {
             ));
         }
 
+        let pool = self.pool().await;
         let track_id = match &event.snapshot {
-            Some(snapshot) => Some(self.upsert_track(snapshot, event.at).await?),
+            Some(snapshot) => Some(Self::upsert_track(&pool, snapshot, event.at).await?),
             None => None,
         };
         let provider_ref = event
@@ -65,7 +70,7 @@ impl HistoryDb {
         .bind(event.seek_to_ms)
         .bind(provider)
         .bind(provider_id)
-        .execute(self.pool())
+        .execute(&*pool)
         .await
         .map_err(|err| format!("Failed to insert event: {err}"))?;
 
@@ -73,8 +78,8 @@ impl HistoryDb {
     }
 
     pub async fn delete_range(&self, from: i64, to: i64) -> Result<(), String> {
-        let mut tx = self
-            .pool()
+        let pool = self.pool().await;
+        let mut tx = pool
             .begin()
             .await
             .map_err(|err| format!("Failed to start delete transaction: {err}"))?;
@@ -142,7 +147,7 @@ mod tests {
     }
 
     async fn db() -> HistoryDb {
-        HistoryDb(fixtures::pool().await)
+        HistoryDb::new(fixtures::pool().await)
     }
 
     #[tokio::test]
@@ -153,8 +158,9 @@ mod tests {
             .await
             .unwrap();
 
+        let pool = db.pool().await;
         let track = sqlx::query("SELECT * FROM tracks")
-            .fetch_one(db.pool())
+            .fetch_one(&*pool)
             .await
             .unwrap();
         assert_eq!(track.get::<String, _>("title"), "Creep");
@@ -162,7 +168,7 @@ mod tests {
         assert_eq!(track.get::<i64, _>("created_at"), 1000);
 
         let event = sqlx::query("SELECT * FROM play_events")
-            .fetch_one(db.pool())
+            .fetch_one(&*pool)
             .await
             .unwrap();
         assert_eq!(event.get::<String, _>("play_id"), "play-1");
@@ -200,15 +206,16 @@ mod tests {
             .await
             .unwrap();
 
+        let pool = db.pool().await;
         let count: i64 = sqlx::query("SELECT COUNT(*) as c FROM tracks")
-            .fetch_one(db.pool())
+            .fetch_one(&*pool)
             .await
             .unwrap()
             .get("c");
         assert_eq!(count, 1);
 
         let track = sqlx::query("SELECT album_title, artwork_url FROM tracks")
-            .fetch_one(db.pool())
+            .fetch_one(&*pool)
             .await
             .unwrap();
         assert_eq!(
@@ -247,11 +254,12 @@ mod tests {
             .await
             .unwrap();
 
+        let pool = db.pool().await;
         let events = sqlx::query(
             "SELECT kind, at, position_ms, seek_to_ms, track_id, provider FROM play_events \
              WHERE kind != 'started' ORDER BY at",
         )
-        .fetch_all(db.pool())
+        .fetch_all(&*pool)
         .await
         .unwrap();
 
@@ -284,8 +292,9 @@ mod tests {
             Err("Event kind 'paused' and snapshot presence do not match: only 'started' events carry a snapshot".into())
         );
 
+        let pool = db.pool().await;
         let count: i64 = sqlx::query("SELECT COUNT(*) as c FROM play_events")
-            .fetch_one(db.pool())
+            .fetch_one(&*pool)
             .await
             .unwrap()
             .get("c");

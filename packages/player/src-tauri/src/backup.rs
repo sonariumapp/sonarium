@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -16,6 +17,7 @@ const SALT_LEN: usize = 16;
 const NONCE_LEN: usize = 12;
 const KEY_LEN: usize = 32;
 const ALLOWED_EXTENSIONS: &[&str] = &["json", "db", "sqlite", "css"];
+const HISTORY_DB_RELATIVE: &str = "databases/history.db";
 const MAX_ARCHIVE_ENTRIES: usize = 1024;
 const MAX_ENTRY_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
@@ -103,7 +105,8 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> R
                 .map_err(|error| error.to_string())?
                 .to_string_lossy()
                 .replace('\\', "/");
-            let bytes = fs::read(&path).map_err(|error| format!("read {}: {error}", path.display()))?;
+            let bytes =
+                fs::read(&path).map_err(|error| format!("read {}: {error}", path.display()))?;
             out.push((relative, bytes));
         }
     }
@@ -129,7 +132,8 @@ fn create_archive_with_snapshot(
     let mut buffer = std::io::Cursor::new(Vec::new());
     {
         let mut zip = ZipWriter::new(&mut buffer);
-        let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         for (path, bytes) in &files {
             zip.start_file(path, options)
                 .map_err(|error| format!("zip {path}: {error}"))?;
@@ -153,6 +157,9 @@ pub fn create_archive(root: &Path) -> Result<(Vec<u8>, BackupInfo), String> {
 }
 
 fn safe_relative(path: &str) -> Option<PathBuf> {
+    if path.contains('\\') || path.chars().any(|character| character.is_control()) {
+        return None;
+    }
     let candidate = Path::new(path);
     if candidate.is_absolute() {
         return None;
@@ -175,7 +182,7 @@ fn safe_relative(path: &str) -> Option<PathBuf> {
     Some(clean)
 }
 
-pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, String> {
+fn parse_archive(zip_bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
     let mut archive = ZipArchive::new(std::io::Cursor::new(zip_bytes))
         .map_err(|error| format!("open archive: {error}"))?;
     if archive.len() > MAX_ARCHIVE_ENTRIES {
@@ -187,6 +194,7 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
     // Decode and validate every entry before touching the target directory so a
     // corrupt or tampered archive cannot leave a partial restore behind.
     let mut staged = Vec::with_capacity(archive.len());
+    let mut seen = HashSet::new();
     let mut total_bytes = 0u64;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
@@ -196,6 +204,9 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
         let name = entry.name().to_string();
         let relative =
             safe_relative(&name).ok_or_else(|| format!("unsafe path in archive: {name}"))?;
+        if !seen.insert(relative.clone()) {
+            return Err(format!("duplicate path in archive: {name}"));
+        }
         let declared_size = entry.size();
         if declared_size > MAX_ENTRY_BYTES || declared_size > MAX_ARCHIVE_BYTES {
             return Err(format!("backup entry is too large: {name}"));
@@ -206,7 +217,9 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
                 .saturating_mul(MAX_COMPRESSION_RATIO)
                 .saturating_add(COMPRESSION_RATIO_SLACK)
         {
-            return Err(format!("backup entry compression ratio is too high: {name}"));
+            return Err(format!(
+                "backup entry compression ratio is too high: {name}"
+            ));
         }
         let remaining = MAX_ARCHIVE_BYTES.saturating_sub(total_bytes);
         let limit = remaining.min(MAX_ENTRY_BYTES);
@@ -234,15 +247,139 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
         // restorable settings/playlist/database file must be present.
         return Err("backup archive contains no files".to_string());
     }
+    Ok(staged)
+}
 
-    let mut staged_files = Vec::with_capacity(staged.len());
+fn remove_sqlite_sidecars(path: &Path) {
+    for suffix in ["-wal", "-shm"] {
+        let mut sidecar = path.as_os_str().to_os_string();
+        sidecar.push(suffix);
+        let _ = fs::remove_file(PathBuf::from(sidecar));
+    }
+}
+
+async fn validate_restored_history_db(
+    root: &Path,
+    staged: &[(PathBuf, Vec<u8>)],
+) -> Result<(), String> {
+    let Some((_, bytes)) = staged
+        .iter()
+        .find(|(relative, _)| relative.as_path() == Path::new(HISTORY_DB_RELATIVE))
+    else {
+        return Ok(());
+    };
+    if bytes.len() < 100 || !bytes.starts_with(b"SQLite format 3\0") {
+        return Err("backup history database is not a valid SQLite file".to_string());
+    }
+
+    let backup_dir = root.join("backups");
+    let backup_dir_existed = backup_dir.exists();
+    fs::create_dir_all(&backup_dir)
+        .map_err(|error| format!("create validation directory: {error}"))?;
+    let path = backup_dir.join(format!(".restore-validate-{}.db", uuid::Uuid::new_v4()));
+    if let Err(error) = fs::write(&path, bytes) {
+        let _ = fs::remove_file(&path);
+        if !backup_dir_existed {
+            let _ = fs::remove_dir(&backup_dir);
+        }
+        return Err(format!("stage restored database for validation: {error}"));
+    }
+
+    let result = async {
+        let pool = crate::db::open(&path)
+            .await
+            .map_err(|error| format!("backup history database could not be opened: {error}"))?;
+        let check = async {
+            let tables: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' \
+                 AND name IN ('tracks', 'play_events')",
+            )
+            .fetch_one(&pool)
+            .await
+            .map_err(|error| format!("inspect backup history database: {error}"))?;
+            if tables != 2 {
+                return Err(
+                    "backup history database does not contain the Sonarium schema".to_string(),
+                );
+            }
+
+            sqlx::migrate!("./migrations/history")
+                .run(&pool)
+                .await
+                .map_err(|error| format!("migrate backup history database: {error}"))?;
+
+            let integrity: Vec<String> = sqlx::query_scalar("PRAGMA integrity_check")
+                .fetch_all(&pool)
+                .await
+                .map_err(|error| format!("check backup history database: {error}"))?;
+            if integrity.len() != 1 || integrity[0] != "ok" {
+                return Err("backup history database failed integrity check".to_string());
+            }
+
+            for (table, sql) in [
+                ("tracks", "SELECT COUNT(*) FROM tracks"),
+                ("play_events", "SELECT COUNT(*) FROM play_events"),
+                (
+                    "play_listening_time",
+                    "SELECT COUNT(*) FROM play_listening_time",
+                ),
+            ] {
+                sqlx::query_scalar::<_, i64>(sql)
+                    .fetch_one(&pool)
+                    .await
+                    .map_err(|error| {
+                        format!("backup history database is missing {table}: {error}")
+                    })?;
+            }
+            Ok(())
+        }
+        .await;
+        pool.close().await;
+        check
+    }
+    .await;
+
+    let _ = fs::remove_file(&path);
+    remove_sqlite_sidecars(&path);
+    if !backup_dir_existed {
+        let _ = fs::remove_dir(&backup_dir);
+    }
+    result
+}
+
+fn cleanup_temps(temps: &[(PathBuf, PathBuf)], from: usize) {
+    for (tmp, _) in &temps[from..] {
+        let _ = fs::remove_file(tmp);
+    }
+}
+
+fn rollback_committed(committed: &mut Vec<(PathBuf, Option<PathBuf>)>) {
+    for (target, backup) in committed.drain(..).rev() {
+        let _ = fs::remove_file(&target);
+        if let Some(backup) = backup {
+            let _ = fs::rename(backup, target);
+        }
+    }
+}
+
+fn write_staged_files(root: &Path, staged: Vec<(PathBuf, Vec<u8>)>) -> Result<BackupInfo, String> {
+    let files = staged.len();
     let mut bytes = 0usize;
-    for (relative, contents) in &staged {
-        let target = root.join(relative);
+    let mut temps: Vec<(PathBuf, PathBuf)> = Vec::with_capacity(files);
+    for (relative, contents) in staged {
+        let target = root.join(&relative);
         let Some(parent) = target.parent() else {
+            cleanup_temps(&temps, 0);
             return Err(format!("unsafe target path: {}", target.display()));
         };
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        if let Err(error) = fs::create_dir_all(parent) {
+            cleanup_temps(&temps, 0);
+            return Err(format!("create {}: {error}", parent.display()));
+        }
+        if target.is_dir() {
+            cleanup_temps(&temps, 0);
+            return Err(format!("target is a directory: {}", target.display()));
+        }
         let tmp_path = parent.join(format!(
             ".{}.restore-{}.tmp",
             target
@@ -251,57 +388,154 @@ pub fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, Stri
                 .unwrap_or("file"),
             uuid::Uuid::new_v4()
         ));
-        if let Err(error) = fs::write(&tmp_path, contents) {
-            for (path, _) in &staged_files {
-                let _ = fs::remove_file(path);
-            }
+        if let Err(error) = fs::write(&tmp_path, &contents) {
             let _ = fs::remove_file(&tmp_path);
+            cleanup_temps(&temps, 0);
             return Err(format!("write {}: {error}", target.display()));
         }
-        staged_files.push((tmp_path, target));
+        temps.push((tmp_path, target));
         bytes += contents.len();
     }
 
-    for (index, (tmp_path, target)) in staged_files.iter().enumerate() {
-        if let Err(error) = fs::rename(tmp_path, target) {
-            if target.exists() {
-                if let Err(remove_error) = fs::remove_file(target) {
-                    for (path, _) in &staged_files[index..] {
-                        let _ = fs::remove_file(path);
-                    }
-                    return Err(format!(
-                        "replace {}: {remove_error}",
-                        target.display()
-                    ));
-                }
-                if let Err(retry_error) = fs::rename(tmp_path, target) {
-                    for (path, _) in &staged_files[index..] {
-                        let _ = fs::remove_file(path);
-                    }
-                    return Err(format!(
-                        "write {}: {retry_error}",
-                        target.display()
-                    ));
-                }
-            } else {
-                for (path, _) in &staged_files[index..] {
-                    let _ = fs::remove_file(path);
-                }
-                return Err(format!("write {}: {error}", target.display()));
+    let mut committed: Vec<(PathBuf, Option<PathBuf>)> = Vec::with_capacity(files);
+    for index in 0..temps.len() {
+        let (tmp_path, target) = &temps[index];
+        let old_backup = if target.exists() {
+            let backup = target.with_file_name(format!(
+                ".{}.restore-{}.old",
+                target
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("file"),
+                uuid::Uuid::new_v4()
+            ));
+            if let Err(error) = fs::rename(target, &backup) {
+                cleanup_temps(&temps, index);
+                rollback_committed(&mut committed);
+                return Err(format!("replace {}: {error}", target.display()));
             }
+            Some(backup)
+        } else {
+            None
+        };
+        if let Err(error) = fs::rename(tmp_path, target) {
+            if let Some(backup) = &old_backup {
+                let _ = fs::rename(backup, target);
+            }
+            cleanup_temps(&temps, index);
+            rollback_committed(&mut committed);
+            return Err(format!("write {}: {error}", target.display()));
+        }
+        committed.push((target.clone(), old_backup));
+    }
+
+    for (_, backup) in committed {
+        if let Some(backup) = backup {
+            let _ = fs::remove_file(backup);
         }
     }
 
-    Ok(BackupInfo {
-        files: staged.len(),
-        bytes,
-    })
+    Ok(BackupInfo { files, bytes })
+}
+
+async fn restore_archive_with_history(
+    root: &Path,
+    zip_bytes: &[u8],
+    history: Option<&crate::history::HistoryDb>,
+) -> Result<BackupInfo, String> {
+    let staged = parse_archive(zip_bytes)?;
+    let has_history = staged
+        .iter()
+        .any(|(relative, _)| relative.as_path() == Path::new(HISTORY_DB_RELATIVE));
+    validate_restored_history_db(root, &staged).await?;
+
+    if !has_history {
+        return write_staged_files(root, staged);
+    }
+
+    // Desktop can invoke restore while the history pool is alive. Swap the
+    // pool under the write lock so no query or snapshot can observe a closed,
+    // half-replaced file or replay the old WAL over the restored database.
+    let Some(history) = history else {
+        return write_staged_files(root, staged);
+    };
+    let db_path = root.join(HISTORY_DB_RELATIVE);
+    let mut pool_guard = history.write_pool().await;
+    let old_pool = pool_guard.clone();
+    old_pool.close().await;
+
+    let write_result = write_staged_files(root, staged);
+    let info = match write_result {
+        Ok(info) => info,
+        Err(error) => {
+            if let Ok(reopened) = crate::history::open_and_migrate(&db_path).await {
+                *pool_guard = reopened;
+            }
+            return Err(error);
+        }
+    };
+
+    remove_sqlite_sidecars(&db_path);
+    match crate::history::open_and_migrate(&db_path).await {
+        Ok(pool) => {
+            *pool_guard = pool;
+            Ok(info)
+        }
+        Err(error) => {
+            if let Ok(reopened) = crate::history::open_and_migrate(&db_path).await {
+                *pool_guard = reopened;
+            }
+            Err(error)
+        }
+    }
+}
+
+pub async fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo, String> {
+    restore_archive_with_history(root, zip_bytes, None).await
 }
 
 fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
         .map_err(|error| format!("app data dir: {error}"))
+}
+
+async fn snapshot_history_db(history: &crate::history::HistoryDb, root: &Path) -> Option<Vec<u8>> {
+    // Snapshot the live SQLite database through SQLite itself so WAL contents
+    // are included and the backup is transactionally consistent.
+    let db_dir = root.join("databases");
+    if fs::create_dir_all(&db_dir).is_err() {
+        return None;
+    }
+    let tmp_path = db_dir.join(format!(".backup-{}.db", uuid::Uuid::new_v4()));
+    let quoted = tmp_path.to_string_lossy().replace('\'', "''");
+    let pool = history.pool().await;
+    match sqlx::query(sqlx::AssertSqlSafe(format!("VACUUM INTO '{quoted}'")))
+        .execute(&*pool)
+        .await
+    {
+        Ok(_) => {
+            let bytes = fs::read(&tmp_path).ok();
+            let _ = fs::remove_file(&tmp_path);
+            remove_sqlite_sidecars(&tmp_path);
+            if bytes.is_none() {
+                log::warn!("[backup] SQLite snapshot file could not be read");
+            }
+            bytes
+        }
+        Err(error) => {
+            log::warn!("[backup] SQLite snapshot failed: {error}");
+            let _ = fs::remove_file(&tmp_path);
+            remove_sqlite_sidecars(&tmp_path);
+            if let Err(checkpoint_error) = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+                .execute(&*pool)
+                .await
+            {
+                log::warn!("[backup] SQLite checkpoint failed: {checkpoint_error}");
+            }
+            None
+        }
+    }
 }
 
 #[tauri::command]
@@ -312,37 +546,10 @@ pub async fn backup_create(app: tauri::AppHandle, passphrase: String) -> Result<
     }
     let root = app_data_dir(&app)?;
 
-    // Snapshot the live SQLite database through SQLite itself so WAL contents
-    // are included and the backup is transactionally consistent.
-    let mut snapshot = None;
-    if let Some(history) = app.try_state::<crate::history::HistoryDb>() {
-        let db_dir = root.join("databases");
-        if fs::create_dir_all(&db_dir).is_ok() {
-            let tmp_path = db_dir.join(format!(".backup-{}.db", uuid::Uuid::new_v4()));
-            let quoted = tmp_path.to_string_lossy().replace('\'', "''");
-            match sqlx::query(sqlx::AssertSqlSafe(format!("VACUUM INTO '{quoted}'")))
-                .execute(history.pool())
-                .await
-            {
-                Ok(_) => {
-                    if let Ok(bytes) = fs::read(&tmp_path) {
-                        snapshot = Some(bytes);
-                    }
-                    let _ = fs::remove_file(&tmp_path);
-                }
-                Err(error) => {
-                    log::warn!("[backup] SQLite snapshot failed: {error}");
-                    let _ = fs::remove_file(&tmp_path);
-                    if let Err(checkpoint_error) = sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
-                        .execute(history.pool())
-                        .await
-                    {
-                        log::warn!("[backup] SQLite checkpoint failed: {checkpoint_error}");
-                    }
-                }
-            }
-        }
-    }
+    let snapshot = match app.try_state::<crate::history::HistoryDb>() {
+        Some(history) => snapshot_history_db(&history, &root).await,
+        None => None,
+    };
 
     let (archive, _) = create_archive_with_snapshot(&root, snapshot)?;
     let encrypted = encrypt(&passphrase, &archive)?;
@@ -351,7 +558,7 @@ pub async fn backup_create(app: tauri::AppHandle, passphrase: String) -> Result<
 
 #[tauri::command]
 #[specta::specta]
-pub fn backup_restore(
+pub async fn backup_restore(
     app: tauri::AppHandle,
     passphrase: String,
     data: String,
@@ -361,7 +568,8 @@ pub fn backup_restore(
         .map_err(|error| format!("invalid backup data: {error}"))?;
     let archive = decrypt(&passphrase, &encrypted)?;
     let root = app_data_dir(&app)?;
-    restore_archive(&root, &archive)
+    let history = app.try_state::<crate::history::HistoryDb>();
+    restore_archive_with_history(&root, &archive, history.as_deref()).await
 }
 
 #[cfg(test)]
@@ -383,10 +591,11 @@ mod tests {
         assert!(decrypt("wrong passphrase", &encrypted).is_err());
     }
 
-    #[test]
-    fn creates_and_restores_an_archive() {
+    #[tokio::test]
+    async fn creates_and_restores_an_archive() {
         let source = std::env::temp_dir().join(format!("sonarium-backup-{}", uuid::Uuid::new_v4()));
-        let target = std::env::temp_dir().join(format!("sonarium-restore-{}", uuid::Uuid::new_v4()));
+        let target =
+            std::env::temp_dir().join(format!("sonarium-restore-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(source.join("playlists")).unwrap();
         fs::create_dir_all(source.join("downloads")).unwrap();
         fs::write(source.join("settings.json"), b"{\"a\":1}").unwrap();
@@ -396,10 +605,16 @@ mod tests {
 
         let (archive, info) = create_archive(&source).unwrap();
         assert_eq!(info.files, 2);
-        restore_archive(&target, &archive).unwrap();
+        restore_archive(&target, &archive).await.unwrap();
 
-        assert_eq!(fs::read(target.join("settings.json")).unwrap(), b"{\"a\":1}");
-        assert_eq!(fs::read(target.join("playlists/index.json")).unwrap(), b"{\"p\":1}");
+        assert_eq!(
+            fs::read(target.join("settings.json")).unwrap(),
+            b"{\"a\":1}"
+        );
+        assert_eq!(
+            fs::read(target.join("playlists/index.json")).unwrap(),
+            b"{\"p\":1}"
+        );
         assert!(!target.join("downloads/track.mp3").exists());
 
         fs::remove_dir_all(source).ok();
@@ -463,15 +678,15 @@ mod tests {
         assert_eq!(error, "not a sonarium backup");
     }
 
-    #[test]
-    fn restore_rejects_a_truncated_archive_without_writing() {
+    #[tokio::test]
+    async fn restore_rejects_a_truncated_archive_without_writing() {
         let root = tempfile::tempdir().unwrap();
         fs::write(root.path().join("settings.json"), b"existing").unwrap();
 
         let archive = zip_from(&[("a.json", b"alpha"), ("b.json", b"bravo")]);
         let truncated = &archive[..archive.len() / 2];
 
-        assert!(restore_archive(root.path(), truncated).is_err());
+        assert!(restore_archive(root.path(), truncated).await.is_err());
         assert_eq!(
             fs::read(root.path().join("settings.json")).unwrap(),
             b"existing"
@@ -479,8 +694,8 @@ mod tests {
         assert!(!root.path().join("a.json").exists());
     }
 
-    #[test]
-    fn restore_rejects_a_corrupt_entry_without_partial_state() {
+    #[tokio::test]
+    async fn restore_rejects_a_corrupt_entry_without_partial_state() {
         let root = tempfile::tempdir().unwrap();
         fs::write(root.path().join("settings.json"), b"existing").unwrap();
 
@@ -494,7 +709,7 @@ mod tests {
             .expect("stored payload not found");
         archive[position] ^= 0xff;
 
-        assert!(restore_archive(root.path(), &archive).is_err());
+        assert!(restore_archive(root.path(), &archive).await.is_err());
         assert_eq!(
             fs::read(root.path().join("settings.json")).unwrap(),
             b"existing"
@@ -503,50 +718,324 @@ mod tests {
         assert!(!root.path().join("b.json").exists());
     }
 
-    #[test]
-    fn restore_rejects_path_traversal_entries_without_writing() {
+    #[tokio::test]
+    async fn restore_rejects_path_traversal_entries_without_writing() {
         let base = tempfile::tempdir().unwrap();
         let root = base.path().join("app");
         fs::create_dir_all(&root).unwrap();
 
         let archive = zip_from(&[("settings.json", b"ok"), ("../escape.json", b"pwned")]);
 
-        assert!(restore_archive(&root, &archive).is_err());
+        assert!(restore_archive(&root, &archive).await.is_err());
         assert!(!root.join("settings.json").exists());
         assert!(!base.path().join("escape.json").exists());
     }
 
-    #[test]
-    fn restore_rejects_an_empty_archive() {
+    #[tokio::test]
+    async fn restore_rejects_an_empty_archive() {
         let root = tempfile::tempdir().unwrap();
         let archive = zip_from(&[]);
 
-        let error = restore_archive(root.path(), &archive).unwrap_err();
+        let error = restore_archive(root.path(), &archive).await.unwrap_err();
         assert_eq!(error, "backup archive contains no files");
     }
 
-    #[test]
-    fn restore_rejects_an_archive_without_restorable_files() {
+    #[tokio::test]
+    async fn restore_rejects_an_archive_without_restorable_files() {
         // The format has no manifest. The guard is that at least one allowed
         // settings/playlist/database file has to be present.
         let root = tempfile::tempdir().unwrap();
         let archive = zip_from(&[("README.txt", b"not a backup")]);
 
-        assert!(restore_archive(root.path(), &archive).is_err());
+        assert!(restore_archive(root.path(), &archive).await.is_err());
         assert!(!root.path().join("README.txt").exists());
     }
 
-    #[test]
-    fn restore_ignores_explicit_directory_entries() {
+    #[tokio::test]
+    async fn restore_ignores_explicit_directory_entries() {
         let root = tempfile::tempdir().unwrap();
         let archive = zip_from(&[("playlists/", b""), ("playlists/index.json", b"{\"p\":1}")]);
 
-        let info = restore_archive(root.path(), &archive).unwrap();
+        let info = restore_archive(root.path(), &archive).await.unwrap();
 
         assert_eq!(info.files, 1);
         assert_eq!(
             fs::read(root.path().join("playlists/index.json")).unwrap(),
             b"{\"p\":1}"
         );
+    }
+    async fn file_history_setup(root: &Path) -> crate::history::HistoryDb {
+        let pool = crate::history::open_and_migrate(&root.join(HISTORY_DB_RELATIVE))
+            .await
+            .unwrap();
+        crate::history::HistoryDb::new(pool)
+    }
+
+    async fn old_schema_history_bytes(dir: &Path) -> Vec<u8> {
+        let path = dir.join("old-history.db");
+        let pool = crate::db::open(&path).await.unwrap();
+        sqlx::migrate!("./migrations/history")
+            .run(&pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO tracks (fingerprint, title, artists, created_at, updated_at) \
+             VALUES ('fp-old', 'Old Copy', '[\"Old Artist\"]', 1000, 1000)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO play_events (play_id, track_id, kind, at, position_ms) \
+             VALUES ('old-play', 1, 'started', 1000, 0)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO play_events (play_id, track_id, kind, at, position_ms) \
+             VALUES ('old-play', 1, 'finished', 2000, 1000)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        // Simulate a backup taken by a release before the listening-time view
+        // migration (schema version 1).
+        sqlx::query("DROP VIEW play_listening_time")
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("DELETE FROM _sqlx_migrations WHERE version = 2")
+            .execute(&pool)
+            .await
+            .unwrap();
+        pool.close().await;
+        let bytes = fs::read(&path).unwrap();
+        remove_sqlite_sidecars(&path);
+        bytes
+    }
+
+    #[tokio::test]
+    async fn duplicate_zip_entries_collapse_to_a_single_restored_file() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("settings.json"), b"existing").unwrap();
+        // ZipWriter refuses duplicate names, so build a normal archive and
+        // rewrite the equal-length second filename in both headers to create a
+        // duplicate-entry zip (as a tampered archive could contain).
+        let mut archive = zip_from(&[("a.json", b"one"), ("b.json", b"two")]);
+        for index in 0..archive.len().saturating_sub(5) {
+            if &archive[index..index + 6] == b"b.json" {
+                archive[index..index + 6].copy_from_slice(b"a.json");
+            }
+        }
+
+        // The zip reader collapses duplicate names to one entry; restore must
+        // write that single entry and never process the same path twice.
+        let info = restore_archive(root.path(), &archive).await.unwrap();
+        assert_eq!(info.files, 1);
+        let restored = fs::read(root.path().join("a.json")).unwrap();
+        assert!(restored == b"one" || restored == b"two");
+        assert_eq!(
+            fs::read(root.path().join("settings.json")).unwrap(),
+            b"existing"
+        );
+    }
+
+    #[test]
+    fn refuses_backslash_paths_and_skipped_directories() {
+        for path in [
+            "..\\escape.json",
+            "sub\\settings.json",
+            "plugins/state.json",
+            "downloads/track.json",
+            "backups/old.json",
+            "node_modules/pkg/data.json",
+        ] {
+            assert!(safe_relative(path).is_none(), "{path} must be rejected");
+        }
+    }
+
+    #[tokio::test]
+    async fn restore_rejects_backslash_archive_entries_without_writing() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("settings.json"), b"existing").unwrap();
+        let archive = zip_from(&[("settings.json", b"new"), ("..\\escape.json", b"pwned")]);
+
+        assert!(restore_archive(root.path(), &archive).await.is_err());
+        assert_eq!(
+            fs::read(root.path().join("settings.json")).unwrap(),
+            b"existing"
+        );
+    }
+
+    #[tokio::test]
+    async fn restore_rejects_malformed_history_databases_and_preserves_live_state() {
+        let root = tempfile::tempdir().unwrap();
+        let db = file_history_setup(root.path()).await;
+        crate::history::fixtures::seed_finished_play(&db, "live-play", "Live", 1000).await;
+        fs::write(root.path().join("settings.json"), b"existing").unwrap();
+
+        let old_schema = old_schema_history_bytes(root.path()).await;
+        let mut corrupt_header = b"SQLite format 3\0".to_vec();
+        corrupt_header.resize(128, 0xAA);
+        let mut truncated = old_schema.clone();
+        truncated.truncate(256);
+
+        for bad in [
+            Vec::new(),
+            b"not a sqlite database".to_vec(),
+            corrupt_header,
+            truncated,
+        ] {
+            let archive = zip_from(&[
+                ("settings.json", b"new"),
+                (HISTORY_DB_RELATIVE, bad.as_slice()),
+            ]);
+            let error = restore_archive_with_history(root.path(), &archive, Some(&db))
+                .await
+                .unwrap_err();
+            assert!(error.contains("history database"), "{error}");
+            assert_eq!(
+                fs::read(root.path().join("settings.json")).unwrap(),
+                b"existing"
+            );
+            assert_eq!(db.count_plays().await.unwrap(), 1);
+            let entries = db.entries(10, 0).await.unwrap();
+            assert_eq!(entries[0].title, "Live");
+        }
+    }
+
+    #[tokio::test]
+    async fn restore_rejects_valid_sqlite_without_sonarium_tables() {
+        let root = tempfile::tempdir().unwrap();
+        let db = file_history_setup(root.path()).await;
+        crate::history::fixtures::seed_finished_play(&db, "live-play", "Live", 1000).await;
+
+        let foreign_dir = tempfile::tempdir().unwrap();
+        let foreign_path = foreign_dir.path().join("foreign.db");
+        let foreign_pool = crate::db::open(&foreign_path).await.unwrap();
+        sqlx::query("CREATE TABLE unrelated (id INTEGER PRIMARY KEY, value TEXT)")
+            .execute(&foreign_pool)
+            .await
+            .unwrap();
+        foreign_pool.close().await;
+        let foreign_bytes = fs::read(&foreign_path).unwrap();
+
+        let archive = zip_from(&[(HISTORY_DB_RELATIVE, foreign_bytes.as_slice())]);
+        let error = restore_archive_with_history(root.path(), &archive, Some(&db))
+            .await
+            .unwrap_err();
+        assert!(error.contains("Sonarium schema"), "{error}");
+        assert_eq!(db.count_plays().await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn restore_migrates_an_older_history_schema_and_swaps_the_live_pool() {
+        let source = tempfile::tempdir().unwrap();
+        let old_bytes = old_schema_history_bytes(source.path()).await;
+
+        let root = tempfile::tempdir().unwrap();
+        let db = file_history_setup(root.path()).await;
+        crate::history::fixtures::seed_finished_play(&db, "live-only", "Live Only", 1000).await;
+
+        let archive = zip_from(&[
+            (HISTORY_DB_RELATIVE, old_bytes.as_slice()),
+            ("settings.json", b"{\"restored\":true}"),
+        ]);
+        let info = restore_archive_with_history(root.path(), &archive, Some(&db))
+            .await
+            .unwrap();
+        assert_eq!(info.files, 2);
+        assert_eq!(
+            fs::read(root.path().join("settings.json")).unwrap(),
+            b"{\"restored\":true}"
+        );
+
+        // The live pool must point at the restored database, not the old inode.
+        let entries = db.entries(10, 0).await.unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].title, "Old Copy");
+
+        // The older schema was migrated in place, so the view exists.
+        let pool = db.pool().await;
+        let listened: Vec<i64> = sqlx::query_scalar("SELECT ms_played FROM play_listening_time")
+            .fetch_all(&*pool)
+            .await
+            .unwrap();
+        assert_eq!(listened, vec![1000]);
+        drop(pool);
+
+        // New writes keep working after the swap.
+        db.record_event(crate::history::types::PlayEvent {
+            play_id: "after-restore".into(),
+            kind: crate::history::types::PlayEventKind::Started,
+            at: 3000,
+            position_ms: 0,
+            seek_to_ms: None,
+            snapshot: Some(crate::history::fixtures::track_snapshot("After Restore")),
+        })
+        .await
+        .unwrap();
+        assert_eq!(db.count_plays().await.unwrap(), 2);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn snapshot_history_db_includes_wal_writes_under_concurrent_writes() {
+        use std::sync::Arc;
+
+        let root = tempfile::tempdir().unwrap();
+        let db = Arc::new(file_history_setup(root.path()).await);
+        crate::history::fixtures::seed_finished_play(&db, "before", "Before", 1000).await;
+
+        let mut writers = Vec::new();
+        for worker in 0..4 {
+            let db = Arc::clone(&db);
+            writers.push(tokio::spawn(async move {
+                for index in 0..15 {
+                    let play_id = format!("writer-{worker}-{index}");
+                    crate::history::fixtures::seed_finished_play(
+                        &db,
+                        &play_id,
+                        "Concurrent",
+                        2000 + index * 10,
+                    )
+                    .await;
+                    tokio::task::yield_now().await;
+                }
+            }));
+        }
+
+        let snapshot_db = Arc::clone(&db);
+        let snapshot_root = root.path().to_path_buf();
+        let snapshot_task =
+            tokio::spawn(async move { snapshot_history_db(&snapshot_db, &snapshot_root).await });
+        let snapshot = snapshot_task.await.unwrap().expect("snapshot bytes");
+        for writer in writers {
+            writer.await.unwrap();
+        }
+
+        assert_eq!(db.count_plays().await.unwrap(), 1 + 4 * 15);
+
+        let snapshot_dir = tempfile::tempdir().unwrap();
+        let snapshot_path = snapshot_dir.path().join("snapshot.db");
+        fs::write(&snapshot_path, &snapshot).unwrap();
+        let pool = crate::db::open(&snapshot_path).await.unwrap();
+        let integrity: Vec<String> = sqlx::query_scalar("PRAGMA integrity_check")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(integrity, vec!["ok"]);
+        let before: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM play_events WHERE play_id = 'before'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(before, 2);
+        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM play_events")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert!(total >= 2);
+        pool.close().await;
     }
 }
