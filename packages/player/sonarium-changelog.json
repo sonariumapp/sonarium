@@ -1,6 +1,36 @@
 [
   {
     "date": "2026-12-15",
+    "description": "backup restore validates and migrates the history database before replacing live files, swaps the live SQLite pool safely, clears stale WAL/SHM sidecars, rejects malformed, truncated, duplicate or backslash archives, and snapshots WAL state under concurrent writes",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Backup",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
+    "description": "SSRF hardening now rejects IPv4-mapped, numeric IPv4 and tunnel IPv6 forms, filters mixed public/private DNS answers, revalidates redirects across all native clients and runs the stream proxy through the same URL validator",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15",
     "description": "native audio customization applies preamp and playback speed/pitch, DSP bypass neutralises native effects, and USB DAC diagnostics are clearly non-exclusive",
     "type": "feat",
     "tags": [
@@ -46,7 +76,7 @@
   },
   {
     "date": "2026-12-15",
-    "description": "Hide Slop now includes the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist, with attribution notices and a refresh script",
+    "description": "Hide Slop now explains matches and shows its sources, uses one filter across search and dashboard shelves, and includes the Soul Over AI directory and Cevval YouTube blocklist while leaving playlists, favorites and the queue unfiltered",
     "type": "feat",
     "tags": [
       {

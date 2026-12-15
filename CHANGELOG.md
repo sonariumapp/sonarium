@@ -34,12 +34,13 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 
 ### audit fixes
 
-- Hide Slop now includes the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist, with attribution notices and a refresh script. Dashboard albums, mixes, history and top artists also respect the filter.
+- Hide Slop uses one filter engine across search, recommendations and dashboard shelves, including the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist. Matches explain their source and field, Settings shows list sources and snapshot metadata, and playlists, favorites and the queue stay unfiltered.
 - cancelled or removed items can no longer start later; recovery retries the failed provider with fresh candidates; single-item repeat-all loops correctly; shuffle order and play-next survive restarts.
 - native play/pause state events are no longer echoed back as commands, so a quick resume is not cancelled by a stale pause.
-- download cancellation, clear-all, queueing and metadata writes are serialized behind run tokens; backup restore reloads immediately under an operation lock and uses bounded, allowlisted archives.
+- download cancellation, clear-all, queueing and metadata writes are serialized behind run tokens.
+- backup restore reloads immediately under an operation lock and uses bounded, allowlisted archives with duplicate/backslash path rejection. The history database is validated and migrated before live files are touched, the live SQLite pool is swapped under a write lock, stale WAL/SHM sidecars are removed and partial commits are rolled back; backups snapshot WAL state with `VACUUM INTO` under concurrent writes.
 - route params are encoded safely for IDs with special characters; empty search arrays no longer render empty tabs; invalid locales fall back to English; missing locale keys are filled; mobile settings and dialogs are localized; the settings scroll spy no longer crashes; textarea settings use a real multiline textarea.
-- native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, bound response sizes, redact signed URLs and restrict Jam from reading or changing protected settings.
+- native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, including numeric/IPv4-mapped/tunnel IPv6 forms and mixed public/private DNS answers; the stream proxy now shares the same URL predicate, loopback allowlisting is exact, and responses are bounded, signed URLs redacted and Jam restricted from protected settings.
 - plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
 - native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
 - rapid next/previous taps no longer start a provider resolution and rewrite the whole queue for every intermediate track; the previous source stays audible until the chosen item resolves, auto-advance still resolves immediately, and two upcoming tracks are prefetched.
