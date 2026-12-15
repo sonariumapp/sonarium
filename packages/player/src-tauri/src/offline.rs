@@ -120,11 +120,11 @@ fn persisted_strict_offline(path: &Path) -> Option<bool> {
 }
 
 #[cfg(test)]
+pub(crate) static OFFLINE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-
-    static GLOBAL_STATE_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn recognises_loopback_hosts() {
@@ -189,7 +189,7 @@ mod tests {
 
     #[test]
     fn process_flag_round_trips() {
-        let _guard = GLOBAL_STATE_LOCK.lock().unwrap();
+        let _guard = OFFLINE_TEST_LOCK.lock().unwrap();
         set_strict_offline_enabled(true);
         assert!(is_strict_offline());
         set_strict_offline_enabled(false);

@@ -130,6 +130,14 @@ struct ServerContext {
     downloads_dir: std::path::PathBuf,
 }
 
+fn validate_stream_target(target_url: &reqwest::Url) -> Result<(), String> {
+    crate::offline::check_url(target_url)?;
+    // The proxy is an SSRF boundary: reject non-HTTP schemes, cleartext remote
+    // hosts and every private/loopback literal. Hostnames are still checked by
+    // the filtered DNS resolver on the shared client.
+    crate::net::validate_http_url(target_url, false)
+}
+
 async fn proxy_stream(
     State(ctx): State<ServerContext>,
     Path(encoded_url): Path<String>,
@@ -148,41 +156,13 @@ async fn proxy_stream(
         Ok(parsed) => parsed,
         Err(_) => {
             log::error!("[StreamServer] Invalid target URL");
-            return error_response(
-                StatusCode::BAD_REQUEST,
-                "Invalid URL".to_string(),
-                &headers,
-            );
+            return error_response(StatusCode::BAD_REQUEST, "Invalid URL".to_string(), &headers);
         }
     };
 
-    if let Err(message) = crate::offline::check_url(&target_url) {
+    if let Err(message) = validate_stream_target(&target_url) {
         log::warn!("[StreamServer] {message}");
         return error_response(StatusCode::FORBIDDEN, message, &headers);
-    }
-
-    if target_url.scheme() == "http"
-        && !crate::net::is_allowed_cleartext_host(target_url.host_str())
-    {
-        let host = target_url.host_str().unwrap_or("<unknown>");
-        log::warn!("[StreamServer] Blocked cleartext HTTP outside loopback: {host}");
-        return error_response(
-            StatusCode::FORBIDDEN,
-            format!("Blocked cleartext HTTP outside loopback: {host}"),
-            &headers,
-        );
-    }
-
-    if target_url
-        .host_str()
-        .is_some_and(crate::net::is_private_target)
-    {
-        log::warn!("[StreamServer] Blocked private network target");
-        return error_response(
-            StatusCode::FORBIDDEN,
-            "Blocked private network target".to_string(),
-            &headers,
-        );
     }
 
     if crate::adblock::is_blocked_host(&target_url) {
@@ -211,10 +191,7 @@ async fn proxy_stream(
         Ok(response) => response,
         Err(err) => {
             // Never include the signed upstream URL in logs or responses.
-            log::error!(
-                "[StreamServer] Request failed: {}",
-                err.without_url()
-            );
+            log::error!("[StreamServer] Request failed: {}", err.without_url());
             return error_response(
                 StatusCode::BAD_GATEWAY,
                 "Failed to fetch stream".to_string(),
@@ -387,10 +364,7 @@ fn is_allowed_media_path(path: &std::path::Path) -> bool {
     extension_ok && under_storage
 }
 
-async fn serve_media_file(
-    Path(encoded_path): Path<String>,
-    headers: HeaderMap,
-) -> Response<Body> {
+async fn serve_media_file(Path(encoded_path): Path<String>, headers: HeaderMap) -> Response<Body> {
     let decoded = match decode_local_path(&encoded_path) {
         Ok(value) => value,
         Err(message) => {
@@ -400,7 +374,11 @@ async fn serve_media_file(
     let canonical = match tokio::fs::canonicalize(&decoded).await {
         Ok(path) => path,
         Err(_) => {
-            return error_response(StatusCode::NOT_FOUND, "File not found".to_string(), &headers);
+            return error_response(
+                StatusCode::NOT_FOUND,
+                "File not found".to_string(),
+                &headers,
+            );
         }
     };
     if !is_allowed_media_path(&canonical) {
@@ -416,7 +394,11 @@ async fn serve_media_file(
         .unwrap_or("track");
     match tokio::fs::File::open(&canonical).await {
         Ok(file) => serve_opened_file(file, display_name, &headers).await,
-        Err(_) => error_response(StatusCode::NOT_FOUND, "File not found".to_string(), &headers),
+        Err(_) => error_response(
+            StatusCode::NOT_FOUND,
+            "File not found".to_string(),
+            &headers,
+        ),
     }
 }
 
@@ -634,6 +616,36 @@ mod tests {
             user_agent_for_url("https://example.com/audio.mp3?c=IOS"),
             USER_AGENT
         );
+    }
+
+    #[test]
+    fn blocks_ssrf_targets_before_proxying() {
+        let url = |value: &str| reqwest::Url::parse(value).unwrap();
+        let _guard = crate::offline::OFFLINE_TEST_LOCK.lock().unwrap();
+        crate::offline::set_strict_offline_enabled(false);
+
+        assert!(validate_stream_target(&url("https://example.com/audio.flac")).is_ok());
+        for target in [
+            "file:///etc/passwd",
+            "ftp://example.com/audio.flac",
+            "http://example.com/audio.flac",
+            "http://127.0.0.1:9100/stream/x",
+            "https://127.0.0.1/audio",
+            "https://192.168.1.1/audio",
+            "https://[::1]/audio",
+            "https://[::ffff:127.0.0.1]/audio",
+            "https://[64:ff9b::192.168.1.1]/audio",
+        ] {
+            assert!(
+                validate_stream_target(&url(target)).is_err(),
+                "{target} must be rejected by the stream proxy"
+            );
+        }
+
+        crate::offline::set_strict_offline_enabled(true);
+        let error = validate_stream_target(&url("https://example.com/audio.flac")).unwrap_err();
+        assert!(error.contains("strict offline mode"), "{error}");
+        crate::offline::set_strict_offline_enabled(false);
     }
 
     #[test]

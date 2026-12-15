@@ -14,13 +14,13 @@ pub fn is_flatpak() -> bool {
     std::env::var("FLATPAK_ID").is_ok()
 }
 
-
 fn confine_to_app_data(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
     let root = app
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to resolve app data directory: {error}"))?;
-    fs::create_dir_all(&root).map_err(|error| format!("Failed to create app data directory: {error}"))?;
+    fs::create_dir_all(&root)
+        .map_err(|error| format!("Failed to create app data directory: {error}"))?;
     let root_canon = fs::canonicalize(&root).map_err(|error| error.to_string())?;
     let absolute = if path.is_absolute() {
         path.to_path_buf()
@@ -736,6 +736,30 @@ mod tests {
         #[test]
         fn rejects_unparseable_urls() {
             assert!(check_download_url("not a url", false).is_err());
+        }
+
+        #[test]
+        fn rejects_private_scheme_and_cleartext_remote_downloads() {
+            for target in [
+                "file:///etc/passwd",
+                "ftp://example.com/a.mp3",
+                "http://example.com/a.mp3",
+                "https://192.168.1.1/a.mp3",
+                "https://10.0.0.1/a.mp3",
+                "https://[fc00::1]/a.mp3",
+                "https://[::ffff:127.0.0.1]/a.mp3",
+                "https://[64:ff9b::192.168.1.1]/a.mp3",
+            ] {
+                assert!(
+                    check_download_url(target, false).is_err(),
+                    "{target} must be rejected"
+                );
+            }
+            assert!(check_download_url("https://example.com/a.mp3", false).is_ok());
+            assert!(
+                check_download_url("https://[::ffff:127.0.0.1]/a.mp3", true).is_err(),
+                "mapped loopback is not on the loopback allowlist"
+            );
         }
 
         #[test]

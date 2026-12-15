@@ -47,8 +47,7 @@ fn check_artwork_url(url: &str, strict_offline: bool) -> Result<reqwest::Url, Mp
     let parsed = reqwest::Url::parse(url).map_err(|err| error(ACK_ERROR_ARG, &err.to_string()))?;
     crate::offline::check_url_with(&parsed, strict_offline)
         .map_err(|err| error(ACK_ERROR_SYSTEM, &err))?;
-    crate::net::validate_http_url(&parsed, true)
-        .map_err(|err| error(ACK_ERROR_SYSTEM, &err))?;
+    crate::net::validate_http_url(&parsed, true).map_err(|err| error(ACK_ERROR_SYSTEM, &err))?;
     Ok(parsed)
 }
 
@@ -141,5 +140,22 @@ mod tests {
     fn rejects_invalid_artwork_urls() {
         let err = check_artwork_url("not a url", true).expect_err("invalid URL must fail");
         assert_eq!(err.code, ACK_ERROR_ARG);
+    }
+
+    #[test]
+    fn rejects_private_and_cleartext_remote_artwork() {
+        for target in [
+            "file:///etc/passwd",
+            "http://example.com/cover.jpg",
+            "https://192.168.1.1/cover.jpg",
+            "https://[::ffff:127.0.0.1]/cover.jpg",
+            "https://[64:ff9b::10.0.0.1]/cover.jpg",
+        ] {
+            assert!(
+                check_artwork_url(target, false).is_err(),
+                "{target} must be rejected"
+            );
+        }
+        assert!(check_artwork_url("https://i.scdn.co/image/cover", false).is_ok());
     }
 }
