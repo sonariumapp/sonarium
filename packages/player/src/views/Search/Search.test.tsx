@@ -1,10 +1,13 @@
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { afterEach } from 'vitest';
 
 import App from '../../App';
 import { routeTree } from '../../routeTree.gen';
 import { providersHost } from '../../services/providersHost';
+import { HIDE_SLOP_SETTING_ID } from '../../services/slopFilter';
+import { setSetting } from '../../stores/settingsStore';
 import { MetadataProviderBuilder } from '../../test/builders/MetadataProviderBuilder';
 import { SearchWrapper } from './Search.test-wrapper';
 
@@ -13,6 +16,10 @@ const user = userEvent.setup();
 describe('Search view', () => {
   beforeEach(() => {
     providersHost.clear();
+  });
+
+  afterEach(async () => {
+    await setSetting(HIDE_SLOP_SETTING_ID, true);
   });
 
   it('(Snapshot) renders the search view', async () => {
@@ -99,6 +106,77 @@ describe('Search view', () => {
     expect(
       screen.queryByRole('tab', { name: 'Tracks' }),
     ).not.toBeInTheDocument();
+  });
+
+  const registerSlopSearchProvider = () => {
+    const source = { provider: 'slop-search-provider', id: '1' };
+    providersHost.register(
+      MetadataProviderBuilder.bioStyleProvider()
+        .withId('slop-search-provider')
+        .withSearch(async () => ({
+          albums: [
+            {
+              title: 'Suno AI Album',
+              artists: [{ name: 'Suno AI', source }],
+              source: { ...source, id: 'album-slop' },
+            },
+            {
+              title: 'Real Album',
+              artists: [{ name: 'Real Artist', source }],
+              source: { ...source, id: 'album-real' },
+            },
+          ],
+          artists: [
+            {
+              name: '1950 SoulClub',
+              source: { ...source, id: 'artist-slop' },
+            },
+            {
+              name: 'Real Artist',
+              source: { ...source, id: 'artist-real' },
+            },
+          ],
+          tracks: [
+            {
+              title: 'AI Generated Song',
+              artists: [{ name: 'Real Artist', source }],
+              source: { ...source, id: 'track-slop' },
+            },
+            {
+              title: 'Real Song',
+              artists: [{ name: 'Real Artist', source }],
+              source: { ...source, id: 'track-real' },
+            },
+          ],
+        }))
+        .build(),
+    );
+  };
+
+  it('applies Hide Slop consistently to search tracks, albums and artists', async () => {
+    registerSlopSearchProvider();
+    await SearchWrapper.mount('test');
+
+    expect(await screen.findByText('Real Album')).toBeVisible();
+    expect(screen.queryByText('Suno AI Album')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Artists' }));
+    expect(await screen.findByText('Real Artist')).toBeVisible();
+    expect(screen.queryByText('1950 SoulClub')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Tracks' }));
+    expect(await screen.findByText('Real Song')).toBeVisible();
+    expect(screen.queryByText('AI Generated Song')).not.toBeInTheDocument();
+  });
+
+  it('shows slop results again when Hide Slop is disabled', async () => {
+    await setSetting(HIDE_SLOP_SETTING_ID, false);
+    registerSlopSearchProvider();
+    await SearchWrapper.mount('test');
+
+    expect(await screen.findByText('Suno AI Album')).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: 'Artists' }));
+    expect(await screen.findByText('1950 SoulClub')).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: 'Tracks' }));
+    expect(await screen.findByText('AI Generated Song')).toBeVisible();
   });
 
   it('encodes route params for ids containing reserved URL characters', async () => {

@@ -25,9 +25,11 @@ import { haptic } from '../../services/androidMediaBridge';
 import { metadataHost } from '../../services/metadataHost';
 import { STRICT_OFFLINE_SETTING_ID } from '../../services/privacyGuard';
 import {
+  HIDE_SLOP_SETTING_ID,
   isSlopAlbum,
   isSlopArtist,
   isSlopTrack,
+  withoutSlop,
 } from '../../services/slopFilter';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { SearchEmptyState } from './SearchEmptyState';
@@ -45,17 +47,23 @@ const SearchContent: FC<{
     useSettingsStore((s) => s.getValue(STRICT_OFFLINE_SETTING_ID)),
   );
   const hideSlop = useSettingsStore(
-    (s) => s.getValue('core.appearance.hideSlop') !== false,
+    (s) => s.getValue(HIDE_SLOP_SETTING_ID) !== false,
   );
   const results = useMemo(() => {
-    if (!allResults || !hideSlop) {
+    if (!allResults) {
       return allResults;
     }
     return {
       ...allResults,
-      tracks: allResults.tracks?.filter((track) => !isSlopTrack(track)),
-      albums: allResults.albums?.filter((album) => !isSlopAlbum(album)),
-      artists: allResults.artists?.filter((artist) => !isSlopArtist(artist)),
+      tracks:
+        allResults.tracks &&
+        withoutSlop(allResults.tracks, hideSlop, isSlopTrack),
+      albums:
+        allResults.albums &&
+        withoutSlop(allResults.albums, hideSlop, isSlopAlbum),
+      artists:
+        allResults.artists &&
+        withoutSlop(allResults.artists, hideSlop, isSlopArtist),
     };
   }, [allResults, hideSlop]);
   // A failed offline search should recover on its own once the user turns

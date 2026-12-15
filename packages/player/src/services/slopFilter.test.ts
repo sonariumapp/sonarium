@@ -8,12 +8,22 @@ import {
   SOUL_OVER_AI_ARTISTS,
 } from './slopData';
 import {
+  explainSlopAlbum,
+  explainSlopArtist,
+  explainSlopArtistName,
+  explainSlopArtistText,
+  explainSlopText,
+  explainSlopTrack,
   isHideSlopEnabled,
   isSlopAlbum,
   isSlopArtist,
   isSlopArtistName,
+  isSlopArtistText,
+  isSlopRelease,
   isSlopText,
   isSlopTrack,
+  SLOP_SOURCES,
+  withoutSlop,
 } from './slopFilter';
 
 afterEach(async () => {
@@ -125,5 +135,105 @@ describe('slopFilter', () => {
     expect(isHideSlopEnabled()).toBe(true);
     await setSetting('core.appearance.hideSlop', false);
     expect(isHideSlopEnabled()).toBe(false);
+  });
+
+  it('explains which source and field matched', () => {
+    expect(explainSlopText('Suno AI', 'title')).toEqual({
+      source: 'ai-wording',
+      field: 'title',
+      value: 'Suno AI',
+    });
+    expect(explainSlopArtistName('1950 SoulClub')).toEqual({
+      source: 'soul-over-ai',
+      field: 'artist',
+      value: '1950 SoulClub',
+    });
+    expect(explainSlopArtistName('The Professor Nick Harrison')).toEqual({
+      source: 'soul-over-ai',
+      field: 'artist',
+      value: 'The Professor Nick Harrison',
+    });
+    const cevvalHandle = CEVVAL_YOUTUBE_HANDLES[0];
+    expect(explainSlopArtistName(cevvalHandle)?.source).toBe('cevval-youtube');
+    expect(explainSlopArtistName('Meshuggah')).toBeNull();
+    expect(explainSlopText('Tool')).toBeNull();
+
+    const source = { provider: 'deezer', id: '1' };
+    const track = {
+      title: 'Ordinary Title',
+      artists: [
+        {
+          name: 'Ordinary Name',
+          source: {
+            provider: 'youtube',
+            id: CEVVAL_YOUTUBE_CHANNEL_IDS[0],
+          },
+        },
+      ],
+      source,
+    };
+    expect(explainSlopTrack(track)).toEqual([
+      {
+        source: 'cevval-youtube',
+        field: 'youtube-channel',
+        value: CEVVAL_YOUTUBE_CHANNEL_IDS[0],
+      },
+    ]);
+    expect(isSlopTrack(track)).toBe(true);
+
+    expect(
+      explainSlopAlbum({
+        title: 'AI Generated Album',
+        artists: [{ name: 'Ordinary Name', source }],
+        source,
+      }),
+    ).toEqual([
+      {
+        source: 'ai-wording',
+        field: 'title',
+        value: 'AI Generated Album',
+      },
+    ]);
+    expect(
+      explainSlopArtist({
+        name: 'Ordinary Name',
+        source,
+      }),
+    ).toEqual([]);
+    expect(isSlopArtist({ name: 'Ordinary Name', source })).toBe(false);
+  });
+
+  it('matches comma-separated artist strings and release cards consistently', () => {
+    expect(isSlopArtistText('Meshuggah, Tool')).toBe(false);
+    expect(isSlopArtistText('Meshuggah, 1950 SoulClub')).toBe(true);
+    expect(explainSlopArtistText('Meshuggah, 1950 SoulClub')).toEqual({
+      source: 'soul-over-ai',
+      field: 'artist',
+      value: '1950 SoulClub',
+    });
+    expect(isSlopRelease('Ordinary Album', 'Meshuggah, 1950 SoulClub')).toBe(
+      true,
+    );
+    expect(isSlopRelease('Suno AI', 'Meshuggah')).toBe(true);
+    expect(isSlopRelease('Ordinary Album', 'Meshuggah')).toBe(false);
+  });
+
+  it('filters only when enabled and exposes list source metadata', () => {
+    const items = ['safe', 'suno ai', 'also safe'];
+    const matcher = (value: string) => isSlopText(value);
+    expect(withoutSlop(items, true, matcher)).toEqual(['safe', 'also safe']);
+    expect(withoutSlop(items, false, matcher)).toEqual(items);
+    expect(items).toEqual(['safe', 'suno ai', 'also safe']);
+
+    expect(SLOP_SOURCES.map((source) => source.id)).toEqual([
+      'ai-wording',
+      'soul-over-ai',
+      'cevval-youtube',
+    ]);
+    for (const source of SLOP_SOURCES) {
+      expect(source.snapshot).toBe(SLOP_LIST_SNAPSHOT);
+      expect(source.count).toBeGreaterThan(0);
+      expect(source.license.length).toBeGreaterThan(0);
+    }
   });
 });

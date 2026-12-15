@@ -48,9 +48,11 @@ import {
 } from '../../../services/personalizedFeed';
 import { playbackManager } from '../../../services/playback';
 import {
-  isSlopArtistName,
-  isSlopText,
+  HIDE_SLOP_SETTING_ID,
+  isSlopArtistText,
+  isSlopRelease,
   isSlopTrack,
+  withoutSlop,
 } from '../../../services/slopFilter';
 import { commands } from '../../../services/tauri/bindings';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
@@ -166,12 +168,12 @@ export const PersonalizedDashboard: FC = () => {
   const feed = usePersonalizedFeedStore((s) => s.feed);
   const feedLoading = usePersonalizedFeedStore((s) => s.loading);
   const hideSlop = useSettingsStore(
-    (s) => s.getValue('core.appearance.hideSlop') !== false,
+    (s) => s.getValue(HIDE_SLOP_SETTING_ID) !== false,
   );
   const recommendedTracks = useMemo(
     () =>
-      (feed?.recommendedTracks ?? []).filter(
-        (item) => !hideSlop || !isSlopTrack(item.track),
+      withoutSlop(feed?.recommendedTracks ?? [], hideSlop, (item) =>
+        isSlopTrack(item.track),
       ),
     [feed, hideSlop],
   );
@@ -180,35 +182,29 @@ export const PersonalizedDashboard: FC = () => {
       (feed?.artistShelves ?? [])
         .map((shelf) => ({
           ...shelf,
-          tracks: shelf.tracks.filter(
-            (track) => !hideSlop || !isSlopTrack(track),
-          ),
+          tracks: withoutSlop(shelf.tracks, hideSlop, isSlopTrack),
         }))
         .filter((shelf) => shelf.tracks.length > 0),
     [feed, hideSlop],
   );
   const similarArtists = useMemo(
     () =>
-      (feed?.similarArtists ?? []).filter(
-        (artist) => !hideSlop || !isSlopArtistName(artist.name),
+      withoutSlop(feed?.similarArtists ?? [], hideSlop, (artist) =>
+        isSlopArtistText(artist.name),
       ),
     [feed, hideSlop],
   );
   const visibleAlbums = useMemo(
     () =>
-      (feed?.albums ?? []).filter(
-        (album) =>
-          !hideSlop ||
-          (!isSlopText(album.title) && !isSlopArtistName(album.artistName)),
+      withoutSlop(feed?.albums ?? [], hideSlop, (album) =>
+        isSlopRelease(album.title, album.artistName),
       ),
     [feed, hideSlop],
   );
   const visibleMixes = useMemo(
     () =>
-      (feed?.mixes ?? []).filter(
-        (mix) =>
-          !hideSlop ||
-          (!isSlopText(mix.title) && !isSlopArtistName(mix.seedArtist)),
+      withoutSlop(feed?.mixes ?? [], hideSlop, (mix) =>
+        isSlopRelease(mix.title, mix.seedArtist),
       ),
     [feed, hideSlop],
   );
@@ -321,18 +317,15 @@ export const PersonalizedDashboard: FC = () => {
 
   const visibleHistoryTopTracks = useMemo(
     () =>
-      historyTopTracks.filter(
-        (item) =>
-          !hideSlop ||
-          (!isSlopText(item.title) &&
-            !item.artist.split(', ').some((name) => isSlopArtistName(name))),
+      withoutSlop(historyTopTracks, hideSlop, (item) =>
+        isSlopRelease(item.title, item.artist),
       ),
     [historyTopTracks, hideSlop],
   );
   const visibleHistoryTopArtists = useMemo(
     () =>
-      historyTopArtists.filter(
-        (artist) => !hideSlop || !isSlopArtistName(artist.name),
+      withoutSlop(historyTopArtists, hideSlop, (artist) =>
+        isSlopArtistText(artist.name),
       ),
     [historyTopArtists, hideSlop],
   );

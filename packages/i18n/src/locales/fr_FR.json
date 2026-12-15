@@ -498,6 +498,15 @@
       "hideSlop": {
         "title": "Hide Slop",
         "description": "Hide AI-generated tracks, AI covers and AI music platform uploads from search and recommendations."
+      },
+      "hideSlopSources": {
+        "title": "Hide Slop sources",
+        "description": "Discovery surfaces use one filter: explicit AI wording plus curated community lists. Your playlists, favorites and queue are never filtered.",
+        "rules_one": "{{count}} rule",
+        "rules_other": "{{count}} rules",
+        "entries_one": "{{count}} entry",
+        "entries_other": "{{count}} entries",
+        "snapshot": "List snapshot: {{date}}"
       }
     },
     "lyrics": {

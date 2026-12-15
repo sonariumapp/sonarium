@@ -7,6 +7,7 @@ import { useDownloadStore } from '../../stores/downloadStore';
 import { BackupPanel } from './BackupPanel';
 import { PrivacyDashboard } from './PrivacyDashboard';
 import { SettingsSection } from './SettingsSection';
+import { SlopSourcesPanel } from './SlopSourcesPanel';
 import { useSettingsGroups } from './useSettingsGroups';
 import { useSettingsScrollSpy } from './useSettingsScrollSpy';
 
@@ -50,6 +51,7 @@ export const Settings = () => {
                       </Button>
                     </div>
                   )}
+                  {group.name === 'appearance' && <SlopSourcesPanel />}
                   {group.name === 'privacy' && <PrivacyDashboard />}
                 </div>
               </Fragment>
