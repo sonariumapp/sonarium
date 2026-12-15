@@ -620,6 +620,7 @@ describe('Stream Resolution Integration', () => {
       await waitFor(() => {
         expect(resolvedTracks).toContain('Giant Steps');
       });
+      await StreamResolutionWrapper.waitForPlayback();
 
       expect(StreamResolutionWrapper.getSoundState().src).toEqual({
         url: 'http://127.0.0.1:9100/stream/aHR0cHM6Ly9leGFtcGxlLmNvbS95dC1HaWFudCBTdGVwcy5tcDM',

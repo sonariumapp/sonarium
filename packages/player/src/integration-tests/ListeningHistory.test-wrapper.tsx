@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { registerBuiltInCoreSettings } from '../services/coreSettings';
@@ -13,6 +13,9 @@ export const createListeningHistoryWrapper = (
   commandMocks: TauriCommandMocks,
 ) => ({
   async init() {
+    // Unmount any App left mounted by the previous test so pending hooks and
+    // debounced resolutions cannot leak into this scenario.
+    cleanup();
     commandMocks.reset();
     commandMocks.command('historyRecordEvent').mockResolvedValue(null);
     commandMocks.command('historyTopTracks').mockResolvedValue([]);

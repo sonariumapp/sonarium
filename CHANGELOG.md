@@ -42,6 +42,7 @@ native audio focus, faster monochrome starts, the dontkillmyapp battery guide, a
 - native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, bound response sizes, redact signed URLs and restrict Jam from reading or changing protected settings.
 - plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
 - native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
+- rapid next/previous taps no longer start a provider resolution and rewrite the whole queue for every intermediate track; the previous source stays audible until the chosen item resolves, auto-advance still resolves immediately, and two upcoming tracks are prefetched.
 
 ## [1.0.4] - 2026-12-13
 

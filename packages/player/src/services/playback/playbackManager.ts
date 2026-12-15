@@ -266,7 +266,7 @@ export class PlaybackManager {
   adoptNativeTrack = (itemId: string): void => {
     this.mountedItemId = itemId;
     this.playRequested = false;
-    void prefetchUpcomingStreams(1);
+    void prefetchUpcomingStreams(2);
     this.pauseRequested = false;
     this.pendingAdvance = false;
     this.lastFinishedItemId = null;

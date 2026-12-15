@@ -78,9 +78,41 @@ const saveToDisk = async (get: () => QueueStore): Promise<void> => {
   }
 };
 
-let latestSave = Promise.resolve();
+const SAVE_DEBOUNCE_MS = 250;
 
-export const queueSaved = () => latestSave;
+let latestSave = Promise.resolve();
+let pendingGet: (() => QueueStore) | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+const flushPendingSave = (): Promise<void> => {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (!pendingGet) {
+    return latestSave;
+  }
+  const get = pendingGet;
+  pendingGet = null;
+  latestSave = latestSave.then(() => saveToDisk(get));
+  return latestSave;
+};
+
+export const queueSaved = (): Promise<void> => flushPendingSave();
+
+const scheduleSave = (get: () => QueueStore): void => {
+  pendingGet = get;
+  if (saveTimer !== null) {
+    return;
+  }
+  // Rapid next/previous taps only change the cursor and play order. Persist
+  // the latest snapshot once instead of rewriting the whole queue for every
+  // tap; queueSaved() flushes immediately for tests and app teardown.
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    void flushPendingSave();
+  }, SAVE_DEBOUNCE_MS);
+};
 
 export const withPersistence = <T extends unknown[]>(
   get: () => QueueStore,
@@ -88,7 +120,7 @@ export const withPersistence = <T extends unknown[]>(
 ): ((...args: T) => void) => {
   return (...args: T) => {
     fn(...args);
-    latestSave = latestSave.then(() => saveToDisk(get));
+    scheduleSave(get);
   };
 };
 

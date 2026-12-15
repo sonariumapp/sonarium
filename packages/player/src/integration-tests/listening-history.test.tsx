@@ -279,6 +279,11 @@ describe('Listening history', () => {
   it('records one play of the next track when the previous audio fires canplay while the next track is resolving', async () => {
     await StreamResolutionWrapper.streaming.register();
     await StreamResolutionWrapper.startQueuePlayback(['Track 1', 'Track 2']);
+    await waitFor(() => {
+      expect(Wrapper.events.some((event) => event.kind === 'started')).toBe(
+        true,
+      );
+    });
 
     SoundWrapper.fireEnded();
     await StreamResolutionWrapper.streaming.waitForSearch('Track 2');

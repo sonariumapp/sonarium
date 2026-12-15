@@ -17,7 +17,10 @@ import { queueSaved } from './persistence';
 import { initializeQueueStore, useQueueStore } from './queueStore';
 
 describe('useQueueStore', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Flush a debounced save left by the previous test before replacing the
+    // in-memory storage.
+    await queueSaved();
     const date = new Date(2025, 1, 1);
     vi.setSystemTime(date);
     resetInMemoryTauriStore();

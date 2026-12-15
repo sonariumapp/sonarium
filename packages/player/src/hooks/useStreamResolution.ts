@@ -2,12 +2,15 @@ import { useEffect, useRef } from 'react';
 
 import type { QueueItem } from '@nuclearplayer/model';
 
+import { eventBus } from '../services/eventBus';
 import { playbackManager } from '../services/playback';
 import { streamResolution } from '../services/streamResolution';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { isAndroidRuntime } from '../utils/runtime';
 import { useStreamRecovery } from './useStreamRecovery';
+
+const RESOLUTION_DEBOUNCE_MS = 150;
 
 const buildResolutionKey = (item: QueueItem): string => {
   const headCandidate = item.track.streamCandidates?.[0];
@@ -28,9 +31,22 @@ export const useStreamResolution = (): void => {
   useStreamRecovery();
 
   useEffect(() => {
+    const autoAdvanceRef = { current: false };
+    const unsubscribeTrackFinished = eventBus.on('trackFinished', async () => {
+      autoAdvanceRef.current = true;
+    });
+    let resolveTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearPendingResolve = () => {
+      if (resolveTimer !== null) {
+        clearTimeout(resolveTimer);
+        resolveTimer = null;
+      }
+    };
+
     const onCurrentItemChanged = (currentItem: QueueItem | undefined): void => {
       if (!currentItem) {
         // Queue cleared: the next item added is not a playback advance.
+        clearPendingResolve();
         lastItemIdRef.current = null;
         resolutionKeyRef.current = null;
         return;
@@ -82,7 +98,29 @@ export const useStreamResolution = (): void => {
       // playing) must queue it, not start playback.
       const autoPlay = !isFirstResolutionRef.current && prevItemId !== null;
       isFirstResolutionRef.current = false;
-      void streamResolution.resolve(currentItem, { autoPlay });
+      // Rapid next/previous taps update the queue immediately, but resolving
+      // every intermediate item starts a provider request storm and causes
+      // long silence/jank before the item the user actually stopped on.
+      // Natural track completion is not a skip burst: resolve it immediately
+      // so gapless/auto-advance timing stays intact.
+      clearPendingResolve();
+      const itemId = currentItem.id;
+      const resolveNow = () => {
+        const latest = useQueueStore.getState().getCurrentItem();
+        if (latest?.id !== itemId) {
+          return;
+        }
+        void streamResolution.resolve(latest, { autoPlay });
+      };
+      if (autoAdvanceRef.current) {
+        autoAdvanceRef.current = false;
+        resolveNow();
+      } else {
+        resolveTimer = setTimeout(() => {
+          resolveTimer = null;
+          resolveNow();
+        }, RESOLUTION_DEBOUNCE_MS);
+      }
     };
 
     const unsubscribe = useQueueStore.subscribe((state) => {
@@ -91,6 +129,10 @@ export const useStreamResolution = (): void => {
 
     onCurrentItemChanged(useQueueStore.getState().getCurrentItem());
 
-    return unsubscribe;
+    return () => {
+      clearPendingResolve();
+      unsubscribeTrackFinished();
+      unsubscribe();
+    };
   }, []);
 };

@@ -99,7 +99,9 @@ export const createNavigationSlice: StateCreator<
     );
     if (nextPosition.currentIndex !== state.currentIndex) {
       emitSkip();
-      useSoundStore.getState().stop();
+      // Keep the previous source audible while the next item resolves. The
+      // stream resolver replaces it atomically; stopping here turned rapid
+      // skips into repeated silence and jank.
       set(nextPosition);
       Logger.queue.debug(
         `Moved to next track (index ${nextPosition.currentIndex})`,
@@ -114,7 +116,6 @@ export const createNavigationSlice: StateCreator<
     );
     if (previousPosition.currentIndex !== state.currentIndex) {
       emitSkip();
-      useSoundStore.getState().stop();
       set(previousPosition);
       Logger.queue.debug(
         `Moved to previous track (index ${previousPosition.currentIndex})`,
@@ -135,7 +136,6 @@ export const createNavigationSlice: StateCreator<
     const index = state.items.findIndex((item) => item.id === itemId);
     if (index !== -1 && index !== state.currentIndex) {
       emitSkip();
-      useSoundStore.getState().stop();
 
       if (playbackSettings.shuffleEnabled && hasUsablePlayOrder(state)) {
         const playOrder = new PlayOrder(

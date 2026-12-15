@@ -483,7 +483,7 @@ export class StreamResolution {
     });
     // Warm the next item while this one plays. Fire-and-forget; a failure is
     // only a cache miss, never a playback error.
-    void prefetchUpcomingStreams(1);
+    void prefetchUpcomingStreams(2);
   }
 
   /**
