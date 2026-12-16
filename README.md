@@ -10,14 +10,15 @@ built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosys
 
 sonarium (mobile) is an android music player built on the nuclear backend and api ecosystem. local files, downloads, playlists, lyrics, plugins.
 
-- **android-first playback:** a flat ui with a foreground media service for lock screen, notification and bluetooth/headset buttons. the native media3/exoplayer engine (`playback.nativeAudio`) can own decode, gapless advance and audio focus; the webview path stays available for the dsp.
-- **lossless streaming:** monochrome streams flac up to 24-bit / 96 kHz, with the real depth and sample rate read from the flac header and shown in the stream picker. youtube, soundcloud and archive.org round out the providers.
+- **android-first playback:** a flat ui with a foreground media service for lock screen, notification, home-screen widget and bluetooth/headset buttons. the native media3/exoplayer engine is the default on android (`playback.nativeAudio`) and owns decode, gapless advance, audio focus and system controls; turning it off falls back to the webview player with its dsp chain.
+- **lossless streaming:** monochrome streams lossless flac, reported up to 24-bit / 96 kHz, with the provider's reported depth and sample rate shown in the stream picker when supplied. youtube, soundcloud and archive.org round out the providers.
 - **built for phones:** designed for older and newer android devices, with queue and player updates isolated from playback ticks. measurements live in `docs/resource-measurements.md`.
-- **your music:** local files, offline downloads, playlists, lyrics and plugins. a default plugin stack is seeded on first launch.
+- **your music:** local files, offline downloads, playlists, lyrics and plugins. a default plugin stack is seeded on first launch on android when online.
 - **nuclear backend:** uses the nuclear backend and api packages. no unrelated third-party services.
 - **private by default:** no telemetry, no tracking, no accounts, no google play, no microtransactions. a generated host blocklist (EasyList and EasyPrivacy via AdNauseam's defaults) drops known ad and tracker requests, with provider allowlists.
 - **hardened:** no in-app apk sideloading, no p2p or spotify sync server, scoped file access, and stream verification removed.
-- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, and output device info for usb dacs. webview and native audio are still decoded and mixed by android, so this is not bit-perfect. native dsd is on the roadmap.
+- **plugins and network:** streaming, metadata, lyrics, artwork, the plugin marketplace and first-run plugin downloads need internet; local files and downloads work offline. the yt-dlp helper is desktop-only; android uses its built-in innertube/newpipe resolver. plugins are third-party webview code from the ed25519-signed registry, pinned by sha256 on install/update, but they run in the webview realm and are not sandboxed yet (phase-2 worker isolation is on the roadmap).
+- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, and output device info for usb dacs. android audio is still non-exclusive and decoded/mixed by android in both the native media3 and webview paths, so this is not bit-perfect. native dsd is on the roadmap.
 - **works with vpn/proxy:** built to work well on restricted networks.
 
 ## screenshots
@@ -26,11 +27,11 @@ sonarium (mobile) is an android music player built on the nuclear backend and ap
   <img src="assets/screenshots/now-playing.png" width="180" alt="sonarium now playing, Tool - Fear Inoculum" />
   <img src="assets/screenshots/lyrics.png" width="180" alt="synced lyrics for Tool - Fear Inoculum" />
   <img src="assets/screenshots/queue.png" width="180" alt="Tool album queue" />
-  <img src="assets/screenshots/stream-picker.png" width="180" alt="stream picker with wrong-version and cross-source search" />
+  <img src="assets/screenshots/stream-picker.png" width="180" alt="stream picker with Wrong version action and Search All Streaming Sources button" />
 </p>
 <p align="center">
   <img src="assets/screenshots/album.png" width="180" alt="Tool - Fear Inoculum album page" />
-  <img src="assets/screenshots/dsp.png" width="180" alt="native audio DSP and equalizer panel" />
+  <img src="assets/screenshots/dsp.png" width="180" alt="output device, DSP bypass and equalizer controls" />
   <img src="assets/screenshots/settings.png" width="180" alt="Hide Slop sources and appearance settings" />
   <img src="assets/screenshots/backup.png" width="180" alt="privacy log and encrypted backup panel" />
 </p>
@@ -89,22 +90,12 @@ copies it to `sonarium-<version>.apk` for upload.
 ## forking nuclear mobile
 
 the delta patch, fork notes and regeneration scripts live in
-`sonarium-patches`:
-
-- github: https://github.com/sonariumapp/sonarium-patches
-- git.cafe: https://git.cafe/sonariumapp/sonarium-patches
-
-work on a new branch, not on `main`. the repo is archived once 1.0.0 ships.
-
-## forking nuclear mobile
-
-the delta patch, fork notes and regeneration scripts live in
 [sonarium-patches](https://git.cafe/sonariumapp/sonarium-patches):
 
 - github: https://github.com/sonariumapp/sonarium-patches
 - git.cafe: https://git.cafe/sonariumapp/sonarium-patches
 
-work on a new branch, not on `main`. the repo is archived once 1.0.0 ships.
+work on a new branch, not on `main`.
 
 ## credits
 

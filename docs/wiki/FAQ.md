@@ -23,9 +23,26 @@ table and verification steps are in [trust](TRUST.md).
 
 because it is a streaming player. the app talks to the nuclear
 related metadata and streaming apis to search, resolve stream urls,
-fetch lyrics and artwork. the app does not update itself; updates come
-from the store or the release page. if you only play local files you
-can use it offline.
+fetch lyrics and artwork. the plugin marketplace and first-run default
+plugin downloads and streaming also need network. android does not download a yt-dlp helper. the app does not update
+itself; updates come from the store or the release page. if you only
+play local files you can use it offline.
+
+strict offline mode blocks non-loopback requests at the app api, plugin
+`api.Http`, monochrome native bridge, stream proxy, desktop yt-dlp and native
+artwork loaders; loopback stays allowed so local files and downloads keep
+working. it is not a full network firewall: raw webview fetch paths and
+direct/HLS audio stream urls are not covered yet.
+
+## how does backup restore work?
+
+backups are encrypted with argon2id + aes-256-gcm and contain settings,
+playlists, queue, favorites, downloads metadata and history, not audio
+files or plugin code. restore rejects malformed, truncated, duplicate or
+unsafe-path archives and validates and migrates the SQLite history
+database before replacing live files. it then stops native playback,
+clears stale WAL/SHM sidecars, reloads the app and replaces only the
+backed-up data files; audio downloads and installed plugins are untouched.
 
 ## why are p2p sync, spotify sync and stream verification gone?
 
@@ -50,7 +67,9 @@ download.
 
 ## how do i verify an apk?
 
-if a sha256 is published with the release, compare it:
+from 1.0.0 each release publishes `sonarium-<version>.apk.sha256`, a
+`release-manifest.json` and a build provenance attestation on github.
+compare the checksum:
 
 ```bash
 sha256sum sonarium-*.apk
@@ -95,21 +114,22 @@ per-app proxy.
 
 ## why does audio pause when i unplug headphones or change bluetooth?
 
-a move back to the phone speaker pauses on purpose (the noisy broadcast).
-from 1.0.3 a change to a bluetooth or cast route no longer pauses, and a
-brief "not playing" state while a stream starts no longer stops it. bluetooth
-hardware coverage is still thin; report the headset/car model if something
-misbehaves.
+a move back to the phone speaker or a usb headphone/speaker disconnect
+pauses cleanly and releases audio focus. from 1.0.3 a change to a
+bluetooth or cast route no longer pauses, and a brief "not playing" state
+while a stream starts no longer stops it. bluetooth hardware coverage is
+still thin; report the headset/car model if something misbehaves.
 
 ## does it run on android 8.1?
 
 yes, `minSdk 27`. the oreo storage, notification and foreground-service paths
 are built and audited, but there is no oreo device in the test lab yet, so
-treat 8.1 as best-effort until a real run is reported.
+treat 8.1 as best-effort until a real run is reported (android 8.1/9 remain
+pending in the release checklist).
 
 ## does it work with a vpn or proxy?
 
-yes. streams resolve over normal http(s) requests and yt-dlp, nothing
+yes. streams resolve over normal http(s) requests and built-in resolvers (desktop can use yt-dlp), nothing
 phones home, so routing it through a vpn or a socks/http proxy in an
 android per-app vpn setup is fine.
 

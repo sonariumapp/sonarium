@@ -2,7 +2,7 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
-## [1.0.5] - 2026-12-15
+## [1.0.5] - 2026-12-16
 
 native audio focus, faster monochrome starts, safer networking and playback fixes.
 
@@ -24,7 +24,7 @@ native audio focus, faster monochrome starts, safer networking and playback fixe
 
 - dontkillmyapp battery guide in Downloads; Hide Slop unified across search/dashboard with explanations and source metadata.
 - strict-offline filters remote artwork across UI, player bar and media session; plugin permissions keep legacy `[]` compatibility, add `["none"]` default-deny and namespace isolation.
-- backup restore validates archives and SQLite migrations before swapping live files, stops native playback first and cleans stale WAL/SHM files.
+- backup restore validates archives and SQLite migrations before swapping live files, stops native playback before reloading, and cleans stale WAL/SHM files.
 - local stream proxy requires a per-launch token on stream/local/media routes; loopback URLs rebind after restart.
 - native HTTP clients reject private-network, DNS-rebinding, unsafe redirect and IPv4-mapped/tunnel targets; signed URLs are redacted and artwork URIs validated.
 

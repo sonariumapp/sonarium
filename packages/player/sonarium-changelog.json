@@ -61,7 +61,7 @@
   },
   {
     "date": "2026-12-16",
-    "description": "the local stream proxy now requires a random per-launch bearer token on all stream, local-file and media routes, and persisted local URLs are rebound to the current port and token after restarts",
+    "description": "the local stream proxy now requires a random per-launch token on all stream, local-file and media routes, and persisted local URLs are rebound to the current port and token after restarts",
     "type": "fix",
     "tags": [
       {

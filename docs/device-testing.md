@@ -45,7 +45,7 @@ With no serials the scripts auto-detect every connected device and run the
 profile on each one. Reports are written to:
 
 ```
-/tmp/opencode/sonarium-scripts/<serial>.json
+/tmp/opencode/sonarium-scripts/<serial>-<profile>.json
 ```
 
 Each device finishes with a `PASS`/`FAIL` line plus a list of failures, and the

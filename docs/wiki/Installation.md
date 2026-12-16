@@ -77,6 +77,8 @@ untested and unsupported until someone reports otherwise.
 
 ## what it needs at first run
 
-internet, unless you only play local files. on first streaming use the
-app fetches its yt-dlp helper binary into its private data dir. see
-[[playback]].
+internet, unless you only play local files. with network available the app
+seeds its default plugin stack on first launch on android (youtube,
+soundcloud, metadata, artwork and dashboard plugins). android uses its
+built-in native youtube resolver; no separate yt-dlp helper is downloaded on
+android. see [[playback]].

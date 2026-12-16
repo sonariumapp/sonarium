@@ -259,7 +259,7 @@ class SonariumSuite:
         self.notes: list[str] = []
         self.skipped: list[dict] = []
         self.started_at = time.time()
-        self.result_path = results_dir / f"{serial}.json"
+        self.result_path = results_dir / f"{serial}-{profile}.json"
         self.device = DeviceSession(serial, package, note=self.note)
         self.meta: dict = {
             "suite": SUITE_NAME,

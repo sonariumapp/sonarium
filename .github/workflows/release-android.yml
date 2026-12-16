@@ -31,7 +31,60 @@ jobs:
         id: version
         run: |
           VERSION="$(node -p "require('./packages/player/src-tauri/tauri.conf.json').version")"
+          VERSION_CODE="$(node -p "require('./packages/player/src-tauri/tauri.conf.json').bundle.android.versionCode")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Check version metadata matches
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+
+          const readJson = (path) => JSON.parse(fs.readFileSync(path, 'utf8'));
+          const tauri = readJson('packages/player/src-tauri/tauri.conf.json');
+          const pkg = readJson('packages/player/package.json');
+          const properties = fs.readFileSync(
+            'packages/player/src-tauri/gen/android/app/tauri.properties',
+            'utf8',
+          );
+          const readProperty = (key) => {
+            const match = properties.match(new RegExp(`^${key}=(.*)$`, 'm'));
+            return match ? match[1].trim() : null;
+          };
+
+          const versionName = readProperty('tauri.android.versionName');
+          const versionCode = readProperty('tauri.android.versionCode');
+          const expectedVersionCode = tauri.bundle?.android?.versionCode;
+          const errors = [];
+
+          if (!tauri.version || tauri.version !== pkg.version) {
+            errors.push(
+              `package.json version ${pkg.version} does not match tauri.conf.json version ${tauri.version}`,
+            );
+          }
+          if (versionName !== tauri.version) {
+            errors.push(
+              `tauri.properties versionName ${versionName} does not match ${tauri.version}`,
+            );
+          }
+          if (!Number.isInteger(expectedVersionCode)) {
+            errors.push('tauri.conf.json bundle.android.versionCode is not an integer');
+          } else if (versionCode !== String(expectedVersionCode)) {
+            errors.push(
+              `tauri.properties versionCode ${versionCode} does not match ${expectedVersionCode}`,
+            );
+          }
+          if (errors.length > 0) {
+            console.error('Release version metadata mismatch:');
+            for (const error of errors) {
+              console.error(`  - ${error}`);
+            }
+            process.exit(1);
+          }
+          console.log(
+            `Version metadata ok: ${tauri.version} / ${expectedVersionCode}`,
+          );
+          EOF
 
       - name: Check the tag matches the app version
         if: startsWith(github.ref, 'refs/tags/')
@@ -111,6 +164,7 @@ jobs:
         if: steps.keystore.outputs.signed == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
           set -euo pipefail
           APK="$(find packages/player/src-tauri/gen/android/app/build/outputs/apk -type f -name 'Sonarium-*-universalGithub-release.apk' -print -quit)"
@@ -137,8 +191,16 @@ jobs:
 
           AAPT="$(find "${ANDROID_HOME:?ANDROID_HOME is not set}/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
           BADGING="$("$AAPT" dump badging "$APK")"
+          if ! grep -q "package: name='com.sonarium.app'" <<< "$BADGING"; then
+            echo "::error::APK package name is not com.sonarium.app"
+            exit 1
+          fi
           if ! grep -q "versionName='${VERSION}'" <<< "$BADGING"; then
             echo "::error::APK versionName does not match ${VERSION}"
+            exit 1
+          fi
+          if ! grep -q "versionCode='${VERSION_CODE}'" <<< "$BADGING"; then
+            echo "::error::APK versionCode does not match ${VERSION_CODE}"
             exit 1
           fi
 
@@ -264,6 +326,8 @@ jobs:
 
       # The GitCafe upload script publishes a single APK asset; the checksum
       # and manifest are GitHub-only until it learns to take extra assets.
+      # The GitCafe release stays a draft until publish-gitcafe.yml runs after
+      # the GitHub release is published.
       - name: Upload APK to GitCafe draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -273,7 +337,6 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           APK_PATH: sonarium-${{ steps.version.outputs.version }}.apk
           RELEASE_NOTES: release-notes.md
-          GITCAFE_PUBLISH: '1'
         run: node scripts/upload-gitcafe-release.mjs
 
       # Publish only after both forges have the signed APK. The draft release

@@ -16,7 +16,7 @@ examples:
   python3 scripts/sonarium-light.py
   /tmp/opencode/venv-android/bin/python3 scripts/sonarium-heavy.py --serial <serial> --screen-off
 
-reports are written to /tmp/opencode/sonarium-scripts/<serial>.json
+reports are written to /tmp/opencode/sonarium-scripts/<serial>-<profile>.json
 requires adb and the Python websocket-client package (for WebView CDP).
 """
 

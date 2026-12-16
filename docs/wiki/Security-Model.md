@@ -46,17 +46,30 @@ list defaults are used. regenerate the list with
 `node scripts/update-adblock.mjs`; the generated file is committed so release
 builds stay offline and reproducible.
 
+## strict offline
+
+strict offline mode blocks non-loopback network destinations at the app api,
+plugin `api.Http`, native `http_fetch`, desktop yt-dlp, the monochrome native bridge,
+the stream proxy, download commands and the native service artwork loader.
+loopback stays available so local files, downloads, jam and mpd keep working.
+remote artwork is filtered across the ui, player bar and media session paths.
+
+it is not a complete firewall: raw webview fetch paths and direct/HLS audio
+stream urls are not covered yet, and plugins still run in the webview realm.
+local files and downloads remain playable while strict offline is on.
+
 ## stream proxy
 
 the local stream proxy binds `127.0.0.1` only, requires a random 128-bit
-per-launch bearer token on every stream/local/media data route, and refuses
-non-loopback cleartext upstreams, ad/tracker hosts, and private or loopback
-proxy targets. the token is handed only to the app WebView through a Tauri
-command and compared in constant time; persisted local urls are rebound to the
-current port/token when used. the SSRF checks still matter because the app's
-own WebView is a caller: without them the proxy would be an SSRF bridge into
-other loopback services. local files are served separately and are limited to
-audio extensions under shared storage.
+per-launch token in the `token` query parameter on every `/stream/`, `/local/`
+and `/media/` data route, and refuses non-loopback cleartext upstreams,
+ad/tracker hosts, and private or loopback proxy targets. the token is handed
+only to the app WebView through the `stream_server_token` Tauri command and
+compared in constant time; persisted local urls are rebound to the current
+port/token when used. the SSRF checks still matter because the app's own
+WebView is a caller: without them the proxy would be an SSRF bridge into other
+loopback services. local files are served separately and are limited to audio
+extensions under shared storage.
 
 ## media session lyrics
 
@@ -96,7 +109,31 @@ not enable jam on public wifi.
 
 ## plugins
 
-install plugins from the marketplace. each release is pinned with a
-sha256 and the app refuses to extract a zip whose hash does not match.
-themes work the same way and run as styles and limited react trees.
+install plugins from the Sonarium marketplace; android is store-only and
+refuses local plugin paths. the registry is verified with a pinned ed25519
+signature, each install/update must carry a version, download url and sha256,
+and the app refuses to extract a zip whose hash does not match. plugins run
+as compiled javascript inside the webview realm with shadowed globals, so
+this is containment, not isolation; a malicious plugin is close to app
+compromise.
+
+host-enforced permissions cover network scopes, guarded domain hosts
+(`history`, `favorites`, `playlists`, `shell`), and global settings behind
+`storage` (including cross-plugin namespace isolation). a missing or empty
+`permissions` list keeps legacy full access for existing registry plugins;
+`["none"]` opts into default-deny. unknown permissions are warnings and grant
+nothing. auto-update is on by default. themes are schema-validated json css
+vars under `themes/store`; they are not hash- or signature-pinned.
+
+## encrypted backups
+
+backups are encrypted with argon2id + aes-256-gcm and contain settings,
+playlists, queue, favorites, downloads metadata and history; audio files,
+downloads, plugins and existing backups are left out. restore checks archive
+limits, paths and compression ratios, validates and migrates the SQLite
+history database before replacing live files, clears stale WAL/SHM sidecars
+and swaps the live history pool safely. after a successful restore the app
+stops native playback and position checkpoints, then reloads so in-memory
+stores cannot overwrite the restored files. a wrong passphrase or malformed
+archive is rejected before live files are touched.
 

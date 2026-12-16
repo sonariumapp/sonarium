@@ -49,57 +49,71 @@ cleartext.
 
 from 1.0.3 the native engine streams monochrome directly from the provider
 (https, no CORS) instead of through the proxy; that removed the extra hop
-behind the flac stutter and the long start delay. strict offline mode keeps
-the proxy path so its policy checks still apply.
+behind the flac stutter and the long start delay. strict offline mode
+disables the direct native provider path so streams go back through the
+proxy's checks; hls urls still play directly in the webview and are not
+covered by the proxy gate yet.
 
 ## where audio actually runs
 
-audio plays in the webview by default. the ui renders one hidden html5
-audio element and streams into it: hls sources through hls.js and media
-source extensions, proxied streams through the app's own fmp4 media
-source pipeline, local files directly. the android media service owns
-the media session: notification, lock screen, widget, transport actions
-and the audio-becoming-noisy pause, mirrored from the webview state.
+on android the native media3/exoplayer path is the default:
+`core.playback.nativeAudio` is on by default. the service owns audible
+playback through exoplayer: a native queue window (current plus up to two
+resolved upcoming tracks) for gapless advance, native audio focus and
+transport. the webview keeps the queue and the ui. preamp, speed/pitch, eq,
+bass, loudness, replaygain and limiter are applied natively; dsp bypass
+neutralises the native chain. output is non-exclusive android audio and the
+webview dsp stays bypassed on this path.
 
-with the `core.playback.nativeAudio` setting on, the service owns audible
-playback through media3 exoplayer: a native queue window for gapless
-advance, native audio focus and transport. the webview keeps the queue
-and the ui, and the webview dsp is bypassed.
+with `core.playback.nativeAudio` off (or on non-android builds) audio
+plays in the webview. the ui renders one hidden html5 audio element and
+streams into it: hls sources through hls.js and media source extensions,
+proxied streams through the app's own fmp4 media source pipeline, local
+files directly. the android media service owns the media session:
+notification, lock screen, widget, transport actions and the
+audio-becoming-noisy pause, mirrored from the webview state, and the
+webview dsp is active.
 
-1.0.3 native engine behaviour:
+1.0.5 native engine behaviour:
 
-- 90 second max buffer, 1.5 second start threshold, network wake mode for
+- 15 second minimum / 50 second maximum buffer, 1.5 second start threshold,
+  4 second rebuffer threshold, 6 mb target buffer, network wake mode for
   screen-off playback
-- a stalled buffer (10 seconds, no progress) reports `stalled` and the item
-  is re-resolved with a fresh url
+- a stalled buffer (10 seconds without new buffered data) reports `stalled`
+  and the item is re-resolved with a fresh url
+- audio focus pauses for other apps, including ads and videos, and resumes
+  after they finish; media keys and lock screen state stay in sync
 - bluetooth/cast route changes no longer pause through the
-  `ACTION_AUDIO_BECOMING_NOISY` broadcast; only a move back to a local
-  speaker pauses
+  `ACTION_AUDIO_BECOMING_NOISY` broadcast; a move back to a local speaker or
+  a usb disconnect pauses cleanly and releases focus
 - eq/bass/loudness effects are created only when active and rebuilt after an
   audio-session change
 - next/previous keep the current track audible until the next source resolves
 
-1.0.4 will prefetch the next queue items so next and auto-advance start
-without a provider round trip.
+upcoming tracks are prefetched (two by 1.0.5) so next, auto-advance and the
+native lookahead window can start without waiting for a provider round trip.
+downloads resolve from disk first and prefetch skips them.
 
 ## lossless
 
-the built-in monochrome provider streams flac, including 24-bit / 96 khz
-masters. before playback, sonarium reads the flac streaminfo header and
-shows the real bit depth and sample rate in the stream picker. matching
-weighs duration and version tags so a remix/live cut is not chosen over the
-real track, duplicate recordings are collapsed, and track pages returned
-instead of audio are rejected. a failed lossless candidate falls through the
-other installed streaming providers.
+the built-in monochrome provider streams lossless flac, reported up to
+24-bit / 96 khz. the stream picker shows the bit depth and sample rate
+reported by the monochrome picker response when available (there is no
+separate flac header probe in 1.0.5). matching weighs duration and version
+tags so a remix/live cut is not chosen over the real track, duplicate
+recordings are collapsed, and track pages returned instead of audio are
+rejected by url. a failed lossless candidate falls through the other
+installed streaming providers.
 
 ## yt-dlp
 
-provider plugins can resolve through the yt-dlp host the app exposes.
-the binary is not shipped inside the apk. on first need it is
-downloaded from the yt-dlp nightly releases into the app's private
-data dir and verified against yt-dlp's published checksums and signing
-key before use. it re-checks on later launches and updates when
-needed.
+on desktop, provider plugins can resolve through the yt-dlp host the app
+exposes. the binary is not shipped inside the app; on first need it is
+downloaded from the yt-dlp nightly releases into the app's private data
+dir and verified against yt-dlp's published checksums and signing key
+before use.
 
-this is why the app needs internet even for things you might expect to
-be local, and why it works fine over a vpn or proxy.
+android does not download or update yt-dlp: the built-in youtube resolver
+uses native innertube/newpipe inside the app and `ytdlp_ensure_installed`
+returns early. this is why the app still needs internet for streaming and
+first-run plugin seeding, and works fine over a vpn or proxy.

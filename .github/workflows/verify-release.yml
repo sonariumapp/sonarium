@@ -43,15 +43,60 @@ jobs:
           APK="$(ls *.apk | head -n 1)"
           export APK
           sha256sum -c "${APK}.sha256"
+
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --print-certs "$APK"
-          if "$APKSIGNER" verify --print-certs "$APK" | grep -qi 'CN=Android Debug'; then
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android SDK."
+            exit 1
+          fi
+          CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\n' "$CERT_INFO"
+          if grep -qi 'CN=Android Debug' <<< "$CERT_INFO"; then
             echo "::error::release APK is signed with the debug key"
             exit 1
           fi
+          SIGNER_SHA256="$(printf '%s\n' "$CERT_INFO" | sed -n -E 's/^(V[0-9]+ Signer:?|Signer #1) certificate SHA-256 digest: //p' | head -n 1)"
+          if [ -z "$SIGNER_SHA256" ]; then
+            echo "::error::Could not read the signer certificate digest."
+            exit 1
+          fi
+
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          if [ -z "$AAPT" ]; then
+            echo "::error::aapt2 was not found in the Android SDK."
+            exit 1
+          fi
+          BADGING="$("$AAPT" dump badging "$APK")"
+          EXPECTED_VERSION="${GITHUB_REF_NAME#v}"
+          if ! grep -q "package: name='com.sonarium.app'" <<< "$BADGING"; then
+            echo "::error::release APK package name is not com.sonarium.app"
+            exit 1
+          fi
+          if ! grep -q "versionName='${EXPECTED_VERSION}'" <<< "$BADGING"; then
+            echo "::error::release APK versionName does not match ${EXPECTED_VERSION}"
+            exit 1
+          fi
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | grep -o "versionCode='[0-9]*'" | head -n 1 | tr -cd '0-9' || true)"
+          if [ -z "$VERSION_CODE" ]; then
+            echo "::error::Could not read versionCode from the APK."
+            exit 1
+          fi
+
+          LIBS="$(unzip -Z1 "$APK" | awk -F/ '$1 == "lib" && NF >= 3 { print $2 }' | sort -u)"
+          for abi in arm64-v8a armeabi-v7a; do
+            if ! grep -qx "$abi" <<< "$LIBS"; then
+              echo "::error::release APK is missing lib/$abi"
+              exit 1
+            fi
+          done
+          ABIS="$(printf '%s\n' "$LIBS" | paste -sd, -)"
+          HEAD_COMMIT="$(git rev-parse HEAD)"
+          export SIGNER_SHA256 VERSION_CODE ABIS HEAD_COMMIT
+
           node - <<'JS'
           const { createHash } = require('node:crypto');
-          const { readFileSync } = require('node:fs');
+          const { readFileSync, statSync } = require('node:fs');
+          const { basename } = require('node:path');
           const manifest = JSON.parse(readFileSync('release-manifest.json', 'utf8'));
           if (manifest.tag !== process.env.GITHUB_REF_NAME) {
             console.error(`manifest tag ${manifest.tag} != ${process.env.GITHUB_REF_NAME}`);
@@ -62,6 +107,31 @@ jobs:
             console.error(`manifest version ${manifest.version} != ${expectedVersion}`);
             process.exit(1);
           }
+          if (manifest.apk !== basename(process.env.APK)) {
+            console.error(`manifest apk ${manifest.apk} != ${basename(process.env.APK)}`);
+            process.exit(1);
+          }
+          if (manifest.product !== 'Sonarium') {
+            console.error(`unexpected manifest product ${manifest.product}`);
+            process.exit(1);
+          }
+          if (manifest.packageName !== 'com.sonarium.app') {
+            console.error(`manifest packageName ${manifest.packageName} != com.sonarium.app`);
+            process.exit(1);
+          }
+          if (manifest.versionCode !== Number(process.env.VERSION_CODE)) {
+            console.error(`manifest versionCode ${manifest.versionCode} != ${process.env.VERSION_CODE}`);
+            process.exit(1);
+          }
+          if (manifest.commit !== process.env.HEAD_COMMIT) {
+            console.error(`manifest commit ${manifest.commit} != ${process.env.HEAD_COMMIT}`);
+            process.exit(1);
+          }
+          const actualSize = statSync(process.env.APK).size;
+          if (manifest.sizeBytes !== actualSize) {
+            console.error(`manifest sizeBytes ${manifest.sizeBytes} != ${actualSize}`);
+            process.exit(1);
+          }
           const actualSha256 = createHash('sha256')
             .update(readFileSync(process.env.APK))
             .digest('hex');
@@ -69,9 +139,21 @@ jobs:
             console.error(`manifest sha256 ${manifest.sha256} != ${actualSha256}`);
             process.exit(1);
           }
-          if (!manifest.abis?.includes('arm64-v8a') || !manifest.abis?.includes('armeabi-v7a')) {
-            console.error('release APK is missing an ABI');
+          if (String(manifest.signerCertificateSha256).toLowerCase() !== process.env.SIGNER_SHA256.toLowerCase()) {
+            console.error(`manifest signerCertificateSha256 ${manifest.signerCertificateSha256} != ${process.env.SIGNER_SHA256}`);
             process.exit(1);
+          }
+          const manifestAbis = [...(manifest.abis ?? [])].sort().join(',');
+          const actualAbis = process.env.ABIS.split(',').filter(Boolean).sort().join(',');
+          if (manifestAbis !== actualAbis) {
+            console.error(`manifest abis ${manifestAbis} != apk abis ${actualAbis}`);
+            process.exit(1);
+          }
+          for (const abi of ['arm64-v8a', 'armeabi-v7a']) {
+            if (!manifest.abis?.includes(abi)) {
+              console.error(`release APK is missing an ABI: ${abi}`);
+              process.exit(1);
+            }
           }
           console.log('manifest ok:', manifest.apk, manifest.abis.join(','));
           JS

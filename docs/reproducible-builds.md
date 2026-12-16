@@ -27,7 +27,7 @@ versions used by `.github/workflows/release-android.yml`:
 | component | version | source |
 | --- | --- | --- |
 | jdk | temurin 21 | `actions/setup-java@v6` |
-| android sdk | runner image, `compileSdk 36`, `targetSdk 36`, `minSdk 24` | `packages/player/src-tauri/gen/android/app/build.gradle.kts` |
+| android sdk | runner image, `compileSdk 36`, `targetSdk 36`, `minSdk 27` | `packages/player/src-tauri/gen/android/app/build.gradle.kts` |
 | android ndk | `28.2.13676358` | `sdkmanager "ndk;28.2.13676358"` |
 | build-tools | newest installed on the runner, picked with `sort -V` | `apksigner` / `aapt2` lookup in the workflow |
 | gradle | `8.14.3` | `gen/android/gradle/wrapper/gradle-wrapper.properties` |
@@ -36,7 +36,7 @@ versions used by `.github/workflows/release-android.yml`:
 | node | `24` | `.github/actions/setup-js/action.yml` |
 | pnpm | `12.0.0` | `packageManager` in `package.json` |
 | rust | `stable` at build time; the run log records the exact `rustc -V` | `dtolnay/rust-toolchain@stable` |
-| tauri cli | `2.12.6` | `pnpm-lock.yaml` |
+| tauri cli | `2.13.0` | `pnpm-lock.yaml` |
 | tauri crate | `2.12.7` | `packages/player/src-tauri/Cargo.lock` |
 | tauri-build crate | `2.7.6` | `packages/player/src-tauri/Cargo.lock` |
 

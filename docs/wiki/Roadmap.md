@@ -3,7 +3,7 @@
 in order of intent, not in order of promises. this is a hobby scale
 project and things move when they move.
 
-## 1.0.5 - hardening and native playback polish
+## 1.0.5 - hardening and native playback polish (in preparation)
 
 the 1.0.5 tree focuses on trust and reliability rather than new surface area:
 
@@ -11,8 +11,10 @@ the 1.0.5 tree focuses on trust and reliability rather than new surface area:
   state is authoritative, live native sessions survive WebView recreation)
 - the local stream proxy requires a per-launch token; SSRF/DNS/redirect and
   backup restore paths have regression coverage
-- Hide Slop is unified with explanations and source metadata; plugin
-  capabilities default-deny when a manifest declares an explicit empty list
+- Hide Slop is unified with explanations and source metadata; missing or
+  empty plugin permission lists keep legacy access for existing registry
+  plugins, `["none"]` opts into default-deny, and cross-plugin global settings
+  namespaces are blocked
 - strict-offline mode filters remote artwork across UI and media session,
   Monochrome reporting/challenge recovery is wired, and the stream picker has
   explicit resolving/error/retry and wrong-version/platform-switch actions
@@ -26,7 +28,7 @@ full native/WebView state restore across process death.
 
 ## 1.0.4 - playback reliability
 
-the next patch is about making the native engine boring, not adding features:
+the 1.0.4 patch focused on making the native engine boring:
 
 - prefetch the next queue items so next/auto-advance start without a provider
   round trip
@@ -34,7 +36,8 @@ the next patch is about making the native engine boring, not adding features:
   those in parallel (landed in the 1.0.4 tree)
 - a stall watchdog (landed) and an explicit playback state machine to replace
   the current guard windows
-- restore exact position and player state after process death
+- restore exact position and player state after process death (position
+  restore landed in 1.0.5; full state restore is still pending)
 - bluetooth/call hardware pass: a2dp, avrcp, car head unit, duck/resume
 - monochrome 404 vs 429/timeout handling and challenge only on an explicit
   play
@@ -64,18 +67,21 @@ installs an apk by itself.
 
 ## stable releases
 
-1.0.0 shipped in december 2026. patch releases (1.0.1, 1.0.2, 1.0.3) follow
-the same signing key, so they upgrade in place. hotfixes are patch releases
-with a short changelog; a published version is never replaced again.
+1.0.0 shipped in december 2026. 1.0.4 is the current published release and
+1.0.5 is in preparation. patch releases follow the same signing key, so they
+upgrade in place. hotfixes are patch releases with a short changelog; a
+published version is never replaced again.
 
 ## hifi audio
 
-the current webview path is honest about its limits: replaygain comes
-from local tags, bit-perfect / external eq mode bypasses sonarium dsp,
-and the dsp tab shows the active output device and sample rate.
+the current android audio paths are honest about their limits: replaygain
+comes from local tags, dsp bypass / external eq mode neutralises Sonarium's
+dsp (including the native chain), and the dsp tab shows the active output
+device and sample rate. both native Media3 and webview output are still
+non-exclusive and mixed by Android, so there is no bit-perfect claim.
 
-native usb dac output is the next step. it needs the native rust audio
-engine, not the webview: direct `AudioTrack` output, Android 14
+exclusive native usb dac output is the next step. it needs the native rust
+audio engine, not the webview: direct `AudioTrack` output, Android 14
 `BIT_PERFECT` mixer attributes, sample-rate matching and DSD over PCM
 or native DSD for `.dsf` / `.dff` files. DSD is not claimable until
 that path exists, so the app does not pretend to decode it today.

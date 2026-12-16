@@ -27,6 +27,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Type-check
+        run: pnpm type-check
+
       - name: Check changelog consistency
         run: pnpm lint:changelog
 
@@ -164,3 +167,7 @@ jobs:
       # and armv7. Tauri drives Gradle and the Rust cross-compilation.
       - name: Build debug Android APK
         run: pnpm --filter @nuclearplayer/player tauri android build --debug --apk --target aarch64
+
+      - name: Run Kotlin unit tests
+        working-directory: packages/player/src-tauri/gen/android
+        run: ./gradlew :app:testUniversalGithubDebugUnitTest --console=plain
