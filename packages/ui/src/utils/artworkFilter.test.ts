@@ -15,9 +15,16 @@ describe('artworkFilter', () => {
   });
 
   it('drops URLs rejected by the installed filter and can be reset', () => {
-    setArtworkUrlFilter((url) =>
-      url?.startsWith('https://blocked.test') ? undefined : url,
-    );
+    setArtworkUrlFilter((url) => {
+      if (!url) {
+        return undefined;
+      }
+      try {
+        return new URL(url).hostname === 'blocked.test' ? undefined : url;
+      } catch {
+        return url;
+      }
+    });
 
     expect(applyArtworkUrlFilter('https://blocked.test/a.jpg')).toBeUndefined();
     expect(applyArtworkUrlFilter('https://allowed.test/a.jpg')).toBe(
