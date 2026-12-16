@@ -157,7 +157,11 @@ class SonariumMediaService : MediaSessionService() {
       }
     }
 
-    fun isPlayingNow(): Boolean = instance?.mirrorPlaying == true
+    /** True only when Media3/ExoPlayer itself is actually playing. The mirror
+     *  is deliberately not consulted: the WebView updates it from its own
+     *  optimistic store, so trusting it would turn play confirmation into a
+     *  circular check and leave the UI "playing" after a failed start. */
+    fun isPlayingNow(): Boolean = instance?.isNativeTransportPlaying() == true
 
     fun update(context: Context, state: NowPlaying) {
       val svc = instance
@@ -519,13 +523,16 @@ class SonariumMediaService : MediaSessionService() {
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-      mirrorPositionMs = positionNow()
-      mirrorPositionSetAt = SystemClock.elapsedRealtime()
-      mirrorPlaying = playWhenReady
-      invalidateState()
       if (nativeMode) {
+        // Do not publish PLAYING until ExoPlayer actually accepts the request;
+        // focus may be delayed or refused.
         if (playWhenReady) startPlaybackWithFocus() else pausePlaybackByUser()
+        syncMirrorFromNative()
       } else {
+        mirrorPositionMs = positionNow()
+        mirrorPositionSetAt = SystemClock.elapsedRealtime()
+        mirrorPlaying = playWhenReady
+        invalidateState()
         dispatch(if (playWhenReady) "play" else "pause")
       }
       return Futures.immediateFuture(null)
@@ -580,6 +587,11 @@ class SonariumMediaService : MediaSessionService() {
   private fun isTransportPlaying(exo: ExoPlayer): Boolean =
     exo.playWhenReady &&
       (exo.playbackState == Player.STATE_READY || exo.playbackState == Player.STATE_BUFFERING)
+
+  private fun isNativeTransportPlaying(): Boolean {
+    val exo = nativePlayer ?: return false
+    return nativeMode && !userPaused && isTransportPlaying(exo)
+  }
 
   private fun pauseFromSystem() {
     val exo = nativePlayer
@@ -958,8 +970,17 @@ class SonariumMediaService : MediaSessionService() {
         goForeground(buildNotification(state ?: defaultNowPlaying(), session))
         if (state == null) {
           if (nativeMode && (nativePlayer?.mediaItemCount ?: 0) > 0) {
+            // A queue/source start can reach the service before its metadata
+            // snapshot. Honour a pending play request instead of dropping it
+            // and leaving ExoPlayer prepared but paused forever.
+            val shouldPlay = pendingPlay
+            pendingPlay = false
             mainHandler.removeCallbacks(detachForegroundRunnable)
-            mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+            if (shouldPlay) {
+              startPlaybackWithFocus()
+            } else {
+              mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+            }
           } else {
             stopSelf()
           }
@@ -1022,31 +1043,60 @@ class SonariumMediaService : MediaSessionService() {
   // ---- Metadata / notification mirror ------------------------------------
 
   private fun apply(state: NowPlaying) {
-    current = state
-    widgetHasNext = state.hasNext
-    widgetHasPrevious = state.hasPrevious
+    val exo = nativePlayer
+    // In native mode the WebView snapshot is metadata/lyrics only. Transport
+    // state and position come from ExoPlayer so an optimistic JS "playing"
+    // push can never overwrite a native pause or confirm a start that failed.
+    val effective =
+      if (nativeMode && exo != null) {
+        state.copy(
+          isPlaying = isTransportPlaying(exo),
+          positionMs = exo.currentPosition.coerceAtLeast(0),
+          durationMs = exo.duration.takeIf { it > 0 } ?: state.durationMs,
+        )
+      } else {
+        state
+      }
+    current = effective
+    widgetHasNext = effective.hasNext
+    widgetHasPrevious = effective.hasPrevious
 
-    if (state.artworkUrl != artworkUrl) {
-      artworkUrl = state.artworkUrl
+    if (effective.artworkUrl != artworkUrl) {
+      artworkUrl = effective.artworkUrl
       artwork = null
-      if (state.artworkUrl.isNotBlank()) loadArtwork(state.artworkUrl)
+      if (effective.artworkUrl.isNotBlank()) loadArtwork(effective.artworkUrl)
     }
 
-    metadataState = mediaMetadataFrom(state)
-    player.update(state)
-    setSessionExtras(state.lyricsLrc, state.lyricsPlain, state.lyricsOffsetMs)
-    if (state.isPlaying) acquireWakeLock() else releaseWakeLock()
+    metadataState = mediaMetadataFrom(effective)
+    player.update(effective)
+    setSessionExtras(
+      effective.lyricsLrc,
+      effective.lyricsPlain,
+      effective.lyricsOffsetMs,
+    )
+    if (effective.isPlaying) acquireWakeLock() else releaseWakeLock()
 
     try {
-      SonariumWidgetProvider.updateAll(this, state.title, state.artist, state.isPlaying, artwork)
+      SonariumWidgetProvider.updateAll(
+        this,
+        effective.title,
+        effective.artist,
+        effective.isPlaying,
+        artwork,
+      )
     } catch (_: Exception) {}
-    if (state.isPlaying) {
+    if (effective.isPlaying) {
       mainHandler.removeCallbacks(detachForegroundRunnable)
       goForeground(buildNotification(nowPlayingFromPlayer(), session))
     } else {
-      notificationManager().notify(NOTIFICATION_ID, buildNotification(nowPlayingFromPlayer(), session))
+      notificationManager().notify(
+        NOTIFICATION_ID,
+        buildNotification(nowPlayingFromPlayer(), session),
+      )
       mainHandler.removeCallbacks(detachForegroundRunnable)
-      mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+      if (isForeground) {
+        mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+      }
     }
   }
 
@@ -1589,6 +1639,7 @@ class SonariumMediaService : MediaSessionService() {
     pausedForFocus = false
     wantsPlayback = true
     exo.play()
+    syncMirrorFromNative()
     startTicking()
   }
 
@@ -1654,6 +1705,7 @@ class SonariumMediaService : MediaSessionService() {
     resumeOnFocusGain = false
     abandonAudioFocus()
     nativePlayer?.pause()
+    syncMirrorFromNative()
     stopTicking()
   }
 
@@ -1752,13 +1804,47 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun syncMirrorFromNative() {
     val exo = nativePlayer ?: return
+    val playing = isTransportPlaying(exo)
+    val position = exo.currentPosition.coerceAtLeast(0)
+    val duration = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs
+    if (nativeMode) {
+      val base = current
+      if (base != null && base.isPlaying != playing) {
+        val next =
+          base.copy(
+            isPlaying = playing,
+            positionMs = position,
+            durationMs = duration,
+          )
+        current = next
+        if (playing) {
+          acquireWakeLock()
+          mainHandler.removeCallbacks(detachForegroundRunnable)
+        } else {
+          releaseWakeLock()
+          if (isForeground) {
+            mainHandler.removeCallbacks(detachForegroundRunnable)
+            mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+          }
+        }
+        try {
+          SonariumWidgetProvider.updateAll(
+            this,
+            next.title,
+            next.artist,
+            playing,
+            artwork,
+          )
+        } catch (_: Exception) {}
+      }
+    }
     // Keep the media session in the playing state while ExoPlayer is merely
     // buffering; otherwise a transient underrun publishes PAUSED and can make
     // controllers treat background playback as stopped.
     player.updateFromNative(
-      isPlaying = isTransportPlaying(exo),
-      positionMs = exo.currentPosition.coerceAtLeast(0),
-      durationMs = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs,
+      isPlaying = playing,
+      positionMs = position,
+      durationMs = duration,
     )
   }
 

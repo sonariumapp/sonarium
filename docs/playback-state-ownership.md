@@ -20,7 +20,12 @@ contract for which one is authoritative and which ones are derived.
    the native service cannot start (for example a denied background
    foreground-service start) it emits a paused `background-start` state; an
    unconfirmed play request reverts the derived UI to paused after four
-   seconds without sending a pause command back to native.
+   seconds without sending a pause command back to native. On the Kotlin side
+   `SonariumMediaService.isPlayingNow()` reads ExoPlayer's transport state
+   only; the JS-pushed MediaSession mirror is never treated as confirmation.
+   Native `apply()` likewise ignores a JS `isPlaying` claim in native mode and
+   keeps transport state/position owned by ExoPlayer, including on queue-only
+   service starts that arrive before metadata.
 2. **Focus is not a user pause.** A pause with `reason=focus` is ignored by the
    WebView so the delayed focus request can resume playback. Native keeps the
    desired-play state while focus is held elsewhere.
