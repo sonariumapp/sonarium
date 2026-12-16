@@ -71,6 +71,7 @@ macro_rules! specta_commands {
                 http_api::http_api_stop,
                 http_api::http_api_clear_tokens,
                 stream_server::stream_server_port,
+                stream_server::stream_server_token,
                 ytdlp_setup::ytdlp_ensure_installed,
                 bridge::bridge_respond,
                 bridge::bridge_notify,

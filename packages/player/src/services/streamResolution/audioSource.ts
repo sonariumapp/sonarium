@@ -1,17 +1,19 @@
-import { invoke } from '@tauri-apps/api/core';
-
 import { AudioSource } from '@nuclearplayer/hifi';
 import type { StreamCandidate } from '@nuclearplayer/model';
 
 import { useSettingsStore } from '../../stores/settingsStore';
 import { isAndroidRuntime } from '../../utils/runtime';
 import { isStrictOfflineEnabled } from '../privacyGuard';
+import {
+  appendStreamAuthToken,
+  getStreamServerInfo,
+  isLoopbackStreamServerUrl,
+  withCurrentStreamServerAuth,
+} from '../streamServer';
 
 type ResolvedStream = NonNullable<StreamCandidate['stream']>;
 
 export class AudioSourceFactory {
-  private cachedStreamServerPort: number | null = null;
-
   async fromCandidate(candidate: StreamCandidate): Promise<AudioSource> {
     const { stream } = candidate;
     if (!stream) {
@@ -23,12 +25,14 @@ export class AudioSourceFactory {
     }
 
     const isLocalUrl = this.isLocalUrl(stream.url);
+    const isLoopbackServerUrl = isLoopbackStreamServerUrl(stream.url);
 
     // ExoPlayer has no CORS restrictions and handles redirects/range requests
     // itself. Feeding it the provider URL directly removes the extra local
     // proxy hop that causes stalls and rebuffering on high-bitrate FLAC.
     if (
       !isLocalUrl &&
+      !isLoopbackServerUrl &&
       this.useNativeEngine() &&
       this.isNativeFriendly(candidate)
     ) {
@@ -47,7 +51,17 @@ export class AudioSourceFactory {
       };
     }
 
-    const proxyUrl = this.proxiedUrl(stream.url, await this.streamServerPort());
+    if (isLoopbackServerUrl) {
+      const info = await getStreamServerInfo();
+      return {
+        url: withCurrentStreamServerAuth(stream.url, info),
+        protocol: stream.protocol,
+        mimeType: stream.mimeType,
+      };
+    }
+
+    const { port, token } = await getStreamServerInfo();
+    const proxyUrl = this.proxiedUrl(stream.url, port, token);
 
     const durationMs = stream.durationMs ?? candidate.durationMs;
     const mseMimeType = `audio/mp4; codecs="${stream.codec ?? 'mp4a.40.2'}"`;
@@ -116,21 +130,17 @@ export class AudioSourceFactory {
     }
   }
 
-  private async streamServerPort(): Promise<number> {
-    if (this.cachedStreamServerPort === null) {
-      this.cachedStreamServerPort = await invoke<number>('stream_server_port');
-    }
-    return this.cachedStreamServerPort;
-  }
-
   // Encode the URL in base64 and proxy through the local streaming server to bypass CORS
   // Check packages/player/src-tauri/src/stream_server.rs to see how this works
-  private proxiedUrl(url: string, port: number): string {
+  private proxiedUrl(url: string, port: number, token: string): string {
     const encoded = btoa(url)
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
-    return `http://127.0.0.1:${port}/stream/${encoded}`;
+    return appendStreamAuthToken(
+      `http://127.0.0.1:${port}/stream/${encoded}`,
+      token,
+    );
   }
 
   private isFmp4(stream: ResolvedStream): boolean {

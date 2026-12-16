@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, Response, StatusCode};
 use axum::routing::get;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use reqwest::Client;
+use serde::Deserialize;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tokio::sync::oneshot;
@@ -44,6 +45,53 @@ const FORWARD_HEADERS: &[header::HeaderName] = &[
 
 pub struct StreamServerState {
     port: u16,
+    token: String,
+}
+
+#[derive(Deserialize)]
+struct AuthQuery {
+    token: Option<String>,
+}
+
+/// 128-bit per-launch bearer token. The loopback proxy is reachable by any
+/// app/webview on the device, so every data route requires it. It is handed
+/// only to the app WebView through a Tauri command.
+fn generate_stream_token() -> String {
+    uuid::Uuid::new_v4().simple().to_string()
+}
+
+/// Constant-time comparison so a local attacker cannot recover the token
+/// byte-by-byte through response timing.
+fn token_matches(expected: &str, provided: Option<&str>) -> bool {
+    let Some(provided) = provided else {
+        return false;
+    };
+    let expected = expected.as_bytes();
+    let provided = provided.as_bytes();
+    if expected.is_empty() || expected.len() != provided.len() {
+        return false;
+    }
+    expected
+        .iter()
+        .zip(provided)
+        .fold(0u8, |acc, (left, right)| acc | (left ^ right))
+        == 0
+}
+
+fn require_token(
+    ctx: &ServerContext,
+    query: &AuthQuery,
+    request_headers: &HeaderMap,
+) -> Option<Response<Body>> {
+    if token_matches(ctx.token.as_str(), query.token.as_deref()) {
+        return None;
+    }
+    log::warn!("[StreamServer] Rejected request with missing or invalid token");
+    Some(error_response(
+        StatusCode::FORBIDDEN,
+        "Forbidden".to_string(),
+        request_headers,
+    ))
 }
 
 fn decode_local_path(encoded: &str) -> Result<String, String> {
@@ -128,6 +176,7 @@ fn error_response(
 struct ServerContext {
     client: Arc<Client>,
     downloads_dir: std::path::PathBuf,
+    token: Arc<String>,
 }
 
 fn validate_stream_target(target_url: &reqwest::Url) -> Result<(), String> {
@@ -141,8 +190,12 @@ fn validate_stream_target(target_url: &reqwest::Url) -> Result<(), String> {
 async fn proxy_stream(
     State(ctx): State<ServerContext>,
     Path(encoded_url): Path<String>,
+    Query(query): Query<AuthQuery>,
     headers: HeaderMap,
 ) -> Response<Body> {
+    if let Some(response) = require_token(&ctx, &query, &headers) {
+        return response;
+    }
     let client = &ctx.client;
     let url = match decode_stream_url(&encoded_url) {
         Ok(url) => url,
@@ -364,7 +417,15 @@ fn is_allowed_media_path(path: &std::path::Path) -> bool {
     extension_ok && under_storage
 }
 
-async fn serve_media_file(Path(encoded_path): Path<String>, headers: HeaderMap) -> Response<Body> {
+async fn serve_media_file(
+    State(ctx): State<ServerContext>,
+    Path(encoded_path): Path<String>,
+    Query(query): Query<AuthQuery>,
+    headers: HeaderMap,
+) -> Response<Body> {
+    if let Some(response) = require_token(&ctx, &query, &headers) {
+        return response;
+    }
     let decoded = match decode_local_path(&encoded_path) {
         Ok(value) => value,
         Err(message) => {
@@ -475,8 +536,12 @@ async fn serve_opened_file(
 async fn serve_local_file(
     State(ctx): State<ServerContext>,
     Path(filename): Path<String>,
+    Query(query): Query<AuthQuery>,
     headers: HeaderMap,
 ) -> Response<Body> {
+    if let Some(response) = require_token(&ctx, &query, &headers) {
+        return response;
+    }
     serve_dir_file(&ctx.downloads_dir, &filename, &headers).await
 }
 
@@ -538,11 +603,13 @@ pub fn init_stream_server(app_handle: AppHandle) {
     let downloads_dir = data_dir.join("downloads");
     let _ = std::fs::create_dir_all(&downloads_dir);
 
+    let token = generate_stream_token();
     let (ready_tx, ready_rx) = oneshot::channel();
     tauri::async_runtime::spawn(start_server(
         ServerContext {
             client,
             downloads_dir,
+            token: Arc::new(token.clone()),
         },
         ready_tx,
     ));
@@ -552,7 +619,7 @@ pub fn init_stream_server(app_handle: AppHandle) {
         match ready_rx.await {
             Ok(Ok(port)) => {
                 log::info!("Stream server ready on port {port}");
-                handle.manage(StreamServerState { port });
+                handle.manage(StreamServerState { port, token });
             }
             Ok(Err(message)) => {
                 log::error!("Stream server failed to start: {message}");
@@ -570,9 +637,16 @@ pub fn stream_server_port(state: tauri::State<'_, StreamServerState>) -> u16 {
     state.port
 }
 
+#[tauri::command]
+#[specta::specta]
+pub fn stream_server_token(state: tauri::State<'_, StreamServerState>) -> String {
+    state.token.clone()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tempfile::tempdir;
 
     #[test]
     fn maps_ios_client_urls_to_the_ios_user_agent() {
@@ -657,6 +731,77 @@ mod tests {
         assert!(!is_allowed_origin("https://127.0.0.1:9100"));
         assert!(!is_allowed_origin("https://evil.example"));
         assert!(!is_allowed_origin("http://127.0.0.1.evil.example"));
+    }
+
+    #[test]
+    fn generates_distinct_128_bit_tokens() {
+        let first = generate_stream_token();
+        let second = generate_stream_token();
+        assert_eq!(first.len(), 32);
+        assert_eq!(second.len(), 32);
+        assert_ne!(first, second);
+        assert!(first.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn requires_exact_token_match() {
+        assert!(token_matches("secret", Some("secret")));
+        assert!(!token_matches("secret", None));
+        assert!(!token_matches("secret", Some("")));
+        assert!(!token_matches("secret", Some("secre")));
+        assert!(!token_matches("secret", Some("secreu")));
+        assert!(!token_matches("", Some("")));
+    }
+
+    #[tokio::test]
+    async fn rejects_requests_without_valid_token_on_every_data_route() {
+        let temp = tempdir().unwrap();
+        let ctx = ServerContext {
+            client: Arc::new(reqwest::Client::new()),
+            downloads_dir: temp.path().to_path_buf(),
+            token: Arc::new("test-token".to_string()),
+        };
+        let headers = HeaderMap::new();
+        let bad_queries = [None, Some("wrong".to_string())];
+        for token in bad_queries {
+            let local = serve_local_file(
+                State(ctx.clone()),
+                Path("track.mp3".to_string()),
+                Query(AuthQuery { token: token.clone() }),
+                headers.clone(),
+            )
+            .await;
+            assert_eq!(local.status(), StatusCode::FORBIDDEN);
+
+            let media = serve_media_file(
+                State(ctx.clone()),
+                Path("L3N0b3JhZ2UvdHJhY2subXAz".to_string()),
+                Query(AuthQuery { token: token.clone() }),
+                headers.clone(),
+            )
+            .await;
+            assert_eq!(media.status(), StatusCode::FORBIDDEN);
+
+            let proxy = proxy_stream(
+                State(ctx.clone()),
+                Path("aHR0cHM6Ly9leGFtcGxlLmNvbS9hdWRpby5tcDM".to_string()),
+                Query(AuthQuery { token }),
+                headers.clone(),
+            )
+            .await;
+            assert_eq!(proxy.status(), StatusCode::FORBIDDEN);
+        }
+
+        let local = serve_local_file(
+            State(ctx.clone()),
+            Path("track.mp3".to_string()),
+            Query(AuthQuery {
+                token: Some("test-token".to_string()),
+            }),
+            headers,
+        )
+        .await;
+        assert_eq!(local.status(), StatusCode::NOT_FOUND);
     }
 
     #[test]

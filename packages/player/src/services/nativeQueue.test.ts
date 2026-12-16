@@ -7,6 +7,7 @@ import {
   nativeQueueWindowSignature,
   playableNativeUrl,
   proxyOriginFor,
+  proxyTokenFor,
   reconcileNativeTrackIndex,
 } from '../services/nativeQueue';
 import { playbackManager } from '../services/playback';
@@ -389,6 +390,49 @@ describe('playableNativeUrl', () => {
       playableNativeUrl('https://cdn.example/a.mp3', 'http://127.0.0.1:9100'),
     ).toBe(
       `http://127.0.0.1:9100/stream/${b64url('https://cdn.example/a.mp3')}`,
+    );
+  });
+
+  it('includes the current loopback auth token on lookahead urls', () => {
+    const proxied = `${origin}/stream/${b64url('https://cdn.example/a.mp3')}`;
+    expect(proxyTokenFor(`${proxied}?token=cur-token`)).toBe('cur-token');
+    expect(proxyTokenFor('https://cdn.example/a.mp3')).toBeUndefined();
+
+    expect(
+      playableNativeUrl(
+        'https://cdn.example/a.mp3',
+        'http://127.0.0.1:9100',
+        'cur-token',
+      ),
+    ).toBe(
+      `http://127.0.0.1:9100/stream/${b64url('https://cdn.example/a.mp3')}?token=cur-token`,
+    );
+    expect(
+      playableNativeUrl(
+        'http://127.0.0.1:9100/local/a.flac?token=stale',
+        undefined,
+        'cur-token',
+      ),
+    ).toBe('http://127.0.0.1:9100/local/a.flac?token=cur-token');
+  });
+
+  it('propagates the current token into native lookahead items', () => {
+    const items = [
+      queueItem('a'),
+      queueItem('b', 'https://cdn.example/b.mp3'),
+      queueItem('c', 'http://127.0.0.1:9100/local/c.flac?token=stale'),
+    ];
+    const window = buildNativeQueueWindow(
+      items,
+      0,
+      `${origin}/stream/${b64url('https://cdn.example/a.mp3')}?token=cur-token`,
+    );
+
+    expect(window?.items[1].url).toBe(
+      `${origin}/stream/${b64url('https://cdn.example/b.mp3')}?token=cur-token`,
+    );
+    expect(window?.items[2].url).toBe(
+      'http://127.0.0.1:9100/local/c.flac?token=cur-token',
     );
   });
 });

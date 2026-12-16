@@ -48,11 +48,15 @@ builds stay offline and reproducible.
 
 ## stream proxy
 
-the local stream proxy binds `127.0.0.1` only and refuses non-loopback
-cleartext upstreams, ad/tracker hosts, and private or loopback proxy targets.
-that last check matters because any local app can reach the port; without it
-the proxy would be an SSRF bridge into other loopback services. local files are
-served separately and are limited to audio extensions under shared storage.
+the local stream proxy binds `127.0.0.1` only, requires a random 128-bit
+per-launch bearer token on every stream/local/media data route, and refuses
+non-loopback cleartext upstreams, ad/tracker hosts, and private or loopback
+proxy targets. the token is handed only to the app WebView through a Tauri
+command and compared in constant time; persisted local urls are rebound to the
+current port/token when used. the SSRF checks still matter because the app's
+own WebView is a caller: without them the proxy would be an SSRF bridge into
+other loopback services. local files are served separately and are limited to
+audio extensions under shared storage.
 
 ## media session lyrics
 

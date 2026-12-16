@@ -1,5 +1,4 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import { invoke } from '@tauri-apps/api/core';
 import { BaseDirectory, writeFile } from '@tauri-apps/plugin-fs';
 import {
   AlertCircle,
@@ -69,6 +68,7 @@ import { monochromeHost } from '../services/monochromeHost';
 import { playbackManager } from '../services/playback';
 import { resolveAllProviderCandidates } from '../services/streamingHost';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
+import { streamServerUrl } from '../services/streamServer';
 import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -681,8 +681,7 @@ export const MobileAndroidShell: FC = () => {
         await writeFile(`downloads/${fileName}`, bytes, {
           baseDir: BaseDirectory.AppData,
         });
-        const port = await invoke<number>('stream_server_port');
-        return `http://127.0.0.1:${port}/local/${encodeURIComponent(fileName)}`;
+        return await streamServerUrl(`/local/${encodeURIComponent(fileName)}`);
       } catch {
         return null;
       }

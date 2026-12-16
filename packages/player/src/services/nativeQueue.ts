@@ -38,6 +38,8 @@ export type NativeQueueWindowOptions = {
   maxAhead?: number;
   /** Override the proxy origin derived from the current url (tests). */
   proxyOrigin?: string;
+  /** Override the loopback stream-server auth token (tests). */
+  proxyToken?: string;
   shuffleEnabled?: boolean;
   repeatMode?: RepeatMode;
 };
@@ -71,28 +73,58 @@ export const isLocalStreamUrl = (raw: string): boolean => {
  * AudioSourceFactory. This mirrors the factory's proxying rules without
  * re-invoking the Tauri port lookup.
  */
-export const proxyOriginFor = (raw: string | undefined): string | undefined => {
-  const url = parseUrl(raw);
-  if (!url) {
-    return undefined;
-  }
+const isLoopbackProxiedUrl = (url: URL): boolean => {
   const loopback = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
   const proxied =
     url.pathname.startsWith('/stream/') ||
     url.pathname.startsWith('/local/') ||
     url.pathname.startsWith('/media/');
-  return loopback && proxied ? url.origin : undefined;
+  return url.protocol === 'http:' && loopback && proxied;
 };
 
-const proxiedUrl = (raw: string, origin: string): string | undefined => {
+export const proxyOriginFor = (raw: string | undefined): string | undefined => {
+  const url = parseUrl(raw);
+  if (!url || !isLoopbackProxiedUrl(url)) {
+    return undefined;
+  }
+  return url.origin;
+};
+
+export const proxyTokenFor = (raw: string | undefined): string | undefined => {
+  const url = parseUrl(raw);
+  if (!url || !isLoopbackProxiedUrl(url)) {
+    return undefined;
+  }
+  return url.searchParams.get('token') ?? undefined;
+};
+
+const proxiedUrl = (
+  raw: string,
+  origin: string,
+  token?: string,
+): string | undefined => {
   try {
     const encoded = btoa(raw)
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
-    return `${origin}/stream/${encoded}`;
+    const base = `${origin}/stream/${encoded}`;
+    return token ? `${base}?token=${encodeURIComponent(token)}` : base;
   } catch {
     return undefined;
+  }
+};
+
+const withLoopbackToken = (url: string, token?: string): string => {
+  if (!token) {
+    return url;
+  }
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('token', token);
+    return parsed.toString();
+  } catch {
+    return url;
   }
 };
 
@@ -108,16 +140,20 @@ const proxiedUrl = (raw: string, origin: string): string | undefined => {
 export const playableNativeUrl = (
   raw: string | undefined,
   proxyOrigin: string | undefined,
+  proxyToken?: string,
 ): string | undefined => {
   const url = raw?.trim();
   if (!url) {
     return undefined;
   }
-  if (isLocalStreamUrl(url) || proxyOriginFor(url)) {
+  if (proxyOriginFor(url)) {
+    return withLoopbackToken(url, proxyToken);
+  }
+  if (isLocalStreamUrl(url)) {
     return url;
   }
   if (/^https?:\/\//i.test(url)) {
-    return proxyOrigin ? proxiedUrl(url, proxyOrigin) : undefined;
+    return proxyOrigin ? proxiedUrl(url, proxyOrigin, proxyToken) : undefined;
   }
   return undefined;
 };
@@ -174,6 +210,7 @@ export const buildNativeQueueWindow = (
 
   const maxAhead = options.maxAhead ?? NATIVE_QUEUE_LOOKAHEAD;
   const proxyOrigin = options.proxyOrigin ?? proxyOriginFor(currentUrl);
+  const proxyToken = options.proxyToken ?? proxyTokenFor(currentUrl);
   const linear =
     !(options.shuffleEnabled ?? false) &&
     (options.repeatMode ?? 'off') !== 'one';
@@ -188,7 +225,11 @@ export const buildNativeQueueWindow = (
     if (!next) {
       break;
     }
-    const url = playableNativeUrl(firstResolvedCandidateUrl(next), proxyOrigin);
+    const url = playableNativeUrl(
+      firstResolvedCandidateUrl(next),
+      proxyOrigin,
+      proxyToken,
+    );
     if (!url) {
       break;
     }

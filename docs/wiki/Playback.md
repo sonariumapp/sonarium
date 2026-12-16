@@ -41,9 +41,11 @@ one in-place recovery attempt before the item is re-resolved.
 ## loopback proxy
 
 downloaded tracks and provider streams for the webview engine are served
-from a local http proxy on 127.0.0.1. release builds block cleartext http
-for every host except 127.0.0.1 and localhost, exactly for this. nothing
-else is allowed cleartext.
+from a local http proxy on 127.0.0.1. its `/stream/`, `/local/` and `/media/`
+routes require the per-launch token query parameter returned by the
+`stream_server_token` command. release builds block cleartext http for every
+host except 127.0.0.1 and localhost, exactly for this. nothing else is allowed
+cleartext.
 
 from 1.0.3 the native engine streams monochrome directly from the provider
 (https, no CORS) instead of through the proxy; that removed the extra hop

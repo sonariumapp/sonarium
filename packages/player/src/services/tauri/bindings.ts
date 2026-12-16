@@ -35,6 +35,7 @@ export const commands = {
   mpdStart: () => __TAURI_INVOKE<number>('mpd_start'),
   mpdStop: () => __TAURI_INVOKE<null>('mpd_stop'),
   streamServerPort: () => __TAURI_INVOKE<number>('stream_server_port'),
+  streamServerToken: () => __TAURI_INVOKE<string>('stream_server_token'),
   ytdlpEnsureInstalled: () => __TAURI_INVOKE<boolean>('ytdlp_ensure_installed'),
   discordConnect: () => __TAURI_INVOKE<null>('discord_connect'),
   discordDisconnect: () => __TAURI_INVOKE<null>('discord_disconnect'),
