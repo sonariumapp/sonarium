@@ -141,4 +141,64 @@ describe('BackupPanel restore', () => {
       });
     }
   });
+
+  it('stops native playback before reloading a successful restore', async () => {
+    const clearQueue = vi.fn();
+    const stop = vi.fn();
+    const clearSession = vi.fn();
+    const reload = vi.fn();
+    const originalLocation = window.location;
+    const originalAndroid = window.SonariumAndroid;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, reload },
+    });
+    window.SonariumAndroid = {
+      playbackClearQueue: clearQueue,
+      playbackStop: stop,
+      clearMediaSession: clearSession,
+    } as unknown as Window['SonariumAndroid'];
+    invokeMock.mockResolvedValueOnce({ files: 3, bytes: 250 });
+    try {
+      render(<BackupPanel />);
+      const dialog = await openRestoreDialog();
+      await submitPassphrase(dialog, 'correct horse battery');
+
+      await waitFor(() => {
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+      expect(clearQueue).toHaveBeenCalledTimes(1);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(clearSession).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+      window.SonariumAndroid = originalAndroid;
+    }
+  });
+
+  it('does not stop native playback when restore fails', async () => {
+    const clearSession = vi.fn();
+    const originalAndroid = window.SonariumAndroid;
+    window.SonariumAndroid = {
+      playbackStop: vi.fn(),
+      playbackClearQueue: vi.fn(),
+      clearMediaSession: clearSession,
+    } as unknown as Window['SonariumAndroid'];
+    invokeMock.mockRejectedValueOnce('not a sonarium backup');
+    try {
+      render(<BackupPanel />);
+      const dialog = await openRestoreDialog();
+      await submitPassphrase(dialog, 'correct horse battery');
+      await waitFor(() => {
+        expect(toastError).toHaveBeenCalledWith('not a sonarium backup');
+      });
+      expect(clearSession).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    } finally {
+      window.SonariumAndroid = originalAndroid;
+    }
+  });
 });

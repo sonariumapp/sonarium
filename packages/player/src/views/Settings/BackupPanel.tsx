@@ -148,6 +148,16 @@ export const BackupPanel: FC = () => {
       setPassphrase('');
       setConfirm('');
       setPendingImport(null);
+      // The restored queue replaces the session that may still be playing in
+      // the native service. Stop it before the WebView reloads so the new UI
+      // cannot mount paused while the old track keeps playing natively.
+      try {
+        window.SonariumAndroid?.playbackClearQueue?.();
+        window.SonariumAndroid?.playbackStop?.();
+        window.SonariumAndroid?.clearMediaSession?.();
+      } catch {
+        // Bridge may already be gone during teardown; the reload still runs.
+      }
       // Reload immediately so in-memory stores cannot flush over the restored
       // files. Keep busy/close locked in case reload is delayed by the host.
       window.location.reload();
