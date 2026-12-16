@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-16",
+    "description": "media notification and queue artwork URIs are validated before reaching system controllers, and CI now builds the frontend and runs the Rust library test suite",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Android",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
     "description": "playback position and duration now checkpoint per queue item and restore paused after a cold restart; restored seeks stay scoped to that item, and backup restore stops old checkpoint writers before reloading",
     "type": "feat",
     "tags": [

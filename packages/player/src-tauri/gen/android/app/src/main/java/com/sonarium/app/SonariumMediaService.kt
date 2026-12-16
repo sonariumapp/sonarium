@@ -1081,13 +1081,43 @@ class SonariumMediaService : MediaSessionService() {
     }
   }
 
+  /**
+   * The media notification/controller reads this URI on its own, so never
+   * expose malformed, credential-bearing or non-HTTP URLs to the platform.
+   * Local artwork is only allowed over loopback HTTP.
+   */
+  private fun safeArtworkUri(raw: String): android.net.Uri? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    return runCatching {
+      val url = java.net.URL(trimmed)
+      val protocol = url.protocol.lowercase()
+      if (protocol != "https" && protocol != "http") return null
+      if (!url.userInfo.isNullOrEmpty()) return null
+      val host = url.host?.takeIf { it.isNotBlank() } ?: return null
+      if (protocol == "http" && !isLoopbackHostname(host)) return null
+      if (protocol == "https" && isLoopbackHostname(host)) {
+        // Loopback is only served over cleartext by the local stream proxy;
+        // a remote HTTPS URL must not point at a loopback hostname.
+        return null
+      }
+      if (host.matchesIpLiteral() && runCatching { isPrivateAddress(java.net.InetAddress.getByName(host)) }.getOrDefault(true)) {
+        return null
+      }
+      android.net.Uri.parse(trimmed)
+    }.getOrNull()
+  }
+
+  private fun String.matchesIpLiteral(): Boolean =
+    matches(Regex("""^\d{1,3}(\.\d{1,3}){3}$""")) || contains(':')
+
   private fun mediaMetadataFrom(state: NowPlaying): MediaMetadata =
     MediaMetadata.Builder()
       .setTitle(state.title)
       .setArtist(state.artist)
       .setAlbumTitle(state.album)
       .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-      .apply { if (state.artworkUrl.isNotBlank()) setArtworkUri(android.net.Uri.parse(state.artworkUrl)) }
+      .apply { safeArtworkUri(state.artworkUrl)?.let { setArtworkUri(it) } }
       .build()
 
   private fun nowPlayingFromPlayer(): NowPlaying {
@@ -1506,9 +1536,7 @@ class SonariumMediaService : MediaSessionService() {
       .setAlbumTitle(album)
       .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
       .apply {
-        if (artworkUrl.isNotBlank()) {
-          runCatching { setArtworkUri(Uri.parse(artworkUrl)) }
-        }
+        safeArtworkUri(artworkUrl)?.let { setArtworkUri(it) }
       }
       .build()
     return MediaItem.Builder()
