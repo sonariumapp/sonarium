@@ -7,6 +7,7 @@ import { playbackManager } from '../services/playback';
 import { streamResolution } from '../services/streamResolution';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { useSoundStore } from '../stores/soundStore';
 import { isAndroidRuntime } from '../utils/runtime';
 import { useStreamRecovery } from './useStreamRecovery';
 
@@ -31,6 +32,14 @@ export const useStreamResolution = (): void => {
   useStreamRecovery();
 
   useEffect(() => {
+    const initialItem = useQueueStore.getState().getCurrentItem();
+    const initialSound = useSoundStore.getState();
+    // A position restored from disk belongs only to the queue item that was
+    // current at startup. Never carry it over to a later skip.
+    const restoredPosition =
+      initialItem && !initialSound.src && initialSound.seek > 0
+        ? { itemId: initialItem.id, seconds: initialSound.seek }
+        : null;
     const autoAdvanceRef = { current: false };
     const unsubscribeTrackFinished = eventBus.on('trackFinished', async () => {
       autoAdvanceRef.current = true;
@@ -110,7 +119,15 @@ export const useStreamResolution = (): void => {
         if (latest?.id !== itemId) {
           return;
         }
-        void streamResolution.resolve(latest, { autoPlay });
+        const sound = useSoundStore.getState();
+        const startPositionSeconds =
+          !sound.src && restoredPosition?.itemId === itemId
+            ? restoredPosition.seconds
+            : undefined;
+        void streamResolution.resolve(latest, {
+          autoPlay,
+          startPositionSeconds,
+        });
       };
       if (autoAdvanceRef.current) {
         autoAdvanceRef.current = false;

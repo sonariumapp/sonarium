@@ -21,6 +21,10 @@ import { initMpdHandler } from './services/mpd';
 import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { initPerformanceMode } from './services/performanceMode';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
+import {
+  restorePlaybackPosition,
+  startPlaybackPositionPersistence,
+} from './services/playbackPositionPersistence';
 import { hydratePluginsFromRegistry } from './services/plugins/pluginBootstrap';
 import { providersHost, providersStoreReady } from './services/providersHost';
 import { getEffectiveDark } from './services/themePreference';
@@ -157,6 +161,8 @@ export const initPlayerApp = async (
   const marketplaceThemes = loadMarketplaceThemes().catch(() => {});
 
   await initializeStores().then(() => registerBuiltInCoreSettings());
+  await restorePlaybackPosition();
+  startPlaybackPositionPersistence();
   await initNativeOfflineGate();
 
   // Nothing below depends on the order of the others, so do not make the

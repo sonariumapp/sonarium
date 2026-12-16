@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { useTranslation } from '@nuclearplayer/i18n';
 import { Button, Dialog } from '@nuclearplayer/ui';
 
+import { stopPlaybackPositionPersistence } from '../../services/playbackPositionPersistence';
 import { isAndroidRuntime } from '../../utils/runtime';
 
 type BackupInfo = { files: number; bytes: number };
@@ -158,6 +159,9 @@ export const BackupPanel: FC = () => {
       } catch {
         // Bridge may already be gone during teardown; the reload still runs.
       }
+      // Do not let pagehide persist the pre-restore playback position over the
+      // playback.json that the backup just restored.
+      stopPlaybackPositionPersistence();
       // Reload immediately so in-memory stores cannot flush over the restored
       // files. Keep busy/close locked in case reload is delayed by the host.
       window.location.reload();

@@ -37,6 +37,12 @@ contract for which one is authoritative and which ones are derived.
 6. **Teardown clears intent.** `stop`, queue clear, service destruction and
    task removal clear desired-play/focus state so a later system callback
    cannot resurrect a stopped session.
+7. **Persisted progress is item-scoped and restores paused.** Position and
+   duration are written for the mounted source's queue item id, flushed on
+   pause/seek/background, and restored only when that same item is current
+   after a restart. Pressing play resumes at the saved seek; a restored seek
+   never transfers to a later skip, and a successful backup restore disables
+   the pagehide checkpoint before reloading over restored files.
 
 ## transition sketch
 

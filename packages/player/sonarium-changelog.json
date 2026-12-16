@@ -1,5 +1,20 @@
 [
   {
+    "date": "2026-12-16",
+    "description": "playback position and duration now checkpoint per queue item and restore paused after a cold restart; restored seeks stay scoped to that item, and backup restore stops old checkpoint writers before reloading",
+    "type": "feat",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
     "date": "2026-12-15",
     "description": "the UI no longer shows a false playing state when a background foreground-service start is denied; native start failures emit paused and unconfirmed play requests revert safely without cancelling delayed focus",
     "type": "fix",

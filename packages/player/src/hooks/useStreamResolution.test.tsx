@@ -1,0 +1,100 @@
+import { renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { providersHost } from '../services/providersHost';
+import { clearStreamingHostCaches } from '../services/streamingHost';
+import { streamResolution } from '../services/streamResolution';
+import { useQueueStore } from '../stores/queue/queueStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { useSoundStore } from '../stores/soundStore';
+import { createQueueItem } from '../test/fixtures/queue';
+import { resetInMemoryTauriStore } from '../test/utils/inMemoryTauriStore';
+import { useStreamResolution } from './useStreamResolution';
+
+describe('useStreamResolution restored position', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetInMemoryTauriStore();
+    providersHost.clear();
+    clearStreamingHostCaches();
+    useSettingsStore.setState({ definitions: {}, values: {}, loaded: true });
+    useSoundStore.setState({
+      src: null,
+      srcItemId: null,
+      status: 'stopped',
+      seek: 0,
+      seekVersion: 0,
+      seekTarget: undefined,
+      seekTargetUrl: null,
+      duration: 0,
+    });
+    useQueueStore.setState(useQueueStore.getInitialState());
+    useQueueStore.setState({
+      items: [createQueueItem('Resume A'), createQueueItem('Resume B')],
+      currentIndex: 0,
+      isReady: true,
+      isLoading: false,
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('passes a restored seek position only to the restored current item', async () => {
+    const items = useQueueStore.getState().items;
+    useSoundStore.setState({ seek: 37.5 });
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolve')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamResolution());
+    try {
+      await vi.advanceTimersByTimeAsync(200);
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+      expect(resolveSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: items[0].id }),
+        expect.objectContaining({
+          autoPlay: false,
+          startPositionSeconds: 37.5,
+        }),
+      );
+
+      useQueueStore.setState({ currentIndex: 1 });
+      await vi.advanceTimersByTimeAsync(200);
+      expect(resolveSpy).toHaveBeenCalledTimes(2);
+      expect(resolveSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: items[1].id }),
+        expect.objectContaining({
+          autoPlay: true,
+          startPositionSeconds: undefined,
+        }),
+      );
+    } finally {
+      unmount();
+    }
+  });
+
+  it('does not pass a restored position when a source is already loaded', async () => {
+    const items = useQueueStore.getState().items;
+    useSoundStore.setState({
+      src: { url: '/old.mp3', protocol: 'http' },
+      seek: 37.5,
+    });
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolve')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamResolution());
+    try {
+      await vi.advanceTimersByTimeAsync(200);
+      expect(resolveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ id: items[0].id }),
+        expect.objectContaining({ startPositionSeconds: undefined }),
+      );
+    } finally {
+      unmount();
+    }
+  });
+});

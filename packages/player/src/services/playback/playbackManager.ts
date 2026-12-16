@@ -139,7 +139,7 @@ export class PlaybackManager {
     source: AudioSource,
     options: StartTrackOptions,
   ): void => {
-    useSoundStore.getState().setSrc(source);
+    useSoundStore.getState().setSrc(source, item.id);
     this.mountedItemId = item.id;
     this.pendingAdvance = false;
     this.lastFinishedItemId = null;

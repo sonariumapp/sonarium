@@ -8,6 +8,9 @@ import { secondsToMs } from '../utils/time';
 
 type SoundState = {
   src: AudioSource | null;
+  // Queue item that owns `src`, used to persist/restore playback position
+  // without attributing a keep-old-source skip to the newly selected item.
+  srcItemId: string | null;
   status: SoundStatus;
   seek: number;
   seekVersion: number;
@@ -20,7 +23,7 @@ type SoundState = {
 };
 
 type SoundActions = {
-  setSrc: (src: AudioSource | null) => void;
+  setSrc: (src: AudioSource | null, itemId?: string) => void;
   play: () => void;
   pause: () => void;
   syncStatus: (status: SoundStatus) => void;
@@ -35,6 +38,7 @@ type SoundActions = {
 
 export const useSoundStore = create<SoundState & SoundActions>((set, get) => ({
   src: null,
+  srcItemId: null,
   status: 'stopped',
   seek: 0,
   seekVersion: 0,
@@ -44,9 +48,10 @@ export const useSoundStore = create<SoundState & SoundActions>((set, get) => ({
   crossfadeMs: 0,
   preload: 'auto',
   crossOrigin: '',
-  setSrc: (src) => {
+  setSrc: (src, itemId) => {
     set({
       src,
+      srcItemId: src && itemId ? itemId : null,
       seek: src?.startPositionSeconds ?? 0,
       seekTarget: undefined,
       seekTargetUrl: null,
