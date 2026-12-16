@@ -1,6 +1,36 @@
 [
   {
     "date": "2026-12-16",
+    "description": "the local stream proxy now requires a random per-launch bearer token on all stream, local-file and media routes, and persisted local URLs are rebound to the current port and token after restarts",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "native play confirmation now reads ExoPlayer's transport state instead of the WebView-populated MediaSession mirror, so a failed cold-start play cannot leave the UI stuck on playing",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
     "description": "media notification and queue artwork URIs are validated before reaching system controllers, and CI now builds the frontend and runs the Rust library test suite",
     "type": "fix",
     "tags": [
