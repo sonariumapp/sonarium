@@ -55,10 +55,9 @@ must not be pushed. The release build succeeded on workflow attempt 2 (run
 - [x] Release body is the condensed `CHANGELOG.md` 1.0.5 section; draft notes
       are in `docs/release-1.0.5-notes.md`.
 - [x] Did not use `pnpm release:prepare` or `generate-release`.
-- [x] Release published once; GitCafe draft release was created by the tag
-      build (`release_01ma02sdv1e04t111vgekpt6zr`). GitHub release events
-      created with `GITHUB_TOKEN` do not trigger `publish-gitcafe.yml`
-      automatically; publish that draft separately if GitCafe should go live.
+- [x] Release published once; GitCafe draft release created by the tag build
+      (`release_01ma02sdv1e04t111vgekpt6zr`) and published via manual
+      `publish-gitcafe.yml` dispatch (run `49877427829`, tag `v1.0.5`).
 
 ## quality gates
 
@@ -163,5 +162,4 @@ Evidence reports from 2026-12-16:
   F-Droid entry or build exists. F-Droid is a separate signing lineage and is
   not part of the GitHub/GitCafe tag workflow.
 - GitHub release `v1.0.5` is published (APK, `.apk.sha256`, manifest and
-  provenance). GitCafe has the uploaded draft APK and still needs a separate
-  publish step.
+  provenance). GitCafe release `v1.0.5` is published with the APK asset.
