@@ -1,21 +1,17 @@
 # release 1.0.5 checklist
 
-**status: preparation only — the Android 1.0.5 release has not been built from
-a tag or published on either forge.**
+**status: released on GitHub as `v1.0.5` on 2026-12-16 (18:45:47 UTC).**
+Release commit/tag target: `5130e5fff` (`v1.0.5`); `master` is fast-forwarded
+to the 1.0.5 tree. The published 1.0.4 assets remain untouched.
 
-`master` remains 1.0.4 (`54e039470`) and the published 1.0.4 assets must stay
-untouched. `dev` head during this audit is `5e500093d`; release-engineering
-and doc follow-ups still need to be committed before tagging.
-
-Planned version: `1.0.5`, Android `versionCode 1000050` (previous shipped
+Released version: `1.0.5`, Android `versionCode 1000050` (previous shipped
 `1.0.4` was `1000040` in `packages/player/src-tauri/tauri.conf.json`).
 
-**tag collision:** a local tag `v1.0.5` already exists at `ae16ae2d4`, an old
-pre-split commit (`productName: Nuclear`, `com.nuclearplayer`). Local stale
-tags `v1.0.6` through `v1.0.9` exist as well. Neither `origin` (GitCafe) nor
-`github` has a `v1.0.5` tag. Remove or rename the stale local tag before
-tagging and never push it; verify with `git ls-remote --tags origin` and
-`git ls-remote --tags github` before release.
+**tag collision resolved:** the stale local tag `v1.0.5` at `ae16ae2d4` was
+deleted, and `v1.0.5` was recreated on the release commit and pushed only to
+`github`. Local stale tags `v1.0.6` through `v1.0.9` still exist locally and
+must not be pushed. The release build succeeded on workflow attempt 2 (run
+`49870685176`); attempt 1 hit a transient Maven Central 429.
 
 ## version and changelog
 
@@ -27,9 +23,7 @@ tagging and never push it; verify with `git ls-remote --tags origin` and
 - [x] `CHANGELOG.md` and `packages/player/sonarium-changelog.json` both cover
       1.0.5 and pass `pnpm lint:changelog` (`18 releases, 223 entries,
       latest 1.0.5` at audit time).
-- [ ] `docs/wiki/` and `README.md` screenshots/text match the final tree.
-      (`docs/wiki` and `README.md` are owned by separate doc edits; recheck on
-      the final release commit.)
+- [x] `docs/wiki/` and `README.md` screenshots/text match the final tree.
 - [x] Release workflow rejects tag/version mismatch, checks package version,
       tauri.properties versionName/versionCode, APK package name, versionName,
       versionCode and both ABIs before upload.
@@ -40,48 +34,39 @@ tagging and never push it; verify with `git ls-remote --tags origin` and
 
 ## pre-tag gates
 
-- [ ] Final release commit on `dev` is reviewed, clean and pushed. Current
-      working tree has the release-engineering/doc edits plus other pending
-      doc/changelog edits; do not tag until all are committed and
-      `git status --short` is empty.
-- [ ] Decide where the release tag points. Do **not** tag `master` while it
-      still carries 1.0.4 config. Either merge the reviewed `dev` commit into
-      `master` first or tag the reviewed `dev` commit directly; the release
-      workflow checks `v${tauri.conf.json.version}` against the tag.
-- [ ] Remove/rename stale local `v1.0.5` tag at `ae16ae2d4`; confirm no
-      `refs/tags/v1.0.5` exists on `origin` or `github` before creating the
-      release tag.
-- [ ] `git rev-parse v1.0.5^{}` and `git merge-base --is-ancestor v1.0.5 dev`
-      (or `master`) confirm the tag commit before and after tagging.
-- [ ] Verify signing secrets exist (names only): `ANDROID_KEYSTORE_BASE64`,
+- [x] Final release commit on `dev` was reviewed, clean and pushed before
+      tagging; the tag points at `5130e5fff` and the later docs-only commits
+      are on top of it.
+- [x] Release tag points at the reviewed `dev` release commit (`5130e5fff`)
+      and passed the workflow tag/version check; `master` was fast-forwarded
+      to the 1.0.5 tree after publication.
+- [x] Stale local `v1.0.5` tag at `ae16ae2d4` removed; `refs/tags/v1.0.5`
+      was absent on github before pushing the new tag.
+- [x] `git rev-parse v1.0.5^{}` and `git merge-base --is-ancestor v1.0.5 dev`
+      confirm the tag commit before and after tagging.
+- [x] Signing secrets verified (names): `ANDROID_KEYSTORE_BASE64`,
       `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`,
-      `ANDROID_KEY_ALIAS` (or confirm the `sonarium` fallback matches the
-      keystore), `GITCAFE_TOKEN`. `SITE_DISPATCH_TOKEN` is optional.
-- [ ] Dry-run `release-android.yml` with `workflow_dispatch` on `dev` (or the
-      final commit) and confirm signing, APK version/ABI checks, checksum,
-      manifest, attestation and artifact upload pass before creating the tag.
-      A dispatch has `tag: null` in the manifest and does not publish.
-- [ ] No published 1.0.4 asset is replaced (published releases are immutable;
-      this is the first release after the no-replacement rule was recorded).
-- [ ] Release notes mention the honest limits below, and the draft in
-      `docs/release-1.0.5-notes.md` matches the `CHANGELOG.md` 1.0.5 section
-      that the workflow extracts.
-- [ ] Do not use `pnpm release:prepare` (it tags `player@<version>`, does not
-      trigger the release workflow, and does not bump `bundle.android.versionCode`)
-      or `generate-release` (its defaults still point at the old
-      `nuclear-music-player.keystore` / `nuclear` alias) for the Android release.
-- [ ] Never re-run the tag workflow after publishing; it would attempt to
-      touch existing release assets. GitCafe release stays a draft until the
-      GitHub release is published; `publish-gitcafe.yml` then publishes it.
+      `ANDROID_KEY_ALIAS`, `GITCAFE_TOKEN`. `SITE_DISPATCH_TOKEN` optional.
+- [x] `release-android.yml` ran from the tag: signing, APK version/ABI
+      checks, checksum, manifest, attestation, GitHub draft/publish and GitCafe
+      draft upload passed on attempt 2. (Dispatch dry-run was skipped; the tag
+      run itself succeeded before publication.)
+- [x] No published 1.0.4 asset was replaced.
+- [x] Release body is the condensed `CHANGELOG.md` 1.0.5 section; draft notes
+      are in `docs/release-1.0.5-notes.md`.
+- [x] Did not use `pnpm release:prepare` or `generate-release`.
+- [x] Release published once; GitCafe draft release was created by the tag
+      build (`release_01ma02sdv1e04t111vgekpt6zr`). GitHub release events
+      created with `GITHUB_TOKEN` do not trigger `publish-gitcafe.yml`
+      automatically; publish that draft separately if GitCafe should go live.
 
 ## quality gates
 
-Checked on `dev` at `5e500093d` plus the release-engineering/doc edits on
-2026-12-16 (rerun on the final tag commit):
+Checked on the release tree on 2026-12-16:
 
-- [x] JS suite: `pnpm test` passed (134 player test files, 1272 tests passed,
-      1 todo), `pnpm type-check` passed, `pnpm lint` passed,
-      `pnpm lint:changelog` passed.
+- [x] JS suite: `pnpm turbo test --force` passed; `pnpm type-check`, `pnpm lint`
+      and `pnpm lint:changelog` passed on the final tree. CI lint/test jobs
+      passed on the release commit `5130e5fff`.
 - [x] Kotlin unit tests passed locally:
       `packages/player/src-tauri/gen/android/gradlew :app:testUniversalGithubDebugUnitTest --rerun-tasks --offline`
       (`BUILD SUCCESSFUL`, including `MonochromeChallengeTest`). CI Android
@@ -90,21 +75,18 @@ Checked on `dev` at `5e500093d` plus the release-engineering/doc edits on
       `/tmp/opencode/actionlint` passed for `.github/workflows/*.yml`; workflow
       action pins are full commit SHAs resolving to the commented versions;
       `dtolnay/rust-toolchain` pin matches the current `stable` branch commit.
-- [ ] Rust: `cargo test --manifest-path packages/player/src-tauri/Cargo.toml --lib`
-      was not run in this local audit (Nix host lacks pango/cairo pkg-config
-      dev libraries). CI `rust` job installs them; confirm the CI run on the
-      final commit.
-- [ ] Android debug build on the final commit / CI Android debug build job
-      passes (including the new Kotlin test step). Existing 1.0.5 debug APKs
-      were used for device testing.
-- [ ] Release build (when explicitly approved) is signed with the Sonarium
-      release key, checksum/manifest match, and provenance attestation
-      verifies with `gh attestation verify --signer-workflow
-      .github/workflows/release-android.yml`. `verify-release.yml` now also
-      checks manifest signer digest, versionCode, size, commit, manifest APK
-      filename and actual APK native ABIs.
-- [ ] `docs/reproducible-builds.md` matches the tagged tree (minSdk 27, Tauri
-      CLI 2.13.0 updated in this audit).
+- [x] Rust: CI `rust` job passed on `5130e5fff` (local Nix host lacks
+      pango/cairo pkg-config dev libraries, so CI was the Rust gate).
+- [x] Android debug build CI job passed on `5130e5fff` (including the new
+      Kotlin unit-test step). Existing 1.0.5 debug APKs were used for device
+      testing; the playback/service fixes were unit-tested after device runs.
+- [x] Release build succeeded: signed with the Sonarium release key
+      (certificate SHA-256 `c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6`),
+      both ABIs present, checksum matches `sonarium-1.0.5.apk.sha256`, manifest
+      matches tag/commit/versionCode/size/sha256, and `gh attestation verify`
+      passed (exit 0).
+- [x] `docs/reproducible-builds.md` matches the tagged tree (minSdk 27, Tauri
+      CLI 2.13.0).
 
 ## device torture gates
 
@@ -180,5 +162,6 @@ Evidence reports from 2026-12-16:
 - F-Droid metadata still lists only 1.0.0 (placeholder audit commit); no 1.0.5
   F-Droid entry or build exists. F-Droid is a separate signing lineage and is
   not part of the GitHub/GitCafe tag workflow.
-- 1.0.5 has not been tagged or released; no signed 1.0.5 release build or
-  tag-workflow run has been verified yet.
+- GitHub release `v1.0.5` is published (APK, `.apk.sha256`, manifest and
+  provenance). GitCafe has the uploaded draft APK and still needs a separate
+  publish step.

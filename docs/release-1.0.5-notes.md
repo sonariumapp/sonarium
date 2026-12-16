@@ -1,8 +1,7 @@
-# sonarium 1.0.5 release notes (draft)
+# sonarium 1.0.5 release notes
 
-**draft only — 1.0.5 is not tagged or published.** The release workflow
-extracts `CHANGELOG.md`'s `## [1.0.5]` section for the release body; keep the
-two in sync before publishing.
+**Published on GitHub as `v1.0.5` on 2026-12-16.** The release workflow
+extracts `CHANGELOG.md`'s `## [1.0.5]` section for the release body.
 
 ## highlights
 
