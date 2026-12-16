@@ -135,10 +135,16 @@ describe('plugin permissions', () => {
     expect(networkAllows(capabilities.network, 'not a url')).toBe(false);
   });
 
-  it('treats an explicitly declared empty list as default-deny', () => {
-    const capabilities = parsePluginPermissions([], {
-      permissionsDeclared: true,
-    });
+  it('keeps legacy full access for empty permission lists used by registry plugins', () => {
+    const capabilities = parsePluginPermissions([]);
+
+    expect(capabilities.legacy).toBe(true);
+    expect(capabilities.network).toEqual({ kind: 'all' });
+    expect(hasCapability(capabilities, 'history')).toBe(true);
+  });
+
+  it('opts into default-deny with the none sentinel', () => {
+    const capabilities = parsePluginPermissions(['none']);
 
     expect(capabilities.legacy).toBe(false);
     expect(capabilities.network).toEqual({ kind: 'none' });
@@ -147,6 +153,7 @@ describe('plugin permissions', () => {
     expect(networkAllows(capabilities.network, 'http://127.0.0.1:4120/x')).toBe(
       false,
     );
+    expect(isKnownPermission('none')).toBe(true);
   });
 
   it('ignores unknown permissions instead of granting anything', () => {

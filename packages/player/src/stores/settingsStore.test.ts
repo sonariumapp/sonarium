@@ -138,7 +138,7 @@ describe('useSettingsStore', () => {
       const scopedHost = createPluginSettingsHost(
         'p1',
         'Plugin One',
-        parsePluginPermissions([], { permissionsDeclared: true }),
+        parsePluginPermissions(['none']),
       );
 
       await expect(

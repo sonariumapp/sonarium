@@ -23,11 +23,16 @@ sonarium (mobile) is an android music player built on the nuclear backend and ap
 ## screenshots
 
 <p align="center">
-  <img src="assets/screenshots/now-playing.png" width="180" alt="apple music theme now playing" />
-  <img src="assets/screenshots/lossless.png" width="180" alt="monochrome lossless flac stream picker with bit depth" />
-  <img src="assets/screenshots/album.png" width="180" alt="spotify theme album page" />
-  <img src="assets/screenshots/plugins.png" width="180" alt="plugin store with streaming providers" />
-  <img src="assets/screenshots/settings.png" width="180" alt="appearance and performance settings" />
+  <img src="assets/screenshots/now-playing.png" width="180" alt="sonarium now playing, Tool - Fear Inoculum" />
+  <img src="assets/screenshots/lyrics.png" width="180" alt="synced lyrics for Tool - Fear Inoculum" />
+  <img src="assets/screenshots/queue.png" width="180" alt="Tool album queue" />
+  <img src="assets/screenshots/stream-picker.png" width="180" alt="stream picker with wrong-version and cross-source search" />
+</p>
+<p align="center">
+  <img src="assets/screenshots/album.png" width="180" alt="Tool - Fear Inoculum album page" />
+  <img src="assets/screenshots/dsp.png" width="180" alt="native audio DSP and equalizer panel" />
+  <img src="assets/screenshots/settings.png" width="180" alt="Hide Slop sources and appearance settings" />
+  <img src="assets/screenshots/backup.png" width="180" alt="privacy log and encrypted backup panel" />
 </p>
 
 ## downloads

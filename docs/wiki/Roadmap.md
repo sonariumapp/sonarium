@@ -3,6 +3,27 @@
 in order of intent, not in order of promises. this is a hobby scale
 project and things move when they move.
 
+## 1.0.5 - hardening and native playback polish
+
+the 1.0.5 tree focuses on trust and reliability rather than new surface area:
+
+- native Media3 play confirmation is ownership-correct (ExoPlayer transport
+  state is authoritative, live native sessions survive WebView recreation)
+- the local stream proxy requires a per-launch token; SSRF/DNS/redirect and
+  backup restore paths have regression coverage
+- Hide Slop is unified with explanations and source metadata; plugin
+  capabilities default-deny when a manifest declares an explicit empty list
+- strict-offline mode filters remote artwork across UI and media session,
+  Monochrome reporting/challenge recovery is wired, and the stream picker has
+  explicit resolving/error/retry and wrong-version/platform-switch actions
+- release engineering pins workflow actions, verifies provenance and checks
+  changelog consistency; Sonarium light/heavy device torture scripts live in
+  `scripts/`
+
+still pending after 1.0.5: Android 8.1/9 hardware/emulator pass, Bluetooth/call
+matrix, exclusive USB audio transport, phase-2 plugin worker isolation, and
+full native/WebView state restore across process death.
+
 ## 1.0.4 - playback reliability
 
 the next patch is about making the native engine boring, not adding features:

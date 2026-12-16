@@ -9,10 +9,8 @@ describe('createPluginAPI capabilities', () => {
     useSettingsStore.setState({ definitions: {}, values: {}, loaded: false });
   });
 
-  it('defaults to deny-all when permissions are declared empty', async () => {
-    const api = createPluginAPI('demo', 'Demo', [], {
-      permissionsDeclared: true,
-    });
+  it('defaults to deny-all with the none sentinel permission', async () => {
+    const api = createPluginAPI('demo', 'Demo', ['none']);
 
     await expect(
       api.Http.fetch('https://example.com/music'),
@@ -20,6 +18,17 @@ describe('createPluginAPI capabilities', () => {
     await expect(
       api.Settings.getGlobal('core.theme.dark'),
     ).rejects.toBeInstanceOf(PluginCapabilityError);
+  });
+
+  it('keeps empty permissions as legacy access for registry plugin compatibility', async () => {
+    const api = createPluginAPI('demo', 'Demo', []);
+    useSettingsStore.setState({
+      definitions: {},
+      values: { 'core.demo.value': 'ok' },
+      loaded: true,
+    });
+
+    expect(await api.Settings.getGlobal('core.demo.value')).toBe('ok');
   });
 
   it('grants declared capabilities', async () => {

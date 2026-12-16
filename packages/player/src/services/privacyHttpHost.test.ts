@@ -85,11 +85,9 @@ describe('createPrivacyHttpHost', () => {
     expect(getPrivacyLog()[0]?.blocked).toBeUndefined();
   });
 
-  it('denies network for an explicit empty permission declaration', async () => {
+  it('denies network for the explicit none default-deny sentinel', async () => {
     const host = createHost();
-    const wrapped = createPrivacyHttpHost('demo', host, [], {
-      permissionsDeclared: true,
-    });
+    const wrapped = createPrivacyHttpHost('demo', host, ['none']);
 
     await expect(
       wrapped.fetch('https://example.com/lyrics'),

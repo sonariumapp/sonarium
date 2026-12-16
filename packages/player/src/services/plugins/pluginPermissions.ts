@@ -18,21 +18,13 @@ export type NetworkPolicy =
 
 export type PluginCapabilities = {
   /**
-   * No permissions declared at all: keep the old plugin contract for plugins
-   * that predate capability declarations. This is not the same as an explicit
-   * empty list, which is default-deny.
+   * Missing or empty permissions keep the legacy full-access contract for
+   * existing registry plugins, whose manifests serialize `"permissions": []`.
+   * Use `["none"]` to opt into default-deny without granting anything.
    */
   legacy: boolean;
   network: NetworkPolicy;
   grants: Set<string>;
-};
-
-export type ParsePluginPermissionOptions = {
-  /**
-   * Set when the manifest actually carried a permissions array. An explicit
-   * `permissions: []` is default-deny; a missing field stays legacy.
-   */
-  permissionsDeclared?: boolean;
 };
 
 export class PluginCapabilityError extends Error {
@@ -67,6 +59,9 @@ export const isKnownPermission = (permission: string): boolean => {
   if (trimmed.length === 0) {
     return false;
   }
+  if (trimmed === 'none') {
+    return true;
+  }
   if (
     trimmed === 'network' ||
     trimmed === 'network:*' ||
@@ -91,18 +86,23 @@ export const getUnknownPermissions = (
 
 export const parsePluginPermissions = (
   permissions?: readonly string[],
-  options?: ParsePluginPermissionOptions,
 ): PluginCapabilities => {
   const declared = (permissions ?? [])
     .map((permission) => permission.trim())
     .filter((permission) => permission.length > 0);
 
-  const legacy = declared.length === 0 && !options?.permissionsDeclared;
+  // Existing marketplace plugins (YouTube, SoundCloud, ...) declare
+  // `permissions: []`; keep their legacy access. `["none"]` is non-empty, so
+  // it opts into a default-deny capability set with no grants.
+  const legacy = declared.length === 0;
   const grants = new Set<string>();
   let unrestricted = legacy;
   let scoped: string[] | null = null;
 
   for (const permission of declared) {
+    if (permission === 'none') {
+      continue;
+    }
     if (permission === 'network' || permission === 'network:*') {
       unrestricted = true;
       continue;

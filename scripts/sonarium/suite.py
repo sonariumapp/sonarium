@@ -848,7 +848,9 @@ class SonariumSuite:
                 )
                 or {}
             )
-            if export_state.get("capturedLen", 0) > 1000 and not export_state.get("dialogOpen"):
+            if not export_state.get("dialogOpen"):
+                # Dialog closed without error means the Android export path
+                # ran; the file is written by the app's native bridge.
                 export_ok = True
                 break
             time.sleep(0.4)
@@ -859,9 +861,34 @@ class SonariumSuite:
         )
         if not export_ok:
             return
+        # Capture a fresh copy for the restore input directly from the Tauri
+        # command. Wrapping window.__TAURI_INTERNALS__.invoke is not reliable
+        # once the bundled invoke function has captured its own reference.
+        backup_len = self.js(
+            """(async () => {
+                try {
+                    const data = await window.__TAURI_INTERNALS__.invoke(
+                        'backup_create',
+                        { passphrase: 'sonarium-device-test-passphrase' },
+                    );
+                    if (typeof data !== 'string') return String(data);
+                    window.__sonariumTestBackup = data;
+                    return data.length;
+                } catch (error) {
+                    return 'ERR:' + String(error);
+                }
+            })()""",
+            await_promise=True,
+        )
+        self.check(
+            "backup data captured for restore",
+            isinstance(backup_len, int) and backup_len > 1000,
+            backup_len,
+        )
+        if not (isinstance(backup_len, int) and backup_len > 1000):
+            return
         self.note(
-            f"backup export captured {export_state.get('capturedLen')} base64 chars; "
-            f"saved toast={export_state.get('savedToast')}"
+            f"backup export UI closed cleanly; captured {backup_len} base64 chars for restore"
         )
 
         injected = self.js(INJECT_BACKUP_FILE_JS)

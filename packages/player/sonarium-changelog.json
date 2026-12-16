@@ -46,7 +46,7 @@
   },
   {
     "date": "2026-12-16",
-    "description": "plugin manifests with explicit empty permissions are default-deny, unknown permissions grant nothing, global settings cannot cross plugin namespaces, and release workflows pin actions to SHAs with provenance verification, an Android debug CI build and a changelog consistency lint",
+    "description": "plugin capabilities keep legacy access for empty permission lists used by existing registry plugins, add the ['none'] default-deny opt-in sentinel, block cross-plugin global settings namespaces, and pin release workflow actions with provenance verification, Android CI and changelog lint",
     "type": "fix",
     "tags": [
       {

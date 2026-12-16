@@ -11,11 +11,13 @@ the host enforces them; they are no longer informational.
 - `library`, `history`, `favorites`, `playlists`, `downloads`, `storage`,
   `credentials`, `shell` — domain grants. `history:read` is treated as
   `history`.
-- a missing `permissions` field is legacy: all capabilities are allowed and a
-  warning is logged. this keeps old registry plugins working.
-- an explicit empty list (`"permissions": []`) is default-deny: no network,
-  no guarded domain grants. the plugin store template and community plugins
-  declare the list, so new plugins opt in per capability.
+- a missing or empty `permissions` list is legacy: all capabilities are
+  allowed and a warning is logged. existing registry plugins (YouTube,
+  SoundCloud, metadata, dashboard, playlists) serialize `"permissions": []`,
+  so treating empty as default-deny broke their network and playback access.
+- `"permissions": ["none"]` opts into default-deny (no network, no guarded
+  domain grants). a new plugin that wants the strict model declares `none` or
+  its explicit capability list.
 
 `api.Ytdlp` needs unrestricted `network`; a host-scoped plugin is denied.
 
@@ -44,7 +46,7 @@ escape attempts. the installed plugin card shows the declared permissions.
 ## still open
 
 - registry metadata should carry a permissions version so legacy plugins can
-  be migrated off the missing-field contract
+  be migrated off the empty/missing-field contract to `none` + explicit grants
 - per-plugin download/storage quotas
 - signed permission changes (a permission must not silently expand on update)
 - phase 2 worker host so plugin evaluation no longer needs CSP `unsafe-eval`

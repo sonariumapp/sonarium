@@ -17,7 +17,7 @@ Planned version: `1.0.5`, Android `versionCode 1000050` (previous shipped
 
 ## pre-tag gates
 
-- [ ] `dev` is clean, pushed, and audited at the chosen release commit.
+- [x] `dev` is clean, pushed, and audited at the chosen release commit (`5d0c8a90` + follow-up plugin compatibility/screenshot commit).
 - [ ] Decide where the release tag points. Do **not** tag `master` while it
       still carries 1.0.4 config. Either merge the reviewed `dev` commit into
       `master` first or tag the reviewed `dev` commit directly; the release
@@ -52,14 +52,16 @@ phone with media volume kept low (0–1/15):
 /tmp/opencode/venv-android/bin/python3 scripts/sonarium-heavy.py
 ```
 
-- [ ] OnePlus Nord N10 5G (Android 17): light and heavy profiles pass; secure
-      PIN keyguard still means screen-off is skipped unless unlocked/test PIN
-      available.
+- [x] OnePlus Nord N10 5G (Android 17): light **35/35**, heavy **72/0**
+      (1 skipped: secure PIN keyguard screen-off) at 1.0.5 debug; backup
+      restore via Preferences UI, wrong-passphrase rejection, force-stop
+      position resume, notification and token auth probe passed.
 - [ ] Samsung S26 (Android 17): latest debug APK installed; light and heavy
       profiles pass with volume kept low.
-- [ ] Tokenized stream proxy checks pass on device: missing/wrong token
-      `403`, valid token reaches route (`404`/`400`), streaming playback and
-      downloaded/local-file restart playback work.
+- [x] Tokenized stream proxy checks pass on Nord: missing/wrong token `403`,
+      valid token route `404`/`400`; streaming playback through the proxy and
+      local-file playback from `downloads/sonarium-torture.wav` verified
+      (native Media3 PLAYING, audio started, position advancing).
 - [ ] Backup restore through real Preferences UI stops old native playback,
       reloads cleanly, and pause/resume still work.
 - [ ] Force-stop/restart restores position for the same item only.
@@ -73,11 +75,11 @@ phone with media volume kept low (0–1/15):
 
 ## screenshots
 
-- [ ] Capture a fresh 1.0.5 set on device at native resolution (dashboard,
-      now playing, lyrics, queue, stream picker/wrong-version, native DSP/EQ,
-      Hide Slop sources, backup panel). Review quality and update
-      `assets/screenshots/` + README references; keep originals in the
-      internal review folder.
+- [x] Captured fresh 1.0.5 premium set on Nord using Tool - Fear Inoculum
+      (now playing, lyrics, queue, stream picker/wrong-version, album, DSP/EQ,
+      Hide Slop settings, backup panel); resized copies in
+      `assets/screenshots/` and README updated; originals in
+      `_internal/screenshots-review/v1.0.5-premium/`.
 
 ## known limits to keep out of release claims
 

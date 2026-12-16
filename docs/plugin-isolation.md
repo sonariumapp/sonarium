@@ -23,9 +23,10 @@ context. this note is the threat model and the 1.0.0 target.
   they render React trees into the app and there is no iframe host yet.
 - `nuclear.permissions` is enforced by the host for network scope and the
   guarded domains (`history`, `favorites`, `playlists`, `shell`, and global
-  `Settings` behind `storage`). a missing permissions field stays on the legacy
-  full-access contract with a warning; an explicit `"permissions": []` is
-  default-deny. see `docs/plugin-permissions.md`.
+  `Settings` behind `storage`). a missing or empty permissions list stays on
+  the legacy full-access contract with a warning (existing registry plugins
+  use `"permissions": []`); `"permissions": ["none"]` opts into default-deny.
+  see `docs/plugin-permissions.md`.
 - the CSP `script-src` still carries `'unsafe-eval'` because phase 1 evaluates
   plugin bundles with `new Function`. dropping it now would break every plugin
   load, not contain one. `'wasm-unsafe-eval'` is listed explicitly for
