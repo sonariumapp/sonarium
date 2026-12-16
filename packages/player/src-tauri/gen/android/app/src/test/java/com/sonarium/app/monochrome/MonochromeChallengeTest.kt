@@ -39,6 +39,7 @@ class MonochromeChallengeTest {
     assertTrue(html.contains("monochrome-challenge"))
     assertTrue(html.contains("The check could not load."))
     assertTrue(html.contains("startCheck"))
+    assertTrue(html.contains("if (settled) return;"))
     assertFalse(html.contains("SonariumChallenge.onError"))
   }
 }

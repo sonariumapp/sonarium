@@ -4,6 +4,7 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 import { createQueueItem } from '../test/fixtures/queue';
 import { restoreNativePlaybackState } from './nativePlaybackRestore';
+import { playbackManager } from './playback';
 
 const snapshot = (overrides: Record<string, unknown> = {}): string =>
   JSON.stringify({
@@ -53,17 +54,42 @@ describe('restoreNativePlaybackState', () => {
   });
 
   it('adopts a live native session and selects its queue item', () => {
-    getState.mockReturnValue(snapshot());
+    const adoptSpy = vi.spyOn(playbackManager, 'adoptNativeTrack');
+    try {
+      getState.mockReturnValue(snapshot());
+
+      expect(restoreNativePlaybackState()).toBe(true);
+
+      const sound = useSoundStore.getState();
+      expect(sound.src?.url).toBe(
+        'http://127.0.0.1:9100/stream/track?token=abc',
+      );
+      expect(sound.srcItemId).toBe('item-b');
+      expect(sound.status).toBe('playing');
+      expect(sound.seek).toBe(12.5);
+      expect(sound.duration).toBe(180);
+      expect(useQueueStore.getState().getCurrentItem()?.id).toBe('item-b');
+      expect(adoptSpy).toHaveBeenCalledWith('item-b');
+    } finally {
+      adoptSpy.mockRestore();
+    }
+  });
+
+  it('falls back to the queue track duration when the snapshot duration is zero', () => {
+    const items = [
+      createQueueItem('a'),
+      {
+        ...createQueueItem('b'),
+        track: { ...createQueueItem('b').track, durationMs: 240_000 },
+      },
+      createQueueItem('c'),
+    ];
+    useQueueStore.setState({ items, currentIndex: 0 });
+    getState.mockReturnValue(snapshot({ durationMs: 0 }));
 
     expect(restoreNativePlaybackState()).toBe(true);
-
-    const sound = useSoundStore.getState();
-    expect(sound.src?.url).toBe('http://127.0.0.1:9100/stream/track?token=abc');
-    expect(sound.srcItemId).toBe('item-b');
-    expect(sound.status).toBe('playing');
-    expect(sound.seek).toBe(12.5);
-    expect(sound.duration).toBe(180);
-    expect(useQueueStore.getState().getCurrentItem()?.id).toBe('item-b');
+    expect(useSoundStore.getState().duration).toBe(240);
+    expect(useSoundStore.getState().seek).toBe(12.5);
   });
 
   it('restores a paused live session without starting playback', () => {

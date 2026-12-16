@@ -365,6 +365,8 @@ export const NativeSound: React.FC<SoundProps> = ({
           });
           break;
         case 'track-changed':
+          sourceSetAtRef.current = Date.now();
+          playStartedAtRef.current = Date.now();
           applyNativeTrackChange(event.index, event.mediaId);
           break;
         case 'error':

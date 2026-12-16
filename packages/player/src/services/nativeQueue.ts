@@ -1,8 +1,8 @@
 import type { QueueItem, RepeatMode } from '@nuclearplayer/model';
-import { pickArtwork } from '@nuclearplayer/model';
 
 import { withPersistence } from '../stores/queue/persistence';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { pickArtwork } from './artwork';
 import { eventBus } from './eventBus';
 import { Logger } from './logger';
 import { playbackManager } from './playback';
@@ -115,13 +115,25 @@ const proxiedUrl = (
   }
 };
 
-const withLoopbackToken = (url: string, token?: string): string => {
-  if (!token) {
+const withLoopbackAuth = (
+  url: string,
+  origin?: string,
+  token?: string,
+): string => {
+  if (!origin && !token) {
     return url;
   }
   try {
     const parsed = new URL(url);
-    parsed.searchParams.set('token', token);
+    if (origin) {
+      const target = new URL(origin);
+      parsed.protocol = target.protocol;
+      parsed.hostname = target.hostname;
+      parsed.port = target.port;
+    }
+    if (token) {
+      parsed.searchParams.set('token', token);
+    }
     return parsed.toString();
   } catch {
     return url;
@@ -147,7 +159,7 @@ export const playableNativeUrl = (
     return undefined;
   }
   if (proxyOriginFor(url)) {
-    return withLoopbackToken(url, proxyToken);
+    return withLoopbackAuth(url, proxyOrigin, proxyToken);
   }
   if (isLocalStreamUrl(url)) {
     return url;

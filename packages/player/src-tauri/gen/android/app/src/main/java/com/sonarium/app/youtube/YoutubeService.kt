@@ -118,7 +118,7 @@ object YoutubeService {
     ensureInitialized(context)
 
     val target = normalizeStreamUrl(url, videoId)
-    val cacheKey = extractVideoId(target) ?: "unknown"
+    val cacheKey = extractVideoId(target)?.let { "id:$it" } ?: "url:$target"
 
     streamCache.readFresh(cacheKey)?.let { cached ->
       Log.i(TAG, "Stream cache hit for $cacheKey")

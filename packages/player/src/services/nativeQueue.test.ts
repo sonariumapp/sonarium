@@ -355,6 +355,8 @@ describe('buildNativeQueueWindow', () => {
 });
 
 describe('playableNativeUrl', () => {
+  const origin = 'http://127.0.0.1:9100';
+
   it('derives the proxy origin only from loopback stream urls', () => {
     expect(proxyOriginFor('http://127.0.0.1:9100/stream/abc')).toBe(
       'http://127.0.0.1:9100',
@@ -433,6 +435,22 @@ describe('playableNativeUrl', () => {
     );
     expect(window?.items[2].url).toBe(
       'http://127.0.0.1:9100/local/c.flac?token=cur-token',
+    );
+  });
+
+  it('rebases persisted loopback lookahead urls onto the current proxy port', () => {
+    const items = [
+      queueItem('a'),
+      queueItem('b', 'http://127.0.0.1:9100/local/old.flac?token=old'),
+    ];
+    const window = buildNativeQueueWindow(
+      items,
+      0,
+      'http://127.0.0.1:9200/stream/current?token=cur-token',
+    );
+
+    expect(window?.items[1].url).toBe(
+      'http://127.0.0.1:9200/local/old.flac?token=cur-token',
     );
   });
 });

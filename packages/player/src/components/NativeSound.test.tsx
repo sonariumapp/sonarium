@@ -43,7 +43,7 @@ const queueItemWithLocalStream = (
   };
 };
 
-const Harness = () => {
+const Harness = ({ onEnd }: { onEnd?: () => void }) => {
   const { src, status, seek, seekVersion } = useSoundStore();
   if (!src) {
     return null;
@@ -55,6 +55,7 @@ const Harness = () => {
       seek={seek}
       seekVersion={seekVersion}
       volume={100}
+      onEnd={onEnd}
     />
   );
 };
@@ -274,5 +275,31 @@ describe('NativeSound', () => {
       });
     });
     expect(useSoundStore.getState().status).toBe('paused');
+  });
+
+  it('ignores an immediate ended event after a native auto-advance', () => {
+    vi.useFakeTimers();
+    try {
+      const onEnd = vi.fn();
+      render(<Harness onEnd={onEnd} />);
+      useQueueStore.setState({ currentIndex: 0 });
+      act(() => {
+        vi.advanceTimersByTime(5_000);
+      });
+      act(() => {
+        window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+          type: 'track-changed',
+          index: 1,
+          mediaId: 'b',
+          positionMs: 0,
+        });
+        window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+          type: 'ended',
+        });
+      });
+      expect(onEnd).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

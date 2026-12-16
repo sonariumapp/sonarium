@@ -95,6 +95,38 @@ class SonariumMediaService : MediaSessionService() {
     val artworkUrl: String,
   )
 
+  private data class NativeDspSettings(
+    val eqJson: String,
+    val bassDb: Float,
+    val loudnessDb: Float,
+  )
+
+  private data class InitialPendingState(
+    val source: Pair<String, Long>?,
+    val queue: Pair<String, Int>?,
+    val volume: Float?,
+    val replayGain: Float?,
+    val limiter: Boolean?,
+    val dsp: NativeDspSettings?,
+    val speed: Float,
+    val preservePitch: Boolean,
+    val preampDb: Float,
+  )
+
+  private data class LiveSnapshot(
+    val mediaId: String,
+    val url: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val playing: Boolean,
+    val positionMs: Long,
+    val durationMs: Long,
+    val positionSetAt: Long,
+    val hasNext: Boolean,
+    val hasPrevious: Boolean,
+  )
+
   companion object {
     private const val CHANNEL_ID = "sonarium_playback"
     private const val NOTIFICATION_ID = 4242
@@ -118,6 +150,7 @@ class SonariumMediaService : MediaSessionService() {
     /** JSON playback events (ready/ended/error/position) -> WebView. */
     @Volatile var eventListener: ((String) -> Unit)? = null
 
+    private val stateLock = Any()
     @Volatile private var instance: SonariumMediaService? = null
     @Volatile private var pending: NowPlaying? = null
     @Volatile private var pendingSource: Pair<String, Long>? = null
@@ -126,6 +159,7 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pendingReplayGainLinear: Float? = null
     @Volatile private var pendingLimiterEnabled: Boolean? = null
     @Volatile private var pendingUserVolume: Float? = null
+    @Volatile private var pendingDsp: NativeDspSettings? = null
     @Volatile private var pendingSpeed = 1f
     @Volatile private var pendingPreservePitch = true
     @Volatile private var pendingPreampDb = 0f
@@ -149,8 +183,10 @@ class SonariumMediaService : MediaSessionService() {
           "SonariumMediaService",
           "Playback service could not start: ${error.javaClass.simpleName}",
         )
-        pendingPlay = false
-        pending = pending?.copy(isPlaying = false)
+        synchronized(stateLock) {
+          pendingPlay = false
+          pending = pending?.copy(isPlaying = false)
+        }
         eventListener?.invoke(
           "{\"type\":\"state\",\"playing\":false,\"reason\":\"background-start\"}",
         )
@@ -172,12 +208,15 @@ class SonariumMediaService : MediaSessionService() {
     fun snapshotJson(): String = instance?.buildSnapshotJson() ?: "null"
 
     fun update(context: Context, state: NowPlaying) {
-      val svc = instance
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) pending = state
+        currentSvc
+      }
       if (svc != null) {
         svc.mainHandler.post { svc.apply(state) }
         return
       }
-      pending = state
       start(context, state.isPlaying)
     }
 
@@ -188,13 +227,16 @@ class SonariumMediaService : MediaSessionService() {
     }
 
     fun setSource(context: Context, url: String, startPositionMs: Long) {
-      val svc = instance
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) pendingSource = url to startPositionMs
+        currentSvc
+      }
       if (svc != null) {
         svc.mainHandler.post { svc.setNativeSource(url, startPositionMs) }
-      } else {
-        pendingSource = url to startPositionMs
-        start(context, true)
+        return
       }
+      start(context, true)
     }
 
     /**
@@ -203,35 +245,52 @@ class SonariumMediaService : MediaSessionService() {
      * [startIndex] points at the item that should play now.
      */
     fun setQueue(context: Context, itemsJson: String, startIndex: Int) {
-      val svc = instance
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) pendingQueue = itemsJson to startIndex
+        currentSvc
+      }
       if (svc != null) {
         svc.mainHandler.post { svc.applyNativeQueue(itemsJson, startIndex) }
-      } else {
-        pendingQueue = itemsJson to startIndex
-        start(context, true)
+        return
       }
+      start(context, true)
     }
 
     fun clearQueue(context: Context) {
-      instance?.mainHandler?.post { instance?.clearNativeQueue() }
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) {
+          pendingQueue = null
+          pendingSource = null
+          pendingPlay = false
+        }
+        currentSvc
+      }
+      svc?.mainHandler?.post { svc.clearNativeQueue() }
     }
 
     fun play(context: Context) {
-      val svc = instance
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) pendingPlay = true
+        currentSvc
+      }
       if (svc != null) {
         svc.mainHandler.post { svc.playNow() }
-      } else {
-        pendingPlay = true
-        start(context, true)
+        return
       }
+      start(context, true)
     }
 
     fun pause(context: Context) {
-      val svc = instance
+      val svc = synchronized(stateLock) {
+        pendingPlay = false
+        pending = pending?.copy(isPlaying = false)
+        instance
+      }
       if (svc != null) {
         svc.mainHandler.post { svc.pauseNow() }
-      } else {
-        pendingPlay = false
       }
     }
 
@@ -240,41 +299,71 @@ class SonariumMediaService : MediaSessionService() {
     }
 
     fun stopNativePlayback(context: Context) {
-      instance?.mainHandler?.post { instance?.stopNative() }
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) {
+          pendingSource = null
+          pendingQueue = null
+          pendingPlay = false
+          pending = pending?.copy(isPlaying = false)
+        }
+        currentSvc
+      }
+      svc?.mainHandler?.post { svc.stopNative() }
     }
 
     fun setDsp(eqJson: String, bassDb: Float, loudnessDb: Float) {
-      instance?.mainHandler?.post {
-        instance?.applyNativeDsp(eqJson, bassDb, loudnessDb)
+      val settings = NativeDspSettings(eqJson, bassDb, loudnessDb)
+      val svc = synchronized(stateLock) {
+        pendingDsp = settings
+        instance
+      }
+      svc?.mainHandler?.post {
+        svc.applyNativeDsp(eqJson, bassDb, loudnessDb)
       }
     }
 
     fun setReplayGain(gainLinear: Float) {
-      pendingReplayGainLinear = gainLinear
-      instance?.mainHandler?.post { instance?.applyNativeReplayGain(gainLinear) }
+      val svc = synchronized(stateLock) {
+        pendingReplayGainLinear = gainLinear
+        instance
+      }
+      svc?.mainHandler?.post { svc.applyNativeReplayGain(gainLinear) }
     }
 
     fun setLimiter(enabled: Boolean) {
-      pendingLimiterEnabled = enabled
-      instance?.mainHandler?.post { instance?.applyNativeLimiter(enabled) }
+      val svc = synchronized(stateLock) {
+        pendingLimiterEnabled = enabled
+        instance
+      }
+      svc?.mainHandler?.post { svc.applyNativeLimiter(enabled) }
     }
 
     fun setVolume(context: Context, volume: Float) {
-      pendingUserVolume = volume
-      instance?.mainHandler?.post { instance?.applyNativeUserVolume(volume) }
+      val svc = synchronized(stateLock) {
+        pendingUserVolume = volume
+        instance
+      }
+      svc?.mainHandler?.post { svc.applyNativeUserVolume(volume) }
     }
 
     fun setSpeed(context: Context, speed: Float, preservePitch: Boolean) {
-      pendingSpeed = speed
-      pendingPreservePitch = preservePitch
-      instance?.mainHandler?.post {
-        instance?.applyNativeSpeed(speed, preservePitch)
+      val svc = synchronized(stateLock) {
+        pendingSpeed = speed
+        pendingPreservePitch = preservePitch
+        instance
+      }
+      svc?.mainHandler?.post {
+        svc.applyNativeSpeed(speed, preservePitch)
       }
     }
 
     fun setPreamp(context: Context, preampDb: Float) {
-      pendingPreampDb = preampDb
-      instance?.mainHandler?.post { instance?.applyNativePreamp(preampDb) }
+      val svc = synchronized(stateLock) {
+        pendingPreampDb = preampDb
+        instance
+      }
+      svc?.mainHandler?.post { svc.applyNativePreamp(preampDb) }
     }
 
     fun stopPlayback(context: Context) {
@@ -287,9 +376,14 @@ class SonariumMediaService : MediaSessionService() {
     fun durationMs(): Long = instance?.currentDurationMs() ?: 0L
 
     fun stop(context: Context) {
-      pendingPlay = false
-      pending = null
-      instance?.let { svc -> svc.mainHandler.post { svc.shutdown() } }
+      val svc = synchronized(stateLock) {
+        pendingPlay = false
+        pending = null
+        pendingSource = null
+        pendingQueue = null
+        instance
+      }
+      svc?.let { service -> service.mainHandler.post { service.shutdown() } }
         ?: context.stopService(Intent(context, SonariumMediaService::class.java))
     }
 
@@ -437,6 +531,7 @@ class SonariumMediaService : MediaSessionService() {
   @Volatile private var mirrorPositionMs = 0L
   @Volatile private var mirrorDurationMs = 0L
   @Volatile private var mirrorPositionSetAt = SystemClock.elapsedRealtime()
+  @Volatile private var liveSnapshot: LiveSnapshot? = null
 
   private val detachForegroundRunnable = Runnable {
     if (current?.isPlaying != true && isForeground) {
@@ -473,6 +568,7 @@ class SonariumMediaService : MediaSessionService() {
       mirrorPositionMs = state.positionMs.coerceAtLeast(0)
       mirrorDurationMs = state.durationMs.coerceAtLeast(0)
       mirrorPositionSetAt = SystemClock.elapsedRealtime()
+      refreshSnapshot()
       invalidateState()
     }
 
@@ -481,6 +577,7 @@ class SonariumMediaService : MediaSessionService() {
       mirrorPositionMs = positionMs.coerceAtLeast(0)
       mirrorDurationMs = durationMs.coerceAtLeast(0)
       mirrorPositionSetAt = SystemClock.elapsedRealtime()
+      refreshSnapshot()
       invalidateState()
     }
 
@@ -590,7 +687,8 @@ class SonariumMediaService : MediaSessionService() {
     }
   }
 
-  private fun mirrorPositionNow(): Long = player.positionNow()
+  private fun mirrorPositionNow(): Long =
+    if (::player.isInitialized) player.positionNow() else mirrorPositionMs
 
   private fun currentDurationMs(): Long = mirrorDurationMs
 
@@ -729,7 +827,27 @@ class SonariumMediaService : MediaSessionService() {
 
   override fun onCreate() {
     super.onCreate()
-    instance = this
+    val initialPending = synchronized(stateLock) {
+      instance = this
+      InitialPendingState(
+        source = pendingSource,
+        queue = pendingQueue,
+        volume = pendingUserVolume,
+        replayGain = pendingReplayGainLinear,
+        limiter = pendingLimiterEnabled,
+        dsp = pendingDsp,
+        speed = pendingSpeed,
+        preservePitch = pendingPreservePitch,
+        preampDb = pendingPreampDb,
+      ).also {
+        pendingSource = null
+        pendingQueue = null
+        pendingUserVolume = null
+        pendingReplayGainLinear = null
+        pendingLimiterEnabled = null
+        pendingDsp = null
+      }
+    }
     createChannel()
 
     player = MirrorPlayer(Looper.getMainLooper())
@@ -873,6 +991,7 @@ class SonariumMediaService : MediaSessionService() {
             val exo = nativePlayer ?: return
             nativeSourceUrl = mediaItem?.localConfiguration?.uri?.toString()
             nativeMediaId = mediaItem?.mediaId
+            refreshSnapshot()
             emit(
               "track-changed",
               "index" to exo.currentMediaItemIndex,
@@ -883,8 +1002,8 @@ class SonariumMediaService : MediaSessionService() {
           }
         })
       }
-    applyNativeSpeed(pendingSpeed, pendingPreservePitch)
-    applyNativePreamp(pendingPreampDb)
+    applyNativeSpeed(initialPending.speed, initialPending.preservePitch)
+    applyNativePreamp(initialPending.preampDb)
     val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
     wakeLock = powerManager?.newWakeLock(
       PowerManager.PARTIAL_WAKE_LOCK,
@@ -901,67 +1020,74 @@ class SonariumMediaService : MediaSessionService() {
       .build()
     setMediaNotificationProvider(notificationProvider)
 
-    pendingSource?.let { (url, position) ->
-      pendingSource = null
+    initialPending.source?.let { (url, position) ->
       setNativeSource(url, position)
     }
-    pendingQueue?.let { (json, index) ->
-      pendingQueue = null
+    initialPending.queue?.let { (json, index) ->
       applyNativeQueue(json, index)
     }
-    pendingUserVolume?.let { volume ->
-      pendingUserVolume = null
-      applyNativeUserVolume(volume)
-    }
-    pendingReplayGainLinear?.let { gain ->
-      pendingReplayGainLinear = null
-      applyNativeReplayGain(gain)
-    }
-    pendingLimiterEnabled?.let { enabled ->
-      pendingLimiterEnabled = null
-      limiterRequested = enabled
+    initialPending.volume?.let { applyNativeUserVolume(it) }
+    initialPending.replayGain?.let { applyNativeReplayGain(it) }
+    initialPending.limiter?.let { enabled -> limiterRequested = enabled }
+    initialPending.dsp?.let { dsp ->
+      applyNativeDsp(dsp.eqJson, dsp.bassDb, dsp.loudnessDb)
     }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     var appliedPending = false
-    pending?.let { state ->
+    val queuedState = synchronized(stateLock) {
+      val state = pending
       pending = null
+      state
+    }
+    queuedState?.let { state ->
       apply(state)
       appliedPending = true
     }
     when (intent?.action) {
       ACTION_PLAY -> {
+        if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
+          return START_NOT_STICKY
+        }
         playNow()
-        goForeground(buildNotification(nowPlayingFromPlayer(), session))
         if (current == null && nativePlayer?.mediaItemCount == 0 && actionListener == null) {
           shutdown()
         }
         return START_NOT_STICKY
       }
       ACTION_PAUSE -> {
+        // If the service was started with startForegroundService(ACTION_*)
+        // the platform still expects a startForeground() call before returning.
+        if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
+          return START_NOT_STICKY
+        }
         pauseNow()
-        goForeground(buildNotification(nowPlayingFromPlayer(), session))
         if (current == null && nativePlayer?.mediaItemCount == 0 && actionListener == null) {
           shutdown()
         }
         return START_NOT_STICKY
       }
       ACTION_NEXT -> {
+        if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
+          return START_NOT_STICKY
+        }
         dispatch("next")
-        goForeground(buildNotification(nowPlayingFromPlayer(), session))
         return START_NOT_STICKY
       }
       ACTION_PREVIOUS -> {
+        if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
+          return START_NOT_STICKY
+        }
         dispatch("previous")
-        goForeground(buildNotification(nowPlayingFromPlayer(), session))
         return START_NOT_STICKY
       }
       ACTION_STOP -> {
+        // Fulfil the foreground-service contract before stopping.
+        if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
+          return START_NOT_STICKY
+        }
         pauseNow()
-        // If the service was started with startForegroundService(ACTION_STOP)
-        // the platform still requires a startForeground() call before stopping.
-        goForeground(buildNotification(nowPlayingFromPlayer(), session))
         shutdown()
         return START_NOT_STICKY
       }
@@ -973,7 +1099,9 @@ class SonariumMediaService : MediaSessionService() {
         // Fulfil the startForegroundService contract before any early return.
         // A queue-only start has no NowPlaying snapshot yet; without this the
         // platform kills the process after five seconds.
-        goForeground(buildNotification(state ?: defaultNowPlaying(), session))
+        if (!goForeground(buildNotification(state ?: defaultNowPlaying(), session))) {
+          return START_NOT_STICKY
+        }
         if (state == null) {
           if (nativeMode && (nativePlayer?.mediaItemCount ?: 0) > 0) {
             // A queue/source start can reach the service before its metadata
@@ -1008,7 +1136,10 @@ class SonariumMediaService : MediaSessionService() {
     destroyed = true
     artworkRequestId += 1
     confirmedNativePlaying = false
-    if (instance === this) instance = null
+    liveSnapshot = null
+    synchronized(stateLock) {
+      if (instance === this) instance = null
+    }
     wantsPlayback = false
     abandonAudioFocus()
     stopTicking()
@@ -1032,6 +1163,9 @@ class SonariumMediaService : MediaSessionService() {
   // ---- Playback source ---------------------------------------------------
 
   private fun stopPlaybackInternal() {
+    nativeMode = false
+    nativeSourceUrl = null
+    nativeMediaId = null
     confirmedNativePlaying = false
     wantsPlayback = false
     userPaused = true
@@ -1039,10 +1173,14 @@ class SonariumMediaService : MediaSessionService() {
     resumeOnFocusGain = false
     abandonAudioFocus()
     cancelStallWatchdog()
+    stopTicking()
+    nativePlayer?.pause()
+    nativePlayer?.stop()
     current = null
     metadataState = null
     artwork = null
     artworkUrl = null
+    liveSnapshot = null
     setSessionExtras("", "", 0L)
     player.stop()
     player.refresh()
@@ -1095,7 +1233,9 @@ class SonariumMediaService : MediaSessionService() {
     } catch (_: Exception) {}
     if (effective.isPlaying) {
       mainHandler.removeCallbacks(detachForegroundRunnable)
-      goForeground(buildNotification(nowPlayingFromPlayer(), session))
+      if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
+        return
+      }
     } else {
       notificationManager().notify(
         NOTIFICATION_ID,
@@ -1159,6 +1299,7 @@ class SonariumMediaService : MediaSessionService() {
         // a remote HTTPS URL must not point at a loopback hostname.
         return null
       }
+      if (strictOfflineEnabled() && !isLoopbackHostname(host)) return null
       if (host.matchesIpLiteral() && runCatching { isPrivateAddress(java.net.InetAddress.getByName(host)) }.getOrDefault(true)) {
         return null
       }
@@ -1460,6 +1601,7 @@ class SonariumMediaService : MediaSessionService() {
       exo.prepare()
     }
     exo.seekTo(startPositionMs.coerceAtLeast(0))
+    refreshSnapshot()
   }
 
   /**
@@ -1492,6 +1634,7 @@ class SonariumMediaService : MediaSessionService() {
       suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
       exo.setMediaItems(mediaItems, index, 0L)
       exo.prepare()
+      refreshSnapshot()
       return
     }
 
@@ -1510,6 +1653,7 @@ class SonariumMediaService : MediaSessionService() {
       exo.seekTo(currentIndex, position)
     }
     reconcileQueueTail(exo, currentIndex, mediaItems.drop(index + 1))
+    refreshSnapshot()
   }
 
   private fun reconcileQueueTail(
@@ -1533,9 +1677,15 @@ class SonariumMediaService : MediaSessionService() {
     if (prefixMatches) {
       if (desiredTail.size > existingTail.size) {
         exo.addMediaItems(desiredTail.drop(existingTail.size))
+      } else if (desiredTail.size < existingTail.size) {
+        // The JS window is authoritative: shuffle/repeat-one or queue edits
+        // can shrink the tail. Leaving the old items would let ExoPlayer
+        // auto-advance to a track the JS queue no longer has next.
+        exo.removeMediaItems(
+          currentIndex + 1 + desiredTail.size,
+          exo.mediaItemCount,
+        )
       }
-      // A shorter window just means the lookahead was not resolved yet;
-      // keeping the already-loaded tail is harmless.
       return
     }
 
@@ -1618,8 +1768,10 @@ class SonariumMediaService : MediaSessionService() {
     resumeOnFocusGain = false
     abandonAudioFocus()
     cancelStallWatchdog()
+    nativePlayer?.pause()
     nativePlayer?.clearMediaItems()
     stopTicking()
+    refreshSnapshot()
     player.refresh()
   }
 
@@ -1707,6 +1859,7 @@ class SonariumMediaService : MediaSessionService() {
         pausedForFocus = false
         wantsPlayback = false
         confirmedNativePlaying = false
+        refreshSnapshot()
         emit("state", "playing" to false)
       }
     }
@@ -1812,9 +1965,11 @@ class SonariumMediaService : MediaSessionService() {
     resumeOnFocusGain = false
     abandonAudioFocus()
     cancelStallWatchdog()
+    nativePlayer?.pause()
     nativePlayer?.stop()
     nativePlayer?.clearMediaItems()
     stopTicking()
+    refreshSnapshot()
     player.refresh()
   }
 
@@ -1865,31 +2020,52 @@ class SonariumMediaService : MediaSessionService() {
     )
   }
 
+  /** Refresh the immutable snapshot read by the JS bridge thread. Runs on main. */
+  private fun refreshSnapshot() {
+    val state = current
+    val mediaId = nativeMediaId?.takeIf { it.isNotBlank() }
+    val url = nativeSourceUrl?.takeIf { it.isNotBlank() }
+    if (destroyed || !nativeMode || state == null || mediaId == null || url == null) {
+      liveSnapshot = null
+      return
+    }
+    liveSnapshot = LiveSnapshot(
+      mediaId = mediaId,
+      url = url,
+      title = state.title,
+      artist = state.artist,
+      album = state.album,
+      playing = confirmedNativePlaying,
+      positionMs = mirrorPositionMs,
+      durationMs = mirrorDurationMs,
+      positionSetAt = mirrorPositionSetAt,
+      hasNext = widgetHasNext,
+      hasPrevious = widgetHasPrevious,
+    )
+  }
+
   private fun buildSnapshotJson(): String {
-    val state = current ?: return "null"
-    if (!nativeMode) return "null"
-    val mediaId = nativeMediaId?.takeIf { it.isNotBlank() } ?: return "null"
-    val url = nativeSourceUrl?.takeIf { it.isNotBlank() } ?: return "null"
+    val snapshot = liveSnapshot ?: return "null"
     val elapsed =
-      if (confirmedNativePlaying) {
-        (SystemClock.elapsedRealtime() - mirrorPositionSetAt).coerceAtLeast(0L)
+      if (snapshot.playing) {
+        (SystemClock.elapsedRealtime() - snapshot.positionSetAt).coerceAtLeast(0L)
       } else {
         0L
       }
-    val position = (mirrorPositionMs + elapsed).coerceAtLeast(0L)
-    val duration = mirrorDurationMs.coerceAtLeast(0L)
+    val position = (snapshot.positionMs + elapsed).coerceAtLeast(0L)
+    val duration = snapshot.durationMs.coerceAtLeast(0L)
     return JSONObject()
       .put("nativeMode", true)
-      .put("playing", confirmedNativePlaying)
-      .put("mediaId", mediaId)
-      .put("url", url)
-      .put("title", state.title)
-      .put("artist", state.artist)
-      .put("album", state.album)
+      .put("playing", snapshot.playing)
+      .put("mediaId", snapshot.mediaId)
+      .put("url", snapshot.url)
+      .put("title", snapshot.title)
+      .put("artist", snapshot.artist)
+      .put("album", snapshot.album)
       .put("positionMs", position)
       .put("durationMs", duration)
-      .put("hasNext", widgetHasNext)
-      .put("hasPrevious", widgetHasPrevious)
+      .put("hasNext", snapshot.hasNext)
+      .put("hasPrevious", snapshot.hasPrevious)
       .toString()
   }
 
@@ -1916,7 +2092,7 @@ class SonariumMediaService : MediaSessionService() {
 
   // ---- Service plumbing ---------------------------------------------------
 
-  private fun goForeground(notification: Notification) {
+  private fun goForeground(notification: Notification): Boolean {
     try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -1924,6 +2100,7 @@ class SonariumMediaService : MediaSessionService() {
         startForeground(NOTIFICATION_ID, notification)
       }
       isForeground = true
+      return true
     } catch (error: Exception) {
       // Background-start restriction or a bad notification; do not keep a
       // phantom foreground service alive without a client, and do not let the
@@ -1935,9 +2112,33 @@ class SonariumMediaService : MediaSessionService() {
       isForeground = false
       wantsPlayback = false
       userPaused = true
+      pausedForFocus = false
+      resumeOnFocusGain = false
       pendingPlay = false
+      confirmedNativePlaying = false
+      abandonAudioFocus()
+      cancelStallWatchdog()
+      nativePlayer?.pause()
+      stopTicking()
+      releaseWakeLock()
+      current?.let { state ->
+        val stopped = state.copy(isPlaying = false)
+        current = stopped
+        if (::player.isInitialized) player.update(stopped)
+        try {
+          SonariumWidgetProvider.updateAll(
+            this,
+            stopped.title,
+            stopped.artist,
+            false,
+            artwork,
+          )
+        } catch (_: Exception) {}
+      }
+      refreshSnapshot()
       emit("state", "playing" to false, "reason" to "background-start")
       stopSelf()
+      return false
     }
   }
 

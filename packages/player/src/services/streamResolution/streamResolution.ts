@@ -153,6 +153,7 @@ export class StreamResolution {
               {
                 ...head,
                 failed: false,
+                lastResolvedAtIso: new Date().toISOString(),
                 stream: { ...localBaseStream, source: head.source },
               },
               ...rest,

@@ -24,7 +24,13 @@ const loadInfo = async (): Promise<StreamServerInfo> => {
 
 export const getStreamServerInfo = (): Promise<StreamServerInfo> => {
   if (!cachedInfo) {
-    cachedInfo = loadInfo();
+    const request = loadInfo();
+    cachedInfo = request;
+    void request.catch(() => {
+      if (cachedInfo === request) {
+        cachedInfo = null;
+      }
+    });
   }
   return cachedInfo;
 };

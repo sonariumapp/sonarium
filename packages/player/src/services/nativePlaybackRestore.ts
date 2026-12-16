@@ -1,6 +1,7 @@
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 import { Logger } from './logger';
+import { playbackManager } from './playback';
 
 type NativePlaybackSnapshot = {
   nativeMode?: boolean;
@@ -92,9 +93,10 @@ export const restoreNativePlaybackState = (): boolean => {
     }
   }
 
-  const durationSeconds = finiteNonNegative(snapshot.durationMs)
-    ? snapshot.durationMs / 1000
-    : (item.track.durationMs ?? 0) / 1000;
+  const durationSeconds =
+    finiteNonNegative(snapshot.durationMs) && snapshot.durationMs > 0
+      ? snapshot.durationMs / 1000
+      : (item.track.durationMs ?? 0) / 1000;
   const rawPosition = finiteNonNegative(snapshot.positionMs)
     ? snapshot.positionMs / 1000
     : 0;
@@ -104,6 +106,7 @@ export const restoreNativePlaybackState = (): boolean => {
   if (item.status !== 'success') {
     queue.updateItemState(item.id, { status: 'success' });
   }
+  playbackManager.adoptNativeTrack(item.id);
   useSoundStore.setState({
     src: {
       url,

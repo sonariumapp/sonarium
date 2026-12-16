@@ -1,12 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   appendStreamAuthToken,
+  getStreamServerInfo,
   isLoopbackStreamServerUrl,
+  resetStreamServerInfoForTests,
   withCurrentStreamServerAuth,
 } from './streamServer';
 
+const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
+
 describe('streamServer helpers', () => {
+  beforeEach(() => {
+    resetStreamServerInfoForTests();
+    mocks.invoke.mockReset();
+  });
+
   it('adds the auth token to new or existing query strings', () => {
     expect(
       appendStreamAuthToken('http://127.0.0.1:9100/local/a.mp3', 'abc'),
@@ -39,6 +50,20 @@ describe('streamServer helpers', () => {
       false,
     );
     expect(isLoopbackStreamServerUrl('not a url')).toBe(false);
+  });
+
+  it('does not cache a failed stream server info lookup forever', async () => {
+    mocks.invoke.mockRejectedValueOnce(new Error('server not ready'));
+    await expect(getStreamServerInfo()).rejects.toThrow('server not ready');
+
+    mocks.invoke.mockImplementation(async (command: string) =>
+      command === 'stream_server_port' ? 9200 : 'new-token',
+    );
+
+    await expect(getStreamServerInfo()).resolves.toEqual({
+      port: 9200,
+      token: 'new-token',
+    });
   });
 
   it('rebases persisted loopback urls to the current port and token', () => {

@@ -175,6 +175,7 @@ internal object MonochromeChallenge {
             if (event.origin !== '$ORIGIN') return;
             var data = event.data;
             if (!data || data.type !== 'monochrome-challenge') return;
+            if (settled) return;
             if (data.state === 'interactive') {
               setStatus('Complete the check below to continue.');
             } else if (data.state === 'idle') {

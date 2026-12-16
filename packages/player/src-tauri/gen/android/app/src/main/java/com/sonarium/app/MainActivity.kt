@@ -250,7 +250,9 @@ class MainActivity : TauriActivity() {
 
   override fun onPause() {
     super.onPause()
-    isResumed = false
+    if (current === this) {
+      isResumed = false
+    }
     // Keep JS timers alive for background audio and queue transitions. Do not
     // call WebView.onResume() here: resuming a stopped view confuses the input
     // dispatcher and has caused "no focused window" ANRs on OxygenOS.
@@ -266,8 +268,10 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onDestroy() {
-    if (current === this) {
+    val wasCurrent = current === this
+    if (wasCurrent) {
       current = null
+      isResumed = false
     }
     try {
       unregisterReceiver(powerSaveReceiver)
@@ -278,8 +282,10 @@ class MainActivity : TauriActivity() {
       sensorManager?.unregisterListener(shakeListener)
       shakeEnabled = false
     }
-    SonariumMediaService.actionListener = null
-    SonariumMediaService.eventListener = null
+    if (wasCurrent) {
+      SonariumMediaService.actionListener = null
+      SonariumMediaService.eventListener = null
+    }
     // Only stop audio when the user actually leaves (task swiped away). If
     // Android reclaims the activity in the background, keep the foreground
     // service playing so music does not silently die after a long session.
