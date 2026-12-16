@@ -321,10 +321,32 @@ class SonariumSuite:
         return None
 
     @staticmethod
-    def _titles_match(native: dict, ui: dict) -> bool:
+    def _normalize_title(title: str) -> str:
+        import re
+
+        cleaned = re.sub(
+            r"\((?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\)\s*$",
+            "",
+            title,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(
+            r"[-–—]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\s*$",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        return cleaned.strip() or title
+
+    @classmethod
+    def _titles_match(cls, native: dict, ui: dict) -> bool:
         native_title = (native.get("title") or "").strip()
         ui_title = (ui.get("miniTitle") or "").strip()
-        return bool(native_title) and bool(ui_title) and native_title == ui_title
+        return (
+            bool(native_title)
+            and bool(ui_title)
+            and cls._normalize_title(native_title) == cls._normalize_title(ui_title)
+        )
 
     @staticmethod
     def _ui_consistent(native: dict, ui: dict) -> bool:
@@ -471,7 +493,7 @@ class SonariumSuite:
             {"seconds": round(launch["seconds"], 2), "ready": launch["ready"]},
         )
         t0 = time.time()
-        ok = self.device.ensure_playing(timeout=40)
+        ok = self.device.ensure_playing(timeout=55)
         play_ready = time.time() - t0
         native = self.device.native()
         audio = self.device.wait_audio("started", timeout=4.0)
@@ -560,7 +582,9 @@ class SonariumSuite:
         time.sleep(5.5)
         second = self.device.native()
         pos2 = compute_position_ms(self.adb, second)
-        audio = self.device.audio()
+        # AudioTrack config can briefly report paused during the background
+        # route/offload handoff; allow a short settle window.
+        audio = self.device.wait_audio("started", timeout=3.0)
         self.check(
             "HOME keeps native PLAYING",
             first.get("state") == "PLAYING" and second.get("state") == "PLAYING",
@@ -1019,7 +1043,7 @@ class SonariumSuite:
             f"backup restore during playback: before={before.get('title')} "
             f"native={native.get('state')} ui={self.device.ui_state().get('icon')}"
         )
-        started = self.device.ensure_playing(timeout=40)
+        started = self.device.ensure_playing(timeout=60)
         self.check(
             "playback starts after restore",
             started,

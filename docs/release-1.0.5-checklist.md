@@ -56,8 +56,10 @@ phone with media volume kept low (0–1/15):
       (1 skipped: secure PIN keyguard screen-off) at 1.0.5 debug; backup
       restore via Preferences UI, wrong-passphrase rejection, force-stop
       position resume, notification and token auth probe passed.
-- [ ] Samsung S26 (Android 17): latest debug APK installed; light and heavy
-      profiles pass with volume kept low.
+- [x] Samsung S26 (Android 17): latest debug APK installed; light **35/35**,
+      heavy **72/0** (1 skipped: screen-off opt-in), volume 0/15; backup
+      restore, wrong-passphrase rejection, force-stop resume, notifications and
+      token auth probe passed.
 - [x] Tokenized stream proxy checks pass on Nord: missing/wrong token `403`,
       valid token route `404`/`400`; streaming playback through the proxy and
       local-file playback from `downloads/sonarium-torture.wav` verified

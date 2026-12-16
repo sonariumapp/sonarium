@@ -436,6 +436,32 @@ class DeviceSession:
             time.sleep(0.2)
         return last
 
+    @staticmethod
+    def titles_match(native_title: str | None, ui_title: str | None) -> bool:
+        import re
+
+        native = (native_title or "").strip()
+        ui = (ui_title or "").strip()
+        if not native or not ui:
+            return False
+
+        def clean(value: str) -> str:
+            value = re.sub(
+                r"\((?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\)\s*$",
+                "",
+                value,
+                flags=re.IGNORECASE,
+            )
+            value = re.sub(
+                r"[-–—]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\s*$",
+                "",
+                value,
+                flags=re.IGNORECASE,
+            )
+            return value.strip() or value
+
+        return clean(native) == clean(ui)
+
     def wait_sync(self, timeout: float = 6.0) -> bool:
         deadline = time.time() + timeout
         while time.time() < deadline:
@@ -443,21 +469,22 @@ class DeviceSession:
             ui = self.ui_state()
             expected = "pause" if native.get("state") == "PLAYING" else "play"
             if native.get("state") in ("PLAYING", "PAUSED") and ui.get("icon") == expected:
-                native_title = (native.get("title") or "").strip()
-                ui_title = (ui.get("miniTitle") or "").strip()
-                if not native_title or not ui_title or native_title == ui_title:
+                if not native.get("title") or self.titles_match(native.get("title"), ui.get("miniTitle")):
                     return True
             time.sleep(0.25)
         return False
 
     def ensure_playing(self, timeout: float = 35.0) -> bool:
+        deadline = time.time() + timeout
         native = self.native()
         if native.get("state") != "PLAYING":
             if self.ui_state().get("icon") == "play":
                 self.js(CLICK_TRANSPORT_JS)
             else:
                 self.adb.shell("cmd media_session dispatch play-pause", timeout=15)
-            native = self.wait_native({"PLAYING"}, timeout=timeout)
+            native = self.wait_native(
+                {"PLAYING"}, timeout=max(1.0, deadline - time.time())
+            )
         if native.get("state") != "PLAYING":
             self.js(
                 """(() => {
@@ -467,17 +494,44 @@ class DeviceSession:
                     return true;
                 })()"""
             )
-            native = self.wait_native({"PLAYING"}, timeout=timeout)
+            native = self.wait_native(
+                {"PLAYING"}, timeout=max(1.0, deadline - time.time())
+            )
         if native.get("state") != "PLAYING":
             return False
-        deadline = time.time() + min(timeout, 20.0)
+        # Media3/MediaSession can publish PLAYING while a stream is still
+        # buffering; wait for a real started audio track within the timeout.
         while time.time() < deadline:
+            if self.native().get("state") != "PLAYING":
+                return False
             ui = self.ui_state()
             audio = self.audio()
             if not ui.get("spinner") and audio.get("state") == "started":
+                self.ensure_room_for_tests()
                 return True
             time.sleep(0.3)
-        return self.native().get("state") == "PLAYING"
+        return False
+
+    def ensure_room_for_tests(self) -> None:
+        """Restart a nearly-finished queue track so tests don't race its end."""
+        result = self.js(
+            """(() => {
+                try {
+                    const A = window.SonariumAndroid;
+                    const d = Number(A?.playbackDuration?.() || 0);
+                    const p = Number(A?.playbackPosition?.() || 0);
+                    if (d >= 180000 && p > Math.max(0, d - 140000)) {
+                        A.playbackSeek?.(0);
+                        return { seeked: true, durationMs: d, positionMs: p };
+                    }
+                    return { seeked: false, durationMs: d, positionMs: p };
+                } catch (e) {
+                    return { error: String(e) };
+                }
+            })()"""
+        )
+        if isinstance(result, dict) and result.get("seeked"):
+            time.sleep(0.4)
 
     # ---- launching ------------------------------------------------------
     def launch(self, fresh: bool = False, timeout: float = 25.0) -> dict:

@@ -4,60 +4,34 @@ all notable changes to sonarium. format follows keep a changelog.
 
 ## [1.0.5] - 2026-12-15
 
-native audio focus, faster monochrome starts, the dontkillmyapp battery guide, and audit fixes across playback, settings and networking.
+native audio focus, faster monochrome starts, safer networking and playback fixes.
 
 ### playback
 
-- the native Media3 engine is now the default on Android, so audio focus, background playback and system media controls are handled by the native player.
-- sonarium pauses when another app takes audio focus, including ads and videos, and resumes once that audio finishes.
-- system media button and lock screen pauses update the in-app playback icon immediately, and a buffer underrun no longer pauses the track.
-- downloads win over prefetched remote URLs, prefetch skips downloaded tracks, and stream recovery keeps the current position and retries without excluding the working provider.
-- stream retries, failure memoization, abort checks, queue shuffle races and loading states no longer leave a track stuck or overwrite a newer queue order.
-- the native engine ignores noisy-route broadcasts on Bluetooth and releases audio focus on system pauses.
+- native Media3 is the default engine; audio focus pauses/resumes, media keys and lock screen controls stay in sync.
+- downloads win over prefetched streams; stream recovery keeps position and retries cleanly; shuffle and repeat-all edge cases fixed.
+- playback position saves per queue item and restores paused after restart; a live native session is adopted after WebView/activity recreation.
+- stream picker shows resolving/error states, retries, cross-source search and a Wrong version action for Monochrome and other provider plugins.
+- native preamp, speed/pitch, EQ, bass, loudness, ReplayGain and limiter are applied; DSP bypass neutralises the native chain. output remains non-exclusive, no bit-perfect claim.
 
 ### monochrome
 
-- stream start skips the extra flac/header probe and rejects track pages by URL up front, cutting provider resolution latency.
-- error responses and logs no longer include signed media URLs, search queries or resolved paths.
+- faster stream start (no header probe, reject track pages by URL) and no signed URLs or queries in logs.
+- isolated challenge WebView with theme, progress, retry and activity-recreation safety; version-requested matches are preferred.
+- wrong-version reports work end to end (Rust/Kotlin/JS).
 
-### android
+### android and privacy
 
-- the battery guide from dontkillmyapp.com is available in the Downloads drawer for the detected manufacturer, cached for a week, sanitized before rendering and hidden for unknown vendors.
-- a corrupt settings file or a failed plugin registry read no longer blocks startup on the skeleton.
-- hide slop and performance mode toggles now persist and take effect; the AI music filter catches more generated upload patterns.
+- dontkillmyapp battery guide in Downloads; Hide Slop unified across search/dashboard with explanations and source metadata.
+- strict-offline filters remote artwork across UI, player bar and media session; plugin permissions keep legacy `[]` compatibility, add `["none"]` default-deny and namespace isolation.
+- backup restore validates archives and SQLite migrations before swapping live files, stops native playback first and cleans stale WAL/SHM files.
+- local stream proxy requires a per-launch token on stream/local/media routes; loopback URLs rebind after restart.
+- native HTTP clients reject private-network, DNS-rebinding, unsafe redirect and IPv4-mapped/tunnel targets; signed URLs are redacted and artwork URIs validated.
 
-### security
+### release
 
-- HTTP redirects are re-validated against strict offline, adblock, cleartext and private-network rules.
-- signed upstream URLs are kept out of stream errors and log messages.
-- the monochrome challenge webview disallows mixed content, and the file provider no longer exposes the whole cache directory.
-
-### audit fixes
-
-- Hide Slop uses one filter engine across search, recommendations and dashboard shelves, including the Soul Over AI artist directory and the Cevval YouTube AI channel blocklist. Matches explain their source and field, Settings shows list sources and snapshot metadata, and playlists, favorites and the queue stay unfiltered.
-- cancelled or removed items can no longer start later; recovery retries the failed provider with fresh candidates; single-item repeat-all loops correctly; shuffle order and play-next survive restarts.
-- native play/pause state events are no longer echoed back as commands, so a quick resume is not cancelled by a stale pause.
-- download cancellation, clear-all, queueing and metadata writes are serialized behind run tokens.
-- backup restore reloads immediately under an operation lock and uses bounded, allowlisted archives with duplicate/backslash path rejection. The history database is validated and migrated before live files are touched, the live SQLite pool is swapped under a write lock, stale WAL/SHM sidecars are removed and partial commits are rolled back; backups snapshot WAL state with `VACUUM INTO` under concurrent writes. Successful restore now also stops native playback before the WebView reloads, so a restored queue cannot mount paused while the old service session keeps playing.
-- route params are encoded safely for IDs with special characters; empty search arrays no longer render empty tabs; invalid locales fall back to English; missing locale keys are filled; mobile settings and dialogs are localized; the settings scroll spy no longer crashes; textarea settings use a real multiline textarea.
-- CI now builds the frontend and runs the Rust library test suite on Ubuntu, covering the native networking, backup, SSRF and history tests in pull requests.
-- native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, including numeric/IPv4-mapped/tunnel IPv6 forms and mixed public/private DNS answers; the stream proxy now shares the same URL predicate, loopback allowlisting is exact, and responses are bounded, signed URLs redacted and Jam restricted from protected settings.
-- the local stream proxy requires a random per-launch bearer token on all stream, local-file and media routes (compared in constant time); persisted local URLs are rebound to the current port/token, so another app on the device can no longer read the proxy or local files directly.
-- plugin directories enforce separator-safe confinement; downloads, now playing and stream switcher sheets expose dialog semantics.
-- native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards.
-- native play confirmation now reads ExoPlayer's transport state instead of the WebView-populated MediaSession mirror, so a failed cold-start play cannot leave the UI stuck on "playing"; JS metadata pushes no longer override native transport state in native mode, and queue-only service starts honor pending play before metadata arrives.
-- Tauri's style nonce injection is disabled for `style-src` (script asset injection stays enabled), so inline layout/toast styles are applied under the existing CSP and the console no longer logs inline-style violations.
-- Media notification and queue metadata now publish artwork URIs only after validating the scheme, loopback/private-host rules and credentials, avoiding malformed or local-only URIs in system controllers.
-- the WebView no longer keeps an optimistic playing icon when Android denies a background foreground-service start: native start failures emit a paused state with `reason=background-start`, and an unconfirmed play request reverts to paused after four seconds without echoing a pause command.
-- rapid next/previous taps no longer start a provider resolution and rewrite the whole queue for every intermediate track; the previous source stays audible until the chosen item resolves, auto-advance still resolves immediately, and two upcoming tracks are prefetched.
-- playback position and duration are checkpointed per queue item while playing and flushed on pause, seek and backgrounding, then restored paused at the saved position after a cold restart. Restored positions are scoped to their item so later skips cannot inherit them, and backup restore stops checkpoint writers before reloading.
-- native playback now applies preamp and playback speed/pitch alongside EQ, bass, loudness, ReplayGain and limiter; DSP bypass neutralises the native chain too. USB DAC diagnostics remain non-exclusive (Android mixer), so no bit-perfect claim is made.
-- Monochrome wrong-version reports are wired end to end (Rust/Kotlin/JS), the stream picker offers a Wrong version action for Monochrome and other provider plugins (other providers remove the bad candidate locally so another platform can be chosen), and picker errors/resolving states are distinct with retry and cross-provider Search all streams.
-- the Monochrome challenge WebView uses an isolated origin with storage cleanup, survives activity recreation without leaking the destroyed activity, and shows themed progress/retry UI; version-requested matches are preferred over unrelated studio results.
-- strict-offline now filters remote artwork from all app UI surfaces, player bar, media session metadata and plugin icons; guards cover protocol-relative and WebSocket URLs and native-equivalent loopback/IPv6 forms.
-- plugin capabilities keep legacy access for missing/empty permission lists used by existing registry plugins, add the `["none"]` default-deny opt-in sentinel, ignore unknown permissions, block cross-plugin global settings access, and guard the phase-1 CSP unsafe-eval requirement; plugin docs explain the capability and platform-provider contract.
-- live native Media3 sessions are adopted after WebView/activity recreation via a thread-safe snapshot (queue item, URL, position, playing/paused); native play confirmation uses a volatile main-thread flag, and YouTube fallback uses NewPipe's visionOS user agent so googlevideo no longer returns 403.
-- release workflows pin every external action to a commit SHA, verify APK provenance/checksum/version in verify-release, add an Android debug build + changelog consistency check to CI, and ship the Sonarium light/heavy device torture scripts (scripts/sonarium-light.py, scripts/sonarium-heavy.py).
+- workflow actions are SHA-pinned; release verification checks checksum, version and provenance; CI adds Android debug build, Rust tests and changelog lint.
+- Sonarium device torture scripts added: `scripts/sonarium-light.py` and `scripts/sonarium-heavy.py`.
 
 ## [1.0.4] - 2026-12-13
 
