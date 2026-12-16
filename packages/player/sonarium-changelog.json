@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-12-16",
-    "description": "YouTube fallback streams now send NewPipe's visionOS user agent for c=VISIONOS URLs (fixing googlevideo 403s), and a live native Media3 session is restored after WebView or activity recreation without a false paused/empty UI",
+    "description": "native Media3 is the default engine; audio focus pauses and resumes, media keys and lock-screen controls stay in sync, and a live native session restores after WebView or activity recreation.",
     "type": "fix",
     "tags": [
       {
@@ -16,8 +16,38 @@
   },
   {
     "date": "2026-12-16",
-    "description": "Monochrome wrong-version reporting is wired end to end, the stream picker lets listeners discard wrong candidates on other provider platforms and switch sources, and the Cloudflare challenge uses an isolated origin with retry and activity-recreation safety",
-    "type": "feat",
+    "description": "downloads win over prefetched streams, stream recovery keeps position and retries cleanly, and shuffle/repeat-all edge cases are fixed.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "playback position saves per queue item and restores paused after restart; native DSP applies preamp, speed/pitch, EQ, bass, loudness, ReplayGain and limiter, with bypass neutralising the chain and output remaining non-exclusive.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "stream picker adds resolving/error states, retry, cross-source search and a Wrong version action for Monochrome and other providers; wrong-version reports work end to end.",
+    "type": "feature",
     "tags": [
       {
         "label": "1.0.5",
@@ -31,7 +61,22 @@
   },
   {
     "date": "2026-12-16",
-    "description": "strict-offline mode filters remote artwork across the app UI and media session, and stream picker errors/resolving states have clear retry and platform-switch actions",
+    "description": "Monochrome starts faster with no header probe, rejects track pages by URL, uses an isolated challenge WebView with theme, progress, retry and activity-recreation safety, and prefers version-requested matches.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Monochrome",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "strict-offline filters remote artwork across UI, player bar and media session; plugin permissions keep legacy `[]` compatibility, add `[\"none\"]` default-deny and block cross-plugin global settings namespaces.",
     "type": "fix",
     "tags": [
       {
@@ -46,112 +91,7 @@
   },
   {
     "date": "2026-12-16",
-    "description": "plugin capabilities keep legacy access for empty permission lists used by existing registry plugins, add the ['none'] default-deny opt-in sentinel, block cross-plugin global settings namespaces, and pin release workflow actions with provenance verification, Android CI and changelog lint",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Security",
-        "color": "red"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-16",
-    "description": "the local stream proxy now requires a random per-launch token on all stream, local-file and media routes, and persisted local URLs are rebound to the current port and token after restarts",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Security",
-        "color": "red"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-16",
-    "description": "native play confirmation now reads ExoPlayer's transport state instead of the WebView-populated MediaSession mirror, so a failed cold-start play cannot leave the UI stuck on playing",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-16",
-    "description": "media notification and queue artwork URIs are validated before reaching system controllers, and CI now builds the frontend and runs the Rust library test suite",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Android",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-16",
-    "description": "playback position and duration now checkpoint per queue item and restore paused after a cold restart; restored seeks stay scoped to that item, and backup restore stops old checkpoint writers before reloading",
-    "type": "feat",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "the UI no longer shows a false playing state when a background foreground-service start is denied; native start failures emit paused and unconfirmed play requests revert safely without cancelling delayed focus",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "style-src keeps its explicit inline-style policy without conflicting with Tauri's style nonce injection, restoring inline layout and toast styles and clearing the WebView console",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "UI",
-        "color": "purple"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "backup restore validates and migrates the history database before replacing live files, swaps the live SQLite pool safely, clears stale WAL/SHM sidecars, rejects malformed, truncated, duplicate or backslash archives, snapshots WAL state under concurrent writes, and stops native playback before reloading",
+    "description": "backup restore validates archives and SQLite migrations before swapping live files, stops native playback before reloading, and cleans stale WAL/SHM files.",
     "type": "fix",
     "tags": [
       {
@@ -165,9 +105,9 @@
     ]
   },
   {
-    "date": "2026-12-15",
-    "description": "SSRF hardening now rejects IPv4-mapped, numeric IPv4 and tunnel IPv6 forms, filters mixed public/private DNS answers, revalidates redirects across all native clients and runs the stream proxy through the same URL validator",
-    "type": "fix",
+    "date": "2026-12-16",
+    "description": "local stream proxy requires a per-launch token on stream, local-file and media routes, and loopback URLs rebind after restart.",
+    "type": "security",
     "tags": [
       {
         "label": "1.0.5",
@@ -180,159 +120,9 @@
     ]
   },
   {
-    "date": "2026-12-15",
-    "description": "native audio customization applies preamp and playback speed/pitch, DSP bypass neutralises native effects, and USB DAC diagnostics are clearly non-exclusive",
-    "type": "feat",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Android",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "rapid skipping keeps the previous source audible, coalesces queue persistence and provider resolution around the chosen track, and prefetches two upcoming tracks; auto-advance stays immediate",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "native Media3 service hardened background/focus recovery, pending playback, queue cleanup, strict-offline artwork loading and JNI/WebView navigation guards",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Android",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "Hide Slop now explains matches and shows its sources, uses one filter across search and dashboard shelves, and includes the Soul Over AI directory and Cevval YouTube blocklist while leaving playlists, favorites and the queue unfiltered",
-    "type": "feat",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Settings",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "cancelled or removed items can no longer start later, recovery retries the failed provider with fresh candidates, single-item repeat-all loops correctly, and shuffle order/play-next survive restarts",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "native play/pause state events are no longer echoed back as commands, preventing quick resume from being cancelled by a stale pause",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "download cancellation, clear-all, queueing and metadata writes are serialized behind run tokens so stale work cannot resurrect or corrupt newer state",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Downloads",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "backup restore reloads immediately under an operation lock, route params are encoded safely for IDs with special characters, and empty search arrays no longer render empty tabs",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "UI",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "invalid locales fall back to English, missing locale keys are filled, mobile settings/dialogs are localized, the settings scroll spy no longer crashes, and textarea settings use a real multiline textarea",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "UI",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "downloads, now playing and stream switcher sheets expose dialog semantics, and dashboard albums, mixes, history and top artists respect Hide Slop with translated labels",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "UI",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-15",
-    "description": "native HTTP clients reject private-network, DNS-rebinding and unsafe redirect targets, bound response sizes, redact signed URLs and restrict Jam from reading or changing protected settings",
-    "type": "fix",
+    "date": "2026-12-16",
+    "description": "native HTTP clients reject private-network, DNS-rebinding, unsafe redirect and IPv4-mapped/tunnel targets; signed URLs are redacted and artwork URIs validated.",
+    "type": "security",
     "tags": [
       {
         "label": "1.0.5",
@@ -340,133 +130,28 @@
       },
       {
         "label": "Security",
-        "color": "blue"
+        "color": "red"
       }
     ]
   },
   {
-    "date": "2026-12-15",
-    "description": "plugin directories enforce separator-safe confinement, backup archives validate entry limits and allowed paths, and the native service validates bridge state and foreground lifecycles",
-    "type": "fix",
+    "date": "2026-12-16",
+    "description": "dontkillmyapp battery guide added to Downloads; Hide Slop is unified across search and dashboard with explanations and source metadata.",
+    "type": "improvement",
     "tags": [
       {
         "label": "1.0.5",
         "color": "blue"
       },
       {
-        "label": "Security",
-        "color": "blue"
+        "label": "UI",
+        "color": "purple"
       }
     ]
   },
   {
-    "date": "2026-12-14",
-    "description": "the native media3 audio engine is now the default on Android, so audio focus, background playback and system media controls are handled by the native player",
-    "type": "feat",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "sonarium pauses when another app takes audio focus, including ads and videos, and resumes once that audio finishes",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "system media button and lock screen pauses update the in-app playback icon immediately, and a buffer underrun no longer pauses the track",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "downloads win over prefetched remote URLs, prefetch skips downloaded tracks, and stream recovery keeps the current position and tries the provider that actually failed",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "stream retry, failure memo, abort handling and queue shuffle races no longer leave tracks loading or overwrite a fresher order",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Playback",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "stream start skips the extra header probe and rejects track pages from the URL, cutting provider resolution latency",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Monochrome",
-        "color": "green"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "the battery guide from dontkillmyapp.com is shown for the device manufacturer, cached for a week and sanitized before rendering",
-    "type": "feat",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Android",
-        "color": "orange"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "usb headphones or speaker disconnects pause cleanly and release audio focus instead of leaving a delayed resume behind",
+    "date": "2026-12-16",
+    "description": "native service fixes foreground-start refusal, pending-state races, queue-tail reconciliation and DSP settings on cold start.",
     "type": "fix",
     "tags": [
       {
@@ -480,47 +165,17 @@
     ]
   },
   {
-    "date": "2026-12-14",
-    "description": "the Hide Slop and Performance mode toggles now persist and take effect, and the AI music filter catches more generated upload patterns",
-    "type": "fix",
+    "date": "2026-12-16",
+    "description": "release workflows pin actions by SHA, verify checksum/version/provenance, run Android debug, Rust and Kotlin checks, and include light and heavy device torture scripts.",
+    "type": "improvement",
     "tags": [
       {
         "label": "1.0.5",
         "color": "blue"
       },
       {
-        "label": "Settings",
-        "color": "blue"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "a corrupt settings file or a failed plugin registry read no longer leaves the app on the startup skeleton",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Settings",
-        "color": "blue"
-      }
-    ]
-  },
-  {
-    "date": "2026-12-14",
-    "description": "HTTP redirects are re-checked against strict offline, adblock and private-network rules, signed URLs are kept out of errors and logs, and the challenge WebView no longer allows mixed content",
-    "type": "fix",
-    "tags": [
-      {
-        "label": "1.0.5",
-        "color": "blue"
-      },
-      {
-        "label": "Security",
-        "color": "blue"
+        "label": "Release",
+        "color": "cyan"
       }
     ]
   },
@@ -1663,7 +1318,9 @@
         "color": "green"
       }
     ],
-    "contributors": ["jecka22lr"]
+    "contributors": [
+      "jecka22lr"
+    ]
   },
   {
     "date": "2026-12-06",
