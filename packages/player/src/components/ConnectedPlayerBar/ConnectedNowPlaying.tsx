@@ -1,24 +1,63 @@
 import { useNavigate } from '@tanstack/react-router';
+import { Loader2 } from 'lucide-react';
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
 import { FavoriteButton, PlayerBar } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../services/artwork';
+import { playbackManager } from '../../services/playback';
+import { formatPlaybackError } from '../../services/playback/playbackErrors';
 import { useFavoritesStore } from '../../stores/favoritesStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
 
 export const ConnectedNowPlaying: FC = () => {
   const { t } = useTranslation('playerBar');
+  const { t: tCommon } = useTranslation('common');
+  const { t: tStreaming } = useTranslation('streaming');
   const { t: tTrack } = useTranslation('track');
   const navigate = useNavigate();
   const currentItem = useQueueStore((s) => s.getCurrentItem());
   const { isTrackFavorite, addTrack, removeTrack } = useFavoritesStore();
 
   const track = currentItem?.track;
+  const strictOffline = useStrictOfflineEnabled();
   const isFavorite = track ? isTrackFavorite(track.source) : false;
+  const playbackError =
+    currentItem?.status === 'error'
+      ? formatPlaybackError(currentItem.error, tStreaming)
+      : undefined;
+  const status =
+    currentItem?.status === 'loading' ? (
+      <span
+        data-testid="player-now-playing-resolving"
+        className="flex items-center gap-1 opacity-70"
+      >
+        <Loader2 size={11} className="shrink-0 animate-spin" />
+        <span className="truncate">{t('resolving')}</span>
+      </span>
+    ) : playbackError ? (
+      <span
+        data-testid="player-now-playing-error"
+        className="flex min-w-0 items-center gap-1.5"
+      >
+        <span className="text-destructive truncate">{playbackError}</span>
+        <button
+          type="button"
+          data-testid="player-now-playing-retry"
+          className="text-primary shrink-0 cursor-pointer font-semibold underline-offset-2 hover:underline"
+          onClick={(event) => {
+            event.stopPropagation();
+            playbackManager.play();
+          }}
+        >
+          {tCommon('actions.retry')}
+        </button>
+      </span>
+    ) : undefined;
 
-  const artwork = pickArtwork(track?.artwork, 'thumbnail', 64);
+  const artwork = pickArtwork(track?.artwork, 'thumbnail', 64, strictOffline);
   const title = track?.title ?? t('noTrackPlaying');
   const artist = track?.artists[0]?.name ?? '';
   const artistSource = track?.artists[0]?.source;
@@ -40,6 +79,7 @@ export const ConnectedNowPlaying: FC = () => {
       title={title}
       artist={artist}
       coverUrl={artwork?.url}
+      status={status}
       onArtistClick={
         artist
           ? () => {

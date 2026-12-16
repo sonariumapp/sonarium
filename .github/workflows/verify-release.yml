@@ -7,13 +7,14 @@ on:
 permissions:
   contents: read
   issues: write
+  attestations: read
 
 jobs:
   verify:
     if: github.repository == 'sonariumapp/sonarium'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Download release assets
         env:
@@ -22,12 +23,25 @@ jobs:
           gh release download "${{ github.event.release.tag_name }}" \
             --pattern '*.apk' --pattern '*.apk.sha256' --pattern 'release-manifest.json'
 
+      - name: Verify APK build provenance
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="$(ls *.apk | head -n 1)"
+          gh attestation verify "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-android.yml" \
+            --source-ref "refs/tags/${GITHUB_REF_NAME}" \
+            --deny-self-hosted-runners
+
       - name: Verify checksum, signature, manifest and ABIs
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           set -euo pipefail
           APK="$(ls *.apk | head -n 1)"
+          export APK
           sha256sum -c "${APK}.sha256"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --print-certs "$APK"
@@ -36,10 +50,23 @@ jobs:
             exit 1
           fi
           node - <<'JS'
+          const { createHash } = require('node:crypto');
           const { readFileSync } = require('node:fs');
           const manifest = JSON.parse(readFileSync('release-manifest.json', 'utf8'));
           if (manifest.tag !== process.env.GITHUB_REF_NAME) {
             console.error(`manifest tag ${manifest.tag} != ${process.env.GITHUB_REF_NAME}`);
+            process.exit(1);
+          }
+          const expectedVersion = process.env.GITHUB_REF_NAME.replace(/^v/, '');
+          if (manifest.version !== expectedVersion) {
+            console.error(`manifest version ${manifest.version} != ${expectedVersion}`);
+            process.exit(1);
+          }
+          const actualSha256 = createHash('sha256')
+            .update(readFileSync(process.env.APK))
+            .digest('hex');
+          if (manifest.sha256 !== actualSha256) {
+            console.error(`manifest sha256 ${manifest.sha256} != ${actualSha256}`);
             process.exit(1);
           }
           if (!manifest.abis?.includes('arm64-v8a') || !manifest.abis?.includes('armeabi-v7a')) {

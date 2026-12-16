@@ -790,6 +790,7 @@
   },
   "playerBar": {
     "noTrackPlaying": "没有正在播放的曲目",
+    "resolving": "正在解析音频流…",
     "shuffleOn": "随机播放：开",
     "shuffleOff": "随机播放：关",
     "repeatOff": "循环播放：关",
@@ -989,6 +990,8 @@
     },
     "streamPicker": {
       "title": "Switch audio stream",
+      "resolving": "正在解析音频流…",
+      "playbackFailed": "播放失败",
       "searchingAll": "Searching all streaming sources...",
       "searchAll": "Search All Streaming Sources",
       "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
@@ -997,7 +1000,11 @@
       "switched": "Switched stream: {{title}}",
       "failed": "Failed",
       "lossless": "Lossless",
-      "qualityLossless": "Lossless{{container}}"
+      "qualityLossless": "Lossless{{container}}",
+      "wrongVersion": "版本不正确",
+      "wrongVersionReported": "已报告错误版本",
+      "wrongVersionReportFailed": "无法报告错误版本",
+      "wrongVersionRemoved": "已删除错误版本"
     },
     "downloads": {
       "title": "Downloads",

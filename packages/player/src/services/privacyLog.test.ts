@@ -62,6 +62,22 @@ describe('privacyLog', () => {
     });
   });
 
+  it('treats protocol-relative and websocket urls as network requests', () => {
+    expect(
+      describeRequestUrl('//cdn.example.com/art.jpg?token=secret'),
+    ).toMatchObject({
+      host: 'cdn.example.com',
+      hostname: 'cdn.example.com',
+      path: '/art.jpg',
+      isNetwork: true,
+    });
+    expect(describeRequestUrl('wss://example.com/socket')).toMatchObject({
+      host: 'example.com',
+      path: '/socket',
+      isNetwork: true,
+    });
+  });
+
   it('summarizes hosts with counts and blocked totals', () => {
     recordPrivacyEntry({ host: 'a.test', path: '/1', kind: 'app-api' });
     recordPrivacyEntry({ host: 'b.test', path: '/2', kind: 'app-api' });

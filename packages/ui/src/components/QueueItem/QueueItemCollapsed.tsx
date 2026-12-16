@@ -3,7 +3,7 @@ import { FC } from 'react';
 
 import { pickArtwork } from '@nuclearplayer/model';
 
-import { cn } from '../../utils';
+import { applyArtworkUrlFilter, cn } from '../../utils';
 import { Box } from '../Box';
 import type { QueueItemProps } from './types';
 import { queueItemVariants } from './variants';
@@ -16,6 +16,7 @@ export const QueueItemCollapsed: FC<QueueItemProps> = ({
   classes,
 }) => {
   const thumbnail = pickArtwork(track.artwork, 'thumbnail', 64);
+  const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
 
   return (
     <div className="relative" data-testid="queue-item">
@@ -36,9 +37,9 @@ export const QueueItemCollapsed: FC<QueueItemProps> = ({
         onClick={onSelect}
         role={onSelect ? 'button' : undefined}
       >
-        {thumbnail?.url ? (
+        {thumbnailUrl ? (
           <img
-            src={thumbnail.url}
+            src={thumbnailUrl}
             alt={track.title}
             className={cn('h-full w-full object-cover', classes?.thumbnail)}
           />

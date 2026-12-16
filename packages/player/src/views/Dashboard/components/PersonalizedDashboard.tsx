@@ -21,7 +21,6 @@ import { toast } from 'sonner';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import {
-  pickArtwork,
   type PlaylistIndexEntry,
   type PlaylistIndexNode,
   type Track,
@@ -36,7 +35,13 @@ import {
   Popover,
 } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
 import { haptic } from '../../../services/androidMediaBridge';
+import {
+  filterArtworkUrl,
+  filterArtworkUrls,
+  pickArtwork,
+} from '../../../services/artwork';
 import {
   playOrSaveRecommendedMix,
   playRecommendedAlbum,
@@ -151,6 +156,7 @@ function ShelfSection<T>({
 
 export const PersonalizedDashboard: FC = () => {
   const navigate = useNavigate();
+  const strictOffline = useStrictOfflineEnabled();
   const { t: tNavigation } = useTranslation('navigation');
   const { t } = useTranslation('dashboard');
   const {
@@ -530,7 +536,10 @@ export const PersonalizedDashboard: FC = () => {
             </DashboardQuietAction>
           }
           renderCard={(pl) => {
-            const thumbs = pl.thumbnails ?? [];
+            const thumbs = filterArtworkUrls(
+              pl.thumbnails ?? [],
+              strictOffline,
+            );
             const singleThumb = thumbs[0];
             return (
               <Card
@@ -666,10 +675,22 @@ export const PersonalizedDashboard: FC = () => {
           }
           renderCard={(item) => {
             const coverUrl =
-              pickArtwork(item.track.artwork, 'cover', 300)?.url ??
-              pickArtwork(item.track.artwork, 'thumbnail', 180)?.url ??
-              pickArtwork(item.track.album?.artwork, 'cover', 300)?.url ??
-              pickArtwork(item.track.album?.artwork, 'thumbnail', 180)?.url;
+              pickArtwork(item.track.artwork, 'cover', 300, strictOffline)
+                ?.url ??
+              pickArtwork(item.track.artwork, 'thumbnail', 180, strictOffline)
+                ?.url ??
+              pickArtwork(
+                item.track.album?.artwork,
+                'cover',
+                300,
+                strictOffline,
+              )?.url ??
+              pickArtwork(
+                item.track.album?.artwork,
+                'thumbnail',
+                180,
+                strictOffline,
+              )?.url;
             const artistLabel =
               item.track.artists?.map((a) => a.name).join(', ') ||
               t('personalized.unknownArtist');
@@ -731,10 +752,13 @@ export const PersonalizedDashboard: FC = () => {
           }
           renderCard={(track) => {
             const coverUrl =
-              pickArtwork(track.artwork, 'cover', 300)?.url ??
-              pickArtwork(track.artwork, 'thumbnail', 180)?.url ??
-              pickArtwork(track.album?.artwork, 'cover', 300)?.url ??
-              pickArtwork(track.album?.artwork, 'thumbnail', 180)?.url;
+              pickArtwork(track.artwork, 'cover', 300, strictOffline)?.url ??
+              pickArtwork(track.artwork, 'thumbnail', 180, strictOffline)
+                ?.url ??
+              pickArtwork(track.album?.artwork, 'cover', 300, strictOffline)
+                ?.url ??
+              pickArtwork(track.album?.artwork, 'thumbnail', 180, strictOffline)
+                ?.url;
             const artistLabel =
               track.artists?.map((a) => a.name).join(', ') ||
               t('personalized.unknownArtist');
@@ -778,7 +802,7 @@ export const PersonalizedDashboard: FC = () => {
             <Card
               key={artist.id}
               className="w-full"
-              src={artist.imageUrl}
+              src={filterArtworkUrl(artist.imageUrl, strictOffline)}
               title={artist.name}
               subtitle={artist.reason}
               isLoading={playingArtistId === artist.id}
@@ -828,7 +852,7 @@ export const PersonalizedDashboard: FC = () => {
               <Card
                 key={`${album.id}-${album.title}`}
                 className="w-full"
-                src={album.coverUrl}
+                src={filterArtworkUrl(album.coverUrl, strictOffline)}
                 title={album.title}
                 subtitle={subtitle}
                 onClick={() => void handleOpenAlbum(album)}
@@ -853,7 +877,7 @@ export const PersonalizedDashboard: FC = () => {
             <Card
               key={mix.id}
               className="w-full"
-              src={mix.pictureUrl}
+              src={filterArtworkUrl(mix.pictureUrl, strictOffline)}
               title={mix.title}
               subtitle={t('personalized.mixSubtitle', {
                 count: mix.trackCount,

@@ -304,6 +304,28 @@ describe('PluginLoader', () => {
         ]),
       );
     });
+
+    it('distinguishes missing permissions from an explicit empty list', async () => {
+      const missingManifest = makeManifest({ main: 'index.js' });
+      PluginFsMock.setReadTextFileByMap({
+        '/test/plugin/path/package.json': JSON.stringify(missingManifest),
+        '/test/plugin/path/index.js': 'module.exports = {};',
+      });
+      await loader.loadMetadata();
+      expect(loader.hasDeclaredPermissions()).toBe(false);
+
+      const explicitManifest = makeManifest({
+        main: 'index.js',
+        nuclear: { permissions: [] },
+      });
+      PluginFsMock.setReadTextFileByMap({
+        '/test/plugin/path/package.json': JSON.stringify(explicitManifest),
+        '/test/plugin/path/index.js': 'module.exports = {};',
+      });
+      const explicitLoader = new PluginLoader('/test/plugin/path');
+      await explicitLoader.loadMetadata();
+      expect(explicitLoader.hasDeclaredPermissions()).toBe(true);
+    });
   });
 
   describe('typescript plugin compilation', () => {

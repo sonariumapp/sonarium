@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  getUnknownPermissions,
   guardHost,
   hasCapability,
+  isKnownPermission,
   networkAllows,
   parsePluginPermissions,
   PluginCapabilityError,
@@ -131,5 +133,63 @@ describe('plugin permissions', () => {
   it('rejects malformed urls', () => {
     const capabilities = parsePluginPermissions(['network:example.com']);
     expect(networkAllows(capabilities.network, 'not a url')).toBe(false);
+  });
+
+  it('treats an explicitly declared empty list as default-deny', () => {
+    const capabilities = parsePluginPermissions([], {
+      permissionsDeclared: true,
+    });
+
+    expect(capabilities.legacy).toBe(false);
+    expect(capabilities.network).toEqual({ kind: 'none' });
+    expect(hasCapability(capabilities, 'history')).toBe(false);
+    expect(hasCapability(capabilities, 'storage')).toBe(false);
+    expect(networkAllows(capabilities.network, 'http://127.0.0.1:4120/x')).toBe(
+      false,
+    );
+  });
+
+  it('ignores unknown permissions instead of granting anything', () => {
+    const capabilities = parsePluginPermissions(['net', 'admin', 'history']);
+
+    expect(hasCapability(capabilities, 'history')).toBe(true);
+    expect(hasCapability(capabilities, 'library')).toBe(false);
+    expect(capabilities.grants.has('net')).toBe(false);
+    expect(capabilities.grants.has('admin')).toBe(false);
+  });
+
+  it('recognises known permissions and lists unknown ones', () => {
+    expect(isKnownPermission('network')).toBe(true);
+    expect(isKnownPermission('network:*')).toBe(true);
+    expect(isKnownPermission('network:api.example.com,*.cdn.example')).toBe(
+      true,
+    );
+    expect(isKnownPermission('network:')).toBe(false);
+    expect(isKnownPermission('history:read')).toBe(true);
+    expect(isKnownPermission('shell')).toBe(true);
+    expect(isKnownPermission('net')).toBe(false);
+    expect(
+      getUnknownPermissions(['network:example.com', 'fs', ' history', 'net']),
+    ).toEqual(['fs', 'net']);
+  });
+
+  it('does not treat malformed network permissions as loopback grants', () => {
+    const capabilities = parsePluginPermissions(['network:']);
+
+    expect(capabilities.network).toEqual({ kind: 'none' });
+    expect(networkAllows(capabilities.network, 'http://localhost:4120/x')).toBe(
+      false,
+    );
+  });
+
+  it('only accepts loopback octets in range', () => {
+    const capabilities = parsePluginPermissions(['network:example.com']);
+
+    expect(networkAllows(capabilities.network, 'http://127.0.0.1/x')).toBe(
+      true,
+    );
+    expect(networkAllows(capabilities.network, 'http://127.999.0.1/x')).toBe(
+      false,
+    );
   });
 });

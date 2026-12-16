@@ -6,6 +6,7 @@ import { setSetting } from '../stores/settingsStore';
 import {
   guardOutgoingRequest,
   isLoopbackHostname,
+  isRequestBlocked,
   STRICT_OFFLINE_SETTING_ID,
   StrictOfflineError,
 } from './privacyGuard';
@@ -40,8 +41,50 @@ describe('privacyGuard', () => {
     expect(isLoopbackHostname('127.10.0.2')).toBe(true);
     expect(isLoopbackHostname('::1')).toBe(true);
     expect(isLoopbackHostname('[::1]')).toBe(true);
+    expect(isLoopbackHostname('::')).toBe(true);
+    expect(isLoopbackHostname('::ffff:127.0.0.1')).toBe(true);
+    expect(isLoopbackHostname('::ffff:7f00:1')).toBe(true);
+    expect(isLoopbackHostname('[::ffff:7f00:1]')).toBe(true);
     expect(isLoopbackHostname('example.com')).toBe(false);
+    expect(isLoopbackHostname('127.0.0.1.example.com')).toBe(false);
+    expect(isLoopbackHostname('127.999.0.1')).toBe(false);
     expect(isLoopbackHostname('128.0.0.1')).toBe(false);
+    expect(isLoopbackHostname('::ffff:192.168.1.1')).toBe(false);
+  });
+
+  it('blocks protocol-relative and WebSocket network URLs when strict offline is on', () => {
+    expect(isRequestBlocked('//example.com/art.jpg', true)).toBe(true);
+    expect(isRequestBlocked('ws://example.com/socket', true)).toBe(true);
+    expect(isRequestBlocked('wss://example.com/socket', true)).toBe(true);
+    expect(isRequestBlocked('//127.0.0.1:9100/local/x', true)).toBe(false);
+    expect(isRequestBlocked('ws://localhost:6600', true)).toBe(false);
+  });
+
+  it('does not treat local and non-network URLs as blocked', () => {
+    expect(isRequestBlocked('data:image/png;base64,abc', true)).toBe(false);
+    expect(isRequestBlocked('blob:https://tauri.localhost/123', true)).toBe(
+      false,
+    );
+    expect(isRequestBlocked('/sonarium-logo.svg', true)).toBe(false);
+    expect(isRequestBlocked('asset://localhost/cover.jpg', true)).toBe(false);
+    expect(isRequestBlocked('not a url', true)).toBe(false);
+  });
+
+  it('blocks non-loopback WebView URLs through guardOutgoingRequest and logs them', async () => {
+    await setStrictOffline(true);
+
+    expect(() =>
+      guardOutgoingRequest('//cdn.example.com/cover.jpg?token=secret', {
+        kind: 'webview',
+      }),
+    ).toThrow(StrictOfflineError);
+
+    expect(getPrivacyLog()[0]).toMatchObject({
+      host: 'cdn.example.com',
+      path: '/cover.jpg',
+      kind: 'webview',
+      blocked: true,
+    });
   });
 
   it('blocks non-loopback requests when strict offline is on', async () => {

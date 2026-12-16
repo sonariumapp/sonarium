@@ -13,6 +13,9 @@ export type Stream = {
   durationMs?: number;
   contentLengthBytes?: number;
   source: ProviderRef;
+  // Upstream source name returned by providers whose report endpoint needs
+  // the concrete source that served the stream (Monochrome).
+  providerSource?: string;
 };
 
 export type LocalFileInfo = {

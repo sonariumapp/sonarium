@@ -1,0 +1,120 @@
+# Sonarium scripts: device testing
+
+release-testing suite for the Android debug build of Sonarium. It drives the
+installed app through `adb` and the debug WebView DevTools protocol, and writes
+a JSON report per device. It is separate from the older
+`scripts/heavy-test.py` navigation/soak harness.
+
+## requirements
+
+- `adb` on `PATH` (or set `$ADB`) with one or more devices in `device` state
+- Python 3.10+
+- [`websocket-client`](https://pypi.org/project/websocket-client/) for WebView
+  CDP. On this machine it is already installed in the dedicated venv:
+
+```sh
+/tmp/opencode/venv-android/bin/python3 scripts/sonarium-light.py
+```
+
+If the package is missing, the scripts exit with a clear dependency error and
+tell you to install it or use that venv.
+
+- a **debug** Android build (`com.sonarium.app.debug` by default). Release
+  builds do not expose the WebView devtools socket; the suite fails clearly
+  instead of silently skipping browser checks. Override the package with
+  `--package <id>` if needed.
+
+## usage
+
+```sh
+# lightweight/fast release torture: about 30-60 seconds per device
+/tmp/opencode/venv-android/bin/python3 scripts/sonarium-light.py
+
+# full release torture
+/tmp/opencode/venv-android/bin/python3 scripts/sonarium-heavy.py
+
+# explicit serial, or positional serials; --serial is repeatable
+python3 scripts/sonarium-heavy.py --serial SERIAL
+python3 scripts/sonarium-light.py SERIAL_A SERIAL_B
+
+# skip a named test block
+python3 scripts/sonarium-heavy.py --skip notification_media
+```
+
+With no serials the scripts auto-detect every connected device and run the
+profile on each one. Reports are written to:
+
+```
+/tmp/opencode/sonarium-scripts/<serial>.json
+```
+
+Each device finishes with a `PASS`/`FAIL` line plus a list of failures, and the
+process exits nonzero when any check fails (exit `2` for setup errors such as
+no device or missing `websocket-client`).
+
+## profiles
+
+### light (`scripts/sonarium-light.py`)
+
+- preflight: unlocked state note, installed package/version, media volume guard
+- cold start and content ready budget (`< 15s`), native Media3 `PLAYING`,
+  started audio track, UI icon/title sync
+- media-key pause/resume with native/UI/audio sync and same-track check
+- HOME background position advance and UI resync on return
+- rapid 4x next burst settling, frame-gap check and UI title sync
+- tokenized stream-server auth probe (`stream_server_port` +
+  `stream_server_token` via Tauri from CDP, then `/local/nonexistent` with
+  missing/wrong token -> `403`, correct token -> `404`; `/stream/not-base64`
+  with correct token -> `400`)
+- clean WebView console, crash/ANR scan, volume check, foreground restore
+
+The light profile never runs backup restore or the force-stop/restart
+persistence test. Cold start still starts from a stopped process so it is a
+real cold start.
+
+### heavy (`scripts/sonarium-heavy.py`)
+
+runs the light coverage plus:
+
+- app switch to Android Settings and back while playing
+- optional screen-off media-key checks (`--screen-off`, auto-skipped with note
+  otherwise)
+- backup create and restore through the real app **Preferences** UI (menu ->
+  Preferences pane, export passphrase dialog, `.snb` file input, restore
+  passphrase dialog); wrong passphrase must be rejected before the correct one
+  succeeds
+- post-restore checks: old native playback stopped, UI/audio agree with native,
+  console clean, pause/resume works
+- force-stop and restart playback-position persistence
+- MediaStyle media notification check
+- repeated tokenized stream-server auth probe
+- final console clean, crash/ANR scan and volume checks
+
+## safety notes
+
+- **volume guard**: media volume is read with `cmd media_session volume
+  --stream 3 --get`. It must stay at `0/15` or `1/15` (`<= 1/15`). If it is
+  higher at preflight, the suite lowers it to `1` and never raises it; the
+  final check fails if the level is above `1/15` or above its starting value.
+- **backup passphrase test**: the heavy profile uses a fixed test passphrase
+  (`sonarium-device-test-passphrase`) and deliberately tries a wrong
+  passphrase first. The test backup is created through the app's Android
+  export path, so the app may leave a `sonarium-backup-*.snb` file in the
+  device's `Downloads/Sonarium` folder. Do not use a real personal passphrase
+  in device tests.
+- **screen-off is opt-in**: screen-off media-key tests are skipped by default
+  and reported with an auto-skip note. Pass `--screen-off` only on a device
+  without a secure PIN/lock that could lock you out; the suite wakes and tries
+  to dismiss the keyguard after the check, but cannot bypass a secure lock.
+- **debug-only CDP**: WebView CDP requires a debuggable build. The suite
+  attaches to the app's devtools socket through `adb forward`, invokes the
+  stream server port/token from the Tauri bridge, and probes the loopback
+  proxy from the host through a temporary forward. Auth is proven with real
+  HTTP status codes; tokens are only stored as a short hash fingerprint in the
+  report.
+- **cleanup**: stay-awake (`svc power stayon true`), the notification status
+  bar shade and CDP/ADB forwards are always restored in `finally`, even when a
+  check fails.
+- **no commits or device data wipes**: the suite does not clear app data or
+  uninstall anything. Only force-stop is used for cold start and the explicit
+  restart persistence test.

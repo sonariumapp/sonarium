@@ -1,16 +1,19 @@
 import { FC, useCallback } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork, PlaylistRef } from '@nuclearplayer/model';
+import { PlaylistRef } from '@nuclearplayer/model';
 import type { AttributedResult } from '@nuclearplayer/plugin-sdk';
 import type { CardsRowItem } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
 import { useNavigateToPlaylist } from '../../../hooks/useNavigateToPlaylist';
+import { pickArtwork } from '../../../services/artwork';
 import { useDashboardEditorialPlaylists } from '../hooks/useDashboardData';
 import { DashboardCardsWidget } from './DashboardCardsWidget';
 
 export const EditorialPlaylistsWidget: FC = () => {
   const { t } = useTranslation('dashboard');
+  const strictOffline = useStrictOfflineEnabled();
   const { data: results, isLoading } = useDashboardEditorialPlaylists();
   const navigateToPlaylist = useNavigateToPlaylist();
 
@@ -21,12 +24,13 @@ export const EditorialPlaylistsWidget: FC = () => {
     ): CardsRowItem => ({
       id: `${result.providerId}-${playlist.source.id}`,
       title: playlist.name,
-      imageUrl: pickArtwork(playlist.artwork, 'thumbnail', 300)?.url,
+      imageUrl: pickArtwork(playlist.artwork, 'thumbnail', 300, strictOffline)
+        ?.url,
       onClick: playlist.source.url
         ? () => navigateToPlaylist(playlist.source.url!)
         : undefined,
     }),
-    [navigateToPlaylist],
+    [navigateToPlaylist, strictOffline],
   );
 
   return (

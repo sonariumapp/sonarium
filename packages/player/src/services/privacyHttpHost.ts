@@ -4,6 +4,7 @@ import {
   networkAllows,
   parsePluginPermissions,
   PluginCapabilityError,
+  type ParsePluginPermissionOptions,
 } from './plugins/pluginPermissions';
 import { guardOutgoingRequest } from './privacyGuard';
 
@@ -15,8 +16,9 @@ export const createPrivacyHttpHost = (
   pluginId: string,
   host: HttpHost,
   permissions?: readonly string[],
+  options?: ParsePluginPermissionOptions,
 ): HttpHost => {
-  const capabilities = parsePluginPermissions(permissions);
+  const capabilities = parsePluginPermissions(permissions, options);
 
   return {
     fetch: async (url, init) => {

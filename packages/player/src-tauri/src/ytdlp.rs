@@ -512,14 +512,14 @@ fn innertube_clients(visitor_data: &str) -> [(&'static str, &'static str, serde_
         ),
         (
             "VISIONOS",
-            crate::stream_server::SAFARI_USER_AGENT,
+            crate::stream_server::VISIONOS_USER_AGENT,
             serde_json::json!({
                 "clientName": "VISIONOS",
-                "clientVersion": "0.1",
+                "clientVersion": "1.04",
                 "deviceMake": "Apple",
-                "deviceModel": "RealityDevice14,1",
+                "deviceModel": "RealityDevice17,1",
                 "osName": "visionOS",
-                "osVersion": "1.3.21O771",
+                "osVersion": "26.6.0.23O770",
                 "hl": "en",
                 "gl": "US",
                 "visitorData": visitor_data

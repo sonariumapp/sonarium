@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { SettingDefinition } from '@nuclearplayer/plugin-sdk';
 
 import {
+  parsePluginPermissions,
+  PluginCapabilityError,
+} from '../services/plugins/pluginPermissions';
+import {
   createCoreSettingsHost,
   createPluginSettingsHost,
 } from '../services/settingsHost';
@@ -128,6 +132,42 @@ describe('useSettingsStore', () => {
       expect(await hostA.get<string>('feature.enabled')).toBe(true);
       expect(bValue2).toBe(false);
       expect(await hostB.get<string>('feature.enabled')).toBe(false);
+    });
+
+    it('requires the storage capability for global settings access', async () => {
+      const scopedHost = createPluginSettingsHost(
+        'p1',
+        'Plugin One',
+        parsePluginPermissions([], { permissionsDeclared: true }),
+      );
+
+      await expect(
+        scopedHost.getGlobal('core.theme.dark'),
+      ).rejects.toBeInstanceOf(PluginCapabilityError);
+      await expect(
+        scopedHost.setGlobal('core.theme.dark', true),
+      ).rejects.toBeInstanceOf(PluginCapabilityError);
+
+      const storageHost = createPluginSettingsHost(
+        'p1',
+        'Plugin One',
+        parsePluginPermissions(['storage']),
+      );
+      await storageHost.setGlobal('core.theme.dark', true);
+      expect(await storageHost.getGlobal('core.theme.dark')).toBe(true);
+    });
+
+    it('does not let a plugin read another plugin namespace through getGlobal', async () => {
+      await setSetting('plugin.other.secret', 'value');
+      const host = createPluginSettingsHost(
+        'p1',
+        'Plugin One',
+        parsePluginPermissions(['storage']),
+      );
+
+      await expect(
+        host.getGlobal('plugin.other.secret'),
+      ).rejects.toBeInstanceOf(PluginCapabilityError);
     });
   });
 

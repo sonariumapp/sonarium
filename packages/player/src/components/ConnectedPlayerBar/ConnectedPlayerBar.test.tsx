@@ -1,8 +1,10 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useMobileEnhancementsStore } from '../../services/mobileEnhancements';
+import { playbackManager } from '../../services/playback';
+import { STRICT_OFFLINE_SETTING_ID } from '../../services/privacyGuard';
 import { providersHost } from '../../services/providersHost';
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -110,6 +112,53 @@ describe('ConnectedNowPlaying', () => {
 
     expect(router.state.location.pathname).toBe('/search');
     expect(router.state.location.search).toEqual({ q: 'Radiohead' });
+  });
+
+  it('hides remote artwork while strict offline is on', async () => {
+    const item = new Wrapper.QueueItemBuilder()
+      .withTitle('Paranoid Android')
+      .withArtwork('https://example.com/art.jpg')
+      .build();
+    Wrapper.seedQueueItem(item);
+    await useSettingsStore.getState().setValue(STRICT_OFFLINE_SETTING_ID, true);
+
+    await Wrapper.mount();
+
+    expect(Wrapper.nowPlaying.thumbnail).not.toBeInTheDocument();
+    expect(Wrapper.nowPlaying.placeholder).toBeInTheDocument();
+  });
+
+  it('shows a resolving status while the stream is loading', async () => {
+    const item = new Wrapper.QueueItemBuilder()
+      .withTitle('Paranoid Android')
+      .withStatus('loading')
+      .build();
+    Wrapper.seedQueueItem(item);
+    await Wrapper.mount();
+
+    expect(Wrapper.nowPlaying.resolving).toHaveTextContent('Resolving stream');
+  });
+
+  it('shows the translated playback error and retries from the player bar', async () => {
+    const item = new Wrapper.QueueItemBuilder()
+      .withTitle('Paranoid Android')
+      .withError('streaming:errors.noCandidatesFound')
+      .build();
+    Wrapper.seedQueueItem(item);
+    const playSpy = vi
+      .spyOn(playbackManager, 'play')
+      .mockImplementation(() => {});
+    try {
+      await Wrapper.mount();
+
+      expect(Wrapper.nowPlaying.error).toHaveTextContent(
+        'Failed to find stream candidates',
+      );
+      await Wrapper.nowPlaying.clickRetry();
+      expect(playSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      playSpy.mockRestore();
+    }
   });
 
   it('does not make the title clickable when the track has no album', async () => {

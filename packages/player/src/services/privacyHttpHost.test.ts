@@ -84,4 +84,19 @@ describe('createPrivacyHttpHost', () => {
     expect(response.status).toBe(200);
     expect(getPrivacyLog()[0]?.blocked).toBeUndefined();
   });
+
+  it('denies network for an explicit empty permission declaration', async () => {
+    const host = createHost();
+    const wrapped = createPrivacyHttpHost('demo', host, [], {
+      permissionsDeclared: true,
+    });
+
+    await expect(
+      wrapped.fetch('https://example.com/lyrics'),
+    ).rejects.toBeInstanceOf(PluginCapabilityError);
+    await expect(
+      wrapped.fetch('http://localhost:4120/status'),
+    ).rejects.toBeInstanceOf(PluginCapabilityError);
+    expect(host.fetch).not.toHaveBeenCalled();
+  });
 });

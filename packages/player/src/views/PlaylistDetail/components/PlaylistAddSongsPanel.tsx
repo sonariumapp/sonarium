@@ -21,7 +21,6 @@ import { toast } from 'sonner';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import {
-  pickArtwork,
   stripResolutionState,
   type StreamCandidate,
   type Track,
@@ -33,6 +32,8 @@ import type {
 import { Button, cn, Input } from '@nuclearplayer/ui';
 
 import { useActiveProvider } from '../../../hooks/useActiveProvider';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../../services/artwork';
 import { metadataHost } from '../../../services/metadataHost';
 import { providersHost } from '../../../services/providersHost';
 import { useDownloadStore } from '../../../stores/downloadStore';
@@ -105,6 +106,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
   const favoriteTracks = useFavoritesStore((state) => state.tracks);
   const downloadedItems = useDownloadStore((state) => state.items);
   const queueItems = useQueueStore((state) => state.items);
+  const strictOffline = useStrictOfflineEnabled();
   const activeMetadataProvider = useActiveProvider('metadata') as
     MetadataProvider | undefined;
   const activeStreamingProvider = useActiveProvider('streaming') as
@@ -468,6 +470,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                     track.artwork,
                     'thumbnail',
                     64,
+                    strictOffline,
                   )?.url;
                   const artistLine = getArtistLine(track);
                   const durationLabel = formatDuration(track.durationMs);

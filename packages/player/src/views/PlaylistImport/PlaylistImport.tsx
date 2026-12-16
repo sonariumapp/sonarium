@@ -4,6 +4,7 @@ import { useCallback, useMemo, type FC } from 'react';
 import { ScrollableArea } from '@nuclearplayer/ui';
 
 import { ConnectedTrackTable } from '../../components/ConnectedTrackTable';
+import { useStrictOfflineEnabled } from '../../hooks/useArtworkUrl';
 import { buildThumbnails } from '../../services/playlistFileService/buildThumbnails';
 import { PlaylistDetailHeader } from '../Playlists/components/PlaylistDetailHeader';
 import { PlaylistImportActions } from './PlaylistImportActions';
@@ -19,9 +20,10 @@ export const PlaylistImport: FC = () => {
   const { playlist, items, tracks } = usePlaylistFromProvider(providerId, url);
   const { saveLocally } = useSaveLocally(playlist);
 
+  const strictOffline = useStrictOfflineEnabled();
   const thumbnails = useMemo(
-    () => (playlist ? buildThumbnails(playlist) : []),
-    [playlist],
+    () => (playlist ? buildThumbnails(playlist, strictOffline) : []),
+    [playlist, strictOffline],
   );
 
   const getItemId = useCallback(

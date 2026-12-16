@@ -42,7 +42,9 @@ import { KeypadNavigation } from '../components/KeypadNavigation';
 import { MobileAndroidShell } from '../components/MobileAndroidShell';
 import { SoundProvider } from '../components/SoundProvider';
 import { SplashIntro } from '../components/SplashIntro';
+import { StreamPicker } from '../components/StreamPicker';
 import { StreamResolver } from '../components/StreamResolver';
+import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import { GlobalShortcuts } from '../shortcuts';
 import { useLayoutStore } from '../stores/layoutStore';
@@ -52,6 +54,13 @@ import { useStartupStore } from '../stores/startupStore';
 const RootComponent = () => {
   const { t } = useTranslation('navigation');
   const { t: tPrefs } = useTranslation('preferences');
+  const strictOffline = useStrictOfflineEnabled();
+  const desktopStreamPickerOpen = useMobileEnhancementsStore(
+    (state) => state.desktopStreamPickerOpen,
+  );
+  const setDesktopStreamPickerOpen = useMobileEnhancementsStore(
+    (state) => state.setDesktopStreamPickerOpen,
+  );
   const {
     leftSidebar,
     rightSidebar,
@@ -108,6 +117,10 @@ const RootComponent = () => {
       if (!window.dispatchEvent(dialogEvent)) {
         return true;
       }
+      if (desktopStreamPickerOpen) {
+        setDesktopStreamPickerOpen(false);
+        return true;
+      }
       if (mobileState.mobileStreamPickerOpen) {
         mobileState.setMobileStreamPickerOpen(false);
         return true;
@@ -152,7 +165,7 @@ const RootComponent = () => {
       delete (window as unknown as { __NUCLEAR_BACK__?: () => boolean })
         .__NUCLEAR_BACK__;
     };
-  }, [router]);
+  }, [router, desktopStreamPickerOpen, setDesktopStreamPickerOpen]);
 
   const handleNavClick = () => {
     if (isMobileEnv() && !leftSidebar.isCollapsed) {
@@ -171,7 +184,7 @@ const RootComponent = () => {
     <PlayerShell onContextMenu={(e) => e.preventDefault()}>
       <GlobalShortcuts />
       <SplashIntro />
-      <div>
+      <div data-strict-offline={strictOffline ? 'true' : undefined}>
         <ConnectedTitleBar />
         <FlatpakWarningBanner />
         <ConnectedTopBar />
@@ -264,6 +277,11 @@ const RootComponent = () => {
       </SoundProvider>
 
       <MobileAndroidShell />
+      <StreamPicker
+        open={desktopStreamPickerOpen}
+        variant="dialog"
+        onClose={() => setDesktopStreamPickerOpen(false)}
+      />
       <KeypadNavigation />
       <Toaster />
       <ConnectedSettingsModal />

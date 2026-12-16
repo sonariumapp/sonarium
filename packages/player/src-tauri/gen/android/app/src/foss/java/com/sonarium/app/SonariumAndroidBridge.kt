@@ -283,6 +283,13 @@ class SonariumAndroidBridge(
   fun playbackIsPlaying(): Boolean = SonariumMediaService.isPlayingNow()
 
   @JavascriptInterface
+  fun playbackGetState(): String = try {
+    SonariumMediaService.snapshotJson()
+  } catch (_: Throwable) {
+    "null"
+  }
+
+  @JavascriptInterface
   fun playbackStop() {
     try { SonariumMediaService.stopNativePlayback(context) } catch (_: Throwable) {}
   }

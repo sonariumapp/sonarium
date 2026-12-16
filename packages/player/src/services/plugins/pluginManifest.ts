@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import type { PluginManifest } from '@nuclearplayer/plugin-sdk';
 
+import { getUnknownPermissions } from './pluginPermissions';
+
 const PluginIconLinkSchema = z
   .object({ type: z.literal('link'), link: z.string().min(1) })
   .strict();
@@ -76,6 +78,10 @@ const normalizeNuclear = (
     warnings.push(`nuclear contains unknown keys: ${unknown.join(', ')}`);
   }
   const permissions = normalizePermissions(nuclear.permissions, warnings);
+  const unknownPermissions = getUnknownPermissions(permissions);
+  if (unknownPermissions.length > 0) {
+    warnings.push(`Unknown permissions: ${unknownPermissions.join(', ')}`);
+  }
   const category = nuclear.category?.trim();
   const categories = nuclear.categories ?? (category ? [category] : []);
   return {

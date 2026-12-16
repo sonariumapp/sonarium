@@ -1,6 +1,66 @@
 [
   {
     "date": "2026-12-16",
+    "description": "YouTube fallback streams now send NewPipe's visionOS user agent for c=VISIONOS URLs (fixing googlevideo 403s), and a live native Media3 session is restored after WebView or activity recreation without a false paused/empty UI",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "Monochrome wrong-version reporting is wired end to end, the stream picker lets listeners discard wrong candidates on other provider platforms and switch sources, and the Cloudflare challenge uses an isolated origin with retry and activity-recreation safety",
+    "type": "feat",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Monochrome",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "strict-offline mode filters remote artwork across the app UI and media session, and stream picker errors/resolving states have clear retry and platform-switch actions",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Privacy",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "description": "plugin manifests with explicit empty permissions are default-deny, unknown permissions grant nothing, global settings cannot cross plugin namespaces, and release workflows pin actions to SHAs with provenance verification, an Android debug CI build and a changelog consistency lint",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.5",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-16",
     "description": "the local stream proxy now requires a random per-launch bearer token on all stream, local-file and media routes, and persisted local URLs are rebound to the current port and token after restarts",
     "type": "fix",
     "tags": [

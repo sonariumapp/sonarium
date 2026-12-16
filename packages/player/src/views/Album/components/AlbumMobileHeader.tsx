@@ -3,14 +3,16 @@ import { Play, Plus } from 'lucide-react';
 import { FC, useMemo } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { cleanTitle, pickArtwork } from '@nuclearplayer/model';
+import { cleanTitle } from '@nuclearplayer/model';
 import { Button } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
 import { ErrorState } from '../../../components/ErrorState';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
 import { useQueueActions } from '../../../hooks/useQueueActions';
 import { albumToTracks, useAlbumDetails } from '../../../queries/albumDetails';
 import { haptic } from '../../../services/androidMediaBridge';
+import { pickArtwork } from '../../../services/artwork';
 import { playbackManager } from '../../../services/playback';
 import { AlbumHeaderSkeleton } from './AlbumHeaderSkeleton';
 
@@ -27,6 +29,7 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
   albumId,
 }) => {
   const { t } = useTranslation('album');
+  const strictOffline = useStrictOfflineEnabled();
   const { t: tTrackTable } = useTranslation('trackTable');
   const {
     data: album,
@@ -58,7 +61,7 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
     return null;
   }
 
-  const cover = pickArtwork(album.artwork, 'cover', 600);
+  const cover = pickArtwork(album.artwork, 'cover', 600, strictOffline);
   const releaseYear = album.releaseDate
     ? new Date(album.releaseDate.dateIso).getFullYear()
     : undefined;

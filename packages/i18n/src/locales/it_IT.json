@@ -793,6 +793,7 @@
   },
   "playerBar": {
     "noTrackPlaying": "Nessun brano in riproduzione",
+    "resolving": "Risoluzione del flusso…",
     "shuffleOn": "Casuale: attivo",
     "shuffleOff": "Casuale: disattivo",
     "repeatOff": "Ripeti: disattivo",
@@ -994,6 +995,8 @@
     },
     "streamPicker": {
       "title": "Switch audio stream",
+      "resolving": "Risoluzione del flusso…",
+      "playbackFailed": "Riproduzione non riuscita",
       "searchingAll": "Searching all streaming sources...",
       "searchAll": "Search All Streaming Sources",
       "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
@@ -1002,7 +1005,11 @@
       "switched": "Switched stream: {{title}}",
       "failed": "Failed",
       "lossless": "Lossless",
-      "qualityLossless": "Lossless{{container}}"
+      "qualityLossless": "Lossless{{container}}",
+      "wrongVersion": "Versione sbagliata",
+      "wrongVersionReported": "Versione sbagliata segnalata",
+      "wrongVersionReportFailed": "Impossibile segnalare la versione sbagliata",
+      "wrongVersionRemoved": "Versione sbagliata rimossa"
     },
     "downloads": {
       "title": "Downloads",

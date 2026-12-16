@@ -1,5 +1,8 @@
 import { render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { STRICT_OFFLINE_SETTING_ID } from '../../../services/privacyGuard';
+import { setSetting } from '../../../stores/settingsStore';
 import { PlaylistArtwork } from './PlaylistArtwork';
 
 vi.mock('motion/react', async () => {
@@ -47,4 +50,23 @@ describe('PlaylistArtwork', () => {
     const { container } = render(<PlaylistArtwork name="Test Playlist" />);
     expect(container).toMatchSnapshot();
   });
+
+  it('hides remote thumbnails when strict offline is on', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    try {
+      const { container } = render(
+        <PlaylistArtwork
+          name="Test Playlist"
+          thumbnails={['https://example.com/1.jpg']}
+        />,
+      );
+      expect(container.querySelector('img')).toBeNull();
+    } finally {
+      await setSetting(STRICT_OFFLINE_SETTING_ID, false);
+    }
+  });
+});
+
+afterEach(async () => {
+  await setSetting(STRICT_OFFLINE_SETTING_ID, false);
 });

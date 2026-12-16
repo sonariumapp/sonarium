@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { FC, ReactNode, useEffect, useState } from 'react';
 
-import { cn } from '../../utils';
+import { applyArtworkUrlFilter, cn } from '../../utils';
 
 type ImageRevealProps = {
   src?: string;
@@ -35,15 +35,17 @@ export const ImageReveal: FC<ImageRevealProps> = ({
   const prefersReduced = useReducedMotion();
   const animationsDisabled = !enabled || !!prefersReduced;
 
+  const visibleSrc = applyArtworkUrlFilter(src);
+
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
 
   useEffect(() => {
     setLoaded(false);
     setErrored(false);
-  }, [src]);
+  }, [visibleSrc]);
 
-  const showImage = Boolean(src) && !errored;
+  const showImage = Boolean(visibleSrc) && !errored;
 
   const handleLoad = () => {
     setLoaded(true);
@@ -60,7 +62,7 @@ export const ImageReveal: FC<ImageRevealProps> = ({
       {showImage &&
         (animationsDisabled ? (
           <img
-            src={src}
+            src={visibleSrc}
             alt={alt}
             className={cn('h-full w-full object-cover', imgClassName)}
             onLoad={handleLoad}
@@ -70,8 +72,8 @@ export const ImageReveal: FC<ImageRevealProps> = ({
           />
         ) : (
           <motion.img
-            key={src}
-            src={src}
+            key={visibleSrc}
+            src={visibleSrc}
             alt={alt}
             className={cn('h-full w-full object-cover', imgClassName)}
             initial={{ opacity: 0, scale: 0.98 }}
@@ -96,7 +98,7 @@ export const ImageReveal: FC<ImageRevealProps> = ({
         </div>
       )}
 
-      {src &&
+      {visibleSrc &&
         !loaded &&
         !errored &&
         placeholder &&

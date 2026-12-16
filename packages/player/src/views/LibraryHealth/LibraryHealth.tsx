@@ -8,9 +8,11 @@ import {
 import { useMemo, type FC, type ReactNode } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork, type Track } from '@nuclearplayer/model';
+import { type Track } from '@nuclearplayer/model';
 import { ScrollableArea, ViewShell } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../services/artwork';
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useFavoritesStore } from '../../stores/favoritesStore';
 import { usePlaylistStore } from '../../stores/playlistStore';
@@ -82,6 +84,7 @@ export const LibraryHealth: FC = () => {
   const favorites = useFavoritesStore((state) => state.tracks);
   const downloads = useDownloadStore((state) => state.items);
   const playlists = usePlaylistStore((state) => state.playlists);
+  const strictOffline = useStrictOfflineEnabled();
 
   const { tracks, issues, stats } = useMemo(() => {
     const tracks = collectTracks(favorites, downloads, playlists);
@@ -93,7 +96,7 @@ export const LibraryHealth: FC = () => {
 
     for (const track of tracks) {
       const hasArtwork = Boolean(
-        pickArtwork(track.artwork, 'thumbnail', 64)?.url,
+        pickArtwork(track.artwork, 'thumbnail', 64, strictOffline)?.url,
       );
       const hasArtist = track.artists.some((a) => a.name?.trim());
       const hasAlbum = Boolean(track.album?.title?.trim());
@@ -128,7 +131,7 @@ export const LibraryHealth: FC = () => {
       issues,
       stats: { missingArtwork, missingArtist, missingAlbum, missingDuration },
     };
-  }, [favorites, downloads, playlists]);
+  }, [favorites, downloads, playlists, strictOffline]);
 
   return (
     <ViewShell

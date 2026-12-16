@@ -18,7 +18,11 @@ const PORT_END: u16 = 9109;
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
 pub(crate) const IOS_USER_AGENT: &str =
     "com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2_1 like Mac OS X;)";
-pub(crate) const SAFARI_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+// Must match NewPipeExtractor's visionOS client user agent (Localization.DEFAULT
+// country GB). Sending the Safari UA for a c=VISIONOS URL makes googlevideo
+// answer 403, which broke YouTube fallback playback.
+pub(crate) const VISIONOS_USER_AGENT: &str =
+    "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; GB)";
 pub(crate) const PLAYSTATION_USER_AGENT: &str = "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15";
 
 pub(crate) fn user_agent_for_url(url: &str) -> &'static str {
@@ -30,7 +34,7 @@ pub(crate) fn user_agent_for_url(url: &str) -> &'static str {
             return PLAYSTATION_USER_AGENT;
         }
         if url.contains("c=VISIONOS") {
-            return SAFARI_USER_AGENT;
+            return VISIONOS_USER_AGENT;
         }
     }
     USER_AGENT
@@ -671,13 +675,14 @@ mod tests {
     }
 
     #[test]
-    fn maps_visionos_client_urls_to_the_safari_user_agent() {
+    fn maps_visionos_client_urls_to_the_visionos_user_agent() {
         assert_eq!(
             user_agent_for_url(
                 "https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&itag=140"
             ),
-            SAFARI_USER_AGENT
+            VISIONOS_USER_AGENT
         );
+        assert!(VISIONOS_USER_AGENT.starts_with("com.google.visionos.youtube/1.04("));
     }
 
     #[test]

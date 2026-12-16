@@ -6,6 +6,11 @@ import type {
 } from '@nuclearplayer/plugin-sdk';
 
 import { useSettingsStore } from '../stores/settingsStore';
+import {
+  PluginCapabilityError,
+  requireCapability,
+  type PluginCapabilities,
+} from './plugins/pluginPermissions';
 
 const normalizeId = (source: SettingSource, id: string): string => {
   if (source.type === 'plugin') {
@@ -30,8 +35,22 @@ const setGlobalSetting = async (
 export const createPluginSettingsHost = (
   pluginId: string,
   pluginName?: string,
+  capabilities?: PluginCapabilities,
 ): SettingsHost => {
   const pluginSource: SettingSource = { type: 'plugin', pluginId, pluginName };
+
+  const requireGlobalAccess = (id: string): void => {
+    if (!capabilities) {
+      return;
+    }
+    requireCapability(pluginId, capabilities, 'storage');
+    // getGlobal/setGlobal bypass namespace scoping, but a plugin still must
+    // not read or write another plugin's settings namespace.
+    if (id.startsWith('plugin.') && !id.startsWith(`plugin.${pluginId}.`)) {
+      throw new PluginCapabilityError(pluginId, 'storage');
+    }
+  };
+
   return {
     register: async (definitions: SettingDefinition[]) => {
       const registeredIds = useSettingsStore
@@ -50,8 +69,17 @@ export const createPluginSettingsHost = (
       const fullyQualifiedId = normalizeId(pluginSource, id);
       await useSettingsStore.getState().setValue(fullyQualifiedId, value);
     },
-    getGlobal: getGlobalSetting,
-    setGlobal: setGlobalSetting,
+    getGlobal: async <T extends SettingValue = SettingValue>(id: string) => {
+      requireGlobalAccess(id);
+      return getGlobalSetting<T>(id);
+    },
+    setGlobal: async <T extends SettingValue = SettingValue>(
+      id: string,
+      value: T,
+    ) => {
+      requireGlobalAccess(id);
+      await setGlobalSetting(id, value);
+    },
     subscribe: <T extends SettingValue = SettingValue>(
       id: string,
       listener: (value: T | undefined) => void,

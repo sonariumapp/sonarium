@@ -51,6 +51,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import kotlin.concurrent.thread
@@ -160,8 +161,15 @@ class SonariumMediaService : MediaSessionService() {
     /** True only when Media3/ExoPlayer itself is actually playing. The mirror
      *  is deliberately not consulted: the WebView updates it from its own
      *  optimistic store, so trusting it would turn play confirmation into a
-     *  circular check and leave the UI "playing" after a failed start. */
-    fun isPlayingNow(): Boolean = instance?.isNativeTransportPlaying() == true
+     *  circular check and leave the UI "playing" after a failed start.
+     *  Reads a volatile field updated on the main thread: ExoPlayer must never
+     *  be queried from the JavaScript bridge thread. */
+    fun isPlayingNow(): Boolean = instance?.confirmedNativePlaying == true
+
+    /** Live native queue state for a recreated/reloaded WebView. Runs on the
+     *  JavaScript bridge thread, so it only reads volatile fields updated on
+     *  the main thread and never touches ExoPlayer directly. */
+    fun snapshotJson(): String = instance?.buildSnapshotJson() ?: "null"
 
     fun update(context: Context, state: NowPlaying) {
       val svc = instance
@@ -299,8 +307,9 @@ class SonariumMediaService : MediaSessionService() {
   private lateinit var session: MediaSession
   private lateinit var player: MirrorPlayer
   private var nativePlayer: ExoPlayer? = null
-  private var nativeMode = false
-  private var nativeSourceUrl: String? = null
+  @Volatile private var nativeMode = false
+  @Volatile private var nativeSourceUrl: String? = null
+  @Volatile private var nativeMediaId: String? = null
   private var suppressPlayerErrorUntil = 0L
   private var suppressStateUntil = 0L
   private var lastPlayerErrorAt = 0L
@@ -313,7 +322,7 @@ class SonariumMediaService : MediaSessionService() {
   private var focusHeld = false
   private var focusRequested = false
   private var resumeOnFocusGain = false
-  private var userPaused = true
+  @Volatile private var userPaused = true
   private var wantsPlayback = false
   private var ducked = false
   private var pausedForFocus = false
@@ -415,7 +424,7 @@ class SonariumMediaService : MediaSessionService() {
   private var nativeSpeed = 1f
   private var nativePreservePitch = true
   private var limiterRequested = false
-  private var current: NowPlaying? = null
+  @Volatile private var current: NowPlaying? = null
   private var artworkUrl: String? = null
   private var artwork: Bitmap? = null
   private var widgetHasNext = true
@@ -423,10 +432,11 @@ class SonariumMediaService : MediaSessionService() {
   private var isForeground = false
   private var metadataState: MediaMetadata? = null
 
-  private var mirrorPlaying = false
-  private var mirrorPositionMs = 0L
-  private var mirrorDurationMs = 0L
-  private var mirrorPositionSetAt = SystemClock.elapsedRealtime()
+  @Volatile private var mirrorPlaying = false
+  @Volatile private var confirmedNativePlaying = false
+  @Volatile private var mirrorPositionMs = 0L
+  @Volatile private var mirrorDurationMs = 0L
+  @Volatile private var mirrorPositionSetAt = SystemClock.elapsedRealtime()
 
   private val detachForegroundRunnable = Runnable {
     if (current?.isPlaying != true && isForeground) {
@@ -587,11 +597,6 @@ class SonariumMediaService : MediaSessionService() {
   private fun isTransportPlaying(exo: ExoPlayer): Boolean =
     exo.playWhenReady &&
       (exo.playbackState == Player.STATE_READY || exo.playbackState == Player.STATE_BUFFERING)
-
-  private fun isNativeTransportPlaying(): Boolean {
-    val exo = nativePlayer ?: return false
-    return nativeMode && !userPaused && isTransportPlaying(exo)
-  }
 
   private fun pauseFromSystem() {
     val exo = nativePlayer
@@ -867,6 +872,7 @@ class SonariumMediaService : MediaSessionService() {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
             val exo = nativePlayer ?: return
             nativeSourceUrl = mediaItem?.localConfiguration?.uri?.toString()
+            nativeMediaId = mediaItem?.mediaId
             emit(
               "track-changed",
               "index" to exo.currentMediaItemIndex,
@@ -1001,6 +1007,7 @@ class SonariumMediaService : MediaSessionService() {
   override fun onDestroy() {
     destroyed = true
     artworkRequestId += 1
+    confirmedNativePlaying = false
     if (instance === this) instance = null
     wantsPlayback = false
     abandonAudioFocus()
@@ -1025,6 +1032,7 @@ class SonariumMediaService : MediaSessionService() {
   // ---- Playback source ---------------------------------------------------
 
   private fun stopPlaybackInternal() {
+    confirmedNativePlaying = false
     wantsPlayback = false
     userPaused = true
     pausedForFocus = false
@@ -1445,6 +1453,7 @@ class SonariumMediaService : MediaSessionService() {
     nativeMode = true
     if (nativeSourceUrl != url) {
       nativeSourceUrl = url
+      nativeMediaId = null
       suppressPlayerErrorUntil = SystemClock.elapsedRealtime() + 1_500
       suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
       exo.setMediaItem(MediaItem.fromUri(url))
@@ -1478,6 +1487,7 @@ class SonariumMediaService : MediaSessionService() {
 
     if (current == null || current.mediaId != start.mediaId) {
       nativeSourceUrl = items[index].url
+      nativeMediaId = items[index].mediaId
       suppressPlayerErrorUntil = SystemClock.elapsedRealtime() + 1_500
       suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
       exo.setMediaItems(mediaItems, index, 0L)
@@ -1486,6 +1496,7 @@ class SonariumMediaService : MediaSessionService() {
     }
 
     nativeSourceUrl = items[index].url
+    nativeMediaId = items[index].mediaId
     val currentIndex = exo.currentMediaItemIndex
     val currentUri = current.localConfiguration?.uri?.toString()
     val nextUri = start.localConfiguration?.uri?.toString()
@@ -1598,7 +1609,9 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun clearNativeQueue() {
     nativeMode = false
+    confirmedNativePlaying = false
     nativeSourceUrl = null
+    nativeMediaId = null
     wantsPlayback = false
     userPaused = true
     pausedForFocus = false
@@ -1693,6 +1706,7 @@ class SonariumMediaService : MediaSessionService() {
         resumeOnFocusGain = false
         pausedForFocus = false
         wantsPlayback = false
+        confirmedNativePlaying = false
         emit("state", "playing" to false)
       }
     }
@@ -1789,7 +1803,9 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun stopNative() {
     nativeMode = false
+    confirmedNativePlaying = false
     nativeSourceUrl = null
+    nativeMediaId = null
     wantsPlayback = false
     userPaused = true
     pausedForFocus = false
@@ -1805,6 +1821,7 @@ class SonariumMediaService : MediaSessionService() {
   private fun syncMirrorFromNative() {
     val exo = nativePlayer ?: return
     val playing = isTransportPlaying(exo)
+    confirmedNativePlaying = nativeMode && !userPaused && playing
     val position = exo.currentPosition.coerceAtLeast(0)
     val duration = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs
     if (nativeMode) {
@@ -1846,6 +1863,34 @@ class SonariumMediaService : MediaSessionService() {
       positionMs = position,
       durationMs = duration,
     )
+  }
+
+  private fun buildSnapshotJson(): String {
+    val state = current ?: return "null"
+    if (!nativeMode) return "null"
+    val mediaId = nativeMediaId?.takeIf { it.isNotBlank() } ?: return "null"
+    val url = nativeSourceUrl?.takeIf { it.isNotBlank() } ?: return "null"
+    val elapsed =
+      if (confirmedNativePlaying) {
+        (SystemClock.elapsedRealtime() - mirrorPositionSetAt).coerceAtLeast(0L)
+      } else {
+        0L
+      }
+    val position = (mirrorPositionMs + elapsed).coerceAtLeast(0L)
+    val duration = mirrorDurationMs.coerceAtLeast(0L)
+    return JSONObject()
+      .put("nativeMode", true)
+      .put("playing", confirmedNativePlaying)
+      .put("mediaId", mediaId)
+      .put("url", url)
+      .put("title", state.title)
+      .put("artist", state.artist)
+      .put("album", state.album)
+      .put("positionMs", position)
+      .put("durationMs", duration)
+      .put("hasNext", widgetHasNext)
+      .put("hasPrevious", widgetHasPrevious)
+      .toString()
   }
 
   private val tick = object : Runnable {

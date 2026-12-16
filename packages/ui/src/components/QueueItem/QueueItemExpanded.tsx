@@ -3,7 +3,7 @@ import { FC } from 'react';
 
 import { pickArtwork } from '@nuclearplayer/model';
 
-import { cn } from '../../utils';
+import { applyArtworkUrlFilter, cn } from '../../utils';
 import { formatTimeMillis } from '../../utils/time';
 import { Box } from '../Box';
 import { Button } from '../Button';
@@ -20,6 +20,7 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
   classes,
 }) => {
   const thumbnail = pickArtwork(track.artwork, 'thumbnail', 64);
+  const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
   const duration = formatTimeMillis(track.durationMs);
   const primaryArtist = track.artists[0]?.name;
 
@@ -48,9 +49,9 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
           classes?.thumbnail,
         )}
       >
-        {thumbnail?.url ? (
+        {thumbnailUrl ? (
           <img
-            src={thumbnail.url}
+            src={thumbnailUrl}
             alt={track.title}
             className="h-full w-full object-cover"
           />

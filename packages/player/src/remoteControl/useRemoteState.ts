@@ -1,7 +1,8 @@
 import type { Queue, QueueItem } from '@nuclearplayer/model';
-import { pickArtwork } from '@nuclearplayer/model';
 import type { ConnectionStatus } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
+import { pickArtwork } from '../services/artwork';
 import type { PlaybackState, SettingsState } from './remoteStore';
 import { useRemoteStore } from './remoteStore';
 import { useRemoteCurrentItem } from './useRemoteCurrentItem';
@@ -14,6 +15,7 @@ type CurrentTrack = {
 
 const deriveCurrentTrack = (
   item: QueueItem | undefined,
+  strictOffline: boolean,
 ): { track: CurrentTrack; isLoading: boolean } | undefined => {
   if (!item) {
     return undefined;
@@ -23,7 +25,8 @@ const deriveCurrentTrack = (
     track: {
       title: item.track.title,
       artist: item.track.artists[0]?.name,
-      coverUrl: pickArtwork(item.track.artwork, 'cover', 208)?.url,
+      coverUrl: pickArtwork(item.track.artwork, 'cover', 208, strictOffline)
+        ?.url,
     },
     isLoading: item.status === 'loading',
   };
@@ -60,8 +63,9 @@ export const useRemoteState = (): RemoteState => {
   const playback = useRemoteStore((state) => state.playback);
   const settings = useRemoteStore((state) => state.settings);
   const currentItem = useRemoteCurrentItem();
+  const strictOffline = useStrictOfflineEnabled();
 
-  const current = deriveCurrentTrack(currentItem);
+  const current = deriveCurrentTrack(currentItem, strictOffline);
   const playbackState = derivePlayback(playback);
 
   return {

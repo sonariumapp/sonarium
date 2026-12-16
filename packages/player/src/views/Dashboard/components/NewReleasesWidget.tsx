@@ -1,16 +1,19 @@
 import { FC, useCallback } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { AlbumRef, pickArtwork } from '@nuclearplayer/model';
+import { AlbumRef } from '@nuclearplayer/model';
 import type { AttributedResult } from '@nuclearplayer/plugin-sdk';
 import type { CardsRowItem } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../../services/artwork';
 import { useDashboardNewReleases } from '../hooks/useDashboardData';
 import { useNavigateToEntity } from '../hooks/useNavigateToEntity';
 import { DashboardCardsWidget } from './DashboardCardsWidget';
 
 export const NewReleasesWidget: FC = () => {
   const { t } = useTranslation('dashboard');
+  const strictOffline = useStrictOfflineEnabled();
   const { data: results, isLoading } = useDashboardNewReleases();
   const navigateToEntity = useNavigateToEntity();
 
@@ -19,7 +22,8 @@ export const NewReleasesWidget: FC = () => {
       id: `${result.providerId}-${album.source.id}`,
       title: album.title,
       subtitle: album.artists?.map((artist) => artist.name).join(', '),
-      imageUrl: pickArtwork(album.artwork, 'thumbnail', 300)?.url,
+      imageUrl: pickArtwork(album.artwork, 'thumbnail', 300, strictOffline)
+        ?.url,
       onClick: () =>
         navigateToEntity(
           {
@@ -32,7 +36,7 @@ export const NewReleasesWidget: FC = () => {
           'album',
         ),
     }),
-    [navigateToEntity],
+    [navigateToEntity, strictOffline],
   );
 
   return (

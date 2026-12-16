@@ -37,20 +37,17 @@ import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import {
-  cleanTitle,
-  pickArtwork,
-  type RepeatMode,
-  type Track,
-} from '@nuclearplayer/model';
+import { cleanTitle, type RepeatMode, type Track } from '@nuclearplayer/model';
 import { Button, Dialog, MarqueeText } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
 import { useCoreSetting } from '../hooks/useCoreSetting';
 import { useCurrentQueueItem } from '../hooks/useCurrentQueueItem';
 import { useLocalLibraryScan } from '../hooks/useLocalLibraryScan';
 import { useQueue } from '../hooks/useQueue';
 import { useTrackActions } from '../hooks/useTrackActions';
 import { haptic } from '../services/androidMediaBridge';
+import { filterArtworkUrl, pickArtwork } from '../services/artwork';
 import {
   deviceManufacturer,
   dkmaPageUrl,
@@ -66,7 +63,7 @@ import {
 } from '../services/mobileEnhancements';
 import { monochromeHost } from '../services/monochromeHost';
 import { playbackManager } from '../services/playback';
-import { resolveAllProviderCandidates } from '../services/streamingHost';
+import { formatPlaybackError } from '../services/playback/playbackErrors';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
 import { streamServerUrl } from '../services/streamServer';
 import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
@@ -75,6 +72,7 @@ import { useSoundStore } from '../stores/soundStore';
 import { ensureDir } from '../utils/path';
 import { AudioDspPanel } from './AudioDspPanel';
 import { LiveLyricTicker } from './LiveLyricTicker';
+import { StreamPicker } from './StreamPicker';
 
 const formatSeconds = (sec: number): string => {
   if (!Number.isFinite(sec) || sec < 0) {
@@ -333,6 +331,7 @@ export const MobileAndroidShell: FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const currentItem = useCurrentQueueItem();
+  const strictOffline = useStrictOfflineEnabled();
   const { items: queueItems, currentIndex } = useQueue();
   const goToNext = useQueueStore((s) => s.goToNext);
   const goToPrevious = useQueueStore((s) => s.goToPrevious);
@@ -345,8 +344,8 @@ export const MobileAndroidShell: FC = () => {
   const { t: tStreaming } = useTranslation('streaming');
   const isResolving = currentItem?.status === 'loading';
   const playbackError =
-    currentItem?.status === 'error' && currentItem.error
-      ? tStreaming(currentItem.error.replace(/^streaming:/, '') as never)
+    currentItem?.status === 'error'
+      ? formatPlaybackError(currentItem.error, tStreaming)
       : undefined;
 
   // The native Cloudflare challenge dialog is a separate WebView, so push the
@@ -483,7 +482,6 @@ export const MobileAndroidShell: FC = () => {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [offlineDrawerOpen]);
-  const [searchingAllStreams, setSearchingAllStreams] = useState(false);
   const [heartBurstKey, setHeartBurstKey] = useState(0);
   const [sleepRemainingMin, setSleepRemainingMin] = useState<number | null>(
     null,
@@ -493,7 +491,6 @@ export const MobileAndroidShell: FC = () => {
     useLocalLibraryScan();
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const lastArtTapRef = useRef<number>(0);
-  const autoSearchedStreamItemRef = useRef<string | null>(null);
   const permissionsPromptShownRef = useRef(false);
 
   useEffect(() => {
@@ -615,12 +612,12 @@ export const MobileAndroidShell: FC = () => {
     track?.streamCandidates?.[0]?.source?.provider ?? track?.source?.provider;
 
   const coverUrl = track
-    ? (pickArtwork(track.artwork, 'thumbnail', 512)?.url ??
-      pickArtwork(track.album?.artwork, 'thumbnail', 512)?.url)
+    ? (pickArtwork(track.artwork, 'thumbnail', 512, strictOffline)?.url ??
+      pickArtwork(track.album?.artwork, 'thumbnail', 512, strictOffline)?.url)
     : undefined;
   const miniCoverUrl = track
-    ? (pickArtwork(track.artwork, 'thumbnail', 64)?.url ??
-      pickArtwork(track.album?.artwork, 'thumbnail', 64)?.url ??
+    ? (pickArtwork(track.artwork, 'thumbnail', 64, strictOffline)?.url ??
+      pickArtwork(track.album?.artwork, 'thumbnail', 64, strictOffline)?.url ??
       coverUrl)
     : undefined;
   const artistName =
@@ -913,58 +910,6 @@ export const MobileAndroidShell: FC = () => {
       toast.error(t('backup.invalidJson'));
     }
   };
-
-  const handleSearchAllStreams = async (silentEmpty = false) => {
-    if (!track || !currentItem || searchingAllStreams) {
-      return;
-    }
-    setSearchingAllStreams(true);
-    try {
-      const all = await resolveAllProviderCandidates(track);
-      if (all.length === 0) {
-        if (!silentEmpty) {
-          toast.info(t('search.noStreams'));
-        }
-      } else {
-        const existing = track.streamCandidates ?? [];
-        const seen = new Set(
-          existing.map((c) => `${c.source?.provider ?? 'default'}:${c.id}`),
-        );
-        const extras = all.filter(
-          (c) => !seen.has(`${c.source?.provider ?? 'default'}:${c.id}`),
-        );
-        const combined = [...existing, ...extras];
-        useQueueStore.getState().updateItemState(currentItem.id, {
-          track: { ...track, streamCandidates: combined },
-        });
-        if (!silentEmpty) {
-          toast.success(t('search.found', { count: combined.length }));
-        }
-      }
-    } catch (error) {
-      if (!silentEmpty) {
-        toast.error(t('search.failed'), {
-          description: error instanceof Error ? error.message : String(error),
-        });
-      }
-    } finally {
-      setSearchingAllStreams(false);
-    }
-  };
-
-  useEffect(() => {
-    if (
-      streamPickerOpen &&
-      currentItem &&
-      track &&
-      (track.streamCandidates?.length ?? 0) <= 1 &&
-      !searchingAllStreams &&
-      autoSearchedStreamItemRef.current !== currentItem.id
-    ) {
-      autoSearchedStreamItemRef.current = currentItem.id;
-      void handleSearchAllStreams(true);
-    }
-  }, [streamPickerOpen, currentItem?.id]);
 
   const handleArtTap = () => {
     const now = Date.now();
@@ -1536,6 +1481,10 @@ export const MobileAndroidShell: FC = () => {
                     // different key and silently does nothing.
                     const firstArtist =
                       item.artist.split(',')[0]?.trim() || item.artist;
+                    const itemArtworkUrl = filterArtworkUrl(
+                      item.artworkUrl,
+                      strictOffline,
+                    );
                     const synthTrack: Track = {
                       title: item.title,
                       artists: [
@@ -1546,9 +1495,9 @@ export const MobileAndroidShell: FC = () => {
                         },
                       ],
                       durationMs: item.durationMs,
-                      artwork: item.artworkUrl
+                      artwork: itemArtworkUrl
                         ? {
-                            items: [{ url: item.artworkUrl, purpose: 'cover' }],
+                            items: [{ url: itemArtworkUrl, purpose: 'cover' }],
                           }
                         : undefined,
                       source: { provider: 'offline', id: item.key },
@@ -1559,9 +1508,9 @@ export const MobileAndroidShell: FC = () => {
                         className="border-border flex min-h-[56px] items-center gap-3 border-b-(length:--border-width) px-3 py-2 last:border-b-0"
                       >
                         <div className="bg-muted flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md">
-                          {item.artworkUrl ? (
+                          {itemArtworkUrl ? (
                             <img
-                              src={item.artworkUrl}
+                              src={itemArtworkUrl}
                               alt=""
                               loading="lazy"
                               decoding="async"
@@ -2182,181 +2131,11 @@ export const MobileAndroidShell: FC = () => {
         </div>
       )}
 
-      {/* Multi-Source Stream Switcher Sheet */}
-      {streamPickerOpen && track && currentItem && (
-        <div
-          // Dim only, no backdrop blur: the blur re-renders every frame
-          // while the sheet animates over it and adds nothing the 60% black
-          // dim does not already do.
-          className="fixed inset-0 z-[60] flex flex-col justify-end bg-black/60"
-          onClick={() => setStreamPickerOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('streamPicker.title')}
-            className="animate-in slide-in-from-bottom-6 border-border flex max-h-[75dvh] flex-col rounded-t-2xl border-t pb-[max(1rem,env(safe-area-inset-bottom))] duration-200"
-            style={{
-              backgroundColor: oledBlackMode ? '#09090b' : 'var(--background)',
-              color: 'var(--foreground)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="border-border flex items-center justify-between border-b px-4 py-3">
-              <div className="min-w-0 flex-1 pr-2">
-                <div className="text-sm font-extrabold">
-                  {t('streamPicker.title')}
-                </div>
-                <div className="truncate text-[11px] opacity-70">
-                  {cleanTitle(track.title)} • {artistName}
-                </div>
-              </div>
-              <button
-                onClick={() => setStreamPickerOpen(false)}
-                className="flex min-h-[44px] items-center rounded-md border px-3 text-xs font-bold active:scale-95"
-              >
-                {t('common.close')}
-              </button>
-            </div>
-
-            <div className="px-4 pt-3">
-              <button
-                disabled={searchingAllStreams}
-                onClick={() => {
-                  haptic('medium');
-                  void handleSearchAllStreams(false);
-                }}
-                className="bg-primary text-primary-foreground flex w-full items-center justify-center gap-2 rounded-xl py-2 text-xs font-extrabold shadow transition active:scale-95 disabled:opacity-60"
-              >
-                {searchingAllStreams ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <RefreshCw size={14} />
-                )}
-                <span>
-                  {searchingAllStreams
-                    ? t('streamPicker.searchingAll')
-                    : t('streamPicker.searchAll')}
-                </span>
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-1.5 overflow-y-auto p-4">
-              {isTrackDownloaded && !isOfflineBypassed(currentItem.id) && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 py-2.5 text-left">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-bold text-emerald-200">
-                      {t('streamPicker.playingOfflineTitle')}
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-emerald-100/80">
-                      {t('streamPicker.playingOfflineDescription')}
-                    </div>
-                  </div>
-                  <Check size={16} className="shrink-0 text-emerald-300" />
-                </div>
-              )}
-              {(track.streamCandidates ?? []).length === 0 ? (
-                <div className="rounded-xl border border-dashed p-6 text-center text-xs opacity-70">
-                  {searchingAllStreams
-                    ? t('streamPicker.searchingAll')
-                    : t('streamPicker.noCandidates')}
-                </div>
-              ) : (
-                (track.streamCandidates ?? []).map((cand, idx) => {
-                  const isActive =
-                    idx === 0 &&
-                    !cand.failed &&
-                    !(isTrackDownloaded && !isOfflineBypassed(currentItem.id));
-                  const providerLabel =
-                    sourceLabel(cand.source?.provider, {
-                      local: t('common.localFile'),
-                      offline: t('common.offline'),
-                    }) ?? 'stream';
-                  const mime = cand.stream?.mimeType?.toLowerCase() ?? '';
-                  const lossless =
-                    mime.includes('flac') ||
-                    mime.includes('wav') ||
-                    mime.includes('alac');
-                  const qualityLabel = [
-                    lossless
-                      ? t('streamPicker.qualityLossless', {
-                          container: cand.stream?.container
-                            ? ` ${cand.stream.container.toUpperCase()}`
-                            : '',
-                        })
-                      : cand.stream?.codec?.toUpperCase(),
-                    cand.stream?.bitDepth
-                      ? `${cand.stream.bitDepth}-bit`
-                      : undefined,
-                    cand.stream?.sampleRateHz
-                      ? `${Math.round(cand.stream.sampleRateHz / 1000)} kHz`
-                      : undefined,
-                    cand.stream?.bitrateKbps
-                      ? `${cand.stream.bitrateKbps} kbps`
-                      : undefined,
-                    cand.stream?.qualityLabel,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return (
-                    // min-h-11 keeps single-line candidate rows at the 44px
-                    // tap minimum (R-03).
-                    <button
-                      key={`${cand.source?.provider ?? 'p'}-${cand.id}-${idx}`}
-                      onClick={() => {
-                        haptic('medium');
-                        useQueueStore
-                          .getState()
-                          .selectCandidate(currentItem.id, cand.id);
-                        playbackManager.play();
-                        setStreamPickerOpen(false);
-                        toast.success(
-                          t('streamPicker.switched', {
-                            title: cleanTitle(cand.title) || cand.id,
-                          }),
-                        );
-                      }}
-                      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
-                        isActive
-                          ? 'bg-primary text-primary-foreground border-transparent font-bold shadow'
-                          : 'border-border bg-black/15'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-bold">
-                          {isActive ? '▶ ' : ''}
-                          {cleanTitle(cand.title) || cand.id}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] opacity-75">
-                          <span className="rounded bg-black/25 px-1.5 py-0.5 font-semibold">
-                            {providerLabel}
-                          </span>
-                          {qualityLabel ? (
-                            <span className="font-semibold">
-                              {qualityLabel}
-                            </span>
-                          ) : null}
-                          {cand.durationMs ? (
-                            <span className="font-mono">
-                              {formatSeconds(cand.durationMs / 1000)}
-                            </span>
-                          ) : null}
-                          {cand.failed && (
-                            <span className="text-rose-400">
-                              • {t('streamPicker.failed')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {isActive && <Check size={16} className="shrink-0" />}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <StreamPicker
+        open={streamPickerOpen}
+        variant="sheet"
+        onClose={() => setStreamPickerOpen(false)}
+      />
 
       <Dialog.Root isOpen={dkmaOpen} onClose={() => setDkmaOpen(false)}>
         <Dialog.Title>{t('dkma.title')}</Dialog.Title>

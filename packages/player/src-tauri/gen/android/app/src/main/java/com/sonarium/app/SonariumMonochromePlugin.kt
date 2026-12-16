@@ -146,8 +146,9 @@ class SonariumMonochromePlugin(private val activity: Activity) : Plugin(activity
 
     executor.execute {
       try {
-        MonochromeService.report(activity, args.trackId, args.source, args.ok)
-        invoke.resolveObject(mapOf("ok" to true))
+        val reported =
+          MonochromeService.report(activity, args.trackId, args.source, args.ok)
+        invoke.resolveObject(mapOf("ok" to reported))
       } catch (error: Throwable) {
         Log.w(TAG, "Monochrome report failed: ${error.javaClass.simpleName}: ${error.monochromeLogMessage()}")
         invoke.resolveObject(mapOf("ok" to false))

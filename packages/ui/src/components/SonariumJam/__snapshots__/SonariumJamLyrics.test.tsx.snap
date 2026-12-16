@@ -14,7 +14,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders plain lyrics 1`] = `
         style="scrollbar-width: none;"
       >
         <div
-          class="font-heading flex flex-col gap-6 leading-tight font-bold tracking-tight font-stretch-semi-condensed text-2xl"
+          class="font-heading flex flex-col gap-6 font-bold tracking-tight font-stretch-semi-condensed text-2xl"
         >
           <div
             data-testid="lyrics-section"
@@ -57,7 +57,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders synced lyrics 1`] = `
         style="scrollbar-width: none;"
       >
         <div
-          class="font-heading contents leading-tight font-bold tracking-tight font-stretch-semi-condensed text-2xl"
+          class="font-heading contents font-bold tracking-tight font-stretch-semi-condensed text-2xl"
         >
           <div
             class="h-2/10 shrink-0"
@@ -137,7 +137,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders synced lyrics with the largest t
         style="scrollbar-width: none;"
       >
         <div
-          class="font-heading contents leading-tight font-bold tracking-tight font-stretch-semi-condensed text-3xl"
+          class="font-heading contents font-bold tracking-tight font-stretch-semi-condensed text-3xl"
         >
           <div
             class="h-2/10 shrink-0"

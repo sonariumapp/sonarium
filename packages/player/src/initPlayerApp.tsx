@@ -19,6 +19,7 @@ import { initMobileEnhancements } from './services/mobileEnhancements';
 import { registerBuiltInMonochromeProvider } from './services/monochromeProvider';
 import { initMpdHandler } from './services/mpd';
 import { initNativeOfflineGate } from './services/nativeOfflineGate';
+import { restoreNativePlaybackState } from './services/nativePlaybackRestore';
 import { initPerformanceMode } from './services/performanceMode';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
 import {
@@ -162,6 +163,9 @@ export const initPlayerApp = async (
 
   await initializeStores().then(() => registerBuiltInCoreSettings());
   await restorePlaybackPosition();
+  // A live native service survives WebView/activity recreation; adopt its
+  // state instead of mounting a stale disk-restored source.
+  restoreNativePlaybackState();
   startPlaybackPositionPersistence();
   await initNativeOfflineGate();
 

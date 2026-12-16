@@ -9,11 +9,12 @@ import {
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
 import { StatChip } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
 import { ErrorState } from '../../../components/ErrorState';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../../services/artwork';
 import { useArtistSocialStats } from '../hooks/useArtistSocialStats';
 import { ArtistSocialHeaderSkeleton } from './ArtistSocialHeaderSkeleton';
 
@@ -40,6 +41,7 @@ export const ArtistSocialHeader: FC<ArtistSocialHeaderProps> = ({
   artistId,
 }) => {
   const { t } = useTranslation('artist');
+  const strictOffline = useStrictOfflineEnabled();
   const {
     data: stats,
     isLoading,
@@ -67,7 +69,7 @@ export const ArtistSocialHeader: FC<ArtistSocialHeaderProps> = ({
     return null;
   }
 
-  const avatar = pickArtwork(stats.artwork, 'avatar', 300);
+  const avatar = pickArtwork(stats.artwork, 'avatar', 300, strictOffline);
 
   const location = [stats.city, stats.country].filter(Boolean).join(', ');
 

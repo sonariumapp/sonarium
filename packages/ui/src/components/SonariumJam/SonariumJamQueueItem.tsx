@@ -3,7 +3,7 @@ import { forwardRef } from 'react';
 
 import { pickArtwork, QueueItem } from '@nuclearplayer/model';
 
-import { cn } from '../../utils';
+import { applyArtworkUrlFilter, cn } from '../../utils';
 import { Button } from '../Button';
 
 type SonariumJamQueueItemProps = {
@@ -17,6 +17,7 @@ export const SonariumJamQueueItem = forwardRef<
   SonariumJamQueueItemProps
 >(({ item, isCurrent, onRemove }, ref) => {
   const thumbnail = pickArtwork(item.track.artwork, 'thumbnail', 48);
+  const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
   const primaryArtist = item.track.artists[0]?.name;
 
   return (
@@ -30,9 +31,9 @@ export const SonariumJamQueueItem = forwardRef<
       data-is-current={isCurrent}
     >
       <div className="border-border bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border-(length:--border-width)">
-        {thumbnail?.url ? (
+        {thumbnailUrl ? (
           <img
-            src={thumbnail.url}
+            src={thumbnailUrl}
             alt={item.track.title}
             className="size-full object-cover"
           />

@@ -2,10 +2,11 @@ import isEmpty from 'lodash-es/isEmpty';
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
 import { ErrorState } from '../../../components/ErrorState';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../../services/artwork';
 import { useArtistBio } from '../hooks/useArtistBio';
 import { ArtistBioHeaderSkeleton } from './ArtistBioHeaderSkeleton';
 
@@ -19,6 +20,7 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
   artistId,
 }) => {
   const { t } = useTranslation('artist');
+  const strictOffline = useStrictOfflineEnabled();
   const {
     data: artist,
     isLoading,
@@ -46,8 +48,8 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
     return null;
   }
 
-  const cover = pickArtwork(artist.artwork, 'cover', 1200);
-  const avatar = pickArtwork(artist.artwork, 'avatar', 300);
+  const cover = pickArtwork(artist.artwork, 'cover', 1200, strictOffline);
+  const avatar = pickArtwork(artist.artwork, 'avatar', 300, strictOffline);
 
   return (
     <div className="border-border surface-card shadow-shadow relative m-3 overflow-hidden rounded-md border-(length:--border-width) p-4 md:m-4 md:p-6">

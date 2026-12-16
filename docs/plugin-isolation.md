@@ -21,7 +21,16 @@ context. this note is the threat model and the 1.0.0 target.
   passes the strict offline check.
 - custom view sources (`hydrateView`) still evaluate in the page, because
   they render React trees into the app and there is no iframe host yet.
-- `nuclear.permissions` is still informational. nothing checks it.
+- `nuclear.permissions` is enforced by the host for network scope and the
+  guarded domains (`history`, `favorites`, `playlists`, `shell`, and global
+  `Settings` behind `storage`). a missing permissions field stays on the legacy
+  full-access contract with a warning; an explicit `"permissions": []` is
+  default-deny. see `docs/plugin-permissions.md`.
+- the CSP `script-src` still carries `'unsafe-eval'` because phase 1 evaluates
+  plugin bundles with `new Function`. dropping it now would break every plugin
+  load, not contain one. `'wasm-unsafe-eval'` is listed explicitly for
+  esbuild-wasm, and `pluginCsp.test.ts` keeps the directive tied to the
+  evaluator until phase 2 replaces `evaluateModule`.
 - this is **not isolation**. the plugin runs in the webview realm and can
   still reach the real global through realm tricks such as
   `({}).constructor.constructor('return globalThis')()`. the shadowing stops
@@ -65,7 +74,8 @@ a plugin must not be able to, without an explicit capability:
   denial test. done, see `pluginSandbox.ts` and `pluginSandbox.test.ts`. this
   is a partial gate, not isolation.
 - phase 2: move logic plugins to workers with an rpc host. keep a compatibility
-  shim for the current sdk surface.
+  shim for the current sdk surface, then remove `'unsafe-eval'` from the CSP
+  (and the sandbox `Function` shadow) in the same change.
 - phase 3: move view plugins to iframes.
 - phase 4: signed registry. done: `sonarium-plugins` signs `plugins.json`
   into `plugins.json.sig`, and the app verifies the ed25519 signature against a

@@ -17,6 +17,7 @@ import {
 } from '../services/plugins/pluginDir';
 import { withRegistryIcon } from '../services/plugins/pluginIcon';
 import { PluginLoader } from '../services/plugins/PluginLoader';
+import { getUnknownPermissions } from '../services/plugins/pluginPermissions';
 import {
   getRegistryEntry,
   PluginInstallationMethod,
@@ -26,8 +27,6 @@ import {
 } from '../services/plugins/pluginRegistry';
 import { errorMessage } from '../utils/errorMessage';
 import { reportError } from '../utils/logging';
-
-const allowedPermissions: string[] = [];
 
 export type PluginState = {
   metadata: PluginMetadata;
@@ -101,9 +100,7 @@ const loadPluginData = async (
   );
 
   const permissions = metadata.permissions || [];
-  const unknownPermissions = permissions.filter(
-    (p) => !allowedPermissions.includes(p),
-  );
+  const unknownPermissions = getUnknownPermissions(permissions);
   const warnings: string[] = unknownPermissions.length
     ? [`Unknown permissions: ${unknownPermissions.join(', ')}`]
     : [];
@@ -118,7 +115,9 @@ const loadPluginData = async (
   // Same api instance for onLoad and the store state, so a plugin's onLoad
   // setup (providers, views, settings) is live right after install, matching
   // the boot-time hydration path.
-  const api = createPluginAPI(id, metadata.displayName, metadata.permissions);
+  const api = createPluginAPI(id, metadata.displayName, metadata.permissions, {
+    permissionsDeclared: loader.hasDeclaredPermissions(),
+  });
   const managedPluginLoader = new PluginLoader(managedPath);
   const { instance } = await managedPluginLoader.load(api);
 

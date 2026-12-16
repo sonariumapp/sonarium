@@ -3,11 +3,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { type FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork, type AlbumRef } from '@nuclearplayer/model';
+import { type AlbumRef } from '@nuclearplayer/model';
 import { Card } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
 import { useFetchedTracksActions } from '../hooks/useFetchedTracksActions';
 import { albumDetailsQuery, albumToTracks } from '../queries/albumDetails';
+import { pickArtwork } from '../services/artwork';
 import { useFavoritesStore } from '../stores/favoritesStore';
 import { CardMenuItems } from './CardMenuItems';
 
@@ -18,6 +20,7 @@ type ConnectedAlbumCardProps = {
 export const ConnectedAlbumCard: FC<ConnectedAlbumCardProps> = ({ album }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const strictOffline = useStrictOfflineEnabled();
   const { provider, id } = album.source;
   const isFavorite = useFavoritesStore((state) =>
     state.isAlbumFavorite(album.source),
@@ -50,7 +53,7 @@ export const ConnectedAlbumCard: FC<ConnectedAlbumCardProps> = ({ album }) => {
     <Card
       title={album.title}
       subtitle={album.artists?.map((artist) => artist.name).join(', ')}
-      src={pickArtwork(album.artwork, 'cover', 300)?.url}
+      src={pickArtwork(album.artwork, 'cover', 300, strictOffline)?.url}
       onClick={() =>
         void navigate({
           to: '/album/$providerId/$albumId',

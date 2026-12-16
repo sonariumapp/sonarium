@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { pickArtwork, type Track } from '@nuclearplayer/model';
+import { type Track } from '@nuclearplayer/model';
 
 import {
   DOWNLOADS_DIR_NAME,
@@ -14,6 +14,7 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
 import { haptic, initAndroidMediaBridge } from './androidMediaBridge';
+import { pickArtwork } from './artwork';
 import {
   fetchMobileLyrics,
   findCurrentLyricIndex,

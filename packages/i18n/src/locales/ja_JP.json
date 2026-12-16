@@ -790,6 +790,7 @@
   },
   "playerBar": {
     "noTrackPlaying": "再生中のトラックはありません",
+    "resolving": "ストリームを解決中…",
     "shuffleOn": "シャッフル : オン",
     "shuffleOff": "シャッフル : オフ",
     "repeatOff": "リピート : オフ",
@@ -989,6 +990,8 @@
     },
     "streamPicker": {
       "title": "Switch audio stream",
+      "resolving": "ストリームを解決中…",
+      "playbackFailed": "再生に失敗しました",
       "searchingAll": "Searching all streaming sources...",
       "searchAll": "Search All Streaming Sources",
       "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
@@ -997,7 +1000,11 @@
       "switched": "Switched stream: {{title}}",
       "failed": "Failed",
       "lossless": "Lossless",
-      "qualityLossless": "Lossless{{container}}"
+      "qualityLossless": "Lossless{{container}}",
+      "wrongVersion": "別バージョン",
+      "wrongVersionReported": "別バージョンを報告しました",
+      "wrongVersionReportFailed": "別バージョンを報告できませんでした",
+      "wrongVersionRemoved": "別バージョンを削除しました"
     },
     "downloads": {
       "title": "Downloads",

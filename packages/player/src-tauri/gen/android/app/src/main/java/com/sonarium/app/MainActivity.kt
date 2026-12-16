@@ -29,6 +29,9 @@ class MainActivity : TauriActivity() {
     // Monochrome's Cloudflare check needs a visible window; background
     // resolutions must fail fast instead of blocking the playback queue.
     @Volatile var isResumed: Boolean = false
+    // Tauri's PluginManager keeps the activity from the first onCreate, so
+    // native plugins need the current instance after an activity recreation.
+    @Volatile var current: MainActivity? = null
   }
 
   private var appWebView: WebView? = null
@@ -121,6 +124,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    current = this
     // FOSS warning: Google will require developer identity verification for
     // apps on certified devices from 2026/2027. Show the upstream notice once
     // per version so users can read the alternatives instead of discovering
@@ -237,6 +241,7 @@ class MainActivity : TauriActivity() {
 
   override fun onResume() {
     super.onResume()
+    current = this
     isResumed = true
     appWebView?.onResume()
     appWebView?.resumeTimers()
@@ -261,6 +266,9 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onDestroy() {
+    if (current === this) {
+      current = null
+    }
     try {
       unregisterReceiver(powerSaveReceiver)
     } catch (_: Throwable) {

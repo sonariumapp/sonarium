@@ -43,12 +43,26 @@ export const evaluateModule = (
   sandbox?: PluginSandbox,
 ): unknown => {
   const module: { exports: unknown } = { exports: {} };
-  new Function('exports', 'module', 'require', ...(sandbox?.names ?? []), code)(
-    module.exports,
-    module,
-    requireAllowedModule,
-    ...(sandbox?.values ?? []),
-  );
+  try {
+    new Function(
+      'exports',
+      'module',
+      'require',
+      ...(sandbox?.names ?? []),
+      code,
+    )(module.exports, module, requireAllowedModule, ...(sandbox?.values ?? []));
+  } catch (error) {
+    // Phase 1 evaluates plugins in-realm, which needs CSP script-src
+    // 'unsafe-eval'. Removing that directive before phase 2 moves logic
+    // plugins to a worker host makes every plugin fail here at load time.
+    if (error instanceof EvalError) {
+      throw new Error(
+        'Plugin evaluation requires CSP unsafe-eval until logic plugins run in a worker host',
+        { cause: error },
+      );
+    }
+    throw error;
+  }
   return module.exports;
 };
 
@@ -200,5 +214,14 @@ export class PluginLoader {
 
   getWarnings(): string[] {
     return this.warnings;
+  }
+
+  /**
+   * True when package.json actually carried nuclear.permissions (including an
+   * explicit empty list). A missing field stays on the legacy contract; an
+   * explicit [] is enforced as default-deny.
+   */
+  hasDeclaredPermissions(): boolean {
+    return this.manifest?.nuclear?.permissions !== undefined;
   }
 }

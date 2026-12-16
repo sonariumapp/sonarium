@@ -1,11 +1,12 @@
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
 import { Card, CardGrid } from '@nuclearplayer/ui';
 
 import { ErrorState } from '../../../components/ErrorState';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
 import { useNavigateToPlaylist } from '../../../hooks/useNavigateToPlaylist';
+import { pickArtwork } from '../../../services/artwork';
 import { useArtistPlaylists } from '../hooks/useArtistPlaylists';
 
 type ArtistPlaylistsGridProps = {
@@ -20,6 +21,7 @@ export const ArtistPlaylistsGrid: FC<ArtistPlaylistsGridProps> = ({
   'data-testid': dataTestId,
 }) => {
   const { t } = useTranslation('artist');
+  const strictOffline = useStrictOfflineEnabled();
   const navigateToPlaylist = useNavigateToPlaylist();
   const {
     data: playlists,
@@ -54,7 +56,7 @@ export const ArtistPlaylistsGrid: FC<ArtistPlaylistsGridProps> = ({
         <Card
           key={playlist.source.id}
           title={playlist.name}
-          src={pickArtwork(playlist.artwork, 'cover', 300)?.url}
+          src={pickArtwork(playlist.artwork, 'cover', 300, strictOffline)?.url}
           onClick={
             playlist.source.url
               ? () => navigateToPlaylist(playlist.source.url!)

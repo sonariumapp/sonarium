@@ -3,9 +3,10 @@ import isEmpty from 'lodash-es/isEmpty';
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
 
 import { ErrorState } from '../../../components/ErrorState';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../../services/artwork';
 import { useArtistRelatedArtists } from '../hooks/useArtistRelatedArtists';
 import { ArtistSimilarArtistsSkeleton } from './ArtistSimilarArtistsSkeleton';
 
@@ -19,6 +20,7 @@ export const ArtistSimilarArtists: FC<ArtistSimilarArtistsProps> = ({
   artistId,
 }) => {
   const { t } = useTranslation('artist');
+  const strictOffline = useStrictOfflineEnabled();
   const {
     data: artists,
     isLoading,
@@ -47,8 +49,14 @@ export const ArtistSimilarArtists: FC<ArtistSimilarArtistsProps> = ({
         <h2 className="mb-2 text-lg font-semibold">{t('similar')}</h2>
         <ul className="divide-border surface-card border-border divide-y-(length:--border-width) border border-(length:--border-width)">
           {artists!.slice(0, 5).map((artist) => {
-            const thumb = pickArtwork(artist.artwork, 'thumbnail', 64);
-            const avatar = thumb ?? pickArtwork(artist.artwork, 'avatar', 64);
+            const thumb = pickArtwork(
+              artist.artwork,
+              'thumbnail',
+              64,
+              strictOffline,
+            );
+            const avatar =
+              thumb ?? pickArtwork(artist.artwork, 'avatar', 64, strictOffline);
             return (
               <li key={artist.source.id}>
                 <Link

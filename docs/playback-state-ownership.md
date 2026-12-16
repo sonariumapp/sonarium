@@ -48,6 +48,13 @@ contract for which one is authoritative and which ones are derived.
    after a restart. Pressing play resumes at the saved seek; a restored seek
    never transfers to a later skip, and a successful backup restore disables
    the pagehide checkpoint before reloading over restored files.
+8. **A live native session wins over disk.** If the native service is still
+   alive when the WebView/activity is recreated, the JS boot path reads the
+   native snapshot (item id, resolved URL, transport state and live position)
+   and adopts that session for the matching queue item instead of rebuilding a
+   stale paused source from disk. The snapshot is read only from volatile
+   state maintained on the main thread; ExoPlayer is never queried from the
+   JavaScript bridge thread.
 
 ## transition sketch
 

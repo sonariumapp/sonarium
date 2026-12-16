@@ -4,6 +4,7 @@ import { useTranslation } from '@nuclearplayer/i18n';
 import type { HistoryRowLabels } from '@nuclearplayer/ui';
 import { HistoryDayGroup, HistoryRow } from '@nuclearplayer/ui';
 
+import { useAllowedArtworkUrl } from '../../../hooks/useArtworkUrl';
 import type { HistoryEntry_Serialize } from '../../../services/tauri/bindings';
 import { formatTimeOfDay } from '../../../utils/time';
 import { useDayMarker } from '../hooks/useDayMarker';
@@ -14,6 +15,24 @@ import { HistoryEmptyState } from './HistoryEmptyState';
 type HistoryBodyProps = {
   isPending: boolean;
   entries: HistoryEntry_Serialize[];
+};
+
+const HistoryRowWithArtwork: FC<{
+  entry: HistoryEntry_Serialize;
+  labels: HistoryRowLabels;
+  actions: ReturnType<ReturnType<typeof useHistoryRowActions>> | undefined;
+}> = ({ entry, labels, actions }) => {
+  const artworkUrl = useAllowedArtworkUrl(entry.artworkUrl ?? undefined);
+  return (
+    <HistoryRow
+      title={entry.title}
+      artist={entry.artists.join(', ')}
+      time={formatTimeOfDay(entry.startedAt)}
+      artworkUrl={artworkUrl ?? null}
+      labels={labels}
+      {...(actions ?? {})}
+    />
+  );
 };
 
 export const HistoryBody: FC<HistoryBodyProps> = ({ isPending, entries }) => {
@@ -42,14 +61,11 @@ export const HistoryBody: FC<HistoryBodyProps> = ({ isPending, entries }) => {
           marker={markerFor(group.day)}
         >
           {group.entries.map((entry) => (
-            <HistoryRow
+            <HistoryRowWithArtwork
               key={entry.playId}
-              title={entry.title}
-              artist={entry.artists.join(', ')}
-              time={formatTimeOfDay(entry.startedAt)}
-              artworkUrl={entry.artworkUrl}
+              entry={entry}
               labels={rowLabels}
-              {...(actionsFor(entry) ?? {})}
+              actions={actionsFor(entry)}
             />
           ))}
         </HistoryDayGroup>

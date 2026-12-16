@@ -3,6 +3,9 @@ import type { FC } from 'react';
 
 import { cn, ImageReveal, Mosaic, MOSAIC_SIZE } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { filterArtworkUrls } from '../../../services/artwork';
+
 type PlaylistArtworkProps = {
   name: string;
   thumbnails?: string[];
@@ -14,16 +17,22 @@ export const PlaylistArtwork: FC<PlaylistArtworkProps> = ({
   thumbnails = [],
   className,
 }) => {
-  if (thumbnails.length >= MOSAIC_SIZE) {
+  const strictOffline = useStrictOfflineEnabled();
+  const visibleThumbnails = filterArtworkUrls(thumbnails, strictOffline);
+
+  if (visibleThumbnails.length >= MOSAIC_SIZE) {
     return (
-      <Mosaic urls={thumbnails} className={cn('h-full w-full', className)} />
+      <Mosaic
+        urls={visibleThumbnails}
+        className={cn('h-full w-full', className)}
+      />
     );
   }
 
-  if (thumbnails.length > 0) {
+  if (visibleThumbnails.length > 0) {
     return (
       <ImageReveal
-        src={thumbnails[0]}
+        src={visibleThumbnails[0]}
         alt={name}
         className={cn('h-full w-full', className)}
         imgClassName="h-full w-full object-cover"

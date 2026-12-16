@@ -790,6 +790,7 @@
   },
   "playerBar": {
     "noTrackPlaying": "No track playing",
+    "resolving": "Resolving stream…",
     "shuffleOn": "Shuffle: on",
     "shuffleOff": "Shuffle: off",
     "repeatOff": "Repeat: off",
@@ -989,6 +990,8 @@
     },
     "streamPicker": {
       "title": "Switch audio stream",
+      "resolving": "Resolving stream…",
+      "playbackFailed": "Playback failed",
       "searchingAll": "Searching all streaming sources...",
       "searchAll": "Search All Streaming Sources",
       "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
@@ -997,7 +1000,11 @@
       "switched": "Switched stream: {{title}}",
       "failed": "Failed",
       "lossless": "Lossless",
-      "qualityLossless": "Lossless{{container}}"
+      "qualityLossless": "Lossless{{container}}",
+      "wrongVersion": "Wrong version",
+      "wrongVersionReported": "Wrong version reported",
+      "wrongVersionReportFailed": "Could not report wrong version",
+      "wrongVersionRemoved": "Wrong version removed"
     },
     "downloads": {
       "title": "Downloads",

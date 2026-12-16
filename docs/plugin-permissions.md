@@ -11,9 +11,11 @@ the host enforces them; they are no longer informational.
 - `library`, `history`, `favorites`, `playlists`, `downloads`, `storage`,
   `credentials`, `shell` — domain grants. `history:read` is treated as
   `history`.
-- an empty or missing list is legacy: all capabilities are allowed and a
-  warning is logged. this keeps old registry plugins working while new plugins
-  move to explicit grants.
+- a missing `permissions` field is legacy: all capabilities are allowed and a
+  warning is logged. this keeps old registry plugins working.
+- an explicit empty list (`"permissions": []`) is default-deny: no network,
+  no guarded domain grants. the plugin store template and community plugins
+  declare the list, so new plugins opt in per capability.
 
 `api.Ytdlp` needs unrestricted `network`; a host-scoped plugin is denied.
 
@@ -24,6 +26,9 @@ the host enforces them; they are no longer informational.
 - `api.Http` checks the network policy before the strict offline gate.
 - `api.History`, `api.Favorites`, `api.Playlists` and `api.Shell` require their
   domain grant.
+- `api.Settings.getGlobal`/`setGlobal` require `storage` and cannot touch
+  another plugin's `plugin.<id>.*` namespace.
+- unknown permissions are ignored for grants and reported as manifest warnings.
 - a denied call throws `PluginCapabilityError` with
   `plugin-capability-denied` and logs the plugin id.
 
@@ -38,7 +43,8 @@ escape attempts. the installed plugin card shows the declared permissions.
 
 ## still open
 
-- registry metadata should carry a permissions version so new installs can be
-  default-deny without breaking legacy plugins
+- registry metadata should carry a permissions version so legacy plugins can
+  be migrated off the missing-field contract
 - per-plugin download/storage quotas
 - signed permission changes (a permission must not silently expand on update)
+- phase 2 worker host so plugin evaluation no longer needs CSP `unsafe-eval`

@@ -93,5 +93,5 @@ export const monochromeHost = {
     withTimeout(invokeMonochrome('get_stream', { trackId, exclude }), 125_000),
 
   report: (trackId: string, source: string, ok: boolean): Promise<unknown> =>
-    invokeMonochrome('report', { trackId, source, ok }),
+    withTimeout(invokeMonochrome('report', { trackId, source, ok }), 15_000),
 };

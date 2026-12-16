@@ -2,12 +2,14 @@ import { Link } from '@tanstack/react-router';
 import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { cleanTitle, pickArtwork } from '@nuclearplayer/model';
+import { cleanTitle } from '@nuclearplayer/model';
 import { StatChip } from '@nuclearplayer/ui';
 
 import { ConnectedFavoriteButton } from '../../../components/ConnectedFavoriteButton';
 import { ErrorState } from '../../../components/ErrorState';
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
 import { useAlbumDetails } from '../../../queries/albumDetails';
+import { pickArtwork } from '../../../services/artwork';
 import { AlbumHeaderSkeleton } from './AlbumHeaderSkeleton';
 
 type AlbumHeaderProps = {
@@ -17,6 +19,7 @@ type AlbumHeaderProps = {
 
 export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
   const { t } = useTranslation('album');
+  const strictOffline = useStrictOfflineEnabled();
   const {
     data: album,
     isLoading,
@@ -43,7 +46,7 @@ export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
     return null;
   }
 
-  const cover = pickArtwork(album.artwork, 'cover', 600);
+  const cover = pickArtwork(album.artwork, 'cover', 600, strictOffline);
   const releaseYear = album.releaseDate
     ? new Date(album.releaseDate.dateIso).getFullYear()
     : undefined;

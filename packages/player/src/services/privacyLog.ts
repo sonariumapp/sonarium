@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 export const PRIVACY_LOG_MAX_ENTRIES = 200;
 
-export type PrivacyRequestKind = 'plugin-http' | 'app-api';
+export type PrivacyRequestKind = 'plugin-http' | 'app-api' | 'webview';
 
 export type PrivacyLogEntry = {
   atIso: string;
@@ -46,18 +46,27 @@ const emit = (): void => {
  * a log. The parsed pathname is kept so the dashboard can show where a request
  * was headed without exposing its parameters.
  */
+const NETWORK_PROTOCOLS = new Set(['http:', 'https:', 'ws:', 'wss:']);
+
 export const describeRequestUrl = (input: string): RequestLocation => {
+  const trimmed = input.trim();
   try {
-    const url = new URL(input);
+    // Protocol-relative URLs (//host/path) are valid WebView subresource
+    // references and resolve against the page's network origin. Parse them as
+    // https so strict offline treats them as network destinations instead of
+    // letting them fall through the malformed-URL branch as local paths.
+    const url = new URL(
+      trimmed.startsWith('//') ? `https:${trimmed}` : trimmed,
+    );
     return {
       host: url.host || 'local',
       hostname: url.hostname,
       path: url.pathname || '/',
       protocol: url.protocol,
-      isNetwork: url.protocol === 'http:' || url.protocol === 'https:',
+      isNetwork: NETWORK_PROTOCOLS.has(url.protocol),
     };
   } catch {
-    const path = input.split(/[?#]/)[0] ?? '';
+    const path = trimmed.split(/[?#]/)[0] ?? '';
     return {
       host: 'local',
       hostname: '',

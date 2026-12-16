@@ -2,9 +2,11 @@ import { MusicIcon } from 'lucide-react';
 import { FC, useMemo } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork, type Playlist } from '@nuclearplayer/model';
+import { type Playlist } from '@nuclearplayer/model';
 import { Dialog } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { pickArtwork } from '../../../services/artwork';
 import { usePlaylistStore } from '../../../stores/playlistStore';
 
 type PlaylistCoverDialogProps = {
@@ -24,15 +26,24 @@ export const PlaylistCoverDialog: FC<PlaylistCoverDialogProps> = ({
 }) => {
   const { t } = useTranslation('playlists');
   const updatePlaylist = usePlaylistStore((state) => state.updatePlaylist);
+  const strictOffline = useStrictOfflineEnabled();
 
   const options = useMemo(() => {
     const urls = playlist.items
-      .map((item) => pickArtwork(item.track.artwork, 'cover', 600)?.url)
+      .map(
+        (item) =>
+          pickArtwork(item.track.artwork, 'cover', 600, strictOffline)?.url,
+      )
       .filter((url): url is string => Boolean(url));
     return [...new Set(urls)];
-  }, [playlist.items]);
+  }, [playlist.items, strictOffline]);
 
-  const selected = pickArtwork(playlist.artwork, 'cover', 600)?.url;
+  const selected = pickArtwork(
+    playlist.artwork,
+    'cover',
+    600,
+    strictOffline,
+  )?.url;
 
   const choose = (url: string) => {
     void updatePlaylist(playlist.id, { artwork: coverUrl(url) });

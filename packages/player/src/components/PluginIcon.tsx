@@ -3,6 +3,8 @@ import { useState } from 'react';
 
 import { PluginIcon } from '@nuclearplayer/plugin-sdk';
 
+import { useAllowedArtworkUrl } from '../hooks/useArtworkUrl';
+
 interface PluginIconComponentProps {
   icon: PluginIcon | undefined;
   name: string;
@@ -27,18 +29,20 @@ export const PluginIconComponent = ({
   name,
 }: PluginIconComponentProps) => {
   const [failed, setFailed] = useState(false);
-  const monogram = getMonogram(name);
-
-  if (
+  const iconLink =
     icon &&
     typeof icon === 'object' &&
     icon.type === 'link' &&
-    typeof icon.link === 'string' &&
-    !failed
-  ) {
+    typeof icon.link === 'string'
+      ? icon.link
+      : undefined;
+  const visibleIconLink = useAllowedArtworkUrl(iconLink);
+  const monogram = getMonogram(name);
+
+  if (visibleIconLink && !failed) {
     return (
       <img
-        src={icon.link}
+        src={visibleIconLink}
         alt={`${name} icon`}
         className="h-full w-full object-contain"
         draggable={false}

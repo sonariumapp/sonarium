@@ -13,11 +13,13 @@ import {
 import { FC, ReactNode } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork, Track } from '@nuclearplayer/model';
+import { Track } from '@nuclearplayer/model';
 import { Input, TrackContextMenu } from '@nuclearplayer/ui';
 
+import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
 import { usePlaylistSubmenu } from '../hooks/usePlaylistSubmenu';
 import { useTrackActions } from '../hooks/useTrackActions';
+import { pickArtwork } from '../services/artwork';
 import { shareTrack } from '../services/shareService';
 import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
 
@@ -36,6 +38,7 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
   const { t: tPlaylists } = useTranslation('playlists');
   const trackActions = useTrackActions();
   const playlistSubmenu = usePlaylistSubmenu();
+  const strictOffline = useStrictOfflineEnabled();
 
   const isFavorite = trackActions.isFavorite(track);
   const dlKey = getTrackDownloadKey(track);
@@ -50,7 +53,12 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
   const downloadTrack = useDownloadStore((state) => state.downloadTrack);
   const retryDownload = useDownloadStore((state) => state.retryDownload);
   const removeDownload = useDownloadStore((state) => state.removeDownload);
-  const thumbnail = pickArtwork(track.artwork, 'thumbnail', 64)?.url;
+  const thumbnail = pickArtwork(
+    track.artwork,
+    'thumbnail',
+    64,
+    strictOffline,
+  )?.url;
   const artistNames = track.artists.map((a) => a.name).join(', ');
 
   return (

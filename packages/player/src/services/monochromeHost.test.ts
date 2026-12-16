@@ -49,7 +49,20 @@ describe('monochromeHost', () => {
     await expect(monochromeHost.ensureSession()).rejects.toThrow(
       /strict offline mode/,
     );
+    await expect(monochromeHost.report('1', 'youtube', false)).rejects.toThrow(
+      /strict offline mode/,
+    );
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('forwards reports with the picker source', async () => {
+    await monochromeHost.report('12345678901234567', 'youtube', false);
+
+    expect(invoke).toHaveBeenCalledWith('plugin:sonarium-monochrome|report', {
+      trackId: '12345678901234567',
+      source: 'youtube',
+      ok: false,
+    });
   });
 
   it('still passes the challenge theme through while strict offline is on', async () => {

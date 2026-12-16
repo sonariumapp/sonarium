@@ -1,6 +1,6 @@
 import { FC } from 'react';
 
-import { cn } from '../../utils';
+import { applyArtworkUrlFilter, cn } from '../../utils';
 
 type TrackContextMenuHeaderProps = {
   title: string;
@@ -13,18 +13,19 @@ export const TrackContextMenuHeader: FC<TrackContextMenuHeaderProps> = ({
   subtitle,
   coverUrl,
 }) => {
+  const visibleCoverUrl = applyArtworkUrlFilter(coverUrl);
   return (
     <div className="border-border flex items-center gap-3 border-b">
-      {coverUrl && (
+      {visibleCoverUrl && (
         <img
-          src={coverUrl}
+          src={visibleCoverUrl}
           alt=""
           className="border-border size-16 border-r object-cover"
         />
       )}
       <div
         className={cn('min-w-0 flex-1 py-3 pr-3', {
-          'pl-3': !coverUrl,
+          'pl-3': !visibleCoverUrl,
         })}
       >
         <div className="text-popover-foreground truncate text-sm font-bold">

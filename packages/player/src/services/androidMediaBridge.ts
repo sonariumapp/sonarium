@@ -1,9 +1,9 @@
 import type { QueueItem, Track } from '@nuclearplayer/model';
-import { pickArtwork } from '@nuclearplayer/model';
 
 import { useQueueStore } from '../stores/queue/queueStore';
 import { getSetting } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
+import { pickArtwork } from './artwork';
 import { lyricsHost } from './lyricsHost';
 import { mediaLyricsFrom, type MediaLyrics } from './lyricsMediaExtras';
 import {

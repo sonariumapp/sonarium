@@ -101,6 +101,8 @@ const scoreResult = (
   const resultHasVersion = VERSION_WORDS.test(result.title);
   if (resultHasVersion && !wantedHasVersion) {
     score -= 45;
+  } else if (wantedHasVersion && !resultHasVersion) {
+    score -= 25;
   }
 
   return score;
@@ -228,6 +230,29 @@ const searchMonochrome = async (
   }));
 };
 
+export const reportMonochromeCandidate = async (
+  candidate: Pick<StreamCandidate, 'id' | 'source' | 'stream'>,
+  ok = false,
+): Promise<boolean> => {
+  if (candidate.source?.provider !== MONOCHROME_PROVIDER_ID) {
+    return false;
+  }
+  const source = candidate.stream?.providerSource?.trim();
+  if (!source) {
+    return false;
+  }
+  const result = await monochromeHost.report(candidate.id, source, ok);
+  if (
+    result !== null &&
+    typeof result === 'object' &&
+    'ok' in result &&
+    (result as { ok?: unknown }).ok === false
+  ) {
+    return false;
+  }
+  return true;
+};
+
 export const registerBuiltInMonochromeProvider = (): void => {
   if (providersHost.get(MONOCHROME_PROVIDER_ID, 'streaming')) {
     return;
@@ -291,6 +316,7 @@ export const registerBuiltInMonochromeProvider = (): void => {
         bitDepth: info.bit_depth ?? undefined,
         sampleRateHz: info.sample_rate ?? undefined,
         source: { provider: MONOCHROME_PROVIDER_ID, id: candidateId },
+        providerSource: info.source ?? undefined,
       };
     },
   };

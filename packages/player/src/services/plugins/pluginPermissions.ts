@@ -17,10 +17,22 @@ export type NetworkPolicy =
   { kind: 'all' } | { kind: 'scoped'; hosts: string[] } | { kind: 'none' };
 
 export type PluginCapabilities = {
-  /** No permissions declared: keep the old plugin contract, but log it. */
+  /**
+   * No permissions declared at all: keep the old plugin contract for plugins
+   * that predate capability declarations. This is not the same as an explicit
+   * empty list, which is default-deny.
+   */
   legacy: boolean;
   network: NetworkPolicy;
   grants: Set<string>;
+};
+
+export type ParsePluginPermissionOptions = {
+  /**
+   * Set when the manifest actually carried a permissions array. An explicit
+   * `permissions: []` is default-deny; a missing field stays legacy.
+   */
+  permissionsDeclared?: boolean;
 };
 
 export class PluginCapabilityError extends Error {
@@ -40,14 +52,52 @@ const hostPattern = (value: string): string =>
     .replace(/[/?#].*$/, '')
     .replace(/:\d+$/, '');
 
+const parseNetworkHosts = (permission: string): string[] =>
+  permission
+    .slice('network:'.length)
+    .split(',')
+    .map(hostPattern)
+    .filter((host) => host.length > 0);
+
+const isCapabilityDomain = (value: string): value is Capability =>
+  (CAPABILITIES as readonly string[]).includes(value);
+
+export const isKnownPermission = (permission: string): boolean => {
+  const trimmed = permission.trim();
+  if (trimmed.length === 0) {
+    return false;
+  }
+  if (
+    trimmed === 'network' ||
+    trimmed === 'network:*' ||
+    trimmed.startsWith('network:')
+  ) {
+    if (trimmed.startsWith('network:')) {
+      return parseNetworkHosts(trimmed).length > 0;
+    }
+    return true;
+  }
+  const domain = trimmed.split(':')[0] ?? trimmed;
+  return isCapabilityDomain(domain);
+};
+
+export const getUnknownPermissions = (
+  permissions?: readonly string[],
+): string[] =>
+  (permissions ?? [])
+    .map((permission) => permission.trim())
+    .filter((permission) => permission.length > 0)
+    .filter((permission) => !isKnownPermission(permission));
+
 export const parsePluginPermissions = (
   permissions?: readonly string[],
+  options?: ParsePluginPermissionOptions,
 ): PluginCapabilities => {
   const declared = (permissions ?? [])
     .map((permission) => permission.trim())
     .filter((permission) => permission.length > 0);
 
-  const legacy = declared.length === 0;
+  const legacy = declared.length === 0 && !options?.permissionsDeclared;
   const grants = new Set<string>();
   let unrestricted = legacy;
   let scoped: string[] | null = null;
@@ -59,18 +109,20 @@ export const parsePluginPermissions = (
     }
 
     if (permission.startsWith('network:')) {
-      const hosts = permission
-        .slice('network:'.length)
-        .split(',')
-        .map(hostPattern)
-        .filter((host) => host.length > 0);
-      scoped ??= [];
-      scoped.push(...hosts);
+      const hosts = parseNetworkHosts(permission);
+      if (hosts.length > 0) {
+        scoped ??= [];
+        scoped.push(...hosts);
+      }
       continue;
     }
 
-    // "history" and "history:read" both grant the history domain.
-    grants.add(permission.split(':')[0] ?? permission);
+    const domain = permission.split(':')[0] ?? permission;
+    // "history" and "history:read" both grant the history domain. Unknown
+    // permissions stay in the manifest warnings and never grant a domain.
+    if (isCapabilityDomain(domain)) {
+      grants.add(domain);
+    }
   }
 
   const network: NetworkPolicy = unrestricted
@@ -108,11 +160,15 @@ export const requireCapability = (
   }
 };
 
-const isLoopback = (host: string): boolean =>
-  host === 'localhost' ||
-  host === '::1' ||
-  host === '[::1]' ||
-  /^127(?:\.\d{1,3}){3}$/.test(host);
+const isLoopback = (host: string): boolean => {
+  if (host === 'localhost' || host === '::1' || host === '[::1]') {
+    return true;
+  }
+  const match = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  return (
+    match !== null && match.slice(1).every((octet) => Number(octet) <= 255)
+  );
+};
 
 const hostMatches = (host: string, pattern: string): boolean => {
   if (pattern === host) {

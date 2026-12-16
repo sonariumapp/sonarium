@@ -13,18 +13,25 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Log
 import android.util.LruCache
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.sonarium.app.MainActivity
 import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -44,9 +51,6 @@ object MonochromeService {
 
   private const val API_ROOT = "https://apiv2.monochrome.st"
   private const val CATALOG_ROOT = "$API_ROOT/catalog"
-  private const val CHALLENGE_URL = "https://monochrome.st/challenge"
-  private const val CHALLENGE_ORIGIN = "https://monochrome.st"
-  private const val CHALLENGE_BASE_URL = "https://tauri.localhost/"
   private const val CHALLENGE_TIMEOUT_MS = 45_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
@@ -97,25 +101,8 @@ object MonochromeService {
     object Cancelled : ChallengeOutcome()
   }
 
-  private data class ChallengeTheme(
-    val background: String,
-    val foreground: String,
-    val muted: String,
-    val border: String,
-    val buttonBackground: String,
-    val buttonForeground: String,
-  )
-
   @Volatile
-  private var challengeTheme =
-    ChallengeTheme(
-      background = "#1d1b1e",
-      foreground = "#f2f2f2",
-      muted = "#b7b7bf",
-      border = "#3a3a42",
-      buttonBackground = "#26242a",
-      buttonForeground = "#f2f2f2",
-    )
+  private var challengeTheme = MonochromeChallenge.defaultTheme
 
   fun setChallengeTheme(
     background: String?,
@@ -127,26 +114,15 @@ object MonochromeService {
   ) {
     // The colors come from CSS variables; keep them to simple color literals
     // so the challenge HTML cannot be broken by stray markup.
-    fun safe(value: String?, fallback: String): String {
-      val trimmed = value?.trim().orEmpty()
-      if (
-        trimmed.isEmpty() ||
-        trimmed.length > 80 ||
-        !trimmed.matches(Regex("^[#a-zA-Z0-9(),.%\\s-]+$"))
-      ) {
-        return fallback
-      }
-      return trimmed
-    }
     val previous = challengeTheme
     challengeTheme =
-      ChallengeTheme(
-        safe(background, previous.background),
-        safe(foreground, previous.foreground),
-        safe(muted, previous.muted),
-        safe(border, previous.border),
-        safe(buttonBackground, previous.buttonBackground),
-        safe(buttonForeground, previous.buttonForeground),
+      MonochromeChallenge.Theme(
+        MonochromeChallenge.sanitizeColor(background, previous.background),
+        MonochromeChallenge.sanitizeColor(foreground, previous.foreground),
+        MonochromeChallenge.sanitizeColor(muted, previous.muted),
+        MonochromeChallenge.sanitizeColor(border, previous.border),
+        MonochromeChallenge.sanitizeColor(buttonBackground, previous.buttonBackground),
+        MonochromeChallenge.sanitizeColor(buttonForeground, previous.buttonForeground),
       )
   }
 
@@ -159,7 +135,8 @@ object MonochromeService {
   // ---------------------------------------------------------------------------
 
   fun ensureSession(activity: Activity, force: Boolean = false): Map<String, Any?> {
-    val context = activity.applicationContext
+    val host = currentHostActivity(activity)
+    val context = host.applicationContext
     if (!force) {
       freshSession(context)?.let { return sessionPayload(it) }
     }
@@ -169,7 +146,7 @@ object MonochromeService {
         freshSession(context)?.let { return sessionPayload(it) }
       }
 
-      val token = requestChallengeToken(activity)
+      val token = requestChallengeToken(host)
       val response =
         execute(
           Request.Builder()
@@ -306,12 +283,13 @@ object MonochromeService {
     exclude: List<String>,
   ): Map<String, Any?> {
     val id = normalizeTrackId(trackId, url)
-    val context = activity.applicationContext
+    val host = currentHostActivity(activity)
+    val context = host.applicationContext
     val excluded = LinkedHashSet<String>()
     exclude.mapNotNull { it.trim().takeIf(String::isNotBlank) }
       .forEach(excluded::add)
 
-    var session = ensureSession(activity)
+    var session = ensureSession(host)
     var refreshed = false
     var lastError: String? = null
 
@@ -321,7 +299,7 @@ object MonochromeService {
         if (!refreshed) {
           refreshed = true
           clearSession(context)
-          session = ensureSession(activity, force = true)
+          session = ensureSession(host, force = true)
           continue
         }
         lastError = "Monochrome session was rejected"
@@ -452,32 +430,41 @@ object MonochromeService {
   // Report
   // ---------------------------------------------------------------------------
 
-  fun report(context: Context, trackId: String, source: String, ok: Boolean) {
-    val id = runCatching { normalizeTrackId(trackId, null) }.getOrNull() ?: return
-    if (source.isBlank()) return
-    val session = loadSession(context)
+  fun report(context: Context, trackId: String, source: String, ok: Boolean): Boolean {
+    val id = runCatching { normalizeTrackId(trackId, null) }.getOrNull() ?: return false
+    val cleanSource = source.trim()
+    if (cleanSource.isEmpty()) return false
+    val session = loadSession(context)?.takeIf { it.expires > nowSeconds() }
     val builder = "$API_ROOT/play/${encodeId(id)}/report".toHttpUrlOrNull()?.newBuilder()
-      ?: return
+      ?: return false
     if (session != null && session.session.isNotBlank()) {
       builder.addQueryParameter("s", session.session)
     }
     val body =
       JSONObject()
-        .put("source", source)
+        .put("source", cleanSource)
         .put("ok", ok)
         .put("q", "lossless")
         .toString()
 
-    runCatching {
-      execute(
-        Request.Builder()
-          .url(builder.build())
-          .post(body.toRequestBody(textMediaType))
-          .build(),
-      )
-      Log.i(TAG, "Reported source=$source ok=$ok")
-    }.onFailure { error ->
+    return try {
+      val response =
+        execute(
+          Request.Builder()
+            .url(builder.build())
+            .post(body.toRequestBody(textMediaType))
+            .build(),
+        )
+      if (response.code !in 200..299) {
+        Log.w(TAG, "Playback report rejected (${response.code})")
+        false
+      } else {
+        Log.i(TAG, "Reported source=$cleanSource ok=$ok")
+        true
+      }
+    } catch (error: Throwable) {
       Log.w(TAG, "Playback report failed: ${error.javaClass.simpleName}")
+      false
     }
   }
 
@@ -563,122 +550,180 @@ object MonochromeService {
   // Challenge dialog
   // ---------------------------------------------------------------------------
 
+  private fun currentHostActivity(fallback: Activity): Activity {
+    val current = MainActivity.current
+    if (current != null && !current.isFinishing && !current.isDestroyed) {
+      return current
+    }
+    return fallback
+  }
+
   private fun requestChallengeToken(activity: Activity): String {
+    val host = currentHostActivity(activity)
+    if (host.isFinishing || host.isDestroyed) {
+      throw IllegalStateException("Monochrome playback check is unavailable")
+    }
+    if (!MainActivity.isResumed) {
+      throw IllegalStateException(
+        "Open Sonarium to complete the Monochrome playback check"
+      )
+    }
+
     val results = ArrayBlockingQueue<ChallengeOutcome>(1)
     val dialogRef = AtomicReference<Dialog?>(null)
+    val webViewRef = AtomicReference<WebView?>(null)
+    val cleaned = AtomicBoolean(false)
+    val mainHandler = Handler(Looper.getMainLooper())
 
-    activity.runOnUiThread {
-      if (activity.isFinishing || activity.isDestroyed) {
-        results.offer(ChallengeOutcome.Failure("Monochrome playback check is unavailable"))
-        return@runOnUiThread
+    fun cleanup() {
+      if (!cleaned.compareAndSet(false, true)) return
+      val webView = webViewRef.getAndSet(null)
+      if (webView != null) {
+        runCatching { webView.removeJavascriptInterface(MonochromeChallenge.BRIDGE_NAME) }
+        runCatching { webView.stopLoading() }
+        runCatching { webView.destroy() }
       }
-      if (!com.sonarium.app.MainActivity.isResumed) {
-        results.offer(
-          ChallengeOutcome.Failure(
-            "Open Sonarium to complete the Monochrome playback check"
-          )
-        )
-        return@runOnUiThread
+      runCatching {
+        WebStorage.getInstance().deleteOrigin(MonochromeChallenge.BASE_ORIGIN)
       }
-
-      val dialog = Dialog(activity)
-      val webView = WebView(activity)
-      val bridge =
-        object {
-          @JavascriptInterface
-          fun onToken(token: String) {
-            if (token.isNotBlank()) results.offer(ChallengeOutcome.Token(token))
-          }
-
-          @JavascriptInterface
-          fun onError(message: String) {
-            results.offer(ChallengeOutcome.Failure(message.ifBlank { "challenge error" }))
-          }
-
-          @JavascriptInterface
-          fun onCancel() {
-            results.offer(ChallengeOutcome.Cancelled)
-            activity.runOnUiThread { dialogRef.get()?.dismiss() }
-          }
-        }
-
-      webView.settings.apply {
-        javaScriptEnabled = true
-        domStorageEnabled = true
-        databaseEnabled = true
-        mediaPlaybackRequiresUserGesture = false
-        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        allowFileAccess = false
-        allowContentAccess = false
-        javaScriptCanOpenWindowsAutomatically = false
-        setSupportMultipleWindows(false)
-      }
-      CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-      webView.setBackgroundColor(Color.TRANSPARENT)
-      webView.addJavascriptInterface(bridge, "SonariumChallenge")
-      webView.webViewClient =
-        object : WebViewClient() {
-          override fun shouldOverrideUrlLoading(
-            view: WebView?,
-            request: WebResourceRequest?,
-          ): Boolean {
-            val uri = request?.url ?: return true
-            if (request.isForMainFrame) {
-              val allowed = uri.scheme == "https" && uri.host == "tauri.localhost"
-              return !allowed
-            }
-            return false
-          }
-
-          override fun onReceivedError(
-            view: WebView?,
-            request: android.webkit.WebResourceRequest?,
-            error: android.webkit.WebResourceError?,
-          ) {
-            if (request?.isForMainFrame == true) {
-              results.offer(ChallengeOutcome.Failure("Could not load the Monochrome playback check"))
-            }
-          }
-        }
-
-      dialog.setContentView(webView)
-      dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-      dialog.setCanceledOnTouchOutside(true)
-      dialog.setOnCancelListener { results.offer(ChallengeOutcome.Cancelled) }
-      dialog.setOnDismissListener {
-        // A swipe/back dismissal must release the waiting playback call
-        // immediately instead of leaving it blocked until the timeout.
-        results.offer(ChallengeOutcome.Cancelled)
-        webView.removeJavascriptInterface("SonariumChallenge")
-        webView.stopLoading()
-        webView.destroy()
-      }
-
-      dialogRef.set(dialog)
-      webView.loadDataWithBaseURL(
-        CHALLENGE_BASE_URL,
-        challengeHtml(),
-        "text/html",
-        "utf-8",
-        null,
-      )
-      dialog.show()
-      val metrics = activity.resources.displayMetrics
-      val width = (metrics.widthPixels * 0.92f).toInt().coerceAtMost(dp(metrics, 420))
-      dialog.window?.setLayout(width, dp(metrics, 300))
     }
 
-    val outcome =
-      try {
-        results.poll(CHALLENGE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-      } catch (_: InterruptedException) {
-        null
-      }
-
-    activity.runOnUiThread {
+    fun closeAndCleanup() {
       val dialog = dialogRef.getAndSet(null)
-      if (dialog?.isShowing == true) dialog.dismiss()
+      if (dialog != null) {
+        runCatching {
+          if (dialog.isShowing) dialog.dismiss()
+        }
+      }
+      cleanup()
     }
+
+    mainHandler.post {
+      try {
+        if (host.isFinishing || host.isDestroyed) {
+          results.offer(ChallengeOutcome.Failure("Monochrome playback check is unavailable"))
+          return@post
+        }
+        if (!MainActivity.isResumed) {
+          results.offer(
+            ChallengeOutcome.Failure(
+              "Open Sonarium to complete the Monochrome playback check"
+            )
+          )
+          return@post
+        }
+
+        val dialog = Dialog(host)
+        val webView = WebView(host)
+        webViewRef.set(webView)
+        val bridge =
+          object {
+            @JavascriptInterface
+            fun onToken(token: String) {
+              if (token.isNotBlank()) results.offer(ChallengeOutcome.Token(token))
+            }
+
+            @JavascriptInterface
+            fun onError(message: String) {
+              results.offer(ChallengeOutcome.Failure(message.ifBlank { "challenge error" }))
+            }
+
+            @JavascriptInterface
+            fun onCancel() {
+              results.offer(ChallengeOutcome.Cancelled)
+              mainHandler.post { closeAndCleanup() }
+            }
+          }
+
+        webView.settings.apply {
+          javaScriptEnabled = true
+          domStorageEnabled = true
+          databaseEnabled = true
+          mediaPlaybackRequiresUserGesture = false
+          mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+          allowFileAccess = false
+          allowContentAccess = false
+          javaScriptCanOpenWindowsAutomatically = false
+          setSupportMultipleWindows(false)
+        }
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        webView.setBackgroundColor(Color.TRANSPARENT)
+        webView.addJavascriptInterface(bridge, MonochromeChallenge.BRIDGE_NAME)
+        webView.webViewClient =
+          object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+              view: WebView?,
+              request: WebResourceRequest?,
+            ): Boolean {
+              val uri = request?.url ?: return true
+              if (uri.scheme != "https") return true
+              if (request.isForMainFrame) {
+                return uri.host?.lowercase() != MonochromeChallenge.BASE_HOST
+              }
+              return false
+            }
+
+            override fun onReceivedError(
+              view: WebView?,
+              request: android.webkit.WebResourceRequest?,
+              error: android.webkit.WebResourceError?,
+            ) {
+              if (request?.isForMainFrame == true) {
+                results.offer(ChallengeOutcome.Failure("Could not load the Monochrome playback check"))
+              }
+            }
+          }
+
+        dialog.setContentView(webView)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnCancelListener { results.offer(ChallengeOutcome.Cancelled) }
+        dialog.setOnDismissListener {
+          // A swipe/back dismissal must release the waiting playback call
+          // immediately instead of leaving it blocked until the timeout.
+          results.offer(ChallengeOutcome.Cancelled)
+          dialogRef.set(null)
+          cleanup()
+        }
+
+        dialogRef.set(dialog)
+        dialog.show()
+        val metrics = host.resources.displayMetrics
+        val width = (metrics.widthPixels * 0.92f).toInt().coerceAtMost(dp(metrics, 420))
+        dialog.window?.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+        webView.loadDataWithBaseURL(
+          MonochromeChallenge.BASE_URL,
+          challengeHtml(),
+          "text/html",
+          "utf-8",
+          null,
+        )
+      } catch (_: Throwable) {
+        results.offer(
+          ChallengeOutcome.Failure("Could not show the Monochrome playback check")
+        )
+        closeAndCleanup()
+      }
+    }
+
+    val deadline = SystemClock.elapsedRealtime() + CHALLENGE_TIMEOUT_MS
+    var outcome: ChallengeOutcome? = null
+    var interrupted = false
+    try {
+      while (outcome == null) {
+        if (host.isFinishing || host.isDestroyed || !MainActivity.isResumed) {
+          outcome = ChallengeOutcome.Failure("Monochrome playback check was interrupted")
+          break
+        }
+        val remaining = deadline - SystemClock.elapsedRealtime()
+        if (remaining <= 0L) break
+        outcome = results.poll(minOf(remaining, 250L), TimeUnit.MILLISECONDS)
+      }
+    } catch (_: InterruptedException) {
+      interrupted = true
+    }
+
+    mainHandler.post { closeAndCleanup() }
 
     return when (outcome) {
       is ChallengeOutcome.Token -> outcome.value
@@ -686,110 +731,18 @@ object MonochromeService {
         throw IllegalStateException("Monochrome playback check failed: ${outcome.message}")
       ChallengeOutcome.Cancelled ->
         throw IllegalStateException("Monochrome playback check was cancelled")
-      null -> throw IllegalStateException("Monochrome playback check timed out")
+      null ->
+        throw IllegalStateException(
+          if (interrupted) {
+            "Monochrome playback check was interrupted"
+          } else {
+            "Monochrome playback check timed out"
+          }
+        )
     }
   }
 
-  private fun challengeHtml(): String =
-    """
-    <!doctype html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <style>
-          html, body {
-            margin: 0;
-            background: transparent;
-            color: #f2f2f2;
-            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-          }
-          .card {
-            box-sizing: border-box;
-            padding: 20px;
-            border-radius: 18px;
-            background: ${challengeTheme.background};
-            border: 1px solid ${challengeTheme.border};
-            color: ${challengeTheme.foreground};
-          }
-          .title { font-size: 17px; font-weight: 650; }
-          .hint { margin-top: 8px; font-size: 13px; line-height: 1.45; color: ${challengeTheme.muted}; }
-          iframe {
-            display: block;
-            width: 100%;
-            height: 82px;
-            margin-top: 10px;
-            border: 0;
-            background: transparent;
-          }
-          button {
-            margin-top: 12px;
-            width: 100%;
-            padding: 11px 14px;
-            border-radius: 12px;
-            border: 1px solid ${challengeTheme.border};
-            background: ${challengeTheme.buttonBackground};
-            color: ${challengeTheme.buttonForeground};
-            font-size: 14px;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="card">
-          <div class="title">One-time playback check</div>
-          <div class="hint" id="status">
-            Verifying you are human…
-          </div>
-          <iframe
-            id="check"
-            src="$CHALLENGE_URL"
-            title="Monochrome playback check"
-            allow="private-state-token-issuance; private-state-token-redemption"
-          ></iframe>
-          <button onclick="SonariumChallenge.onCancel()">Cancel</button>
-        </div>
-        <script>
-          var statusEl = document.getElementById('status');
-          var frame = document.getElementById('check');
-          var retries = 0;
-          var setStatus = function (text) {
-            statusEl.textContent = text;
-          };
-          window.addEventListener('message', function (event) {
-            if (event.origin !== '$CHALLENGE_ORIGIN') return;
-            var data = event.data;
-            if (!data || data.type !== 'monochrome-challenge') return;
-            if (data.state === 'interactive') {
-              setStatus('Complete the check below to continue.');
-            } else if (data.state === 'idle') {
-              setStatus('Verifying you are human…');
-            } else if (data.state === 'done' && typeof data.token === 'string') {
-              setStatus('Starting playback…');
-              SonariumChallenge.onToken(data.token);
-            } else if (data.state === 'error') {
-              // Turnstile failures are often transient; reload once or twice
-              // instead of leaving the user staring at a blank dialog.
-              if (retries < 2) {
-                retries += 1;
-                setStatus('The check did not load. Retrying…');
-                frame.src = '$CHALLENGE_URL';
-              } else {
-                setStatus('The check could not load.');
-                SonariumChallenge.onError('challenge error');
-              }
-            }
-          });
-          frame.addEventListener('load', function () {
-            // Some Turnstile failures never report through postMessage.
-            setTimeout(function () {
-              if (statusEl.textContent !== 'Verifying you are human…') return;
-              setStatus('Still checking… This can take a few seconds.');
-            }, 8000);
-          });
-        </script>
-      </body>
-    </html>
-    """.trimIndent()
+  private fun challengeHtml(): String = MonochromeChallenge.buildHtml(challengeTheme)
 
   // ---------------------------------------------------------------------------
   // Helpers

@@ -10,6 +10,7 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "lint:fix": "turbo lint:fix",
+    "lint:changelog": "node scripts/check-changelog.mjs",
     "test": "turbo test",
     "test:coverage": "turbo test:coverage",
     "tauri": "pnpm --filter player tauri",

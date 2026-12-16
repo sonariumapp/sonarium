@@ -90,6 +90,7 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
           metadata.id,
           metadata.displayName,
           metadata.permissions,
+          { permissionsDeclared: loader.hasDeclaredPermissions() },
         );
         // A plugin with a broken entry can hang its TypeScript compile forever.
         // Time it out so one bad plugin cannot block startup or the rest of the

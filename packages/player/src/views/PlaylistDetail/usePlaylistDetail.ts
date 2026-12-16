@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 
 import type { PlaylistItem } from '@nuclearplayer/model';
 
+import { useStrictOfflineEnabled } from '../../hooks/useArtworkUrl';
 import { buildThumbnails } from '../../services/playlistFileService/buildThumbnails';
 import { usePlaylistStore } from '../../stores/playlistStore';
 
@@ -17,11 +18,12 @@ export const usePlaylistDetail = () => {
     loadPlaylist(playlistId);
   }, [playlistId, loadPlaylist]);
 
+  const strictOffline = useStrictOfflineEnabled();
   const items = playlist?.items ?? EMPTY_ITEMS;
   const tracks = useMemo(() => items.map((item) => item.track), [items]);
   const thumbnails = useMemo(
-    () => (playlist ? buildThumbnails(playlist) : []),
-    [playlist],
+    () => (playlist ? buildThumbnails(playlist, strictOffline) : []),
+    [playlist, strictOffline],
   );
 
   return { playlistId, playlist, items, tracks, thumbnails };

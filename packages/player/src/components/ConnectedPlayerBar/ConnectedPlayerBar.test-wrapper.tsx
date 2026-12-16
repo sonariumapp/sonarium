@@ -105,6 +105,12 @@ class QueueItemBuilder {
     return this;
   }
 
+  withError(error: string) {
+    this.item.status = 'error';
+    this.item.error = error;
+    return this;
+  }
+
   build(): QueueItem {
     return structuredClone(this.item);
   }
@@ -203,6 +209,15 @@ export const ConnectedPlayerBarWrapper = {
     },
     get placeholder() {
       return screen.queryByTestId('player-now-playing-placeholder');
+    },
+    get resolving() {
+      return screen.queryByTestId('player-now-playing-resolving');
+    },
+    get error() {
+      return screen.queryByTestId('player-now-playing-error');
+    },
+    async clickRetry() {
+      await user.click(screen.getByTestId('player-now-playing-retry'));
     },
     async clickTitle() {
       await user.click(screen.getByTestId('now-playing-title'));

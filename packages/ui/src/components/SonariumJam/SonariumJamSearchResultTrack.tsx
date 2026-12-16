@@ -3,7 +3,7 @@ import { FC } from 'react';
 
 import { pickArtwork, Track } from '@nuclearplayer/model';
 
-import { cn } from '../../utils';
+import { applyArtworkUrlFilter, cn } from '../../utils';
 import { formatTimeMillis } from '../../utils/time';
 
 const THUMBNAIL_SIZE = 48;
@@ -18,6 +18,7 @@ export const SonariumJamSearchResultTrack: FC<
   SonariumJamSearchResultTrackProps
 > = ({ track, onAdd, className }) => {
   const thumbnail = pickArtwork(track.artwork, 'thumbnail', THUMBNAIL_SIZE);
+  const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
   const primaryArtist = track.artists[0]?.name;
   const duration = formatTimeMillis(track.durationMs);
 
@@ -36,9 +37,9 @@ export const SonariumJamSearchResultTrack: FC<
       data-testid="jam-search-result-track"
     >
       <div className="border-border bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border-(length:--border-width)">
-        {thumbnail?.url ? (
+        {thumbnailUrl ? (
           <img
-            src={thumbnail.url}
+            src={thumbnailUrl}
             alt={track.title}
             className="size-full object-cover"
           />

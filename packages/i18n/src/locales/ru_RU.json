@@ -796,6 +796,7 @@
   },
   "playerBar": {
     "noTrackPlaying": "Трек не воспроизводится",
+    "resolving": "Поиск потока…",
     "shuffleOn": "Перемешивание: вкл.",
     "shuffleOff": "Перемешивание: выкл.",
     "repeatOff": "Повтор: выкл.",
@@ -999,6 +1000,8 @@
     },
     "streamPicker": {
       "title": "Switch audio stream",
+      "resolving": "Поиск потока…",
+      "playbackFailed": "Ошибка воспроизведения",
       "searchingAll": "Searching all streaming sources...",
       "searchAll": "Search All Streaming Sources",
       "playingOfflineTitle": "▶ Playing Offline Download (Local File)",
@@ -1007,7 +1010,11 @@
       "switched": "Switched stream: {{title}}",
       "failed": "Failed",
       "lossless": "Lossless",
-      "qualityLossless": "Lossless{{container}}"
+      "qualityLossless": "Lossless{{container}}",
+      "wrongVersion": "Не та версия",
+      "wrongVersionReported": "Жалоба на не ту версию отправлена",
+      "wrongVersionReportFailed": "Не удалось сообщить о не той версии",
+      "wrongVersionRemoved": "Не та версия удалена"
     },
     "downloads": {
       "title": "Downloads",

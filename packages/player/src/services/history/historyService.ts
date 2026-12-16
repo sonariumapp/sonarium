@@ -1,11 +1,11 @@
 import type { Track } from '@nuclearplayer/model';
-import { pickArtwork } from '@nuclearplayer/model';
 
 import { useHistoryStore } from '../../stores/historyStore';
 import { getSetting } from '../../stores/settingsStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { errorMessage } from '../../utils/errorMessage';
 import { secondsToMs } from '../../utils/time';
+import { pickArtwork } from '../artwork';
 import { eventBus } from '../eventBus';
 import { Logger } from '../logger';
 import type { PlayEventKind, TrackSnapshot } from '../tauri/bindings';

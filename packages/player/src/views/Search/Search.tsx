@@ -4,7 +4,6 @@ import { Search as SearchIcon } from 'lucide-react';
 import { FC, useEffect, useMemo, useRef } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
-import { pickArtwork } from '@nuclearplayer/model';
 import type {
   MetadataProvider,
   SearchResults,
@@ -22,6 +21,7 @@ import { ConnectedTrackTable } from '../../components/ConnectedTrackTable';
 import { ErrorState } from '../../components/ErrorState';
 import { useActiveProvider } from '../../hooks/useActiveProvider';
 import { haptic } from '../../services/androidMediaBridge';
+import { pickArtwork } from '../../services/artwork';
 import { metadataHost } from '../../services/metadataHost';
 import { STRICT_OFFLINE_SETTING_ID } from '../../services/privacyGuard';
 import {

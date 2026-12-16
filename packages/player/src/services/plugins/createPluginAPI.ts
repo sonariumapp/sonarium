@@ -21,18 +21,26 @@ import { streamingHost } from '../../services/streamingHost';
 import { createViewsHost } from '../../services/viewsHost';
 import { widgetRegistry } from '../../services/widgetRegistry';
 import { ytdlpHost } from '../../services/ytdlpHost';
+import { Logger } from '../logger';
 import {
   guardHost,
   parsePluginPermissions,
   requireUnrestrictedNetwork,
+  type ParsePluginPermissionOptions,
 } from './pluginPermissions';
 
 export const createPluginAPI = (
   pluginId: string,
   displayName: string,
   permissions: readonly string[] = [],
+  options?: ParsePluginPermissionOptions,
 ): NuclearPluginAPI => {
-  const capabilities = parsePluginPermissions(permissions);
+  const capabilities = parsePluginPermissions(permissions, options);
+  if (capabilities.legacy) {
+    Logger.plugins.warn(
+      `plugin ${pluginId} has no declared permissions; using legacy full access`,
+    );
+  }
 
   const guardedYtdlp = new Proxy(ytdlpHost, {
     get(target, property, receiver) {
@@ -48,12 +56,12 @@ export const createPluginAPI = (
   });
 
   const api: NuclearPluginAPI = new NuclearPluginAPI({
-    settingsHost: createPluginSettingsHost(pluginId, displayName),
+    settingsHost: createPluginSettingsHost(pluginId, displayName, capabilities),
     queueHost,
     providersHost,
     streamingHost,
     metadataHost,
-    httpHost: createPrivacyHttpHost(pluginId, httpHost, permissions),
+    httpHost: createPrivacyHttpHost(pluginId, httpHost, permissions, options),
     ytdlpHost: guardedYtdlp,
     favoritesHost: guardHost(
       favoritesHost,
