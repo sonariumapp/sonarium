@@ -3,6 +3,12 @@ name: Publish GitCafe release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish on GitCafe
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,5 +23,5 @@ jobs:
       - name: Publish GitCafe release
         env:
           GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: node scripts/publish-gitcafe-release.mjs
