@@ -31,6 +31,8 @@ export const TopListRow: FC<TopListRowProps> = ({
           <img
             src={imageUrl}
             alt={entry.label}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover"
           />
         ) : (

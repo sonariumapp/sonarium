@@ -20,6 +20,8 @@ export const TrackContextMenuHeader: FC<TrackContextMenuHeaderProps> = ({
         <img
           src={visibleCoverUrl}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="border-border size-16 border-r object-cover"
         />
       )}

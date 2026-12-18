@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AudioSource } from '@nuclearplayer/hifi';
 
+import {
+  getDiagnosticsState,
+  resetDiagnosticsForTesting,
+} from '../services/diagnostics';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -43,7 +47,13 @@ const queueItemWithLocalStream = (
   };
 };
 
-const Harness = ({ onEnd }: { onEnd?: () => void }) => {
+const Harness = ({
+  onEnd,
+  onError,
+}: {
+  onEnd?: () => void;
+  onError?: (error: Error) => void;
+}) => {
   const { src, status, seek, seekVersion } = useSoundStore();
   if (!src) {
     return null;
@@ -56,6 +66,7 @@ const Harness = ({ onEnd }: { onEnd?: () => void }) => {
       seekVersion={seekVersion}
       volume={100}
       onEnd={onEnd}
+      onError={onError}
     />
   );
 };
@@ -78,6 +89,7 @@ describe('NativeSound', () => {
   };
 
   beforeEach(() => {
+    resetDiagnosticsForTesting();
     bridge = {
       playbackSetQueue: vi.fn(),
       playbackSetSource: vi.fn(),
@@ -120,6 +132,7 @@ describe('NativeSound', () => {
 
   afterEach(() => {
     delete window.SonariumAndroid;
+    resetDiagnosticsForTesting();
   });
 
   it('rebuilds the native queue window when shuffle or repeat changes', () => {
@@ -275,6 +288,50 @@ describe('NativeSound', () => {
       });
     });
     expect(useSoundStore.getState().status).toBe('paused');
+  });
+
+  it('records native service start failures with URLs redacted', () => {
+    render(<Harness />);
+    act(() => {
+      window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+        type: 'state',
+        playing: false,
+        reason: 'background-start',
+        message:
+          'ForegroundServiceStartNotAllowedException: https://x.test/a?token=secret',
+      });
+    });
+    const failures = getDiagnosticsState().nativeFailures;
+    expect(failures[0]).toMatchObject({
+      kind: 'service',
+      code: 'background-start',
+      message:
+        'ForegroundServiceStartNotAllowedException: https://x.test/a?[REDACTED]',
+    });
+    expect(failures[0]?.message).not.toContain('secret');
+  });
+
+  it('records native playback failures with code and redacted message', () => {
+    const onError = vi.fn();
+    render(<Harness onError={onError} />);
+    act(() => {
+      window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+        type: 'error',
+        code: 'ERROR_CODE_IO_BAD_HTTP_STATUS',
+        message: 'failed https://stream.test/track?token=secret',
+      });
+    });
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'failed https://stream.test/track?token=secret',
+      }),
+    );
+    const failure = getDiagnosticsState().nativeFailures[0];
+    expect(failure).toMatchObject({
+      kind: 'playback',
+      code: 'ERROR_CODE_IO_BAD_HTTP_STATUS',
+      message: 'failed https://stream.test/track?[REDACTED]',
+    });
   });
 
   it('ignores an immediate ended event after a native auto-advance', () => {

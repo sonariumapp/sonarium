@@ -125,6 +125,8 @@ exports[`SonariumJamNowPlaying > (Snapshot) renders with cover art 1`] = `
       <img
         alt="Placeholder Song"
         class="size-full object-cover select-none"
+        decoding="async"
+        loading="lazy"
         src="https://example.com/cover.jpg"
       />
     </div>

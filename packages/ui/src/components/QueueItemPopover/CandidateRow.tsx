@@ -41,6 +41,8 @@ export const CandidateRow: FC<CandidateRowProps> = ({
         <img
           src={thumbnail}
           alt={candidate.title}
+          loading="lazy"
+          decoding="async"
           className="h-12 w-16 shrink-0 object-cover"
         />
       ) : (

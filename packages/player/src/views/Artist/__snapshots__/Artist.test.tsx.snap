@@ -822,6 +822,8 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                     <img
                       alt=""
                       class="h-full w-full scale-110 object-cover opacity-25 blur-2xl"
+                      decoding="async"
+                      loading="lazy"
                       src="https://img/cover.jpg"
                     />
                     <div
@@ -862,6 +864,8 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                       <img
                         alt="The Beatles avatar"
                         class="border-border shadow-shadow h-20 w-20 shrink-0 rounded-full border-(length:--border-width) object-cover md:h-24 md:w-24"
+                        decoding="async"
+                        loading="lazy"
                         src="https://img/avatar.jpg"
                       />
                       <div
@@ -1272,6 +1276,8 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                             <img
                               alt="John Lennon"
                               class="h-10 w-10 object-cover"
+                              decoding="async"
+                              loading="lazy"
                               src="https://img/similar1.jpg"
                             />
                             <span
@@ -1289,6 +1295,8 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                             <img
                               alt="Kurt Cobain"
                               class="h-10 w-10 object-cover"
+                              decoding="async"
+                              loading="lazy"
                               src="https://img/similar2.jpg"
                             />
                             <span
@@ -2654,6 +2662,8 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                     <img
                       alt="Deadmau5 avatar"
                       class="border-border shadow-shadow h-24 w-24 rounded-full border-(length:--border-width) object-cover"
+                      decoding="async"
+                      loading="lazy"
                       src="https://img/avatar.jpg"
                     />
                     <div
@@ -3257,6 +3267,8 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                             <img
                               alt="Skrillex"
                               class="h-10 w-10 object-cover"
+                              decoding="async"
+                              loading="lazy"
                               src="https://img/similar1.jpg"
                             />
                             <span

@@ -21,6 +21,8 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
               alt=""
               class="size-full object-cover select-none"
               data-testid="player-now-playing-thumbnail"
+              decoding="async"
+              loading="lazy"
               src="https://picsum.photos/48"
             />
           </div>
@@ -323,6 +325,8 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
               alt=""
               class="size-full object-cover select-none"
               data-testid="player-now-playing-thumbnail"
+              decoding="async"
+              loading="lazy"
               src="https://picsum.photos/48"
             />
           </div>
@@ -617,6 +621,8 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
                 alt=""
                 class="size-full object-cover select-none"
                 data-testid="player-now-playing-thumbnail"
+                decoding="async"
+                loading="lazy"
                 src="https://picsum.photos/48"
               />
             </div>

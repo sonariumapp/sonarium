@@ -20,17 +20,22 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(),
 }));
 
-const { downloadFileMock, cancelDownloadMock, fetchLyricsMock } = vi.hoisted(
-  () => ({
-    downloadFileMock: vi.fn(),
-    cancelDownloadMock: vi.fn(),
-    fetchLyricsMock: vi.fn(),
-  }),
-);
+const {
+  downloadFileMock,
+  cancelDownloadMock,
+  getFreeSpaceMock,
+  fetchLyricsMock,
+} = vi.hoisted(() => ({
+  downloadFileMock: vi.fn(),
+  cancelDownloadMock: vi.fn(),
+  getFreeSpaceMock: vi.fn(),
+  fetchLyricsMock: vi.fn(),
+}));
 
 vi.mock('../services/tauri/commands', () => ({
   downloadFile: downloadFileMock,
   cancelDownload: cancelDownloadMock,
+  getFreeSpace: getFreeSpaceMock,
 }));
 
 vi.mock('../services/mobileLyrics', () => ({
@@ -100,6 +105,7 @@ describe('downloadStore', () => {
     writeTextFileMock.mockResolvedValue(undefined);
     downloadFileMock.mockResolvedValue(undefined);
     cancelDownloadMock.mockResolvedValue(true);
+    getFreeSpaceMock.mockResolvedValue(null);
     fetchLyricsMock.mockResolvedValue(null);
     useDownloadStore.setState({
       items: {},
@@ -323,6 +329,124 @@ describe('downloadStore', () => {
     await useDownloadStore.getState().clearAllDownloads();
 
     expect(useDownloadStore.getState().downloadStates).toEqual({});
+  });
+
+  describe('low-space preflight', () => {
+    it('fails before downloading when the device does not have enough free space', async () => {
+      const track = makeDownloadableTrack('Low Space', 'Single');
+      const key = getTrackDownloadKey(track);
+      getFreeSpaceMock.mockResolvedValue(1024 * 1024);
+
+      await expect(
+        useDownloadStore.getState().downloadTrack(track),
+      ).resolves.toBe(false);
+
+      expect(downloadFileMock).not.toHaveBeenCalled();
+      const failed = useDownloadStore.getState().downloadStates[key];
+      expect(failed?.phase).toBe('failed');
+      expect(failed?.error).toMatch(/Not enough space/);
+      expect(failed?.error).toMatch(/Free up space or remove some downloads/);
+      expect(useDownloadStore.getState().items[key]).toBeUndefined();
+    });
+
+    it('does not start a batch download when total free space is too low', async () => {
+      const first = makeDownloadableTrack('Low Space', 'One');
+      const second = makeDownloadableTrack('Low Space', 'Two');
+      const firstKey = getTrackDownloadKey(first);
+      const secondKey = getTrackDownloadKey(second);
+      getFreeSpaceMock.mockResolvedValue(1024 * 1024);
+
+      await useDownloadStore.getState().downloadTracks([first, second]);
+
+      expect(downloadFileMock).not.toHaveBeenCalled();
+      const state = useDownloadStore.getState();
+      expect(state.isBatchDownloading).toBe(false);
+      expect(state.downloadStates[firstKey]).toBeUndefined();
+      expect(state.downloadStates[secondKey]).toBeUndefined();
+    });
+
+    it('still downloads when enough space is reported', async () => {
+      const track = makeDownloadableTrack('Room', 'Track');
+      const key = getTrackDownloadKey(track);
+      getFreeSpaceMock.mockResolvedValue(1024 * 1024 * 1024);
+
+      await expect(
+        useDownloadStore.getState().downloadTrack(track),
+      ).resolves.toBe(true);
+
+      expect(downloadFileMock).toHaveBeenCalledTimes(1);
+      expect(useDownloadStore.getState().items[key]).toBeDefined();
+    });
+
+    it('blocks a double-tapped download from starting twice', async () => {
+      const track = makeDownloadableTrack('Double', 'Tap');
+
+      const first = useDownloadStore.getState().downloadTrack(track);
+      const second = await useDownloadStore.getState().downloadTrack(track);
+      await first;
+
+      expect(second).toBe(false);
+      expect(downloadFileMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('download storage safety', () => {
+    it('never deletes imported local files or paths outside downloads', async () => {
+      const track = makeTrack('Local', 'File');
+      const key = getTrackDownloadKey(track);
+      useDownloadStore.setState({
+        items: {
+          [key]: downloadedInfo(track, {
+            fileName: 'local-user-song.flac',
+          }),
+        },
+      });
+
+      await useDownloadStore.getState().removeDownload(track);
+
+      expect(removeMock).not.toHaveBeenCalled();
+      expect(useDownloadStore.getState().items[key]).toBeUndefined();
+    });
+
+    it('skips path traversal names from corrupted download metadata', async () => {
+      const track = makeTrack('Corrupt', 'Path');
+      const key = getTrackDownloadKey(track);
+      useDownloadStore.setState({
+        items: {
+          [key]: downloadedInfo(track, {
+            fileName: '../local-user-song.flac',
+          }),
+        },
+      });
+
+      await useDownloadStore.getState().removeDownload(track);
+
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
+    it('clearAllDownloads removes only indexed download files', async () => {
+      const safeTrack = makeTrack('Safe', 'Download');
+      const localTrack = makeTrack('Local', 'User File');
+      const safeKey = getTrackDownloadKey(safeTrack);
+      const localKey = getTrackDownloadKey(localTrack);
+      useDownloadStore.setState({
+        items: {
+          [safeKey]: downloadedInfo(safeTrack),
+          [localKey]: downloadedInfo(localTrack, {
+            fileName: 'local-user-song.flac',
+          }),
+        },
+      });
+
+      await useDownloadStore.getState().clearAllDownloads();
+
+      expect(removeMock).toHaveBeenCalledTimes(1);
+      expect(removeMock).toHaveBeenCalledWith(
+        `downloads/${safeKey}.m4a`,
+        expect.objectContaining({ baseDir: expect.anything() }),
+      );
+      expect(useDownloadStore.getState().items).toEqual({});
+    });
   });
 
   it('does not mark a removed download as failed when play-time verification finishes late', async () => {

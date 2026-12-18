@@ -500,15 +500,16 @@ class DeviceSession:
         if native.get("state") != "PLAYING":
             return False
         # Media3/MediaSession can publish PLAYING while a stream is still
-        # buffering; wait for a real started audio track within the timeout.
+        # buffering, and a provider failover can briefly publish PAUSED before
+        # the next candidate starts. Wait for a real started audio track within
+        # the timeout instead of treating a transient pause as final.
         while time.time() < deadline:
-            if self.native().get("state") != "PLAYING":
-                return False
-            ui = self.ui_state()
-            audio = self.audio()
-            if not ui.get("spinner") and audio.get("state") == "started":
-                self.ensure_room_for_tests()
-                return True
+            if self.native().get("state") == "PLAYING":
+                ui = self.ui_state()
+                audio = self.audio()
+                if not ui.get("spinner") and audio.get("state") == "started":
+                    self.ensure_room_for_tests()
+                    return True
             time.sleep(0.3)
         return False
 

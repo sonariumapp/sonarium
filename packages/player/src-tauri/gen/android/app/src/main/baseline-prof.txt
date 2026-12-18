@@ -1,0 +1,72 @@
+# Hand-authored Baseline Profile rules for Sonarium's startup, playback and
+# UI paths. AGP merges these with dependency profiles from AARs and packages
+# the result as assets/dexopt/baseline.prof. Keep descriptors in sync with the
+# Kotlin sources; R8 rewrites the rules during release minification.
+
+# Cold start: Application/Activity creation, Tauri plugin setup, WebView boot
+# and the first WebView page requests.
+HSPLcom/sonarium/app/WryLifecycleObserver;->onCreate(Landroidx/lifecycle/LifecycleOwner;)V
+HSPLcom/sonarium/app/Rust;->onFirstActivityCreate()V
+HSPLcom/sonarium/app/Rust;->onFirstActivityCreateWry()V
+HSPLcom/sonarium/app/Rust;->onCreate(Lcom/sonarium/app/WryActivity;)V
+HSPLcom/sonarium/app/Rust;->onStart(Lcom/sonarium/app/WryActivity;)V
+HSPLcom/sonarium/app/Rust;->onResume(Lcom/sonarium/app/WryActivity;)V
+HSPLcom/sonarium/app/Rust;->onWindowFocusChanged(Lcom/sonarium/app/WryActivity;Z)V
+HSPLcom/sonarium/app/Rust;->onPageLoading(Ljava/lang/String;Ljava/lang/String;)V
+HSPLcom/sonarium/app/Rust;->onPageLoaded(Ljava/lang/String;Ljava/lang/String;)V
+HSPLcom/sonarium/app/TauriActivity;-><init>()V
+HSPLcom/sonarium/app/TauriActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/sonarium/app/TauriActivity;->onResume()V
+HSPLcom/sonarium/app/WryActivity;-><init>()V
+HSPLcom/sonarium/app/WryActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/sonarium/app/WryActivity;->onStart()V
+HSPLcom/sonarium/app/WryActivity;->onResume()V
+HSPLcom/sonarium/app/WryActivity;->onWindowFocusChanged(Z)V
+HSPLcom/sonarium/app/WryActivity;->setWebView(Lcom/sonarium/app/RustWebView;)V
+HSPLcom/sonarium/app/MainActivity;-><init>()V
+HSPLcom/sonarium/app/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/sonarium/app/MainActivity;->onWebViewCreate(Landroid/webkit/WebView;)V
+HSPLcom/sonarium/app/MainActivity;->onResume()V
+HSPLcom/sonarium/app/MainActivity;->applyRefreshRate()V
+HSPLcom/sonarium/app/MainActivity;->onPause()V
+HSPLcom/sonarium/app/MainActivity;->onStop()V
+HSPLcom/sonarium/app/RustWebView;-><init>(Landroid/content/Context;[Ljava/lang/String;Ljava/lang/String;)V
+HSPLcom/sonarium/app/RustWebView;->loadUrl(Ljava/lang/String;)V
+HSPLcom/sonarium/app/RustWebView;->loadUrl(Ljava/lang/String;Ljava/util/Map;)V
+HSPLcom/sonarium/app/RustWebView;->loadUrlMainThread(Ljava/lang/String;)V
+HSPLcom/sonarium/app/RustWebViewClient;-><init>(Lcom/sonarium/app/RustWebView;Landroid/content/Context;)V
+HSPLcom/sonarium/app/RustWebViewClient;->shouldInterceptRequest(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Landroid/webkit/WebResourceResponse;
+HSPLcom/sonarium/app/RustWebViewClient;->onPageStarted(Landroid/webkit/WebView;Ljava/lang/String;Landroid/graphics/Bitmap;)V
+HSPLcom/sonarium/app/RustWebViewClient;->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V
+
+# Playback and UI path: media session service lifecycle, JS bridge transport
+# calls, native ExoPlayer queue/DSP setup and widget updates.
+HSPLcom/sonarium/app/SonariumMediaService;-><init>()V
+HSPLcom/sonarium/app/SonariumMediaService;->onCreate()V
+HSPLcom/sonarium/app/SonariumMediaService;->onStartCommand(Landroid/content/Intent;II)I
+HSPLcom/sonarium/app/SonariumMediaService;->onGetSession(Landroidx/media3/session/MediaSession$ControllerInfo;)Landroidx/media3/session/MediaSession;
+HSPLcom/sonarium/app/SonariumMediaService;->createChannel()V
+HSPLcom/sonarium/app/SonariumMediaService;->goForeground(Landroid/app/Notification;)Z
+HSPLcom/sonarium/app/SonariumMediaService;->apply(Lcom/sonarium/app/SonariumMediaService$NowPlaying;)V
+HSPLcom/sonarium/app/SonariumMediaService;->dispatch(Ljava/lang/String;J)V
+HSPLcom/sonarium/app/SonariumMediaService;->loadArtwork(Ljava/lang/String;)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyLyrics(Ljava/lang/String;Ljava/lang/String;J)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeQueue(Ljava/lang/String;I)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeDsp(Ljava/lang/String;FF)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeReplayGain(F)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeLimiter(Z)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeUserVolume(F)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeSpeed(FZ)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativePreamp(F)V
+HSPLcom/sonarium/app/SonariumMediaService;->applyNativeVolume()V
+HSPLcom/sonarium/app/SonariumMediaService;->playNow()V
+HSPLcom/sonarium/app/SonariumMediaService;->pauseNow()V
+HSPLcom/sonarium/app/SonariumMediaService;->onDestroy()V
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackSetSource(Ljava/lang/String;D)V
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackSetQueue(Ljava/lang/String;I)V
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackPlay()V
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackPause()V
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackSeek(D)V
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackGetState()Ljava/lang/String;
+HSPLcom/sonarium/app/SonariumAndroidBridge;->playbackStop()V
+HSPLcom/sonarium/app/SonariumWidgetProvider;->onUpdate(Landroid/content/Context;Landroid/appwidget/AppWidgetManager;[I)V

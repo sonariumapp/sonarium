@@ -41,6 +41,8 @@ export const QueueItemCollapsed: FC<QueueItemProps> = ({
           <img
             src={thumbnailUrl}
             alt={track.title}
+            loading="lazy"
+            decoding="async"
             className={cn('h-full w-full object-cover', classes?.thumbnail)}
           />
         ) : (

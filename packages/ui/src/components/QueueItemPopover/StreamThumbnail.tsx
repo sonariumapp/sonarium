@@ -18,6 +18,8 @@ export const StreamThumbnail: FC<StreamThumbnailProps> = ({ candidate }) => {
         <img
           src={thumbnail}
           alt={candidate.title}
+          loading="lazy"
+          decoding="async"
           className="h-36 w-full object-cover"
         />
       ) : (

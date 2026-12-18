@@ -174,6 +174,12 @@ const searchRequests = new Map<
 const searchFailures = new Map<string, { error: unknown; expiresAt: number }>();
 const SEARCH_FAILURE_TTL_MS = 20_000;
 
+export const clearMonochromeProviderCaches = (): void => {
+  streamRequests.clear();
+  searchRequests.clear();
+  searchFailures.clear();
+};
+
 const searchOnce = async (
   query: string,
 ): Promise<Awaited<ReturnType<typeof monochromeHost.search>>> => {

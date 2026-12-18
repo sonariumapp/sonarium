@@ -83,6 +83,15 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = true
+            isShrinkResources = true
+            packaging {
+                resources {
+                    // Debug-only Kotlin/coroutines artifacts that R8 leaves as
+                    // raw resources; not used by the release app.
+                    excludes.add("DebugProbesKt.bin")
+                    excludes.add("kotlin-tooling-metadata.json")
+                }
+            }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -125,6 +134,9 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
+    // Installs the hand-authored Baseline Profile from src/main/baseline-prof.txt
+    // at runtime; AGP packages the merged rules into assets/dexopt/baseline.prof.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")

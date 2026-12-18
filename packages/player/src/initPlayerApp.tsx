@@ -4,11 +4,14 @@ import App from './App';
 import { initLogStream } from './hooks/useLogStream';
 import { applyThemeFromSettingsIfAny } from './services/advancedThemeService';
 import { initBridgeHandler } from './services/bridge/bridgeHandler';
+import { initCacheControl } from './services/cacheControl';
 import { registerBuiltInCoreSettings } from './services/coreSettings';
+import { initDiagnostics } from './services/diagnostics';
 import { initDiscordHandler } from './services/discordHandler';
 import { initDiscoveryService } from './services/discoveryService';
 import { installDynamicStyleAdoption } from './services/dynamicStyles';
 import { initHistoryService } from './services/history';
+import { initHistoryRetention } from './services/historyRetention';
 import { initHttpApiHandler } from './services/httpApi';
 import {
   applyLanguageFromSettings,
@@ -156,6 +159,7 @@ export const initPlayerApp = async (
   root: ReturnType<typeof import('react-dom/client').createRoot>,
 ) => {
   initLogStream();
+  initDiagnostics();
 
   // The theme scan only needs app storage, so overlap it with store hydration
   // instead of adding another serial step before the first paint.
@@ -168,6 +172,7 @@ export const initPlayerApp = async (
   restoreNativePlaybackState();
   startPlaybackPositionPersistence();
   await initNativeOfflineGate();
+  initCacheControl();
 
   // Nothing below depends on the order of the others, so do not make the
   // phone wait for each IPC round trip in turn.
@@ -176,6 +181,7 @@ export const initPlayerApp = async (
     initRemoteControl(),
     initPlaybackEventBridge(),
     initHistoryService(),
+    initHistoryRetention(),
     initLanguage(),
     initThemes(marketplaceThemes),
     ...(isAndroidRuntime() ? [] : [initDiscordHandler()]),

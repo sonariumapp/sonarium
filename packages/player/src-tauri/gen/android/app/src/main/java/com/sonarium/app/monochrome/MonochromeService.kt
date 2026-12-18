@@ -130,6 +130,11 @@ object MonochromeService {
   private val metaCache = LruCache<String, TimedEntry<TrackMeta>>(128)
   private val sessionLock = Any()
 
+  fun clearCaches() {
+    searchCache.evictAll()
+    metaCache.evictAll()
+  }
+
   // ---------------------------------------------------------------------------
   // Session
   // ---------------------------------------------------------------------------

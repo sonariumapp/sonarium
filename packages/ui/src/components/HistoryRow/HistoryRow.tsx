@@ -55,6 +55,8 @@ export const HistoryRow: FC<HistoryRowProps> = ({
           <img
             src={visibleArtworkUrl}
             alt={title}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover"
           />
         ) : (

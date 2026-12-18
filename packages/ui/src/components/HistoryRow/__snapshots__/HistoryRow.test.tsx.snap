@@ -113,6 +113,8 @@ exports[`HistoryRow > (Snapshot) renders with artwork and all actions 1`] = `
       <img
         alt="Paranoid Android"
         class="h-full w-full object-cover"
+        decoding="async"
+        loading="lazy"
         src="https://example.com/ok-computer.jpg"
       />
     </div>

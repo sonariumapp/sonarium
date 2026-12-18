@@ -169,7 +169,6 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     category: 'playback',
     kind: 'boolean',
     default: false,
-    hidden: true,
     widget: { type: 'toggle' },
   },
   {
@@ -182,6 +181,7 @@ export const CORE_SETTINGS: SettingDefinition[] = [
       { value: 'random', label: 'preferences.options.random' },
       { value: 'explore', label: 'preferences.options.explore' },
       { value: 'balanced', label: 'preferences.options.balanced' },
+      { value: 'smart', label: 'preferences.options.smartShuffle' },
     ],
     default: 'random',
     widget: { type: 'select' },
@@ -323,6 +323,22 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     kind: 'boolean',
     default: true,
     widget: { type: 'toggle' },
+  },
+  {
+    id: 'history.retentionDays',
+    title: 'preferences.history.retentionDays.title',
+    description: 'preferences.history.retentionDays.description',
+    category: 'history',
+    kind: 'enum',
+    options: [
+      { value: '0', label: 'preferences.history.retentionDays.keepForever' },
+      { value: '30', label: 'preferences.history.retentionDays.keep30' },
+      { value: '90', label: 'preferences.history.retentionDays.keep90' },
+      { value: '180', label: 'preferences.history.retentionDays.keep180' },
+      { value: '365', label: 'preferences.history.retentionDays.keep365' },
+    ],
+    default: '0',
+    widget: { type: 'select' },
   },
   {
     id: 'privacy.strictOffline',

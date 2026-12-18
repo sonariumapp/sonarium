@@ -53,6 +53,8 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
           <img
             src={thumbnailUrl}
             alt={track.title}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover"
           />
         ) : (

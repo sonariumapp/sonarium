@@ -6,6 +6,7 @@ import { stripResolutionState } from '@nuclearplayer/model';
 
 import { Logger } from '../../services/logger';
 import { playbackSettings } from '../../services/playbackSettings';
+import { shufflePickForItems } from '../../services/shufflePlayCounts';
 import { errorMessage } from '../../utils/errorMessage';
 import { PlayOrder } from './playOrder';
 import type { QueueStore } from './types';
@@ -27,10 +28,11 @@ const loadPlayOrder = async (
     new Set(playOrder).size === playOrder.length &&
     playOrder.every((id) => itemIdSet.has(id));
   if (!isValidPlayOrder) {
+    const currentItemId = state.items[state.currentIndex]?.id;
     const shuffled = PlayOrder.fromQueue(
       state.items,
       state.currentIndex,
-    ).shuffle();
+    ).shuffle(shufflePickForItems(state.items, currentItemId));
     return {
       playOrder: shuffled.itemIds,
       playCursor: shuffled.cursor,
@@ -122,6 +124,10 @@ export const withPersistence = <T extends unknown[]>(
     fn(...args);
     scheduleSave(get);
   };
+};
+
+export const persistQueue = (get: () => QueueStore): void => {
+  scheduleSave(get);
 };
 
 export const createPersistenceSlice: StateCreator<

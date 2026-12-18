@@ -89,6 +89,7 @@ jobs:
               exit 1
             fi
           done
+          node scripts/check-apk.mjs "$APK" --no-budget
           ABIS="$(printf '%s\n' "$LIBS" | paste -sd, -)"
           HEAD_COMMIT="$(git rev-parse HEAD)"
           export SIGNER_SHA256 VERSION_CODE ABIS HEAD_COMMIT

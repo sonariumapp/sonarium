@@ -343,6 +343,22 @@ class SonariumAndroidBridge(
 
 
   @JavascriptInterface
+  fun isCrashMarkerEnabled(): Boolean =
+    SonariumDiagnostics.isEnabled(context)
+
+  @JavascriptInterface
+  fun getCrashMarker(): String =
+    SonariumDiagnostics.getMarkerJson(context)
+
+  @JavascriptInterface
+  fun clearCrashMarker(): String =
+    SonariumDiagnostics.clearMarker(context)
+
+  @JavascriptInterface
+  fun setCrashMarkerEnabled(enabled: Boolean): String =
+    SonariumDiagnostics.setEnabled(context, enabled)
+
+  @JavascriptInterface
   fun savePublicLog(fileName: String, content: String): String {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
       return "ERROR: android 10 or newer is required for the public log folder"
@@ -553,6 +569,62 @@ class SonariumAndroidBridge(
     } catch (e: Exception) {
       Log.w("SonariumBridge", "scanLocalMusic failed: ${e.message}")
       "[]"
+    }
+  }
+
+  @JavascriptInterface
+  fun getStorageInfo(): String {
+    return try {
+      JSONObject()
+        .put("cacheDirBytes", CacheBudget.sizeBytes(context.cacheDir))
+        .put("webViewCacheBytes", SonariumCacheManager.webViewCacheBytes(context))
+        .put("localFilesBytes", localAudioSizeBytes())
+        .toString()
+    } catch (_: Throwable) {
+      "{}"
+    }
+  }
+
+  @JavascriptInterface
+  fun clearCaches(): String {
+    return try {
+      MainActivity.current?.clearCachesNow()
+      SonariumMediaService.trimMemory(context, 80)
+      com.sonarium.app.youtube.YoutubeService.clearCaches()
+      com.sonarium.app.monochrome.MonochromeService.clearCaches()
+      SonariumWidgetProvider.clearArtworkCache()
+      "OK"
+    } catch (_: Throwable) {
+      "ERROR"
+    }
+  }
+
+  private fun localAudioSizeBytes(): Long {
+    return try {
+      val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+      } else {
+        @Suppress("DEPRECATION")
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+      }
+      var total = 0L
+      context.contentResolver.query(
+        collection,
+        arrayOf(MediaStore.Audio.Media.SIZE),
+        "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+        null,
+        null,
+      )?.use { cursor ->
+        val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+        while (cursor.moveToNext()) {
+          if (!cursor.isNull(sizeColumn)) {
+            total += cursor.getLong(sizeColumn).coerceAtLeast(0L)
+          }
+        }
+      }
+      total
+    } catch (_: Throwable) {
+      -1L
     }
   }
 

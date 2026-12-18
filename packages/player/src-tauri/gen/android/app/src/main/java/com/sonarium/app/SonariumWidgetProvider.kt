@@ -29,6 +29,10 @@ class SonariumWidgetProvider : AppWidgetProvider() {
     @Volatile private var lastIsPlaying: Boolean = false
     @Volatile private var lastArt: Bitmap? = null
 
+    fun clearArtworkCache() {
+      lastArt = null
+    }
+
     fun updateAll(
       context: Context,
       title: String,

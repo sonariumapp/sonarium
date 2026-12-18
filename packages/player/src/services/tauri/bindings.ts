@@ -13,6 +13,7 @@ export const commands = {
     __TAURI_INVOKE<null>('download_file', { url, destPath, downloadId }),
   cancelDownload: (downloadId: string) =>
     __TAURI_INVOKE<boolean>('cancel_download', { downloadId }),
+  freeSpace: () => __TAURI_INVOKE<number>('free_space'),
   sha256File: (path: string) => __TAURI_INVOKE<string>('sha256_file', { path }),
   httpFetch: (request: HttpRequest_Deserialize) =>
     __TAURI_INVOKE<HttpResponse>('http_fetch', { request }),
@@ -77,6 +78,11 @@ export const commands = {
       range,
       limit,
     }),
+  historyPruneBefore: (cutoff: number) =>
+    __TAURI_INVOKE<number>('history_prune_before', { cutoff }),
+  storageBreakdown: () => __TAURI_INVOKE<StorageBreakdown>('storage_breakdown'),
+  storageClearCache: () =>
+    __TAURI_INVOKE<StorageClearResult>('storage_clear_cache'),
 };
 
 /* Types */
@@ -412,4 +418,16 @@ export type YtdlpThumbnail_Serialize = {
   url: string;
   width: number | null;
   height: number | null;
+};
+
+export type StorageBreakdown = {
+  cacheBytes: number;
+  downloadsBytes: number;
+  historyBytes: number;
+  pluginsBytes: number;
+};
+
+export type StorageClearResult = {
+  removedBytes: number;
+  removedFiles: number;
 };

@@ -20,6 +20,10 @@ const providerCache = new Map<
   { expiresAt: number; response: HttpResponseData }
 >();
 
+export const clearProviderCache = (): void => {
+  providerCache.clear();
+};
+
 const rewriteLegacyProviderUrl = (url: string): string => {
   if (!url.startsWith(`${MONOCHROME_LEGACY_HOST}/`)) {
     return url;

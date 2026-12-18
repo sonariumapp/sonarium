@@ -46,6 +46,8 @@ export const SonariumJamNowPlaying: FC<SonariumJamNowPlayingProps> = ({
           <img
             src={visibleCoverUrl}
             alt={title}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover select-none"
           />
         ) : (

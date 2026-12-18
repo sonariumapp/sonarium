@@ -68,6 +68,8 @@ export const ArtistSimilarArtists: FC<ArtistSimilarArtistsProps> = ({
                     <img
                       src={avatar.url}
                       alt={artist.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-10 w-10 object-cover"
                     />
                   )}

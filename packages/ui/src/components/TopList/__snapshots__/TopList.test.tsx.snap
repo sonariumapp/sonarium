@@ -26,6 +26,8 @@ exports[`TopList > (Snapshot) renders a list of albums with their artists 1`] = 
           <img
             alt="Before Today"
             class="h-full w-full object-cover"
+            decoding="async"
+            loading="lazy"
             src="https://example.com/before-today.jpg"
           />
         </div>
@@ -158,6 +160,8 @@ exports[`TopList > (Snapshot) renders a list of artists 1`] = `
           <img
             alt="John Maus"
             class="h-full w-full object-cover"
+            decoding="async"
+            loading="lazy"
             src="https://example.com/maus.jpg"
           />
         </div>
@@ -262,6 +266,8 @@ exports[`TopList > (Snapshot) renders a list of artists 1`] = `
           <img
             alt="Swans"
             class="h-full w-full object-cover"
+            decoding="async"
+            loading="lazy"
             src="https://example.com/swans.jpg"
           />
         </div>

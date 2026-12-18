@@ -58,6 +58,8 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
           <img
             src={cover.url}
             alt=""
+            loading="lazy"
+            decoding="async"
             className="h-full w-full scale-110 object-cover opacity-25 blur-2xl"
           />
           <div className="bg-background/60 absolute inset-0" />
@@ -77,6 +79,8 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
               className="border-border shadow-shadow h-20 w-20 shrink-0 rounded-full border-(length:--border-width) object-cover md:h-24 md:w-24"
               src={avatar.url}
               alt={`${artist.name} avatar`}
+              loading="lazy"
+              decoding="async"
             />
           )}
           <div className="min-w-0 flex-1 pr-10 md:pr-0">

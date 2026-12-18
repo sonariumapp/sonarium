@@ -13,6 +13,8 @@ exports[`SonariumJamSearchResultTrack > (Snapshot) renders a full track 1`] = `
       <img
         alt="Placeholder Song"
         class="size-full object-cover"
+        decoding="async"
+        loading="lazy"
         src="https://example.com/cover.jpg"
       />
     </div>

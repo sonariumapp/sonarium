@@ -853,7 +853,23 @@
     "saveNowButton": "Save now",
     "publicLogsSaved": "Logs copied to Documents/sonarium-logs",
     "publicLogsRemoved": "Public logs removed",
-    "publicLogsEnableHint": "Enable \"Save logs to Documents/sonarium-logs\" first to create the folder"
+    "publicLogsEnableHint": "Enable \"Save logs to Documents/sonarium-logs\" first to create the folder",
+    "shareButton": "Share redacted logs",
+    "shareTitle": "Sonarium logs",
+    "shareSuccess": "Logs copied to clipboard",
+    "diagnostics": {
+      "title": "local diagnostics",
+      "localOnly": "Kept on this device only. Nothing is sent automatically; sharing happens only when you choose it.",
+      "crashMarkerLabel": "Record crash and ANR markers locally",
+      "crashMarkerDescription": "Stores only the time, type and redacted failure message of the last unexpected exit or frozen UI. Turn it off to remove the marker.",
+      "markerCrash": "crash detected in the last session",
+      "markerAnr": "UI freeze (ANR) detected in the last session",
+      "clearMarker": "Clear marker",
+      "nativeFailuresTitle": "native playback failures",
+      "nativePlayback": "playback",
+      "nativeService": "service",
+      "clearNativeFailures": "Clear failures"
+    }
   },
   "remote": {
     "connecting": {

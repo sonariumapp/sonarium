@@ -71,7 +71,9 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 import { ensureDir } from '../utils/path';
 import { AudioDspPanel } from './AudioDspPanel';
+import { ClearQueueDialog } from './ClearQueueDialog';
 import { LiveLyricTicker } from './LiveLyricTicker';
+import { RemoveDownloadDialog } from './RemoveDownloadDialog';
 import { StreamPicker } from './StreamPicker';
 
 const formatSeconds = (sec: number): string => {
@@ -449,6 +451,9 @@ export const MobileAndroidShell: FC = () => {
   const dkmaVendorLabel =
     dkmaVendor.charAt(0).toUpperCase() + dkmaVendor.slice(1);
   const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
+  const [clearQueueOpen, setClearQueueOpen] = useState(false);
+  const [removeDownloadTarget, setRemoveDownloadTarget] =
+    useState<Track | null>(null);
   const setOfflineDrawerOpen = useMobileEnhancementsStore(
     (s) => s.setOfflineDrawerOpen,
   );
@@ -1032,6 +1037,7 @@ export const MobileAndroidShell: FC = () => {
                 <img
                   src={miniCoverUrl}
                   alt=""
+                  loading="lazy"
                   decoding="async"
                   className="size-full object-cover"
                 />
@@ -1555,7 +1561,7 @@ export const MobileAndroidShell: FC = () => {
                         </button>
                         <button
                           className="text-accent-red relative flex size-11 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1 after:rounded-full after:content-[''] active:scale-90"
-                          onClick={() => void removeDownload(synthTrack)}
+                          onClick={() => setRemoveDownloadTarget(synthTrack)}
                           aria-label={t('common.removeDownload')}
                         >
                           <Trash2 size={15} />
@@ -1722,6 +1728,8 @@ export const MobileAndroidShell: FC = () => {
                         <img
                           src={coverUrl}
                           alt=""
+                          loading="lazy"
+                          decoding="async"
                           className="size-full object-cover"
                         />
                       ) : (
@@ -1878,7 +1886,7 @@ export const MobileAndroidShell: FC = () => {
                               return;
                             }
                             if (isTrackDownloaded) {
-                              void removeDownload(track);
+                              setRemoveDownloadTarget(track);
                             } else {
                               void downloadTrack(track);
                             }
@@ -2069,7 +2077,7 @@ export const MobileAndroidShell: FC = () => {
                 </button>
                 <button
                   className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg bg-black/25 px-3 text-xs font-bold active:scale-95"
-                  onClick={clearQueue}
+                  onClick={() => setClearQueueOpen(true)}
                   aria-label={t('common.clearQueue')}
                 >
                   <Trash2 size={13} />
@@ -2176,6 +2184,29 @@ export const MobileAndroidShell: FC = () => {
           <Dialog.Close>{t('common.close')}</Dialog.Close>
         </Dialog.Actions>
       </Dialog.Root>
+
+      <ClearQueueDialog
+        isOpen={clearQueueOpen}
+        itemCount={queueItems.length}
+        onClose={() => setClearQueueOpen(false)}
+        onConfirm={() => {
+          setClearQueueOpen(false);
+          clearQueue();
+        }}
+      />
+
+      <RemoveDownloadDialog
+        isOpen={removeDownloadTarget !== null}
+        trackTitle={removeDownloadTarget?.title}
+        onClose={() => setRemoveDownloadTarget(null)}
+        onConfirm={async () => {
+          const target = removeDownloadTarget;
+          setRemoveDownloadTarget(null);
+          if (target) {
+            await removeDownload(target);
+          }
+        }}
+      />
 
       <Dialog.Root
         isOpen={clearDownloadsOpen}

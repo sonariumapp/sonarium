@@ -2,6 +2,7 @@ package com.sonarium.app
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -21,6 +22,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.sonarium.app.monochrome.MonochromeService
+import com.sonarium.app.youtube.YoutubeService
 import kotlin.math.sqrt
 import org.woheller69.freeDroidWarn.FreeDroidWarn
 
@@ -39,6 +42,14 @@ class MainActivity : TauriActivity() {
   private var shakeEnabled = false
   private var shakeThresholdG = 2.6f
   private var lastShakeAtMs = 0L
+
+  private val storageLowReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == Intent.ACTION_DEVICE_STORAGE_LOW) {
+        SonariumCacheManager.trimIfNeeded(applicationContext, appWebView, "low-storage")
+      }
+    }
+  }
 
   private val powerSaveReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -154,6 +165,12 @@ class MainActivity : TauriActivity() {
       IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
       ContextCompat.RECEIVER_NOT_EXPORTED,
     )
+    ContextCompat.registerReceiver(
+      this,
+      storageLowReceiver,
+      IntentFilter(Intent.ACTION_DEVICE_STORAGE_LOW),
+      ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
     val mediaPermission =
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Manifest.permission.READ_MEDIA_AUDIO
@@ -212,6 +229,7 @@ class MainActivity : TauriActivity() {
       ),
       "SonariumAndroid",
     )
+    SonariumCacheManager.trimIfNeeded(applicationContext, webView, "startup")
     SonariumMediaService.actionListener = { action, positionMs ->
       runOnUiThread {
         appWebView?.evaluateJavascript(
@@ -265,6 +283,45 @@ class MainActivity : TauriActivity() {
     // VISIBLE here; that makes the window visible to SurfaceFlinger but not
     // focusable to InputDispatcher.
     appWebView?.resumeTimers()
+    SonariumCacheManager.trimIfNeeded(applicationContext, appWebView, "background")
+  }
+
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    if (level < ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {
+      return
+    }
+    SonariumMediaService.trimMemory(applicationContext, level)
+    YoutubeService.clearCaches()
+    MonochromeService.clearCaches()
+    SonariumWidgetProvider.clearArtworkCache()
+    try {
+      appWebView?.evaluateJavascript(
+        "window.__SONARIUM_TRIM_MEMORY__ && window.__SONARIUM_TRIM_MEMORY__($level)",
+        null,
+      )
+    } catch (_: Throwable) {
+      // WebView may be tearing down.
+    }
+    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+      SonariumCacheManager.trimIfNeeded(
+        applicationContext,
+        appWebView,
+        "trim-memory-$level",
+      )
+    }
+  }
+
+  fun clearCachesNow() {
+    SonariumCacheManager.clearWebViewCaches(appWebView)
+    CacheBudget.trimToBudget(applicationContext.cacheDir, 0L)
+    SonariumMediaService.trimMemory(
+      applicationContext,
+      ComponentCallbacks2.TRIM_MEMORY_COMPLETE,
+    )
+    YoutubeService.clearCaches()
+    MonochromeService.clearCaches()
+    SonariumWidgetProvider.clearArtworkCache()
   }
 
   override fun onDestroy() {
@@ -275,6 +332,11 @@ class MainActivity : TauriActivity() {
     }
     try {
       unregisterReceiver(powerSaveReceiver)
+    } catch (_: Throwable) {
+      // Already unregistered.
+    }
+    try {
+      unregisterReceiver(storageLowReceiver)
     } catch (_: Throwable) {
       // Already unregistered.
     }

@@ -34,6 +34,8 @@ export const PlayerBarNowPlaying: FC<PlayerBarNowPlayingProps> = ({
           <img
             src={visibleCoverUrl}
             alt=""
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover select-none"
             data-testid="player-now-playing-thumbnail"
           />

@@ -41,6 +41,8 @@ export const SonariumJamSearchResultTrack: FC<
           <img
             src={thumbnailUrl}
             alt={track.title}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover"
           />
         ) : (

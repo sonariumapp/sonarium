@@ -164,6 +164,14 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pendingPreservePitch = true
     @Volatile private var pendingPreampDb = 0f
 
+    private fun stateFailureJson(reason: String, message: String): String =
+      JSONObject()
+        .put("type", "state")
+        .put("playing", false)
+        .put("reason", reason)
+        .put("message", SonariumDiagnostics.redactText(message))
+        .toString()
+
     private fun start(context: Context, forPlayback: Boolean): Boolean {
       if (instance != null) return true
       if (!forPlayback) return false
@@ -187,9 +195,11 @@ class SonariumMediaService : MediaSessionService() {
           pendingPlay = false
           pending = pending?.copy(isPlaying = false)
         }
-        eventListener?.invoke(
-          "{\"type\":\"state\",\"playing\":false,\"reason\":\"background-start\"}",
-        )
+        val detail = buildString {
+          append(error.javaClass.simpleName)
+          error.message?.let { append(": ").append(it) }
+        }
+        eventListener?.invoke(stateFailureJson("background-start", detail))
         false
       }
     }
@@ -385,6 +395,15 @@ class SonariumMediaService : MediaSessionService() {
       }
       svc?.let { service -> service.mainHandler.post { service.shutdown() } }
         ?: context.stopService(Intent(context, SonariumMediaService::class.java))
+    }
+
+    fun trimMemory(context: Context, level: Int) {
+      val svc = instance
+      if (svc != null) {
+        svc.mainHandler.post { svc.dropDecodedArtwork() }
+      }
+      SonariumWidgetProvider.clearArtworkCache()
+      Log.i("SonariumMediaService", "trimMemory level=$level")
     }
 
     private fun ensureStarted(context: Context): SonariumMediaService? {
@@ -1246,6 +1265,11 @@ class SonariumMediaService : MediaSessionService() {
         mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
       }
     }
+  }
+
+  private fun dropDecodedArtwork() {
+    artwork = null
+    artworkUrl = null
   }
 
   private fun acquireWakeLock() {
@@ -2136,7 +2160,16 @@ class SonariumMediaService : MediaSessionService() {
         } catch (_: Exception) {}
       }
       refreshSnapshot()
-      emit("state", "playing" to false, "reason" to "background-start")
+      val detail = buildString {
+        append(error.javaClass.simpleName)
+        error.message?.let { append(": ").append(it) }
+      }
+      emit(
+        "state",
+        "playing" to false,
+        "reason" to "background-start",
+        "message" to SonariumDiagnostics.redactText(detail),
+      )
       stopSelf()
       return false
     }

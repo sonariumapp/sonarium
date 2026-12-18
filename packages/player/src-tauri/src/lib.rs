@@ -20,6 +20,7 @@ pub mod pagination;
 pub mod profile;
 pub mod registry_sign;
 mod setup;
+pub mod storage;
 pub mod stream_server;
 #[cfg(windows)]
 mod win_mixer;
@@ -59,6 +60,7 @@ macro_rules! specta_commands {
                 commands::extract_zip,
                 commands::download_file,
                 commands::cancel_download,
+                commands::free_space,
                 commands::sha256_file,
                 http::http_fetch,
                 offline::set_strict_offline,
@@ -84,6 +86,9 @@ macro_rules! specta_commands {
                 history::commands::history_top_artists,
                 history::commands::history_top_albums,
                 history::commands::history_top_tracks,
+                history::commands::history_prune_before,
+                storage::storage_breakdown,
+                storage::storage_clear_cache,
                 $($desktop)*
             ],
         )
@@ -189,8 +194,19 @@ pub fn run() {
         .manage(profile::DefaultIdentifier(default_identifier))
         .manage(commands::DownloadRegistry::default())
         .setup(move |app| {
+            use tauri::Manager;
             if let Some(name) = &profile {
                 log::info!("Using profile {name}");
+            }
+            if let Ok(root) = app.path().app_data_dir() {
+                let swept = storage::sweep_stale_temp_files(&root);
+                if swept.removed_files > 0 {
+                    log::info!(
+                        "[storage] Swept {} stale temp files ({} bytes)",
+                        swept.removed_files,
+                        swept.removed_bytes
+                    );
+                }
             }
             offline::sync_from_settings(app.handle());
             logging::mark_startup_complete();

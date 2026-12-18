@@ -35,6 +35,8 @@ export const SonariumJamQueueItem = forwardRef<
           <img
             src={thumbnailUrl}
             alt={item.track.title}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover"
           />
         ) : (

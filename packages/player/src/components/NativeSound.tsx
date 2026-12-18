@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import type { SoundProps } from '@nuclearplayer/hifi';
 
+import { recordNativeFailure } from '../services/diagnostics';
+import { Logger } from '../services/logger';
 import {
   getPreampDb,
   isBitPerfectMode,
@@ -338,6 +340,18 @@ export const NativeSound: React.FC<SoundProps> = ({
           handlers.onEnd?.();
           break;
         case 'state':
+          if (event.reason === 'background-start') {
+            const message =
+              event.message || 'Native playback service could not start';
+            recordNativeFailure({
+              kind: 'service',
+              code: 'background-start',
+              message,
+            });
+            void Logger.playback.error(
+              `Native playback service failure: ${message}`,
+            );
+          }
           // A pause caused by another app taking audio focus is temporary;
           // mirroring it as a user pause would cancel the delayed focus
           // request that resumes playback when the other app finishes.
@@ -371,6 +385,11 @@ export const NativeSound: React.FC<SoundProps> = ({
           break;
         case 'error':
           clearPlayConfirmTimer();
+          recordNativeFailure({
+            kind: 'playback',
+            code: event.code,
+            message: event.message || event.code || 'Playback error',
+          });
           handlers.onError?.(
             new Error(event.message || event.code || 'Playback error'),
           );

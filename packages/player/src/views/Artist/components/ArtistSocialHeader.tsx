@@ -120,6 +120,8 @@ export const ArtistSocialHeader: FC<ArtistSocialHeaderProps> = ({
             className="border-border shadow-shadow h-24 w-24 rounded-full border-(length:--border-width) object-cover"
             src={avatar.url}
             alt={`${stats.name} avatar`}
+            loading="lazy"
+            decoding="async"
           />
         )}
         <div className="flex flex-col gap-1">

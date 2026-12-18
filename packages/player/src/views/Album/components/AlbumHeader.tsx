@@ -65,6 +65,8 @@ export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
         <img
           src={cover.url}
           alt={album.title}
+          loading="lazy"
+          decoding="async"
           className="border-border shadow-shadow h-48 w-48 rounded-md border-(length:--border-width) object-cover select-none md:h-60 md:w-60"
         />
       )}

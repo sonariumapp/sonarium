@@ -73,6 +73,8 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
         <img
           src={cover.url}
           alt={album.title}
+          loading="lazy"
+          decoding="async"
           className="border-border shadow-shadow mx-auto aspect-square w-full max-w-[220px] rounded-md border-(length:--border-width) object-cover select-none"
         />
       )}

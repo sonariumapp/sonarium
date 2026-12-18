@@ -13,6 +13,8 @@ exports[`SonariumJamQueueItem > (Snapshot) renders a current item with cover art
       <img
         alt="Placeholder Song"
         class="size-full object-cover"
+        decoding="async"
+        loading="lazy"
         src="https://example.com/cover.jpg"
       />
     </div>
@@ -113,6 +115,8 @@ exports[`SonariumJamQueueItem > (Snapshot) renders a remove button 1`] = `
       <img
         alt="Placeholder Song"
         class="size-full object-cover"
+        decoding="async"
+        loading="lazy"
         src="https://example.com/cover.jpg"
       />
     </div>

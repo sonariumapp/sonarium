@@ -181,3 +181,39 @@ copy of the file.
 - the checksum authenticates the file you downloaded, not the build. provenance
   and the signer digest are what tie it to the repository and the maintainer's
   key.
+
+## f-droid
+
+F-Droid builds are a separate signing and install lineage from the GitHub and
+GitCafe release APKs above. the recipe lives in
+`fdroid/metadata/com.sonarium.app.yml` and the submission notes in
+`fdroid/fdroiddata-submission.md`. nothing has been submitted to F-Droid and
+no F-Droid build has been run.
+
+- the recipe pins the peeled `v1.0.5` tag commit
+  (`5130e5fff841e41cc1106f0a000d0a25f00bd3f7`, versionName `1.0.5`,
+  versionCode `1000050`) and builds the `foss` flavor:
+  `cargo tauri android build --apk --target aarch64 armv7 --flavor foss`.
+- the `foss` flavor has no self-updater and no `REQUEST_INSTALL_PACKAGES`
+  permission. it is built without upstream signing env vars, so the output is
+  unsigned and F-Droid signs it with the F-Droid key.
+- the GitHub/GitCafe release APK is built by
+  `.github/workflows/release-android.yml` with the `github` flavor and the
+  Sonarium release key, certificate SHA-256
+  `c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6`.
+  the two APKs have different signatures and cannot update each other in
+  place; switching channels requires uninstalling and reinstalling. do not
+  publish F-Droid builds from the GitHub/GitCafe release key flow.
+- the reproducible-build requirements are the same chain described above:
+  same tag commit, lockfiles, toolchain versions and build flags. the recipe
+  pins node 24, pnpm 12.0.0, tauri-cli 2.13.0, NDK 28.2.13676358, Gradle
+  8.14.3, AGP 8.11.0 and Kotlin 1.9.25; rustup `stable`, the runner-provided
+  SDK build-tools and the F-Droid buildserver image are not pinned.
+- byte-identical output is not achieved or promised yet. `SOURCE_DATE_EPOCH`
+  normalization, deterministic zip ordering/timestamps and a pinned rustc are
+  prerequisites for reproducible F-Droid verification. `Binaries:` is not
+  set; add it only after a reproducible `foss` build exists and has been
+  compared against the F-Droid build.
+- 1.0.6 has no tag and no release. its work stays on `dev`; do not add a
+  1.0.6 recipe entry or bump version metadata before the maintainer approves
+  and tags it.

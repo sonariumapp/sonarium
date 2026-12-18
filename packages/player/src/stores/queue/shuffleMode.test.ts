@@ -32,6 +32,7 @@ describe('shuffleWeight', () => {
     expect(shuffleWeight(3, 'balanced')).toBeGreaterThan(
       shuffleWeight(3, 'explore'),
     );
+    expect(shuffleWeight(3, 'smart')).toBe(shuffleWeight(3, 'balanced'));
   });
 });
 
@@ -103,7 +104,7 @@ describe('weightedShufflePick', () => {
 
   it('returns a permutation of the input for every mode', () => {
     const counts = playCountsFrom({ a: 0, b: 3, c: 12, d: 1 });
-    for (const mode of ['random', 'explore', 'balanced'] as const) {
+    for (const mode of ['random', 'explore', 'balanced', 'smart'] as const) {
       const picked = weightedShufflePick(
         counts,
         mode,

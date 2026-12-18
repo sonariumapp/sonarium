@@ -54,6 +54,11 @@ object YoutubeService {
   private val streamCache =
     LruCache<String, TimedEntry<Map<String, Any?>>>(STREAM_CACHE_SIZE)
 
+  fun clearCaches() {
+    searchCache.evictAll()
+    streamCache.evictAll()
+  }
+
   @Volatile private var initialized = false
 
   @Synchronized

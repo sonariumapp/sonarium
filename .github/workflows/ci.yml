@@ -171,3 +171,71 @@ jobs:
       - name: Run Kotlin unit tests
         working-directory: packages/player/src-tauri/gen/android
         run: ./gradlew :app:testUniversalGithubDebugUnitTest --console=plain
+
+  apk-budget:
+    name: Android release APK checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup JS
+        uses: ./.github/actions/setup-js
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+
+      - name: Install Android NDK
+        run: sdkmanager "ndk;28.2.13676358"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (pinned branch commit)
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: packages/player/src-tauri -> target
+          key: android-release-ci-${{ hashFiles('packages/player/src-tauri/Cargo.lock') }}
+          cache-on-failure: true
+
+      - name: Cache Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Install Tauri CLI deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf
+
+      - name: Build unsigned universal release APK
+        run: pnpm --filter @nuclearplayer/player tauri android build --apk --target aarch64 armv7
+
+      - name: Check APK size, ABIs, trimming and baseline profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find packages/player/src-tauri/gen/android/app/build/outputs/apk -type f -name 'Sonarium-*-universalGithub-release.apk' -print -quit)"
+          if [ -z "${APK:-}" ] || [ ! -f "$APK" ]; then
+            echo "::error::No universal release APK was produced."
+            exit 1
+          fi
+          node scripts/check-apk.mjs "$APK" --report apk-report.json
+
+      - name: Upload APK check report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-report
+          path: apk-report.json
+          if-no-files-found: ignore
+          retention-days: 30

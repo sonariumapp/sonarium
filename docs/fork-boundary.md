@@ -34,7 +34,7 @@ these are the parts that exist because this is sonarium on android, not nuclear 
 | offline downloads | resolves and stores audio, indexes it, plays it from a local stream | [downloadStore.ts:281-485](../packages/player/src/stores/downloadStore.ts#L281-L485) |
 | offline playback wiring | checks the download index before network resolution | [streamResolution.ts:37-115](../packages/player/src/services/streamResolution/streamResolution.ts#L37-L115) |
 | android bridge and native playback | media session, notification, widget, optional native playback, haptics, exports | `window.SonariumAndroid` and `NativeSound` ([NativeSound.tsx:6-16](../packages/player/src/components/NativeSound.tsx#L6-L16)) |
-| mobile lyrics | lrclib, netease, kugou, genius and ovh fallbacks with a bounded cache | [providers.ts:440-473](../packages/player/src/services/mobileLyrics/providers.ts#L440-L473) |
+| mobile lyrics | lrclib, netease, kugou and ovh fallbacks with a bounded cache; genius is not fetched automatically | [providers.ts:480-508](../packages/player/src/services/mobileLyrics/providers.ts#L480-L508) |
 | android stream resolver | innertube search and playback, piped fallback, local stream proxy | [ytdlp.rs:237-283](../packages/player/src-tauri/src/ytdlp.rs#L237-L283), [stream_server.rs:12-13](../packages/player/src-tauri/src/stream_server.rs#L12-L13) |
 | adblock | generated host blocklist (EasyList/EasyPrivacy via AdNauseam defaults) in the native http layer and stream proxy, with provider allowlists | [adblock.rs:1-70](../packages/player/src-tauri/src/adblock.rs#L1-L70) |
 | jam | lan remote control, kept from nuclear and hardened by the ip and host filter | [http_api/access.rs:14-90](../packages/player/src-tauri/src/http_api/access.rs#L14-L90) |

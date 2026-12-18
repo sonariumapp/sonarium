@@ -152,6 +152,8 @@ exports[`TrackContextMenu > (Snapshot) renders header without subtitle 1`] = `
         <img
           alt=""
           class="border-border size-16 border-r object-cover"
+          decoding="async"
+          loading="lazy"
           src="https://example.com/night-at-the-opera.jpg"
         />
         <div
@@ -249,6 +251,8 @@ exports[`TrackContextMenu > (Snapshot) renders with header and actions 1`] = `
         <img
           alt=""
           class="border-border size-16 border-r object-cover"
+          decoding="async"
+          loading="lazy"
           src="https://example.com/meddle.jpg"
         />
         <div

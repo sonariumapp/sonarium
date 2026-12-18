@@ -1,22 +1,26 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import { Button, ScrollableArea, ViewShell } from '@nuclearplayer/ui';
 
+import { ConfirmActionDialog } from '../../components/ConfirmActionDialog';
 import { useDownloadStore } from '../../stores/downloadStore';
 import { BackupPanel } from './BackupPanel';
 import { PrivacyDashboard } from './PrivacyDashboard';
 import { SettingsSection } from './SettingsSection';
 import { SlopSourcesPanel } from './SlopSourcesPanel';
+import { StoragePanel } from './StoragePanel';
 import { useSettingsGroups } from './useSettingsGroups';
 import { useSettingsScrollSpy } from './useSettingsScrollSpy';
 
 export const Settings = () => {
   const { t } = useTranslation('preferences');
+  const { t: tMobile } = useTranslation('mobile');
   const groups = useSettingsGroups();
   const { viewportRef, registerSection } = useSettingsScrollSpy();
   const downloadedCount = useDownloadStore((s) => Object.keys(s.items).length);
   const clearAllDownloads = useDownloadStore((s) => s.clearAllDownloads);
+  const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
 
   return (
     <ViewShell title={t('general.title')} hideTitleOnMobile>
@@ -45,7 +49,7 @@ export const Settings = () => {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => void clearAllDownloads()}
+                        onClick={() => setClearDownloadsOpen(true)}
                       >
                         {t('offlineCache.clear')}
                       </Button>
@@ -56,8 +60,21 @@ export const Settings = () => {
                 </div>
               </Fragment>
             ))}
+            <StoragePanel />
             <BackupPanel />
           </div>
+          <ConfirmActionDialog
+            isOpen={clearDownloadsOpen}
+            title={tMobile('downloads.clearAllTitle')}
+            description={tMobile('downloads.clearAllDescription')}
+            confirmLabel={tMobile('common.clearAll')}
+            confirmTestId="confirm-clear-downloads-settings"
+            onClose={() => setClearDownloadsOpen(false)}
+            onConfirm={async () => {
+              setClearDownloadsOpen(false);
+              await clearAllDownloads();
+            }}
+          />
         </ScrollableArea>
       </div>
     </ViewShell>

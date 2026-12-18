@@ -25,6 +25,8 @@ export const DashboardSectionHeader: FC<DashboardSectionHeaderProps> = ({
           <img
             src={visibleAvatarUrl}
             alt=""
+            loading="lazy"
+            decoding="async"
             className="size-7 shrink-0 rounded-full object-cover"
           />
         )}

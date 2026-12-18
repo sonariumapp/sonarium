@@ -90,3 +90,12 @@ pub async fn history_delete_range(
 ) -> Result<(), String> {
     state.delete_range(range.from, range.to).await
 }
+
+#[tauri::command]
+#[specta::specta]
+pub async fn history_prune_before(
+    state: tauri::State<'_, HistoryDb>,
+    cutoff: f64,
+) -> Result<u32, String> {
+    state.prune_before(cutoff as i64).await
+}

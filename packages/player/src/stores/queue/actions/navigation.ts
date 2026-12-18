@@ -91,7 +91,10 @@ export const createNavigationSlice: StateCreator<
 > = (set, get) => ({
   goToNext: withPersistence(get, () => {
     const state = get();
-    const pick = shufflePickForItems(state.items);
+    const pick = shufflePickForItems(
+      state.items,
+      state.items[state.currentIndex]?.id,
+    );
     const nextPosition = getPositionAfter(
       state,
       (playOrder, repeatMode, shuffleEnabled) =>

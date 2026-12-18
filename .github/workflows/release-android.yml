@@ -212,6 +212,8 @@ jobs:
             fi
           done
 
+          node scripts/check-apk.mjs "$APK" --report apk-report.json
+
           cp "$APK" "sonarium-${VERSION}.apk"
           echo "Signed APK: sonarium-${VERSION}.apk"
 
@@ -289,6 +291,7 @@ jobs:
             sonarium-${{ steps.version.outputs.version }}.apk
             sonarium-${{ steps.version.outputs.version }}.apk.sha256
             release-manifest.json
+            apk-report.json
           if-no-files-found: error
           retention-days: 30
 

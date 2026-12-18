@@ -57,8 +57,25 @@ const artworkFor = (track: Track) =>
 let initialized = false;
 
 // Per-track lyrics serialized once; the session only needs them on change.
+const MEDIA_LYRICS_CACHE_MAX_ENTRIES = 24;
 const mediaLyrics = new Map<string, MediaLyrics>();
 const lyricsRequests = new Map<string, Promise<void>>();
+
+export const clearAndroidMediaLyricsCache = (): void => {
+  mediaLyrics.clear();
+};
+
+const storeMediaLyrics = (itemId: string, lyrics: MediaLyrics) => {
+  mediaLyrics.delete(itemId);
+  mediaLyrics.set(itemId, lyrics);
+  while (mediaLyrics.size > MEDIA_LYRICS_CACHE_MAX_ENTRIES) {
+    const oldest = mediaLyrics.keys().next().value;
+    if (oldest === undefined) {
+      break;
+    }
+    mediaLyrics.delete(oldest);
+  }
+};
 
 export const initAndroidMediaBridge = () => {
   const native = bridge();
@@ -121,10 +138,10 @@ export const initAndroidMediaBridge = () => {
     const request = lyricsHost
       .getLyricsForTrack(item.track)
       .then((results) => {
-        mediaLyrics.set(item.id, mediaLyricsFrom(results[0]?.lyrics));
+        storeMediaLyrics(item.id, mediaLyricsFrom(results[0]?.lyrics));
       })
       .catch(() => {
-        mediaLyrics.set(item.id, { lrc: '', plain: '' });
+        storeMediaLyrics(item.id, { lrc: '', plain: '' });
       })
       .finally(() => {
         lyricsRequests.delete(item.id);

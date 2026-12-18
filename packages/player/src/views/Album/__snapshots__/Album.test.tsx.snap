@@ -845,6 +845,8 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                   <img
                     alt="Prism"
                     class="border-border shadow-shadow h-48 w-48 rounded-md border-(length:--border-width) object-cover select-none md:h-60 md:w-60"
+                    decoding="async"
+                    loading="lazy"
                     src="https://img/album-cover.jpg"
                   />
                   <div
@@ -2444,6 +2446,8 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
                   <img
                     alt="Prism"
                     class="border-border shadow-shadow mx-auto aspect-square w-full max-w-[220px] rounded-md border-(length:--border-width) object-cover select-none"
+                    decoding="async"
+                    loading="lazy"
                     src="https://img/album-cover.jpg"
                   />
                   <div

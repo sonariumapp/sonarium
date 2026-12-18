@@ -23,6 +23,10 @@ type CachedGuide = {
 
 const memoryCache = new Map<string, CachedGuide>();
 
+export const clearDontKillMyAppMemoryCache = (): void => {
+  memoryCache.clear();
+};
+
 const ALLOWED_TAGS = new Set([
   'P',
   'BR',
