@@ -14,6 +14,9 @@ import type { QueueStore } from './types';
 const QUEUE_FILE = 'queue.json';
 const store = new LazyStore(QUEUE_FILE);
 
+const isPlayOrder = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((id) => typeof id === 'string');
+
 const loadPlayOrder = async (
   state: Pick<QueueStore, 'items' | 'currentIndex'>,
 ) => {
@@ -21,14 +24,15 @@ const loadPlayOrder = async (
     return { playOrder: [], playCursor: 0, playNextTailId: null };
   }
 
-  const playOrder = (await store.get<string[]>('queue.playOrder')) ?? [];
+  const rawPlayOrder = await store.get<unknown>('queue.playOrder');
+  const playOrder = isPlayOrder(rawPlayOrder) ? rawPlayOrder : [];
   const itemIdSet = new Set(state.items.map((item) => item.id));
+  const currentItemId = state.items[state.currentIndex]?.id;
   const isValidPlayOrder =
     playOrder.length === state.items.length &&
     new Set(playOrder).size === playOrder.length &&
     playOrder.every((id) => itemIdSet.has(id));
   if (!isValidPlayOrder) {
-    const currentItemId = state.items[state.currentIndex]?.id;
     const shuffled = PlayOrder.fromQueue(
       state.items,
       state.currentIndex,
@@ -39,13 +43,29 @@ const loadPlayOrder = async (
       playNextTailId: shuffled.playNextTailId,
     };
   }
-  const rawCursor = (await store.get<number>('queue.playCursor')) ?? 0;
+
+  const rawCursor = await store.get<unknown>('queue.playCursor');
+  const storedCursor =
+    typeof rawCursor === 'number' &&
+    Number.isInteger(rawCursor) &&
+    rawCursor >= 0 &&
+    rawCursor < playOrder.length
+      ? rawCursor
+      : null;
+  // The queue selection is authoritative. Repair a cursor that does not point
+  // at the restored current item instead of leaving the shuffle order out of
+  // sync with the current track.
+  const currentSlot = currentItemId ? playOrder.indexOf(currentItemId) : -1;
   const playCursor =
-    rawCursor >= 0 && rawCursor < playOrder.length ? rawCursor : 0;
-  const rawTail =
-    (await store.get<string | null>('queue.playNextTailId')) ?? null;
+    currentSlot === -1
+      ? (storedCursor ?? 0)
+      : storedCursor !== null && playOrder[storedCursor] === currentItemId
+        ? storedCursor
+        : currentSlot;
+
+  const rawTail = await store.get<unknown>('queue.playNextTailId');
   const playNextTailId =
-    rawTail && playOrder.includes(rawTail) ? rawTail : null;
+    typeof rawTail === 'string' && playOrder.includes(rawTail) ? rawTail : null;
   return { playOrder, playCursor, playNextTailId };
 };
 
@@ -102,6 +122,50 @@ const flushPendingSave = (): Promise<void> => {
 
 export const queueSaved = (): Promise<void> => flushPendingSave();
 
+let lifecycleStarted = false;
+
+const onVisibilityChange = (): void => {
+  if (
+    typeof document !== 'undefined' &&
+    document.visibilityState === 'hidden'
+  ) {
+    void flushPendingSave();
+  }
+};
+
+const onPageHide = (): void => {
+  void flushPendingSave();
+};
+
+export const startQueuePersistence = (): void => {
+  if (lifecycleStarted || typeof document === 'undefined') {
+    return;
+  }
+  lifecycleStarted = true;
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pagehide', onPageHide);
+};
+
+/**
+ * Stop lifecycle flushing without writing a pending snapshot. Used before a
+ * backup restore reloads the WebView so the pre-restore queue cannot overwrite
+ * the restored queue.json.
+ */
+export const stopQueuePersistence = (): void => {
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  }
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('pagehide', onPageHide);
+  }
+  lifecycleStarted = false;
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  pendingGet = null;
+};
+
 const scheduleSave = (get: () => QueueStore): void => {
   pendingGet = get;
   if (saveTimer !== null) {
@@ -138,11 +202,24 @@ export const createPersistenceSlice: StateCreator<
 > = (set) => ({
   loadFromDisk: async () => {
     set({ isLoading: true });
-    const items = (await store.get<QueueItem[]>('queue.items')) ?? [];
-    const currentIndex = (await store.get<number>('queue.currentIndex')) ?? 0;
-
-    const sanitizedIndex =
-      currentIndex >= 0 && currentIndex < items.length ? currentIndex : 0;
+    const rawItems = await store.get<unknown>('queue.items');
+    const items = Array.isArray(rawItems)
+      ? (rawItems as QueueItem[]).filter(
+          (item) =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            Boolean(item.track),
+        )
+      : [];
+    const rawIndex = await store.get<unknown>('queue.currentIndex');
+    const currentIndex =
+      typeof rawIndex === 'number' &&
+      Number.isInteger(rawIndex) &&
+      rawIndex >= 0 &&
+      rawIndex < items.length
+        ? rawIndex
+        : 0;
 
     const resetItems = items.map((item) => ({
       ...item,
@@ -151,7 +228,7 @@ export const createPersistenceSlice: StateCreator<
       track: dropDeadBlobSources(stripResolutionState(item.track)),
     }));
 
-    const loadedQueue = { items: resetItems, currentIndex: sanitizedIndex };
+    const loadedQueue = { items: resetItems, currentIndex };
 
     set({
       ...loadedQueue,

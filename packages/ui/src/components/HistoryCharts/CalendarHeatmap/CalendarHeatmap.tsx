@@ -37,7 +37,7 @@ export const CalendarHeatmap: FC<CalendarHeatmapProps> = ({
   return (
     <div
       data-testid="calendar-heatmap"
-      className={cn('w-fit text-xs', className)}
+      className={cn('w-fit max-w-full text-xs', className)}
       style={{ color: 'var(--muted-foreground)' }}
     >
       <ActivityCalendar

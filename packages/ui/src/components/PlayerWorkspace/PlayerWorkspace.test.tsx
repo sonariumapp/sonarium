@@ -76,4 +76,38 @@ describe('PlayerWorkspace', () => {
 
     expect(screen.getByTestId('persistent-footer')).toBeInTheDocument();
   });
+
+  it('labels the sidebar toggle and exposes its expanded state', async () => {
+    const { rerender } = render(
+      <PlayerWorkspace>
+        <PlayerWorkspace.LeftSidebar
+          width={200}
+          isCollapsed={true}
+          onWidthChange={() => {}}
+          onToggle={() => {}}
+          toggleLabel="Expand sidebar"
+        />
+        <PlayerWorkspace.Main />
+      </PlayerWorkspace>,
+    );
+    const collapsedToggle = screen.getByTestId('sidebar-toggle-left');
+    expect(collapsedToggle).toHaveAccessibleName('Expand sidebar');
+    expect(collapsedToggle).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(
+      <PlayerWorkspace>
+        <PlayerWorkspace.LeftSidebar
+          width={200}
+          isCollapsed={false}
+          onWidthChange={() => {}}
+          onToggle={() => {}}
+          toggleLabel="Collapse sidebar"
+        />
+        <PlayerWorkspace.Main />
+      </PlayerWorkspace>,
+    );
+    const expandedToggle = screen.getByTestId('sidebar-toggle-left');
+    expect(expandedToggle).toHaveAccessibleName('Collapse sidebar');
+    expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
+  });
 });

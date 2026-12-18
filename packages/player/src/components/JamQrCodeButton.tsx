@@ -47,7 +47,7 @@ export const JamQrCodeButton: FC = () => {
         panelClassName="flex max-w-80 w-80 flex-col items-center gap-2 p-4"
       >
         <QRCodeSVG
-          className="text-primary rounded-lg"
+          className="text-primary-text rounded-lg"
           value={remoteUrl ?? ''}
           size={200}
           fgColor="currentColor"
@@ -64,7 +64,7 @@ export const JamQrCodeButton: FC = () => {
           <InfoField label={t('qrCode.pairingCode')} value={pairingCode} />
         )}
         <InfoField label={t('qrCode.instructions')} value={remoteUrl} />
-        <p className="border-accent-orange/40 bg-accent-orange/10 text-accent-orange rounded-md border-2 px-2 py-1.5 text-[11px] leading-snug">
+        <p className="border-accent-orange/40 bg-accent-orange/10 text-foreground rounded-md border-2 px-2 py-1.5 text-[11px] leading-snug">
           {t('qrCode.warning')}
         </p>
         <Button

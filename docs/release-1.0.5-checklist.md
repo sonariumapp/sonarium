@@ -158,8 +158,10 @@ Evidence reports from 2026-12-16:
 - No in-app updater or app-store distribution.
 - GitCafe mirrors only the APK; checksum and manifest are GitHub-only until the
   upload script accepts extra assets.
-- F-Droid metadata still lists only 1.0.0 (placeholder audit commit); no 1.0.5
-  F-Droid entry or build exists. F-Droid is a separate signing lineage and is
-  not part of the GitHub/GitCafe tag workflow.
+- F-Droid: a 1.0.5 recipe exists in
+  `fdroid/metadata/com.sonarium.app.yml` (pinned to the peeled `v1.0.5` tag
+  commit, `versionCode 1000050`, `foss` flavor), but nothing has been submitted
+  or built, and 1.0.6 remains untagged with no recipe entry. F-Droid is a
+  separate signing lineage and is not part of the GitHub/GitCafe tag workflow.
 - GitHub release `v1.0.5` is published (APK, `.apk.sha256`, manifest and
   provenance). GitCafe release `v1.0.5` is published with the APK asset.

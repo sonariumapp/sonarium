@@ -46,6 +46,11 @@ export const ThemeController: FC<ThemeControllerProps> = ({
   className,
 }) => {
   const resolvedMode: ThemeMode = mode ?? (isDark ? 'dark' : 'light');
+  // Android WebView maps aria-pressed buttons to a ToggleButton that drops
+  // the accessible name (NAF nodes in TalkBack); the label already names the
+  // current mode, so keep the pressed state for desktop only.
+  const isAndroid =
+    typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
   const handleChange = () => {
     if (mode && onModeChange) {
@@ -87,7 +92,7 @@ export const ThemeController: FC<ThemeControllerProps> = ({
       }}
       disabled={disabled}
       aria-label={`Theme: ${resolvedMode}`}
-      aria-pressed={resolvedMode !== 'system'}
+      aria-pressed={isAndroid ? undefined : resolvedMode !== 'system'}
       className={className}
     >
       <Icon size={18} />

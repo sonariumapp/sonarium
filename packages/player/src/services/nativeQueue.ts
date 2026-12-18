@@ -2,9 +2,14 @@ import type { QueueItem, RepeatMode } from '@nuclearplayer/model';
 
 import { withPersistence } from '../stores/queue/persistence';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { useSoundStore } from '../stores/soundStore';
 import { pickArtwork } from './artwork';
 import { eventBus } from './eventBus';
 import { Logger } from './logger';
+import {
+  nativeSnapshotAudioSource,
+  readNativePlaybackSnapshot,
+} from './nativePlaybackRestore';
 import { playbackManager } from './playback';
 import { isStreamExpired } from './streamingHost';
 import { candidateMatchesTrack } from './streamResolution/candidateMatch';
@@ -56,6 +61,9 @@ const parseUrl = (raw: string | undefined): URL | null => {
     return null;
   }
 };
+
+const finiteNonNegative = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
 export const isLocalStreamUrl = (raw: string): boolean => {
   const url = parseUrl(raw);
@@ -311,6 +319,7 @@ export const reconcileNativeTrackIndex = (
 export const applyNativeTrackChange = (
   index: number | undefined,
   mediaId: string | undefined,
+  positionMs?: number,
 ): boolean => {
   const state = useQueueStore.getState();
   const targetIndex = reconcileNativeTrackIndex(
@@ -350,6 +359,56 @@ export const applyNativeTrackChange = (
   commit();
 
   playbackManager.adoptNativeTrack(target.id);
+
+  // ExoPlayer advanced on its own. The sound store still describes the
+  // previous source until JS resolves (which intentionally does not happen
+  // here), so move its source identity and position to the item native is now
+  // playing. Otherwise position persistence would save the new track's time
+  // under the old item id.
+  const previousSound = useSoundStore.getState();
+  const snapshot = readNativePlaybackSnapshot();
+  const matchingSnapshot =
+    snapshot && snapshot.mediaId === target.id ? snapshot : null;
+  const nextUrl =
+    matchingSnapshot?.url ??
+    playableNativeUrl(
+      firstResolvedCandidateUrl(target),
+      proxyOriginFor(previousSound.src?.url),
+      proxyTokenFor(previousSound.src?.url),
+    );
+  const eventPositionSeconds =
+    typeof positionMs === 'number' &&
+    Number.isFinite(positionMs) &&
+    positionMs >= 0
+      ? positionMs / 1000
+      : 0;
+  const durationSeconds =
+    matchingSnapshot && matchingSnapshot.durationSeconds > 0
+      ? matchingSnapshot.durationSeconds
+      : finiteNonNegative(target.track.durationMs) &&
+          target.track.durationMs > 0
+        ? target.track.durationMs / 1000
+        : 0;
+  const rawPositionSeconds = matchingSnapshot
+    ? matchingSnapshot.positionSeconds
+    : eventPositionSeconds;
+  const positionSeconds =
+    durationSeconds > 0
+      ? Math.min(rawPositionSeconds, durationSeconds)
+      : rawPositionSeconds;
+  if (nextUrl || previousSound.src) {
+    const source = nextUrl
+      ? nativeSnapshotAudioSource(nextUrl)
+      : previousSound.src;
+    useSoundStore.setState({
+      src: source ?? null,
+      srcItemId: target.id,
+      seek: positionSeconds,
+      seekTarget: undefined,
+      seekTargetUrl: null,
+      duration: durationSeconds,
+    });
+  }
 
   if (previous) {
     eventBus.emit('trackFinished', previous.track);

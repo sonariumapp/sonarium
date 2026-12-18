@@ -14,9 +14,11 @@ a plugin is a zip with a manifest and source. when you install one
    refused
 3. it is extracted, registered in your local plugin registry, and
    compiled with esbuild wasm inside the webview
-4. the compiled module is evaluated with the plugin api injected:
-   settings, queue, ui components, metadata, lyrics providers and so
-   on
+4. the compiled module runs in a dedicated plugin worker with a typed RPC
+   shim for the plugin api: settings, queue, providers, metadata, lyrics and
+   so on; providers and results cross as plain JSON. custom view/widget
+   registration is not available in the worker until view iframe isolation
+   lands (phase 3)
 
 plugins can register views, panels and navigation entries, provide
 streaming and metadata and lyrics providers, and react to playback.

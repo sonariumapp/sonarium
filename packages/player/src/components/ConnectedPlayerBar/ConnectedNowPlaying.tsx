@@ -46,7 +46,7 @@ export const ConnectedNowPlaying: FC = () => {
         <button
           type="button"
           data-testid="player-now-playing-retry"
-          className="text-primary shrink-0 cursor-pointer font-semibold underline-offset-2 hover:underline"
+          className="text-primary-text shrink-0 cursor-pointer font-semibold underline-offset-2 hover:underline"
           onClick={(event) => {
             event.stopPropagation();
             playbackManager.play();

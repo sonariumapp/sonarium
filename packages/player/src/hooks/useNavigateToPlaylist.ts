@@ -9,17 +9,23 @@ export const useNavigateToPlaylist = () => {
   const navigate = useNavigate();
 
   return useCallback(
-    (url: string) => {
+    async (url: string) => {
       const providers = providersHost.list('playlists') as PlaylistProvider[];
-      const matchingProvider = providers.find((provider) =>
-        provider.matchesUrl(url),
-      );
+      // Worker-hosted providers answer over RPC, so matchesUrl may be async
+      // even though the SDK keeps its synchronous boolean signature.
+      let matchingProvider: PlaylistProvider | undefined;
+      for (const provider of providers) {
+        if (await Promise.resolve(provider.matchesUrl(url))) {
+          matchingProvider = provider;
+          break;
+        }
+      }
 
       if (!matchingProvider) {
         return;
       }
 
-      navigate({
+      await navigate({
         to: '/playlists/import/$providerId',
         params: { providerId: matchingProvider.id },
         search: { url: encodeURIComponent(url) },

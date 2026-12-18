@@ -35,7 +35,7 @@ export const DashboardSectionHeader: FC<DashboardSectionHeaderProps> = ({
             {title}
           </h2>
           {subtitle && (
-            <p className="truncate text-[11px] leading-tight opacity-60 md:text-xs">
+            <p className="truncate text-[11px] leading-tight opacity-90 md:text-xs">
               {subtitle}
             </p>
           )}

@@ -100,6 +100,22 @@ describe('restoreNativePlaybackState', () => {
     expect(useSoundStore.getState().seek).toBe(12.5);
   });
 
+  it('adopts a live local file session', () => {
+    getState.mockReturnValue(
+      snapshot({
+        url: 'file:///storage/emulated/0/Music/local.flac',
+        playing: false,
+      }),
+    );
+
+    expect(restoreNativePlaybackState()).toBe(true);
+    expect(useSoundStore.getState().src).toEqual({
+      url: 'file:///storage/emulated/0/Music/local.flac',
+      protocol: 'file',
+    });
+    expect(useSoundStore.getState().status).toBe('paused');
+  });
+
   it('clamps position to duration and rejects a mismatched media id', () => {
     getState.mockReturnValue(snapshot({ positionMs: 999_000 }));
     expect(restoreNativePlaybackState()).toBe(true);

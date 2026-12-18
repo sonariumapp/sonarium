@@ -88,7 +88,7 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
               {artist.name}
             </h1>
             {artist.disambiguation && (
-              <span className="text-card-foreground/60 text-sm">
+              <span className="text-card-foreground/90 text-sm">
                 {artist.disambiguation}
               </span>
             )}
@@ -112,7 +112,7 @@ export const ArtistBioHeader: FC<ArtistBioHeaderProps> = ({
           </span>
         )}
         {artist.bio && (
-          <p className="text-card-foreground/70 line-clamp-4 text-sm leading-relaxed">
+          <p className="text-card-foreground/90 line-clamp-4 text-sm leading-relaxed">
             {artist.bio}
           </p>
         )}

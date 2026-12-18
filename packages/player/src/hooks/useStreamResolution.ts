@@ -120,10 +120,14 @@ export const useStreamResolution = (): void => {
           return;
         }
         const sound = useSoundStore.getState();
+        const resumePosition = !sound.src
+          ? playbackManager.takePendingResumePosition(itemId)
+          : undefined;
         const startPositionSeconds =
-          !sound.src && restoredPosition?.itemId === itemId
+          resumePosition ??
+          (!sound.src && restoredPosition?.itemId === itemId
             ? restoredPosition.seconds
-            : undefined;
+            : undefined);
         void streamResolution.resolve(latest, {
           autoPlay,
           startPositionSeconds,

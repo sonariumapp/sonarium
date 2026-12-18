@@ -52,6 +52,37 @@ Each device finishes with a `PASS`/`FAIL` line plus a list of failures, and the
 process exits nonzero when any check fails (exit `2` for setup errors such as
 no device or missing `websocket-client`).
 
+## android 8.1/9 (API 27/28)
+
+The light and heavy profiles support Android 8.1 (API 27) and Android 9 (API
+28) emulators. `scripts/sonarium/device.py` parses the legacy `dumpsys
+media_session` numeric PlaybackState codes, the legacy `dumpsys audio`
+`u/pid:<uid>/<pid> -- state:...` player lines and the API 27/28 `media volume
+--stream 3 --get/--set` command when `cmd media_session` is unavailable.
+
+Stock AOSP API 27 and API 28 emulator images ship very old system WebViews
+(61 and 66 here). The app needs a current WebView: the Tauri opener inline
+script uses optional chaining/nullish coalescing and the app bundle uses
+top-level await, so stock images render a blank page. A test AVD can run with
+a newer WebView provider (for example the pinned Chromium `com.android.webview`
+x86_64 build from `holtdroid/chromium-builds`) installed after removing the
+obsolete system WebView on a writable-system AVD. Use a 300 second or longer
+test track so cold-start and restart checks do not race the end of the track.
+
+```sh
+# boot with a writable system partition, then replace the system WebView
+emulator -avd sonarium_api28 -no-window -no-audio -no-boot-anim -gpu off \
+  -no-snapshot -writable-system -memory 2048 -cores 4
+adb root && adb remount
+adb shell 'rm -rf /system/app/webview' && adb reboot
+adb install webview-<version>-x86_64.apk
+adb shell cmd webviewupdate set-webview-implementation com.android.webview
+adb shell dumpsys webviewupdate | head -12
+```
+
+The raw stock-image failures and full run notes are kept with the maintainer's
+release testing reports.
+
 ## profiles
 
 ### light (`scripts/sonarium-light.py`)

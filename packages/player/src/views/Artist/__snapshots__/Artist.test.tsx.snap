@@ -194,6 +194,7 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
             class="flex w-full flex-col gap-2"
           >
             <input
+              aria-label="Search"
               autocomplete="off"
               class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-background text-foreground placeholder:text-foreground/60 rounded-md border-(length:--border-width) h-8 px-8 max-md:h-11"
               data-headlessui-state=""
@@ -206,6 +207,7 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
             />
           </div>
           <button
+            aria-label="Clear search"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"
             data-headlessui-state=""
             data-testid="search-box-clear"
@@ -334,6 +336,8 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
           class="mb-4 flex flex-row items-center justify-end px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 right-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-left"
@@ -748,10 +752,10 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
               />
             </div>
             <div>
-              <div
+              <button
                 class="flex w-full items-center overflow-hidden rounded-md border-(length:--border-width) cursor-pointer border-transparent max-md:min-h-11"
                 data-testid="sidebar-navigation-item"
-                role="button"
+                type="button"
               >
                 <div
                   class="flex size-8 shrink-0 items-center justify-center"
@@ -784,7 +788,7 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                 >
                   Preferences
                 </span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -903,7 +907,7 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                       On Tour
                     </span>
                     <p
-                      class="text-card-foreground/70 line-clamp-4 text-sm leading-relaxed"
+                      class="text-card-foreground/90 line-clamp-4 text-sm leading-relaxed"
                     >
                       The Beatles were an English rock band formed in Liverpool in 1960. The group, whose best-known line-up comprised John Lennon, Paul McCartney, George Harrison and Ringo Starr, are regarded as the most influential band of all time.
                     </p>
@@ -1390,7 +1394,7 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                           Hello World LP
                         </div>
                         <div
-                          class="text-card-foreground truncate text-xs opacity-60"
+                          class="text-card-foreground truncate text-xs opacity-90"
                           data-testid="card-subtitle"
                         >
                           Test Artist
@@ -1509,6 +1513,8 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
           class="mb-4 flex flex-row items-center justify-start px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 left-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-right"
@@ -2002,6 +2008,7 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
             class="flex w-full flex-col gap-2"
           >
             <input
+              aria-label="Search"
               autocomplete="off"
               class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-background text-foreground placeholder:text-foreground/60 rounded-md border-(length:--border-width) h-8 px-8 max-md:h-11"
               data-headlessui-state=""
@@ -2014,6 +2021,7 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
             />
           </div>
           <button
+            aria-label="Clear search"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"
             data-headlessui-state=""
             data-testid="search-box-clear"
@@ -2148,6 +2156,8 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
           class="mb-4 flex flex-row items-center justify-end px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 right-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-left"
@@ -2562,10 +2572,10 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
               />
             </div>
             <div>
-              <div
+              <button
                 class="flex w-full items-center overflow-hidden rounded-md border-(length:--border-width) cursor-pointer border-transparent max-md:min-h-11"
                 data-testid="sidebar-navigation-item"
-                role="button"
+                type="button"
               >
                 <div
                   class="flex size-8 shrink-0 items-center justify-center"
@@ -2598,7 +2608,7 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                 >
                   Preferences
                 </span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -3380,6 +3390,8 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
           class="mb-4 flex flex-row items-center justify-start px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 left-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-right"

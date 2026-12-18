@@ -3,7 +3,12 @@ import type { StreamCandidate } from '@nuclearplayer/model';
 
 import { useSettingsStore } from '../../stores/settingsStore';
 import { isAndroidRuntime } from '../../utils/runtime';
-import { isStrictOfflineEnabled } from '../privacyGuard';
+import {
+  isRequestBlocked,
+  isStrictOfflineEnabled,
+  StrictOfflineError,
+} from '../privacyGuard';
+import { describeRequestUrl } from '../privacyLog';
 import {
   appendStreamAuthToken,
   getStreamServerInfo,
@@ -21,6 +26,11 @@ export class AudioSourceFactory {
     }
 
     if (stream.protocol === 'hls') {
+      // HLS is handed straight to the audio element, outside the loopback
+      // proxy, so enforce strict offline here instead of leaking a request.
+      if (isRequestBlocked(stream.url)) {
+        throw new StrictOfflineError(describeRequestUrl(stream.url).host);
+      }
       return { url: stream.url, protocol: 'hls' };
     }
 

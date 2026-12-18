@@ -60,7 +60,7 @@ const JumpBackInRow: FC<{
           <span className="block truncate text-[14px] leading-tight font-bold">
             {item.title}
           </span>
-          <span className="mt-0.5 block truncate text-[11px] leading-tight opacity-60">
+          <span className="mt-0.5 block truncate text-[11px] leading-tight opacity-90">
             {item.artist}
           </span>
         </span>

@@ -54,6 +54,8 @@ export const PlaylistCoverDialog: FC<PlaylistCoverDialogProps> = ({
     void updatePlaylist(playlist.id, { artwork: undefined });
     onClose();
   };
+  const isAndroid =
+    typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
   return (
     <Dialog.Root isOpen={isOpen} onClose={onClose}>
@@ -77,7 +79,7 @@ export const PlaylistCoverDialog: FC<PlaylistCoverDialogProps> = ({
                 aria-label={
                   isSelected ? t('cover.selected') : t('cover.choose')
                 }
-                aria-pressed={isSelected}
+                aria-pressed={isAndroid ? undefined : isSelected}
                 data-testid="playlist-cover-option"
                 className={`border-border overflow-hidden rounded-md border-(length:--border-width) transition active:scale-95 ${
                   isSelected ? 'ring-primary ring-2' : ''

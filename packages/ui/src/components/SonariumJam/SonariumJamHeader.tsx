@@ -41,7 +41,7 @@ export const SonariumJamHeader: FC<SonariumJamHeaderProps> = ({
         Sonarium{' '}
         <PulsingText
           text="Jam"
-          className="text-primary text-stroke-4 stroke-text-foreground"
+          className="text-primary-text text-stroke-4 stroke-text-foreground"
         />
       </h1>
     </span>

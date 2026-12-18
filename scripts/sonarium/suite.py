@@ -422,10 +422,20 @@ class SonariumSuite:
         )
         time.sleep(0.6)
         errors = self.device.console_errors()
+        # Tauri can invoke an old-page IPC callback just as the restored
+        # WebView reloads; its own console message calls this a reload race
+        # while Rust finishes an async command. Ignore only that exact
+        # platform noise, not app errors.
+        reload_noise = "Cannot read properties of undefined (reading 'runCallback')"
+        filtered = [error for error in errors if reload_noise not in error]
+        if len(filtered) != len(errors):
+            self.note(
+                f"ignored {len(errors) - len(filtered)} Tauri reload callback race message(s)"
+            )
         self.check(
             "console clean after restore",
-            self.device.cdp is not None and not errors,
-            errors[:5],
+            self.device.cdp is not None and not filtered,
+            filtered[:5],
         )
 
     # ---- tests ---------------------------------------------------------
@@ -1103,10 +1113,18 @@ class SonariumSuite:
         )
         native = self.device.native()
         ui = self.device.ui_state()
+        audio = self.device.audio()
         self.check(
-            "restart UI does not falsely claim playing",
-            native.get("state") == "PLAYING" or self._ui_consistent(native, ui),
-            {"native": native.get("state"), "ui": ui.get("icon")},
+            "restart restores paused without autoplay",
+            native.get("state") != "PLAYING"
+            and audio.get("state") != "started"
+            and ui.get("icon") != "pause",
+            {"native": native.get("state"), "ui": ui.get("icon"), "audio": audio.get("state")},
+        )
+        self.check(
+            "restart restores the previous current track",
+            self._titles_match(before, ui),
+            {"before": before.get("title"), "ui": ui.get("miniTitle")},
         )
         t0 = time.time()
         ok = self.device.ensure_playing(timeout=40)

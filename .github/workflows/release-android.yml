@@ -6,10 +6,7 @@ on:
       - 'v*'
   workflow_dispatch:
 
-permissions:
-  contents: write
-  id-token: write
-  attestations: write
+permissions: {}
 
 concurrency:
   group: release-android-${{ github.ref }}
@@ -20,12 +17,34 @@ jobs:
     # Tags in forks must not publish into this repository's release flow.
     if: github.repository == 'sonariumapp/sonarium'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      gitcafe: ${{ steps.gitcafe.outputs.enabled }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup JS
         uses: ./.github/actions/setup-js
+
+      - name: Check GitCafe token
+        id: gitcafe
+        env:
+          GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          if [ -n "$GITCAFE_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            if [ "$IS_TAG" = "true" ]; then
+              echo "::warning::GITCAFE_TOKEN is not set; skipping the GitCafe draft upload and publication for this release."
+            fi
+          fi
 
       - name: Resolve app version
         id: version
@@ -329,10 +348,10 @@ jobs:
 
       # The GitCafe upload script publishes a single APK asset; the checksum
       # and manifest are GitHub-only until it learns to take extra assets.
-      # The GitCafe release stays a draft until publish-gitcafe.yml runs after
-      # the GitHub release is published.
+      # The GitCafe release stays a draft until the publish-gitcafe job below
+      # runs after verify-release succeeds.
       - name: Upload APK to GitCafe draft release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && steps.gitcafe.outputs.enabled == 'true'
         env:
           GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
           GITCAFE_REPLACE_RELEASE: '0'
@@ -364,3 +383,31 @@ jobs:
           fi
           gh api repos/sonariumapp/sonariumapp.github.io/dispatches \
             -f event_type=sonarium-release
+
+  # GitHub does not create `release: published` workflow runs for releases
+  # published with GITHUB_TOKEN. Call verification and GitCafe publication
+  # directly after the tagged release instead of relying on that event.
+  verify-release:
+    needs: build-android
+    if: github.repository == 'sonariumapp/sonarium' && startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/verify-release.yml
+    with:
+      tag: ${{ github.ref_name }}
+    permissions:
+      contents: read
+      issues: write
+      attestations: read
+
+  publish-gitcafe:
+    needs: [build-android, verify-release]
+    if: >-
+      github.repository == 'sonariumapp/sonarium' &&
+      startsWith(github.ref, 'refs/tags/') &&
+      needs.build-android.outputs.gitcafe == 'true'
+    uses: ./.github/workflows/publish-gitcafe.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
+    permissions:
+      contents: read

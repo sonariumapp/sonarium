@@ -44,6 +44,7 @@ import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
 import { useCoreSetting } from '../hooks/useCoreSetting';
 import { useCurrentQueueItem } from '../hooks/useCurrentQueueItem';
 import { useLocalLibraryScan } from '../hooks/useLocalLibraryScan';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { useQueue } from '../hooks/useQueue';
 import { useTrackActions } from '../hooks/useTrackActions';
 import { haptic } from '../services/androidMediaBridge';
@@ -186,6 +187,7 @@ const NowPlayingSeekBar: FC<{ trackId?: string }> = ({ trackId }) => {
             pendingScrubRef.current = val;
             setScrubTime(val);
           }}
+          aria-label={t('player.seek')}
           onPointerUp={commitSeekScrub}
           onPointerCancel={commitSeekScrub}
           onMouseUp={commitSeekScrub}
@@ -344,6 +346,7 @@ export const MobileAndroidShell: FC = () => {
   const isPlaying = status === 'playing';
   const { t } = useTranslation('mobile');
   const { t: tStreaming } = useTranslation('streaming');
+  const { t: tTrack } = useTranslation('track');
   const isResolving = currentItem?.status === 'loading';
   const playbackError =
     currentItem?.status === 'error'
@@ -492,6 +495,10 @@ export const MobileAndroidShell: FC = () => {
     null,
   );
   const localAudioInputRef = useRef<HTMLInputElement | null>(null);
+  const offlineDrawerRef = useRef<HTMLDivElement | null>(null);
+  const nowPlayingRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(offlineDrawerOpen, offlineDrawerRef);
+  useModalFocus(nowPlayingOpen, nowPlayingRef);
   const { scan: scanLocalLibrary, isScanning: isScanningLibrary } =
     useLocalLibraryScan();
   const backupInputRef = useRef<HTMLInputElement | null>(null);
@@ -588,9 +595,11 @@ export const MobileAndroidShell: FC = () => {
       const widthScale = Math.max(0.92, Math.min(1.18, w / 390));
       // Cap the combined text growth (device scale x system font scale) at
       // 1.3x so a large system font setting doesn't additionally inflate the
-      // layout and overflow the top bar.
+      // layout and overflow the top bar. Never scale below 1.0: shrinking
+      // rem boxes below 16px pulled every 44px touch target under the R-03
+      // minimum on 360-390dp phones.
       const fontScale = Math.min(Math.max(1, readSystemFontScale()), 1.3);
-      const scale = Math.max(0.85, Math.min(widthScale, 1.3 / fontScale));
+      const scale = Math.max(1, Math.min(widthScale, 1.3 / fontScale));
       document.documentElement.style.fontSize = `${(16 * scale).toFixed(2)}px`;
       document.documentElement.style.setProperty(
         '--app-device-scale',
@@ -1048,81 +1057,39 @@ export const MobileAndroidShell: FC = () => {
               )}
             </div>
 
-            <div className="min-w-0 flex-1 py-0.5">
-              <button
-                className="block w-full min-w-0 text-left"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const album = track.album;
-                  if (
-                    album?.source?.provider &&
-                    album?.source?.id &&
-                    album.source.provider !== 'local'
-                  ) {
-                    void navigate({
-                      to: '/album/$providerId/$albumId',
-                      params: {
-                        providerId: album.source.provider,
-                        albumId: album.source.id,
-                      },
-                    });
-                  } else if (album?.title) {
-                    void navigate({
-                      to: '/search',
-                      search: { q: album.title },
-                    });
-                  } else {
-                    setNowPlayingOpen(true);
-                  }
-                }}
+            <button
+              type="button"
+              className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center py-0.5 text-left"
+              onClick={(e) => {
+                e.stopPropagation();
+                haptic('light');
+                setNowPlayingOpen(true);
+              }}
+              aria-label={t('common.openNowPlaying', {
+                title: cleanTitle(track.title),
+                artist: artistName,
+              })}
+            >
+              <MarqueeText
+                className="min-w-0 text-[13px] leading-tight font-semibold"
+                data-testid="mobile-mini-player-title"
               >
-                <MarqueeText
-                  className="min-w-0 text-[13px] leading-tight font-semibold"
-                  data-testid="mobile-mini-player-title"
-                >
-                  {cleanTitle(track.title)}
-                </MarqueeText>
-              </button>
-              <div className="mt-0.5 flex items-center gap-1.5 text-[12px] leading-tight opacity-65">
-                <button
-                  className="min-w-0 truncate text-left hover:underline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const artistSource = track.artists?.[0]?.source;
-                    if (
-                      artistSource?.provider &&
-                      artistSource?.id &&
-                      artistSource.provider !== 'local'
-                    ) {
-                      void navigate({
-                        to: '/artist/$providerId/$artistId',
-                        params: {
-                          providerId: artistSource.provider,
-                          artistId: artistSource.id,
-                        },
-                      });
-                    } else if (artistName) {
-                      void navigate({
-                        to: '/search',
-                        search: { q: artistName },
-                      });
-                    }
-                  }}
-                >
-                  {artistName}
-                </button>
+                {cleanTitle(track.title)}
+              </MarqueeText>
+              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] leading-tight opacity-75">
+                <span className="truncate">{artistName}</span>
                 {isTrackDownloaded && (
                   <span className="shrink-0 text-[10px] font-medium text-emerald-400">
                     • {t('common.offline')}
                   </span>
                 )}
-              </div>
+              </span>
               {playbackError && (
-                <div className="text-destructive truncate text-[10px] font-medium">
+                <span className="text-destructive truncate text-[10px] font-medium">
                   {playbackError}
-                </div>
+                </span>
               )}
-            </div>
+            </button>
 
             <div className="flex shrink-0 items-center gap-1">
               <button
@@ -1164,7 +1131,7 @@ export const MobileAndroidShell: FC = () => {
           <button
             className={`flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors active:scale-95 ${
               location.pathname.startsWith('/dashboard')
-                ? 'text-primary'
+                ? 'text-primary-text'
                 : 'text-foreground/60'
             }`}
             onClick={() => {
@@ -1188,7 +1155,7 @@ export const MobileAndroidShell: FC = () => {
               location.pathname.startsWith('/playlists') &&
               !nowPlayingOpen &&
               !offlineDrawerOpen
-                ? 'text-primary'
+                ? 'text-primary-text'
                 : 'text-foreground/60'
             }`}
             onClick={() => {
@@ -1215,7 +1182,7 @@ export const MobileAndroidShell: FC = () => {
 
           <button
             className={`flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors active:scale-95 ${
-              offlineDrawerOpen ? 'text-primary' : 'text-foreground/60'
+              offlineDrawerOpen ? 'text-primary-text' : 'text-foreground/60'
             }`}
             onClick={() => {
               haptic('light');
@@ -1232,7 +1199,7 @@ export const MobileAndroidShell: FC = () => {
           <button
             className={`flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors active:scale-95 ${
               nowPlayingOpen && nowPlayingTab === 'dsp'
-                ? 'text-primary'
+                ? 'text-primary-text'
                 : 'text-foreground/60'
             }`}
             onClick={() => {
@@ -1256,10 +1223,12 @@ export const MobileAndroidShell: FC = () => {
       {/* Downloads / Offline Drawer */}
       {offlineDrawerOpen && (
         <div
+          ref={offlineDrawerRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={t('downloads.title')}
-          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] duration-200"
+          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] duration-200 outline-none"
           style={{
             backgroundColor: oledBlackMode ? '#000000' : 'var(--background)',
             color: 'var(--foreground)',
@@ -1579,10 +1548,12 @@ export const MobileAndroidShell: FC = () => {
       {/* Full-Screen Now Playing Sheet */}
       {nowPlayingOpen && (
         <div
+          ref={nowPlayingRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={t('tabs.player')}
-          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(3.5rem,env(safe-area-inset-bottom))] duration-200 select-none"
+          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(3.5rem,env(safe-area-inset-bottom))] duration-200 outline-none select-none"
           style={{
             backgroundImage:
               !oledBlackMode && artworkPlayerTheme
@@ -1864,8 +1835,11 @@ export const MobileAndroidShell: FC = () => {
                             setHeartBurstKey((k) => k + 1);
                           }
                         }}
-                        aria-label={t('common.favorite')}
-                        aria-pressed={isTrackFavorite}
+                        aria-label={
+                          isTrackFavorite
+                            ? tTrack('actions.removeFromFavorites')
+                            : tTrack('actions.addToFavorites')
+                        }
                       >
                         <Heart
                           size={20}
@@ -1896,7 +1870,6 @@ export const MobileAndroidShell: FC = () => {
                               ? t('common.removeDownload')
                               : t('common.download')
                           }
-                          aria-pressed={isTrackDownloaded}
                         >
                           {isTrackDownloading ? (
                             <Loader2 size={19} className="animate-spin" />
@@ -1917,7 +1890,7 @@ export const MobileAndroidShell: FC = () => {
                 <div className="flex items-center justify-between px-1 pb-1">
                   <button
                     className={`flex size-11 items-center justify-center rounded-full transition active:scale-90 ${
-                      shuffleEnabled ? 'text-primary' : 'text-current/60'
+                      shuffleEnabled ? 'text-primary-text' : 'text-current/60'
                     }`}
                     onClick={handleToggleShuffle}
                     aria-label={t('common.shuffle')}
@@ -1985,7 +1958,7 @@ export const MobileAndroidShell: FC = () => {
                   <button
                     className={`flex size-11 items-center justify-center rounded-full transition active:scale-90 ${
                       repeatMode && repeatMode !== 'off'
-                        ? 'text-primary'
+                        ? 'text-primary-text'
                         : 'text-current/60'
                     }`}
                     onClick={handleToggleRepeat}
@@ -2105,7 +2078,7 @@ export const MobileAndroidShell: FC = () => {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 truncate text-[14px]">
                           {isCurrent ? (
-                            <span className="text-primary shrink-0">
+                            <span className="text-primary-text shrink-0">
                               <EqualizerBars playing={isPlaying} />
                             </span>
                           ) : (
@@ -2114,7 +2087,7 @@ export const MobileAndroidShell: FC = () => {
                             </span>
                           )}
                           <span
-                            className={`truncate ${isCurrent ? 'text-primary' : ''}`}
+                            className={`truncate ${isCurrent ? 'text-primary-text' : ''}`}
                           >
                             {cleanTitle(item.track.title)}
                           </span>
@@ -2161,7 +2134,7 @@ export const MobileAndroidShell: FC = () => {
               {t('dkma.guideFrom', { name: dkmaGuide.name })}
             </Dialog.Description>
             <div
-              className="text-muted-foreground [&_a]:text-primary [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ml-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
+              className="text-muted-foreground [&_a]:text-primary-text [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ml-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
               onClick={(event) => {
                 const link = (event.target as HTMLElement).closest('a');
                 if (link?.href) {

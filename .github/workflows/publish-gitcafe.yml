@@ -1,8 +1,20 @@
 name: Publish GitCafe release
 
+# Called from release-android.yml after verify-release.yml succeeds.
+# Releases published with GITHUB_TOKEN do not create `release: published`
+# workflow runs, so publication cannot depend on that event. Manual dispatch
+# publishes an existing GitCafe draft release, and fails if the release does
+# not exist or the token is missing.
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish on GitCafe
+        required: true
+        type: string
+    secrets:
+      GITCAFE_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -15,13 +27,23 @@ permissions:
 
 jobs:
   publish:
+    if: github.repository == 'sonariumapp/sonarium'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Require GitCafe token
+        env:
+          GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
+        run: |
+          if [ -z "$GITCAFE_TOKEN" ]; then
+            echo "::error::GITCAFE_TOKEN is not set; cannot publish the GitCafe release."
+            exit 1
+          fi
+
       - name: Publish GitCafe release
         env:
           GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: node scripts/publish-gitcafe-release.mjs

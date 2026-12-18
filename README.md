@@ -18,7 +18,7 @@ sonarium (mobile) is an android music player built on the nuclear backend and ap
 - **private by default:** no telemetry, no tracking, no accounts, no google play, no microtransactions. a generated host blocklist (EasyList and EasyPrivacy via AdNauseam's defaults) drops known ad and tracker requests, with provider allowlists.
 - **hardened:** no in-app apk sideloading, no p2p or spotify sync server, scoped file access, and stream verification removed.
 - **plugins and network:** streaming, metadata, lyrics, artwork, the plugin marketplace and first-run plugin downloads need internet; local files and downloads work offline. the yt-dlp helper is desktop-only; android uses its built-in innertube/newpipe resolver. plugins are third-party webview code from the ed25519-signed registry, pinned by sha256 on install/update, but they run in the webview realm and are not sandboxed yet (phase-2 worker isolation is on the roadmap).
-- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, and output device info for usb dacs. android audio is still non-exclusive and decoded/mixed by android in both the native media3 and webview paths, so this is not bit-perfect. native dsd is on the roadmap.
+- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, output device info for usb dacs, and an opt-in Android 14+ exclusive USB path that requests Android's bit-perfect mixer attributes when the DAC advertises a matching format and falls back to android's non-exclusive mixer otherwise. DSD/DSF/DFF is not supported and no DAC hardware verification has been run.
 - **works with vpn/proxy:** built to work well on restricted networks.
 
 ## screenshots

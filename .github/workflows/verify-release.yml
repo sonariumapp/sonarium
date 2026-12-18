@@ -1,8 +1,22 @@
 name: Verify Release
 
+# Called from release-android.yml after the GitHub release is published.
+# Releases published with GITHUB_TOKEN do not create `release: published`
+# workflow runs, so verification cannot depend on that event. Manual dispatch
+# remains available for re-verification of an existing release tag.
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to verify (for example v1.0.5)
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify (for example v1.0.5)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -13,14 +27,18 @@ jobs:
   verify:
     if: github.repository == 'sonariumapp/sonarium'
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Download release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download "${{ github.event.release.tag_name }}" \
+          gh release download "$RELEASE_TAG" \
             --pattern '*.apk' --pattern '*.apk.sha256' --pattern 'release-manifest.json'
 
       - name: Verify APK build provenance
@@ -32,7 +50,7 @@ jobs:
           gh attestation verify "$APK" \
             --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-android.yml" \
-            --source-ref "refs/tags/${GITHUB_REF_NAME}" \
+            --source-ref "refs/tags/${RELEASE_TAG}" \
             --deny-self-hosted-runners
 
       - name: Verify checksum, signature, manifest and ABIs
@@ -67,7 +85,7 @@ jobs:
             exit 1
           fi
           BADGING="$("$AAPT" dump badging "$APK")"
-          EXPECTED_VERSION="${GITHUB_REF_NAME#v}"
+          EXPECTED_VERSION="${RELEASE_TAG#v}"
           if ! grep -q "package: name='com.sonarium.app'" <<< "$BADGING"; then
             echo "::error::release APK package name is not com.sonarium.app"
             exit 1
@@ -99,11 +117,11 @@ jobs:
           const { readFileSync, statSync } = require('node:fs');
           const { basename } = require('node:path');
           const manifest = JSON.parse(readFileSync('release-manifest.json', 'utf8'));
-          if (manifest.tag !== process.env.GITHUB_REF_NAME) {
-            console.error(`manifest tag ${manifest.tag} != ${process.env.GITHUB_REF_NAME}`);
+          if (manifest.tag !== process.env.RELEASE_TAG) {
+            console.error(`manifest tag ${manifest.tag} != ${process.env.RELEASE_TAG}`);
             process.exit(1);
           }
-          const expectedVersion = process.env.GITHUB_REF_NAME.replace(/^v/, '');
+          const expectedVersion = process.env.RELEASE_TAG.replace(/^v/, '');
           if (manifest.version !== expectedVersion) {
             console.error(`manifest version ${manifest.version} != ${expectedVersion}`);
             process.exit(1);
@@ -165,5 +183,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh issue create \
-            --title "Release ${{ github.event.release.tag_name }} failed verification" \
-            --body "The published APK did not match its checksum, signature, manifest or ABI set. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}."
+            --title "Release ${RELEASE_TAG} failed verification" \
+            --body "The published APK did not match its checksum, signature, manifest or ABI set. See ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."

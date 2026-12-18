@@ -8,10 +8,12 @@ boost, loudness, preamp, playback speed/pitch, ReplayGain and limiter without
 routing the stream through the WebView. The DSP bypass setting now neutralises
 the native effects too, not just the Web Audio graph.
 
-USB DACs are detected and their route/sample rate is reported. Android's
-system mixer is still in the path, so this is not bit-perfect and there is no
-exclusive USB path like UAPP's custom driver. See `bit-perfect-usb.md` for the
-honest boundary and the work required to change it.
+USB DACs are detected and their route/sample rate is reported. An opt-in
+exclusive USB path can pin Media3's native AudioTrack to a USB DAC and request
+Android 14 `AudioMixerAttributes` `BIT_PERFECT` at the decoded sample rate when
+the DAC advertises a matching format; otherwise it falls back to Android's
+non-exclusive system mixer. DSD/DoP is not implemented and no DAC hardware
+verification has been run. See `bit-perfect-usb.md` for the exact boundary.
 
 The older sections below describe the WebView-era details and remain useful for
 the fallback path; where they say WebView is the default, the 1.0.5 native
@@ -41,8 +43,10 @@ native:   source -> media3 exoplayer -> android mixer -> output
   is real, but it happens before android's mixer and only on the default path.
 - bluetooth adds its own codec (SBC/AAC/aptX/LDAC); usb dacs are detected and
   reported but there is no exclusive or native output path.
-- result: not bit-perfect, and no hi-res path. any copy that says otherwise is
-  wrong.
+- result: the default path is not bit-perfect (Android mixer) and has no hi-res
+  guarantee; the opt-in Android 14+ exclusive USB path asks the system for
+  bit-perfect mixer attributes when the DAC supports the decoded format, and
+  falls back to the mixer otherwise. DSD/DSF/DFF is not supported.
 
 ## sources and their ceiling
 

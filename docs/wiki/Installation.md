@@ -55,9 +55,12 @@ with a different key, uninstall it once first.
 
 ## f-droid
 
-not there yet. we want it on f-droid eventually. f-droid builds
-everything from source which means the build has to be fully
-reproducible from their infra first. no date promised.
+not there yet. an f-droid recipe for 1.0.5 is prepared in the repository, but
+nothing has been submitted or built, and 1.0.6 has no tag yet. f-droid builds
+everything from source and signs with its own key, so its apk is a separate
+install lineage from the GitHub/GitCafe release apk: switching requires
+uninstalling and reinstalling. byte-identical reproducible builds are not
+achieved or verified yet. no date promised.
 
 ## grapheneos
 

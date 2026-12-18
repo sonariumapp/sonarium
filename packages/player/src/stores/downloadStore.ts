@@ -25,6 +25,11 @@ import { fetchMobileLyrics } from '../services/mobileLyrics';
 import { hasFreshStream, streamingHost } from '../services/streamingHost';
 import { candidatesForTrack } from '../services/streamResolution/candidateSource';
 import {
+  getStreamServerInfo,
+  isLoopbackStreamServerUrl,
+  withCurrentStreamServerAuth,
+} from '../services/streamServer';
+import {
   cancelDownload as cancelDownloadCommand,
   downloadFile,
   getFreeSpace,
@@ -92,6 +97,7 @@ declare global {
       requestIgnoreBatteryOptimizations?: () => void;
       openExternalUrl?: (url: string) => void;
       getAudioOutputInfo?: () => string;
+      getUsbAudioDevices?: () => string;
       isPowerSaveMode?: () => boolean;
       playbackSetSource?: (url: string, startPositionMs: number) => void;
       playbackSetQueue?: (itemsJson: string, startIndex: number) => void;
@@ -103,6 +109,10 @@ declare global {
       playbackSetVolume?: (volume: number) => void;
       playbackSetSpeed?: (speed: number, preservePitch: boolean) => void;
       playbackSetPreamp?: (preampDb: number) => void;
+      playbackConfigureUsbExclusive?: (
+        enabled: boolean,
+        preferredDeviceId: number,
+      ) => void;
       playbackSetReplayGain?: (gainLinear: number) => void;
       playbackSetLimiter?: (enabled: boolean) => void;
       playbackSetDsp?: (
@@ -361,6 +371,28 @@ const isManagedDownloadFileName = (fileName: string): boolean => {
     !fileName.includes('..') &&
     !lower.startsWith('local-')
   );
+};
+
+const removeManagedDownloadFile = async (fileName: string): Promise<void> => {
+  if (!fileName || !isManagedDownloadFileName(fileName)) {
+    return;
+  }
+  try {
+    await remove(`${DOWNLOADS_DIR_NAME}/${fileName}`, {
+      baseDir: BaseDirectory.AppData,
+    });
+  } catch {
+    // Ignore if file already removed
+  }
+};
+
+const removeDownloadedFiles = async (
+  entry: Pick<DownloadedTrackInfo, 'fileName' | 'lyricsFileName'>,
+): Promise<void> => {
+  await Promise.all([
+    removeManagedDownloadFile(entry.fileName),
+    removeManagedDownloadFile(entry.lyricsFileName ?? ''),
+  ]);
 };
 
 class NotEnoughSpaceError extends Error {
@@ -868,9 +900,20 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         activeFileName = fileName;
         const niceExportName = `${artistName} - ${track.title}.${ext}`;
         const destFile = await join(downloadsDir, fileName);
+        let streamUrl = stream.url;
+        if (isLoopbackStreamServerUrl(streamUrl)) {
+          try {
+            streamUrl = withCurrentStreamServerAuth(
+              streamUrl,
+              await getStreamServerInfo(),
+            );
+          } catch {
+            // Keep the original loopback URL if the server info is unavailable.
+          }
+        }
         throwIfCancelled();
         await downloadFile(
-          stream.url,
+          streamUrl,
           exportToPublic ? `${destFile}|${niceExportName}` : destFile,
           key,
         );
@@ -878,11 +921,25 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         if (exportToPublic) {
           try {
             const mimeType = ext === 'webm' ? 'audio/webm' : 'audio/mp4';
-            window.SonariumAndroid?.exportToPublicDownloads(
-              destFile,
-              niceExportName,
-              mimeType,
-            );
+            const exportResult =
+              window.SonariumAndroid?.exportToPublicDownloads(
+                destFile,
+                niceExportName,
+                mimeType,
+              );
+            if (
+              typeof exportResult === 'string' &&
+              exportResult.startsWith('ERROR:')
+            ) {
+              Logger.playback.warn(
+                `Could not export download to public folder: ${exportResult}`,
+              );
+              if (!silent) {
+                toast.warning(
+                  'Downloaded offline, but could not copy the file to Downloads.',
+                );
+              }
+            }
           } catch {
             // Public MediaStore export is best-effort; offline playback still works from appDataDir
           }
@@ -1399,19 +1456,15 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   removeDownloadByKey: async (key: string) => {
     const item = get().items[key];
     if (item) {
-      const firstArtist = item.artist.split(',')[0]?.trim() || item.artist;
-      await get().removeDownload({
-        title: item.title,
-        artists: [
-          {
-            name: firstArtist,
-            roles: [],
-            source: { provider: 'offline', id: key },
-          },
-        ],
-        durationMs: item.durationMs,
-        source: { provider: 'offline', id: key },
-      });
+      const nextItems = { ...get().items };
+      delete nextItems[key];
+      const nextStates = { ...get().downloadStates };
+      delete nextStates[key];
+      set({ items: nextItems, downloadStates: nextStates });
+      await persistItems(nextItems);
+      await persistFailures(nextStates);
+      await removeDownloadedFiles(item);
+      toast.info(`Removed offline download: "${item.title}"`);
       return;
     }
 
@@ -1452,33 +1505,18 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   },
 
   removeDownload: async (track: Track) => {
-    const key = getTrackDownloadKey(track);
-    const existing = get().items[key];
-    if (!existing) {
+    const computedKey = getTrackDownloadKey(track);
+    const offlineSourceId =
+      track.source?.provider === 'offline' ? track.source.id : undefined;
+    const key = get().items[computedKey]
+      ? computedKey
+      : offlineSourceId && get().items[offlineSourceId]
+        ? offlineSourceId
+        : computedKey;
+    if (!get().items[key]) {
       return;
     }
-
-    const nextItems = { ...get().items };
-    delete nextItems[key];
-    const nextStates = { ...get().downloadStates };
-    delete nextStates[key];
-    set({ items: nextItems, downloadStates: nextStates });
-    await persistItems(nextItems);
-    await persistFailures(nextStates);
-
-    for (const fileName of [existing.fileName, existing.lyricsFileName]) {
-      if (!fileName || !isManagedDownloadFileName(fileName)) {
-        continue;
-      }
-      try {
-        await remove(`${DOWNLOADS_DIR_NAME}/${fileName}`, {
-          baseDir: BaseDirectory.AppData,
-        });
-      } catch {
-        // Ignore if file already removed
-      }
-    }
-    toast.info(`Removed offline download: "${track.title}"`);
+    await get().removeDownloadByKey(key);
   },
 
   clearAllDownloads: async () => {
@@ -1525,18 +1563,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     }
 
     for (const entry of entries) {
-      for (const fileName of [entry.fileName, entry.lyricsFileName]) {
-        if (!fileName || !isManagedDownloadFileName(fileName)) {
-          continue;
-        }
-        try {
-          await remove(`${DOWNLOADS_DIR_NAME}/${fileName}`, {
-            baseDir: BaseDirectory.AppData,
-          });
-        } catch {
-          // Ignore individual file deletion failures
-        }
-      }
+      await removeDownloadedFiles(entry);
     }
 
     if (entries.length > 0) {

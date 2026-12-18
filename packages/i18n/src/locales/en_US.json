@@ -16,6 +16,7 @@
       "apply": "Apply",
       "reset": "Reset",
       "clear": "Clear",
+      "copy": "Copy",
       "search": "Search",
       "loading": "Loading...",
       "retry": "Retry",
@@ -57,7 +58,9 @@
     "playlists": "Playlists",
     "history": "History",
     "lyrics": "Lyrics",
-    "sources": "Sources"
+    "sources": "Sources",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar"
   },
   "history": {
     "title": "History",
@@ -138,6 +141,7 @@
     "title": "Playlists",
     "empty": "No playlists yet",
     "emptyDescription": "Create a playlist or import one to get started",
+    "import": "Import playlist",
     "emptyTracks": "No tracks in this playlist",
     "emptyTracksDescription": "Add tracks from search results or your library",
     "create": "Create new",
@@ -236,6 +240,7 @@
     "noResults": "No results found",
     "searching": "Searching...",
     "failedToLoad": "Failed to load results.",
+    "clear": "Clear search",
     "clearRecentSearches": "Clear recent searches",
     "recentSearches": "Recent searches",
     "results": {
@@ -568,7 +573,15 @@
       },
       "bitPerfect": {
         "title": "DSP bypass / external EQ",
-        "description": "Bypass Sonarium DSP so a USB DAC or system equalizer such as Wavelet handles the stream. WebView audio is still decoded and mixed by Android, so this is not a bit-perfect guarantee."
+        "description": "Bypass Sonarium DSP so a USB DAC or system equalizer such as Wavelet handles the stream. This does not bypass Android's mixer by itself; use exclusive USB output when supported. WebView audio is still decoded and mixed by Android."
+      },
+      "usbExclusive": {
+        "title": "Exclusive USB output",
+        "description": "Opt-in direct AudioTrack output pinned to a USB DAC with Android 14 bit-perfect mixer attributes where the DAC supports them. Bypasses Sonarium DSP and falls back to Android's mixer automatically."
+      },
+      "usbPreferredDevice": {
+        "title": "Preferred USB DAC",
+        "description": "AudioDeviceInfo id used for exclusive USB output. Empty selects the first connected USB DAC."
       },
       "autoDownloadPlayed": {
         "title": "Auto-download played songs",
@@ -808,10 +821,46 @@
     "output": "Output",
     "deviceRate": "device rate",
     "usbDac": "USB DAC",
-    "usbDacNote": "USB DAC detected. Android's system mixer is still in the path; exclusive/bit-perfect USB output is not available in this build.",
+    "usbDacNote": "USB DAC detected. Exclusive USB output is opt-in and needs Android 14 plus a DAC that supports bit-perfect mixer attributes; otherwise audio uses Android's non-exclusive mixer.",
     "replayGain": "ReplayGain",
     "dspBypass": "DSP bypass / external EQ",
-    "dspBypassNote": "Sonarium DSP is bypassed so the DAC or a system equalizer such as Wavelet handles the stream. Android's system mixer still sits before the output, so this is not a bit-perfect guarantee.",
+    "dspBypassNote": "Sonarium DSP is bypassed so the DAC or a system equalizer such as Wavelet handles the stream. This toggle alone does not bypass Android's mixer or guarantee bit-perfect output; exclusive USB output does so when supported.",
+    "usbExclusive": "Exclusive USB output",
+    "usbDevice": "USB DAC",
+    "usbDeviceAuto": "Auto",
+    "usbExclusiveNote": "Opt-in. Pins Media3's native AudioTrack to the selected USB DAC and requests Android 14 bit-perfect mixer attributes at the decoded sample rate when the DAC supports them. Bypasses Sonarium DSP, ReplayGain, preamp and speed changes. Falls back to Android's mixer automatically. DSD/DSF/DFF is not supported.",
+    "usbUnavailable": {
+      "ready": "Ready",
+      "no_dac": "Connect a USB DAC to enable exclusive output.",
+      "requires_android_14": "Exclusive output needs Android 14 or newer.",
+      "mixer_unsupported": "This USB DAC does not advertise a bit-perfect Android 14 mixer format.",
+      "unavailable": "Audio output details are unavailable."
+    },
+    "outputPath": "Output path",
+    "outputPathMixer": "Android mixer (non-exclusive)",
+    "outputPathExclusive": "Exclusive USB (bit-perfect mixer)",
+    "bitPerfectMixer": "Bit-perfect mixer",
+    "bitPerfectMixerActive": "active",
+    "bitPerfectMixerFallback": "fallback",
+    "exclusiveFormat": "Exclusive format",
+    "sampleRateNotMatched": "rate mismatch",
+    "usbFallback": "Fallback",
+    "usbFallbackReasons": {
+      "none": "none",
+      "disabled": "disabled",
+      "no_usb_dac": "no USB DAC connected",
+      "requires_android_14": "needs Android 14",
+      "mixer_format_unsupported": "decoded format not supported by DAC",
+      "dsd_unsupported": "DSD/DSF/DFF is not supported",
+      "passthrough_unsupported": "passthrough/offload not supported",
+      "mixer_attributes_rejected": "DAC rejected bit-perfect mixer attributes",
+      "preferred_device_rejected": "could not pin USB DAC",
+      "sample_rate_mismatch": "AudioTrack sample rate did not match",
+      "audio_track_failed": "AudioTrack failed, using Android mixer",
+      "unknown": "unknown"
+    },
+    "dsdSupport": "DSD",
+    "dsdUnsupported": "not supported",
     "diagnostics": "Playback diagnostics",
     "source": "Source",
     "bitrate": "Bitrate",
@@ -1000,7 +1049,9 @@
       "clearQueue": "Clear queue",
       "skipBack": "Skip back {{seconds}} seconds",
       "skipForward": "Skip forward {{seconds}} seconds",
-      "dismissNowPlaying": "Dismiss Now Playing"
+      "dismissNowPlaying": "Dismiss Now Playing",
+      "openNowPlaying": "Open now playing: {{title}} by {{artist}}",
+      "hideLyrics": "Hide live lyric bar"
     },
     "tabs": {
       "player": "Player",
@@ -1045,6 +1096,8 @@
       "sourceOffline": "Offline",
       "sourceLocal": "Local file",
       "tapLineToSeek": "Tap any line to seek",
+      "openLyrics": "Open full synced lyrics",
+      "seek": "Playback position",
       "fetchingLyrics": "Fetching synced lyrics...",
       "noLyricsForTrack": "No lyrics for this track",
       "nothingPlaying": "Nothing is playing",

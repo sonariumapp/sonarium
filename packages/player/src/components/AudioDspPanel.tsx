@@ -1,5 +1,5 @@
 import { RotateCcw, Sliders } from 'lucide-react';
-import { useEffect, useState, type FC } from 'react';
+import { useCallback, useEffect, useState, type FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 
@@ -16,25 +16,32 @@ import {
   useMobileEnhancementsStore,
   wasOutputClipping,
 } from '../services/mobileEnhancements';
+import {
+  parseAudioOutputInfo,
+  parseUsbAudioDevices,
+  USB_EXCLUSIVE_SETTING_KEY,
+  USB_PREFERRED_DEVICE_SETTING_KEY,
+  usbExclusiveAvailability,
+  usbFallbackReasonKey,
+  type AudioOutputInfo,
+  type UsbAudioDevice,
+} from '../services/usbExclusive';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 
-type AudioOutputInfo = {
-  deviceName?: string;
-  deviceType?: string;
-  isUsbDac?: boolean;
-  sampleRate?: number;
-  framesPerBuffer?: number;
-  supportedSampleRates?: string;
-  error?: string;
-};
-
 const readAudioOutputInfo = (): AudioOutputInfo | null => {
   try {
-    const raw = window.SonariumAndroid?.getAudioOutputInfo?.();
-    return raw ? (JSON.parse(raw) as AudioOutputInfo) : null;
+    return parseAudioOutputInfo(window.SonariumAndroid?.getAudioOutputInfo?.());
   } catch {
     return null;
+  }
+};
+
+const readUsbAudioDevices = (): UsbAudioDevice[] => {
+  try {
+    return parseUsbAudioDevices(window.SonariumAndroid?.getUsbAudioDevices?.());
+  } catch {
+    return [];
   }
 };
 
@@ -96,8 +103,16 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
   const bitPerfect = useSettingsStore(
     (state) => state.values[BIT_PERFECT_SETTING_KEY] === true,
   );
+  const usbExclusive = useSettingsStore(
+    (state) => state.values[USB_EXCLUSIVE_SETTING_KEY] === true,
+  );
+  const usbPreferredDevice = useSettingsStore((state) => {
+    const value = state.values[USB_PREFERRED_DEVICE_SETTING_KEY];
+    return typeof value === 'string' ? value : '';
+  });
   const setValue = useSettingsStore((state) => state.setValue);
   const [outputInfo, setOutputInfo] = useState<AudioOutputInfo | null>(null);
+  const [usbDevices, setUsbDevices] = useState<UsbAudioDevice[]>([]);
   const currentItem = useQueueStore((state) => state.getCurrentItem());
   const stream = currentItem?.track.streamCandidates?.[0]?.stream;
   const localFile = currentItem?.track.localFile;
@@ -114,9 +129,31 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
       ? (gain?.albumGainDb ?? gain?.trackGainDb)
       : gain?.trackGainDb;
 
-  useEffect(() => {
+  const refreshOutputInfo = useCallback(() => {
     setOutputInfo(readAudioOutputInfo());
+    setUsbDevices(readUsbAudioDevices());
   }, []);
+
+  useEffect(() => {
+    refreshOutputInfo();
+    // The service applies the route/mixer change on the main thread; a short
+    // delayed read picks up the resulting diagnostics without polling.
+    const timer = window.setTimeout(refreshOutputInfo, 400);
+    return () => window.clearTimeout(timer);
+  }, [refreshOutputInfo, usbExclusive, usbPreferredDevice]);
+
+  const availability = usbExclusiveAvailability(outputInfo);
+  const exclusiveActive =
+    outputInfo?.exclusiveActive === true &&
+    outputInfo?.bitPerfectMixer === true;
+  const exclusiveFallbackReason = outputInfo?.exclusiveFallbackReason;
+  const showExclusiveFallback =
+    outputInfo?.exclusiveRequested === true &&
+    exclusiveFallbackReason !== undefined &&
+    exclusiveFallbackReason !== 'none' &&
+    exclusiveFallbackReason !== 'disabled';
+  const toggleDisabled = !usbExclusive && !availability.available;
+  const dspBypassed = bitPerfect || outputInfo?.exclusiveDspBypassed === true;
 
   return (
     <div className="space-y-4">
@@ -135,10 +172,56 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             {outputInfo.deviceName ?? t('systemOutput')}
             {outputInfo.isUsbDac ? ` (${t('usbDac')})` : ''}
           </div>
-          {outputInfo.isUsbDac && (
-            <p className="mt-2 text-[10px] leading-snug opacity-60">
-              {t('usbDacNote')}
-            </p>
+          {(outputInfo.isUsbDac || usbExclusive || usbDevices.length > 0) && (
+            <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
+              <label className="flex min-h-[44px] items-center justify-between gap-3 text-[11px] font-bold">
+                <span>{t('usbExclusive')}</span>
+                <input
+                  type="checkbox"
+                  checked={usbExclusive}
+                  disabled={toggleDisabled}
+                  onChange={(e) =>
+                    void setValue(USB_EXCLUSIVE_SETTING_KEY, e.target.checked)
+                  }
+                />
+              </label>
+              {toggleDisabled && (
+                <p className="text-[10px] leading-snug opacity-70">
+                  {t(`usbUnavailable.${availability.reason}`)}
+                </p>
+              )}
+              {usbDevices.length > 0 && (
+                <label className="flex min-h-[44px] items-center justify-between gap-3 text-[11px] font-bold">
+                  <span>{t('usbDevice')}</span>
+                  <select
+                    className="min-h-[44px] max-w-[60%] rounded-md border border-white/20 bg-black/30 px-2 font-mono text-[11px]"
+                    value={
+                      usbDevices.some(
+                        (device) => String(device.id) === usbPreferredDevice,
+                      )
+                        ? usbPreferredDevice
+                        : ''
+                    }
+                    onChange={(e) =>
+                      void setValue(
+                        USB_PREFERRED_DEVICE_SETTING_KEY,
+                        e.target.value,
+                      )
+                    }
+                  >
+                    <option value="">{t('usbDeviceAuto')}</option>
+                    {usbDevices.map((device) => (
+                      <option key={device.id} value={String(device.id)}>
+                        {device.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <p className="text-[10px] leading-snug opacity-60">
+                {t('usbExclusiveNote')}
+              </p>
+            </div>
           )}
         </div>
       )}
@@ -206,6 +289,59 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             </dd>
           </div>
           <div className="flex justify-between gap-3">
+            <dt className="opacity-60">{t('outputPath')}</dt>
+            <dd className="text-right">
+              {exclusiveActive
+                ? t('outputPathExclusive')
+                : t('outputPathMixer')}
+            </dd>
+          </div>
+          {outputInfo?.exclusiveRequested && (
+            <div className="flex justify-between gap-3">
+              <dt className="opacity-60">{t('bitPerfectMixer')}</dt>
+              <dd className="text-right">
+                {exclusiveActive
+                  ? t('bitPerfectMixerActive')
+                  : t('bitPerfectMixerFallback')}
+              </dd>
+            </div>
+          )}
+          {exclusiveActive && (
+            <div className="flex justify-between gap-3">
+              <dt className="opacity-60">{t('exclusiveFormat')}</dt>
+              <dd className="text-right">
+                {[
+                  outputInfo?.exclusiveSampleRate
+                    ? `${Math.round(outputInfo.exclusiveSampleRate / 1000)} kHz`
+                    : null,
+                  outputInfo?.exclusiveEncoding || null,
+                  outputInfo?.exclusiveChannels
+                    ? `${outputInfo.exclusiveChannels} ch`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' / ') || t('unknown')}
+                {outputInfo?.exclusiveSampleRateMatched === false
+                  ? ` (${t('sampleRateNotMatched')})`
+                  : ''}
+              </dd>
+            </div>
+          )}
+          {showExclusiveFallback && (
+            <div className="flex justify-between gap-3">
+              <dt className="opacity-60">{t('usbFallback')}</dt>
+              <dd className="text-right">
+                {t(
+                  `usbFallbackReasons.${usbFallbackReasonKey(exclusiveFallbackReason)}`,
+                )}
+              </dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-3">
+            <dt className="opacity-60">{t('dsdSupport')}</dt>
+            <dd className="text-right">{t('dsdUnsupported')}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('replayGain')}</dt>
             <dd>
               {gainDb != null && gainMode !== 'off'
@@ -215,7 +351,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           </div>
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('dspState')}</dt>
-            <dd>{bitPerfect ? t('dspBypassed') : t('dspActive')}</dd>
+            <dd>{dspBypassed ? t('dspBypassed') : t('dspActive')}</dd>
           </div>
         </dl>
         <p className="mt-2 text-[10px] leading-snug opacity-60">

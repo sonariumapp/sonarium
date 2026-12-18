@@ -1,0 +1,8 @@
+baseline polish for playlists, history and recovery.
+
+- plugins can read listening history, top artists, albums and tracks
+- playlists can use track artwork as cover; downloaded songs keep lyrics offline
+- album, artist and search views show one message and a retry button on failure
+- home shows history and playlists first, then recommendations
+- downloads drawer keeps its last row above the gesture bar
+- smart playlists removed; playlist view shows only your lists and imports

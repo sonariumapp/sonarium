@@ -8,6 +8,7 @@ import {
   resetDiagnosticsForTesting,
 } from '../services/diagnostics';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
+import { restoreNativePlaybackState } from '../services/nativePlaybackRestore';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -85,6 +86,7 @@ describe('NativeSound', () => {
     playbackSetDsp: ReturnType<typeof vi.fn>;
     playbackSetReplayGain: ReturnType<typeof vi.fn>;
     playbackSetLimiter: ReturnType<typeof vi.fn>;
+    playbackConfigureUsbExclusive: ReturnType<typeof vi.fn>;
     playbackIsPlaying: ReturnType<typeof vi.fn>;
   };
 
@@ -103,6 +105,7 @@ describe('NativeSound', () => {
       playbackSetDsp: vi.fn(),
       playbackSetReplayGain: vi.fn(),
       playbackSetLimiter: vi.fn(),
+      playbackConfigureUsbExclusive: vi.fn(),
       playbackIsPlaying: vi.fn(() => false),
     };
     window.SonariumAndroid = bridge as unknown as Window['SonariumAndroid'];
@@ -229,6 +232,37 @@ describe('NativeSound', () => {
     expect(bridge.playbackSetLimiter).toHaveBeenLastCalledWith(false);
   });
 
+  it('pushes the exclusive USB opt-in and preferred device id to native', () => {
+    render(<Harness />);
+    expect(bridge.playbackConfigureUsbExclusive).toHaveBeenCalledWith(false, 0);
+    bridge.playbackConfigureUsbExclusive.mockClear();
+
+    act(() => {
+      useSettingsStore.setState({
+        values: {
+          'core.playback.usbExclusive': true,
+          'core.playback.usbPreferredDevice': '12',
+        },
+      });
+    });
+
+    expect(bridge.playbackConfigureUsbExclusive).toHaveBeenLastCalledWith(
+      true,
+      12,
+    );
+
+    bridge.playbackConfigureUsbExclusive.mockClear();
+    act(() => {
+      useSettingsStore.setState({
+        values: {
+          'core.playback.usbExclusive': true,
+          'core.playback.usbPreferredDevice': '12',
+        },
+      });
+    });
+    expect(bridge.playbackConfigureUsbExclusive).not.toHaveBeenCalled();
+  });
+
   it('reverts optimistic playing when native never confirms the play request', () => {
     vi.useFakeTimers();
     try {
@@ -332,6 +366,41 @@ describe('NativeSound', () => {
       code: 'ERROR_CODE_IO_BAD_HTTP_STATUS',
       message: 'failed https://stream.test/track?[REDACTED]',
     });
+  });
+
+  it('does not echo a pause command while adopting a restored paused session', () => {
+    const getState = vi.fn(() =>
+      JSON.stringify({
+        nativeMode: true,
+        playing: false,
+        mediaId: 'a',
+        url: currentSrc.url,
+        positionMs: 12_000,
+        durationMs: 100_000,
+      }),
+    );
+    window.SonariumAndroid = {
+      ...bridge,
+      playbackGetState: getState,
+    } as unknown as Window['SonariumAndroid'];
+
+    expect(restoreNativePlaybackState()).toBe(true);
+    expect(useSoundStore.getState().status).toBe('paused');
+    bridge.playbackPause.mockClear();
+    bridge.playbackPlay.mockClear();
+
+    render(<Harness />);
+    expect(bridge.playbackPause).not.toHaveBeenCalled();
+
+    act(() => {
+      useSoundStore.getState().play();
+    });
+    expect(bridge.playbackPlay).toHaveBeenCalled();
+
+    act(() => {
+      useSoundStore.getState().pause();
+    });
+    expect(bridge.playbackPause).toHaveBeenCalledTimes(1);
   });
 
   it('ignores an immediate ended event after a native auto-advance', () => {

@@ -36,6 +36,7 @@ import { ytdlpHost } from './services/ytdlpHost';
 import { initializeDownloadStore } from './stores/downloadStore';
 import { initializeFavoritesStore } from './stores/favoritesStore';
 import { initializePlaylistStore } from './stores/playlistStore';
+import { startQueuePersistence } from './stores/queue/persistence';
 import { initializeQueueStore } from './stores/queue/queueStore';
 import { initializeSettingsStore } from './stores/settingsStore';
 import { initializeShortcutsStore } from './stores/shortcutsStore';
@@ -171,6 +172,7 @@ export const initPlayerApp = async (
   // state instead of mounting a stale disk-restored source.
   restoreNativePlaybackState();
   startPlaybackPositionPersistence();
+  startQueuePersistence();
   await initNativeOfflineGate();
   initCacheControl();
 

@@ -13,7 +13,11 @@ import { createMockTrack } from '../../test/utils/mockTrack';
 import { mockUuid } from '../../test/utils/mockUuid';
 import { useSettingsStore } from '../settingsStore';
 import { useSoundStore } from '../soundStore';
-import { queueSaved } from './persistence';
+import {
+  queueSaved,
+  startQueuePersistence,
+  stopQueuePersistence,
+} from './persistence';
 import { initializeQueueStore, useQueueStore } from './queueStore';
 
 describe('useQueueStore', () => {
@@ -573,6 +577,108 @@ describe('useQueueStore', () => {
       expect(restored.playOrder[restored.playCursor]).toBe(
         restored.getCurrentItem()?.id,
       );
+    });
+
+    it('does not overwrite the saved queue when shuffle settings hydrate before the queue loads', async () => {
+      const queueFile = new LazyStore('queue.json');
+      const items = [
+        createQueueItem('A'),
+        createQueueItem('B'),
+        createQueueItem('C'),
+      ];
+      const savedOrder = [items[1].id, items[0].id, items[2].id];
+      await queueFile.set('queue.items', items);
+      await queueFile.set('queue.currentIndex', 1);
+      await queueFile.set('queue.playOrder', savedOrder);
+      await queueFile.set('queue.playCursor', 0);
+      await queueFile.set('queue.playNextTailId', null);
+
+      // Startup settings hydration fires the shuffle listeners while the
+      // queue store is still empty. That must not persist an empty queue.
+      useSettingsStore.setState({
+        values: {
+          'core.playback.shuffle': true,
+          'core.playback.shuffleMode': 'balanced',
+          'core.playback.repeat': 'all',
+        },
+      });
+      await queueSaved();
+      expect(await queueFile.get('queue.items')).toHaveLength(3);
+
+      await initializeQueueStore();
+      const restored = useQueueStore.getState();
+      expect(restored.items.map((item) => item.id)).toEqual(
+        items.map((item) => item.id),
+      );
+      expect(restored.currentIndex).toBe(1);
+      expect(restored.playOrder).toEqual(savedOrder);
+      expect(restored.playCursor).toBe(0);
+      expect(useSettingsStore.getState().getValue('core.playback.repeat')).toBe(
+        'all',
+      );
+    });
+
+    it('repairs a shuffle cursor that does not point at the restored current item', async () => {
+      const queueFile = new LazyStore('queue.json');
+      const items = [
+        createQueueItem('A'),
+        createQueueItem('B'),
+        createQueueItem('C'),
+      ];
+      await queueFile.set('queue.items', items);
+      await queueFile.set('queue.currentIndex', 2);
+      await queueFile.set(
+        'queue.playOrder',
+        items.map((item) => item.id),
+      );
+      await queueFile.set('queue.playCursor', 0);
+      await queueFile.set('queue.playNextTailId', items[0].id);
+      useSettingsStore.setState({
+        values: { 'core.playback.shuffle': true },
+      });
+
+      await initializeQueueStore();
+
+      const restored = useQueueStore.getState();
+      expect(restored.currentIndex).toBe(2);
+      expect(restored.playCursor).toBe(2);
+      expect(restored.playOrder[restored.playCursor]).toBe(items[2].id);
+      expect(restored.playNextTailId).toBe(items[0].id);
+    });
+
+    it('sanitizes a non-integer or out-of-range saved index', async () => {
+      const queueFile = new LazyStore('queue.json');
+      const items = [createQueueItem('A'), createQueueItem('B')];
+      await queueFile.set('queue.items', items);
+      await queueFile.set('queue.currentIndex', 1.5);
+
+      await initializeQueueStore();
+
+      expect(useQueueStore.getState().currentIndex).toBe(0);
+      expect(useQueueStore.getState().getCurrentItem()?.id).toBe(items[0].id);
+    });
+
+    it('flushes pending queue changes on pagehide and stops flushing after teardown', async () => {
+      vi.useFakeTimers();
+      const queueFile = new LazyStore('queue.json');
+      startQueuePersistence();
+      try {
+        useQueueStore.getState().addToQueue([createMockTrack('Page Hide')]);
+        window.dispatchEvent(new Event('pagehide'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(await queueFile.get('queue.items')).toHaveLength(1);
+
+        stopQueuePersistence();
+        useQueueStore
+          .getState()
+          .addToQueue([createMockTrack('After Teardown')]);
+        window.dispatchEvent(new Event('pagehide'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(await queueFile.get('queue.items')).toHaveLength(1);
+      } finally {
+        stopQueuePersistence();
+        vi.useRealTimers();
+      }
     });
   });
 

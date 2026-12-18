@@ -1,69 +1,37 @@
 import { join } from '@tauri-apps/api/path';
 import { readTextFile } from '@tauri-apps/plugin-fs';
-import React from 'react';
-import * as jsxRuntime from 'react/jsx-runtime';
 
-import { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
 import type {
   LoadedPlugin,
   NuclearPlugin,
+  NuclearPluginAPI,
   PluginManifest,
   PluginMetadata,
 } from '@nuclearplayer/plugin-sdk';
-import * as nuclearUI from '@nuclearplayer/ui';
 
 import { errorMessage } from '../../utils/errorMessage';
 import { Logger } from '../logger';
 import { compilePlugin } from './pluginCompiler';
 import { safeParsePluginManifest } from './pluginManifest';
-import { createPluginSandbox, type PluginSandbox } from './pluginSandbox';
+import type { PluginHookName } from './pluginRpc';
+import { PluginWorkerHost } from './pluginWorkerHost';
 
-const ALLOWED_MODULES: Record<string, unknown> = {
-  '@nuclearplayer/plugin-sdk': { NuclearPluginAPI },
-  '@nuclearplayer/ui': nuclearUI,
-  react: React,
-  'react/jsx-runtime': jsxRuntime,
+export type WorkerPluginInstance = NuclearPlugin & {
+  dispose: () => Promise<void>;
 };
 
-const requireAllowedModule = (id: string) => {
-  if (id in ALLOWED_MODULES) {
-    return ALLOWED_MODULES[id];
+const createWorkerPluginInstance = (
+  host: PluginWorkerHost,
+  hooks: PluginHookName[],
+): WorkerPluginInstance => {
+  const instance = {
+    dispose: () => host.dispose(),
+  } as WorkerPluginInstance;
+  const record = instance as Record<string, unknown>;
+  for (const hook of hooks) {
+    record[hook] = () => host.invokeHook(hook);
   }
-  Logger.plugins.error(`Plugin tried to require unknown module: ${id}`);
-  throw new Error(`Module ${id} not found`);
-};
-
-/**
- * Evaluate a compiled plugin module. Passing a sandbox shadows the page
- * globals a plugin must not use; omitting it keeps the old page-context
- * behaviour for custom view sources (see docs/plugin-isolation.md).
- */
-export const evaluateModule = (
-  code: string,
-  sandbox?: PluginSandbox,
-): unknown => {
-  const module: { exports: unknown } = { exports: {} };
-  try {
-    new Function(
-      'exports',
-      'module',
-      'require',
-      ...(sandbox?.names ?? []),
-      code,
-    )(module.exports, module, requireAllowedModule, ...(sandbox?.values ?? []));
-  } catch (error) {
-    // Phase 1 evaluates plugins in-realm, which needs CSP script-src
-    // 'unsafe-eval'. Removing that directive before phase 2 moves logic
-    // plugins to a worker host makes every plugin fail here at load time.
-    if (error instanceof EvalError) {
-      throw new Error(
-        'Plugin evaluation requires CSP unsafe-eval until logic plugins run in a worker host',
-        { cause: error },
-      );
-    }
-    throw error;
-  }
-  return module.exports;
+  return instance;
 };
 
 export class PluginLoader {
@@ -162,27 +130,6 @@ export class PluginLoader {
     return this.pluginCode;
   }
 
-  private evaluatePlugin(code: string, sandbox: PluginSandbox): NuclearPlugin {
-    Logger.plugins.debug('Evaluating plugin code');
-    let moduleExports: unknown;
-    try {
-      moduleExports = evaluateModule(code, sandbox);
-    } catch (error) {
-      Logger.plugins.error(`Plugin evaluation failed: ${errorMessage(error)}`);
-      throw error;
-    }
-
-    // @ts-expect-error exports are actually unknown
-    const plugin = moduleExports.default || moduleExports;
-
-    if (!plugin || typeof plugin !== 'object') {
-      Logger.plugins.error('Plugin does not export a default object');
-      throw new Error('Plugin must export a default object.');
-    }
-    Logger.plugins.debug('Plugin code evaluated successfully');
-    return plugin as NuclearPlugin;
-  }
-
   async loadMetadata(): Promise<PluginMetadata> {
     const manifest = await this.readManifest();
     return this.buildMetadata(manifest);
@@ -194,14 +141,27 @@ export class PluginLoader {
     const metadata = this.buildMetadata(manifest);
     this.entryPath = await this.resolveEntryPath(manifest);
     const code = await this.readPluginCode(this.entryPath);
-    const instance = this.evaluatePlugin(
+
+    const host = new PluginWorkerHost({
+      pluginId: metadata.id,
       code,
-      createPluginSandbox(metadata.id),
-    );
-    if (instance.onLoad && api) {
-      Logger.plugins.debug(`Calling onLoad for ${metadata.id}`);
-      await instance.onLoad(api);
+      api,
+    });
+    let instance: WorkerPluginInstance;
+    try {
+      Logger.plugins.debug('Starting plugin worker host');
+      const hooks = await host.start();
+      instance = createWorkerPluginInstance(host, hooks);
+      if (instance.onLoad && api) {
+        Logger.plugins.debug(`Calling onLoad for ${metadata.id}`);
+        await instance.onLoad(api);
+      }
+    } catch (error) {
+      Logger.plugins.error(`Plugin evaluation failed: ${errorMessage(error)}`);
+      await host.dispose();
+      throw error;
     }
+
     Logger.plugins.info(
       `Plugin ${metadata.id}@${metadata.version} loaded successfully`,
     );

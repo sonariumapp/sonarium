@@ -1255,7 +1255,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <p
                                     class="text-foreground/60 text-sm select-none"
                                   >
-                                    Bypass Sonarium DSP so a USB DAC or system equalizer such as Wavelet handles the stream. WebView audio is still decoded and mixed by Android, so this is not a bit-perfect guarantee.
+                                    Bypass Sonarium DSP so a USB DAC or system equalizer such as Wavelet handles the stream. This does not bypass Android's mixer by itself; use exclusive USB output when supported. WebView audio is still decoded and mixed by Android.
                                   </p>
                                 </div>
                                 <div
@@ -1751,6 +1751,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       data-testid="info-field-value"
                                     />
                                     <button
+                                      aria-label="Copy: Remote URL"
                                       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 hover:bg-foreground/10 border border-current size-8 justify-center max-md:size-11"
                                       data-headlessui-state=""
                                       data-testid="info-field-copy-button"
@@ -1805,6 +1806,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       data-testid="info-field-value"
                                     />
                                     <button
+                                      aria-label="Copy: API URL"
                                       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 hover:bg-foreground/10 border border-current size-8 justify-center max-md:size-11"
                                       data-headlessui-state=""
                                       data-testid="info-field-copy-button"
@@ -1894,6 +1896,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       mpd://127.0.0.1:6600
                                     </div>
                                     <button
+                                      aria-label="Copy: MPD Server URL"
                                       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 hover:bg-foreground/10 border border-current size-8 justify-center max-md:size-11"
                                       data-headlessui-state=""
                                       data-testid="info-field-copy-button"

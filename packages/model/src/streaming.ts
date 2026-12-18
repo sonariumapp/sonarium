@@ -40,13 +40,34 @@ export type StreamCandidate = {
   source: ProviderRef;
 };
 
+const isLoopbackLocalStreamUrl = (url: string): boolean => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    const loopback =
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '[::1]';
+    return (
+      loopback &&
+      (parsed.pathname.startsWith('/local/') ||
+        parsed.pathname.startsWith('/media/'))
+    );
+  } catch {
+    return false;
+  }
+};
+
 const isLocalStreamUrl = (url: unknown): boolean =>
   typeof url === 'string' &&
   (url.startsWith('blob:') ||
     url.startsWith('data:') ||
     url.startsWith('file:') ||
     url.startsWith('tauri:') ||
-    url.startsWith('asset:'));
+    url.startsWith('asset:') ||
+    isLoopbackLocalStreamUrl(url));
 
 export const stripResolutionState = (track: Track): Track => {
   const next = { ...track };

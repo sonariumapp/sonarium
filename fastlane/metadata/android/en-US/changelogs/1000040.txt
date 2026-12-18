@@ -1,0 +1,10 @@
+playback, monochrome, low-end android fixes; new theme, hide slop.
+
+- prefetch next track; native buffer capped at 6 mb / 50 s
+- restored tracks resolve on play; downloads beat cached streams
+- failures back off, stop after two tries; short previews rejected
+- monochrome metadata/flac header fetched together; 64-byte cap
+- strict offline blocks monochrome; signed urls redacted
+- freedroidwarn notice once; lan off
+- hide slop on by default
+- thanks Jecka (https://github.com/jecka22lr)

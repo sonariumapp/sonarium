@@ -6,11 +6,14 @@ import { vi } from 'vitest';
 
 import { setupDomMocks } from '@nuclearplayer/ui';
 
+import { installFakePluginWorker } from './utils/fakePluginWorker';
+
 process.env.NODE_ENV = 'test';
 process.env.TZ = 'UTC';
 Settings.defaultLocale = 'en-US';
 
 setupDomMocks();
+installFakePluginWorker();
 
 // Silences react's pointless warning spam
 // give it a rest already

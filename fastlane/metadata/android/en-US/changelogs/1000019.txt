@@ -1,0 +1,8 @@
+first stable release on top of beta.10.
+
+- encrypted local backups (argon2id + aes-256-gcm) to Downloads/Sonarium
+- privacy dashboard with local redacted request log; strict offline mode
+- native media3 queue window with gapless advance behind core.playback.nativeAudio
+- spotify playlist import plugin (metadata only)
+- release checksums, release-manifest.json and sigstore build provenance
+- plugin registry audit in ci; backup restore reloads app state

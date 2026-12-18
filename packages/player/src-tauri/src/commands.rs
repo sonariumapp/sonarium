@@ -242,12 +242,30 @@ mod free_space_tests {
     }
 }
 
-fn parse_total_from_content_range(header_val: &str) -> Option<u64> {
-    let (_, total_str) = header_val.split_once('/')?;
-    if total_str.trim() == "*" {
+/// Parse a `Content-Range: bytes start-end/total` header. Returns
+/// `(start, end, total)` where total is None for `*`.
+fn parse_content_range(header_val: &str) -> Option<(u64, u64, Option<u64>)> {
+    let (unit, range) = header_val.trim().split_once(' ')?;
+    if !unit.eq_ignore_ascii_case("bytes") {
         return None;
     }
-    total_str.trim().parse::<u64>().ok()
+    let (span, total_str) = range.split_once('/')?;
+    let (start_str, end_str) = span.split_once('-')?;
+    let start = start_str.trim().parse::<u64>().ok()?;
+    let end = end_str.trim().parse::<u64>().ok()?;
+    if start > end {
+        return None;
+    }
+    end.checked_sub(start)?.checked_add(1)?;
+    let total = if total_str.trim() == "*" {
+        None
+    } else {
+        Some(total_str.trim().parse::<u64>().ok()?)
+    };
+    if total.is_some_and(|total| end >= total) {
+        return None;
+    }
+    Some((start, end, total))
 }
 
 #[derive(Default)]
@@ -465,13 +483,22 @@ pub async fn download_file(
             let status = first_resp.status();
 
             if status == StatusCode::PARTIAL_CONTENT {
-                let total_len = first_resp
+                let Some((start, end, total_len)) = first_resp
                     .headers()
                     .get(reqwest::header::CONTENT_RANGE)
                     .and_then(|v| v.to_str().ok())
-                    .and_then(parse_total_from_content_range);
+                    .and_then(parse_content_range)
+                else {
+                    return Err("Range response is missing a valid Content-Range header".into());
+                };
+                if start != 0 {
+                    return Err("Range response started at an unexpected offset".into());
+                }
 
                 let first_bytes = read_limited_bytes(first_resp, MAX_RANGE_BODY_BYTES).await?;
+                if first_bytes.len() as u64 != end - start + 1 {
+                    return Err("Range response length did not match Content-Range".into());
+                }
                 file.write_all(&first_bytes).await?;
                 let mut offset = first_bytes.len() as u64;
                 emit_download_progress(app, download_id, offset, total_len);
@@ -482,8 +509,8 @@ pub async fn download_file(
                             return Err("download cancelled".into());
                         }
                         let range_end = total_len
-                            .map(|t| (offset + CHUNK_SIZE - 1).min(t - 1))
-                            .unwrap_or(offset + CHUNK_SIZE - 1);
+                            .map(|t| offset.saturating_add(CHUNK_SIZE - 1).min(t - 1))
+                            .unwrap_or(offset.saturating_add(CHUNK_SIZE - 1));
                         let range_hdr = format!("bytes={offset}-{range_end}");
 
                         let mut chunk_data = None;
@@ -494,18 +521,61 @@ pub async fn download_file(
                             match client.get(url).header(RANGE, &range_hdr).send().await {
                                 Ok(resp) => {
                                     let st = resp.status();
-                                    if st == StatusCode::RANGE_NOT_SATISFIABLE
-                                        && total_len.is_none()
-                                    {
-                                        reached_eof = true;
-                                        break;
-                                    }
-                                    if !st.is_success() && st != StatusCode::PARTIAL_CONTENT {
+                                    if st == StatusCode::RANGE_NOT_SATISFIABLE {
+                                        if total_len.is_none() {
+                                            reached_eof = true;
+                                            break;
+                                        }
                                         last_err = Some(format!("HTTP error: {st}"));
+                                        continue;
+                                    }
+                                    if st != StatusCode::PARTIAL_CONTENT {
+                                        last_err = Some(format!("HTTP error: {st}"));
+                                        continue;
+                                    }
+                                    let Some((chunk_start, chunk_end, chunk_total)) = resp
+                                        .headers()
+                                        .get(reqwest::header::CONTENT_RANGE)
+                                        .and_then(|v| v.to_str().ok())
+                                        .and_then(parse_content_range)
+                                    else {
+                                        last_err = Some(
+                                            "Range response is missing a valid Content-Range header"
+                                                .to_string(),
+                                        );
+                                        continue;
+                                    };
+                                    if chunk_start != offset {
+                                        last_err = Some(format!(
+                                            "Range response started at {chunk_start} instead of {offset}"
+                                        ));
+                                        continue;
+                                    }
+                                    if total_len.is_some_and(|expected| {
+                                        chunk_total != Some(expected)
+                                    }) {
+                                        last_err =
+                                            Some("Range response total length changed".to_string());
                                         continue;
                                     }
                                     match read_limited_bytes(resp, MAX_RANGE_BODY_BYTES).await {
                                         Ok(b) => {
+                                            if b.len() as u64 != chunk_end - chunk_start + 1 {
+                                                last_err = Some(
+                                                    "Range response length did not match Content-Range"
+                                                        .to_string(),
+                                                );
+                                                continue;
+                                            }
+                                            if total_len.is_some_and(|total| {
+                                                offset.saturating_add(b.len() as u64) > total
+                                            }) {
+                                                last_err = Some(
+                                                    "Range response exceeded the expected file length"
+                                                        .to_string(),
+                                                );
+                                                continue;
+                                            }
                                             chunk_data = Some(b);
                                             break;
                                         }
@@ -529,7 +599,7 @@ pub async fn download_file(
                                 .into());
                         };
                         if bytes.is_empty() {
-                            break;
+                            return Err("Range response returned no data".into());
                         }
                         if cancel.is_some_and(|token| token.is_cancelled()) {
                             return Err("download cancelled".into());
@@ -537,6 +607,14 @@ pub async fn download_file(
                         file.write_all(&bytes).await?;
                         offset += bytes.len() as u64;
                         emit_download_progress(app, download_id, offset, total_len);
+                    }
+                }
+                if let Some(total) = total_len {
+                    if offset != total {
+                        return Err(format!(
+                            "Download ended early: expected {total} bytes, got {offset}"
+                        )
+                        .into());
                     }
                 }
             } else if status.is_success() {
@@ -812,6 +890,23 @@ mod tests {
                 check_download_url("https://[::ffff:127.0.0.1]/a.mp3", true).is_err(),
                 "mapped loopback is not on the loopback allowlist"
             );
+        }
+
+        #[test]
+        fn parses_content_range_responses() {
+            assert_eq!(
+                parse_content_range("bytes 0-99/1000"),
+                Some((0, 99, Some(1000)))
+            );
+            assert_eq!(
+                parse_content_range("BYTES 100-199/*"),
+                Some((100, 199, None))
+            );
+            assert_eq!(parse_content_range("bytes 5-4/10"), None);
+            assert_eq!(parse_content_range("bytes 0-100/100"), None);
+            assert_eq!(parse_content_range("items 0-1/2"), None);
+            assert_eq!(parse_content_range("bytes 0-1"), None);
+            assert_eq!(parse_content_range("bytes 0-18446744073709551615/*"), None);
         }
 
         #[test]

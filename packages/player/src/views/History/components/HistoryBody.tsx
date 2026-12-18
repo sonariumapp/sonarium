@@ -46,7 +46,15 @@ export const HistoryBody: FC<HistoryBodyProps> = ({ isPending, entries }) => {
   };
 
   if (isPending) {
-    return <div className="flex-1" data-testid="history-loading" />;
+    return (
+      <p
+        role="status"
+        data-testid="history-loading"
+        className="text-muted-foreground flex-1 p-4 text-sm"
+      >
+        {t('common:actions.loading')}
+      </p>
+    );
   }
 
   if (entries.length === 0) {

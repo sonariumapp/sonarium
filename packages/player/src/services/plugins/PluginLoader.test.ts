@@ -15,18 +15,6 @@ vi.mock('./pluginCompiler', () => ({
   }),
 }));
 
-const mockNuclearPluginAPI = vi.fn();
-vi.mock('@nuclearplayer/plugin-sdk', () => ({
-  NuclearPluginAPI: class MockNuclearPluginAPI {
-    constructor() {
-      mockNuclearPluginAPI();
-    }
-    static add() {
-      return 2 + 2;
-    }
-  },
-}));
-
 describe('PluginLoader', () => {
   let loader: PluginLoader;
 
@@ -201,9 +189,12 @@ describe('PluginLoader', () => {
       );
     });
 
-    it('provides limited require for plugin-sdk', async () => {
-      const pluginContents =
-        "const { NuclearPluginAPI } = require('@nuclearplayer/plugin-sdk'); module.exports = { testAdd: NuclearPluginAPI.add() }";
+    it('provides the plugin-sdk module in the worker require shim', async () => {
+      const pluginContents = [
+        "const sdk = require('@nuclearplayer/plugin-sdk');",
+        "if (typeof sdk.NuclearPluginAPI !== 'function') { throw new Error('missing sdk'); }",
+        'module.exports = { onLoad() {} };',
+      ].join(' ');
       const manifest = makeManifest({ main: 'index.ts' });
       PluginFsMock.setReadTextFileByMap({
         '/test/plugin/path/package.json': JSON.stringify(manifest),
@@ -211,7 +202,7 @@ describe('PluginLoader', () => {
       });
       (compilePlugin as Mock).mockResolvedValueOnce(pluginContents);
       const result = await loader.load();
-      expect(result.instance).toHaveProperty('testAdd', 4);
+      expect(result.instance).toHaveProperty('onLoad');
     });
 
     it('throws for unknown required modules', async () => {

@@ -68,6 +68,7 @@ export const PlaylistsToolbar: FC<PlaylistsToolbarProps> = ({
               value={filter}
               onChange={(event) => onFilterChange(event.target.value)}
               placeholder={t('filterPlaylists')}
+              aria-label={t('filterPlaylists')}
               data-testid="filter-playlists-input"
               endAddon={
                 <FilterIcon

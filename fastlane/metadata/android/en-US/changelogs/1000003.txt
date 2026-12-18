@@ -1,0 +1,9 @@
+third beta build, with proper release signing.
+
+- release apks signed with a dedicated keystore; ci verifies with apksigner
+- versionCode is 1000003; beta.1 and beta.2 used 1000000
+- hls streams recover from failed loads; local stream proxy stays up on localhost
+- in-app update digest handoff fixed and apk signature checked before install
+- unused access_wifi_state permission removed
+
+beta.1 was debug-signed and beta.2 unsigned; uninstall first.

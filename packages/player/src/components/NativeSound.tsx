@@ -10,6 +10,7 @@ import {
   useMobileEnhancementsStore,
 } from '../services/mobileEnhancements';
 import { nativeDspWiringFor } from '../services/nativeDsp';
+import { consumeRestoredPausedNativeSession } from '../services/nativePlaybackRestore';
 import {
   applyNativeTrackChange,
   buildNativeQueueWindow,
@@ -17,6 +18,10 @@ import {
   nativeQueueWindowSignature,
 } from '../services/nativeQueue';
 import { playbackSettings } from '../services/playbackSettings';
+import {
+  configureNativeUsbExclusive,
+  readUsbExclusiveSettings,
+} from '../services/usbExclusive';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -210,6 +215,9 @@ export const NativeSound: React.FC<SoundProps> = ({
     if (!android) {
       return;
     }
+    const restoredPaused = consumeRestoredPausedNativeSession(
+      useSoundStore.getState().srcItemId,
+    );
     if (status === 'playing') {
       if (nativeStatusRef.current === 'playing') {
         return;
@@ -221,6 +229,11 @@ export const NativeSound: React.FC<SoundProps> = ({
         return;
       }
       nativeStatusRef.current = 'paused';
+      // The service already owns this restored paused session; a pause command
+      // would turn a transient focus loss into a user pause and cancel resume.
+      if (status === 'paused' && restoredPaused) {
+        return;
+      }
       android.playbackPause?.();
     }
   }, [status, requestNativePlay, clearPlayConfirmTimer]);
@@ -266,6 +279,29 @@ export const NativeSound: React.FC<SoundProps> = ({
       unsubscribeSettings();
     };
   }, [src.url]);
+
+  // Opt-in exclusive USB output config follows the same settings store as
+  // the DSP settings. When the bridge lacks the call this is a no-op, so
+  // older Android builds and desktop keep the default Android mixer path.
+  useEffect(() => {
+    const android = window.SonariumAndroid;
+    if (!android) {
+      return;
+    }
+    let lastSignature: string | null = null;
+    const push = () => {
+      const settings = readUsbExclusiveSettings();
+      const signature = `${settings.enabled}:${settings.preferredDeviceId}`;
+      if (signature === lastSignature) {
+        return;
+      }
+      lastSignature = signature;
+      configureNativeUsbExclusive(android, settings);
+    };
+    push();
+    const unsubscribe = useSettingsStore.subscribe(push);
+    return () => unsubscribe();
+  }, []);
 
   // ReplayGain follows the current track, the gain setting and the DSP state;
   // the limiter follows the same signal. Native engine only: NativeSound is
@@ -381,7 +417,7 @@ export const NativeSound: React.FC<SoundProps> = ({
         case 'track-changed':
           sourceSetAtRef.current = Date.now();
           playStartedAtRef.current = Date.now();
-          applyNativeTrackChange(event.index, event.mediaId);
+          applyNativeTrackChange(event.index, event.mediaId, event.positionMs);
           break;
         case 'error':
           clearPlayConfirmTimer();

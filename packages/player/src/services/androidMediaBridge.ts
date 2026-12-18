@@ -1,7 +1,6 @@
-import type { QueueItem, Track } from '@nuclearplayer/model';
+import type { QueueItem, RepeatMode, Track } from '@nuclearplayer/model';
 
 import { useQueueStore } from '../stores/queue/queueStore';
-import { getSetting } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
 import { pickArtwork } from './artwork';
 import { lyricsHost } from './lyricsHost';
@@ -12,6 +11,7 @@ import {
   resetLyricsOffsetMs,
 } from './lyricsOffset';
 import { playbackManager } from './playback';
+import { playbackSettings } from './playbackSettings';
 
 /**
  * Mirrors playback state into the native Android MediaSession
@@ -75,6 +75,32 @@ const storeMediaLyrics = (itemId: string, lyrics: MediaLyrics) => {
     }
     mediaLyrics.delete(oldest);
   }
+};
+
+export const mediaSessionHasNext = (
+  queue: {
+    items: { id: string }[];
+    currentIndex: number;
+    playOrder: string[];
+    playCursor: number;
+  },
+  currentItemId: string,
+  repeatMode: RepeatMode,
+  shuffleEnabled: boolean,
+): boolean => {
+  if (repeatMode === 'all') {
+    return true;
+  }
+  const shuffled =
+    shuffleEnabled &&
+    queue.playOrder.length === queue.items.length &&
+    queue.playCursor >= 0 &&
+    queue.playCursor < queue.playOrder.length &&
+    queue.playOrder[queue.playCursor] === currentItemId;
+  if (shuffled) {
+    return queue.playCursor < queue.playOrder.length - 1;
+  }
+  return queue.currentIndex < queue.items.length - 1;
 };
 
 export const initAndroidMediaBridge = () => {
@@ -181,13 +207,16 @@ export const initAndroidMediaBridge = () => {
       resetLyricsOffsetMs();
     }
 
-    const repeatAll =
-      ((getSetting('core.playback.repeat') as string) ?? 'off') === 'all';
     const snapshot: Snapshot = {
       itemId: item.id,
       isPlaying: sound.status === 'playing',
       hasPrevious: true,
-      hasNext: queue.currentIndex < queue.items.length - 1 || repeatAll,
+      hasNext: mediaSessionHasNext(
+        queue,
+        item.id,
+        playbackSettings.repeatMode,
+        playbackSettings.shuffleEnabled,
+      ),
       durationMs: Math.round(
         (sound.duration || (item.track.durationMs ?? 0) / 1000) * 1000,
       ),

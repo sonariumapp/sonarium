@@ -105,7 +105,7 @@ const HistoryStatsBody: FC<HistoryStatsBodyProps> = ({ firstPlayAt }) => {
           <HistoryStatsEmptyState />
         ))}
       {dailyDays && (
-        <Box variant="tertiary" className="min-w-fit flex-col gap-3">
+        <Box variant="tertiary" className="min-w-0 flex-col gap-3">
           <h3 className="font-heading text-xl">{t('stats.calendar')}</h3>
           <CalendarHeatmap
             className="mx-auto"
@@ -129,6 +129,7 @@ const HistoryStatsBody: FC<HistoryStatsBodyProps> = ({ firstPlayAt }) => {
 };
 
 export const HistoryStats: FC = () => {
+  const { t } = useTranslation('history');
   const { data: firstPlayAt, isPending } = useFirstPlayAt();
 
   return (
@@ -136,6 +137,15 @@ export const HistoryStats: FC = () => {
       data-testid="history-stats"
       viewportClassName="@container flex flex-col gap-4 p-4"
     >
+      {isPending && (
+        <p
+          role="status"
+          data-testid="history-stats-loading"
+          className="text-muted-foreground p-4 text-sm"
+        >
+          {t('common:actions.loading')}
+        </p>
+      )}
       {!isPending &&
         (firstPlayAt ? (
           <HistoryStatsBody firstPlayAt={firstPlayAt.at} />

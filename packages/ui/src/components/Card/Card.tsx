@@ -83,7 +83,7 @@ const CardBase: FC<CardProps> = ({
           {subtitle && (
             <div
               data-testid="card-subtitle"
-              className="text-card-foreground truncate text-xs opacity-60"
+              className="text-card-foreground truncate text-xs opacity-90"
             >
               {subtitle}
             </div>

@@ -33,8 +33,16 @@ const finiteNonNegative = (value: unknown): value is number =>
 const snapshotKey = (snapshot: PositionSnapshot): string =>
   `${snapshot.itemId}:${snapshot.positionSeconds.toFixed(2)}:${snapshot.durationSeconds?.toFixed(2) ?? ''}`;
 
-const captureSnapshot = (): PositionSnapshot | null => {
-  const state = useSoundStore.getState();
+type PositionSourceState = {
+  src: unknown;
+  srcItemId: string | null;
+  seek: number;
+  duration: number;
+};
+
+const snapshotFromSoundState = (
+  state: PositionSourceState,
+): PositionSnapshot | null => {
   if (!state.src || !state.srcItemId || !finiteNonNegative(state.seek)) {
     return null;
   }
@@ -47,6 +55,9 @@ const captureSnapshot = (): PositionSnapshot | null => {
         : null,
   };
 };
+
+const captureSnapshot = (): PositionSnapshot | null =>
+  snapshotFromSoundState(useSoundStore.getState());
 
 const writeSnapshot = async (snapshot: PositionSnapshot): Promise<void> => {
   await store.set(ITEM_ID_KEY, snapshot.itemId);
@@ -137,8 +148,15 @@ export const startPlaybackPositionPersistence = (): void => {
       state.srcItemId !== prevState.srcItemId ||
       state.src !== prevState.src
     ) {
-      // The previous item's final position is already captured on seek/pause
-      // ticks; switching sources must not save its time under the new item.
+      // The previous item is no longer mounted. Persist its last known
+      // position immediately before tracking the new source so a quick skip
+      // does not drop the old item's progress or attribute it to the new one.
+      const previous = snapshotFromSoundState(prevState);
+      if (previous) {
+        pendingSnapshot = previous;
+        dirty = dirty || snapshotKey(previous) !== lastWrittenKey;
+        void flushPlaybackPosition();
+      }
       captureAndSchedule(false);
       return;
     }

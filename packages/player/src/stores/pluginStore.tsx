@@ -55,6 +55,23 @@ type PluginStore = {
   setPluginIcon: (id: string, icon: PluginIcon) => void;
 };
 
+const disposePluginInstance = async (
+  instance: NuclearPlugin | undefined,
+): Promise<void> => {
+  const dispose = (instance as { dispose?: () => Promise<void> } | undefined)
+    ?.dispose;
+  if (typeof dispose !== 'function') {
+    return;
+  }
+  try {
+    await dispose.call(instance);
+  } catch (error) {
+    Logger.plugins.warn(
+      `Failed to dispose plugin worker: ${errorMessage(error)}`,
+    );
+  }
+};
+
 const requireInstance = (id: string) => {
   const plugin = usePluginStore.getState().plugins[id];
   if (!plugin) {
@@ -270,6 +287,8 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
       }
     } catch (error) {
       unloadError = error;
+    } finally {
+      await disposePluginInstance(plugin.instance);
     }
 
     // Plugin will be removed regardless of unload errors
@@ -297,8 +316,12 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
     if (plugin.enabled) {
       await get().disablePlugin(id);
     }
-    if (plugin.instance?.onUnload) {
-      await plugin.instance.onUnload(plugin.api!);
+    try {
+      if (plugin.instance?.onUnload) {
+        await plugin.instance.onUnload(plugin.api!);
+      }
+    } finally {
+      await disposePluginInstance(plugin.instance);
     }
   },
 

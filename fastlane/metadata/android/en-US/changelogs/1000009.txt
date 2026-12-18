@@ -1,0 +1,8 @@
+ui polish pass on top of beta.4.
+
+- top bar actions are bare icons; theme toggle matches the bar
+- seek slider draws a visible track, played fill and thumb
+- queue shuffle, save and clear buttons share height and alignment
+- search no longer repeats heading and query subtitle above results
+- theme toggle hit area no longer stretches over the whole top bar
+- next/previous icons keep their bar visible instead of collapsing

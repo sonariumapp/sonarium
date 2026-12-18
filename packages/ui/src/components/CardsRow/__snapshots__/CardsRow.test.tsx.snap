@@ -198,7 +198,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
             Midnight Drive
           </div>
           <div
-            class="text-card-foreground truncate text-xs opacity-60"
+            class="text-card-foreground truncate text-xs opacity-90"
             data-testid="card-subtitle"
           >
             Neon City
@@ -282,7 +282,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
             Northern Lights
           </div>
           <div
-            class="text-card-foreground truncate text-xs opacity-60"
+            class="text-card-foreground truncate text-xs opacity-90"
             data-testid="card-subtitle"
           >
             Aurora
@@ -366,7 +366,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
             Echoes of Silence
           </div>
           <div
-            class="text-card-foreground truncate text-xs opacity-60"
+            class="text-card-foreground truncate text-xs opacity-90"
             data-testid="card-subtitle"
           >
             The Wanderers

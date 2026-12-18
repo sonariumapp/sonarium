@@ -143,7 +143,7 @@ export const ConnectedPlayerBar: FC = () => {
               data-testid="player-bar-live-lyrics-toggle"
               className={`hover:bg-muted flex size-8 items-center justify-center rounded-md transition ${
                 floatingLyricsEnabled
-                  ? 'text-primary opacity-100'
+                  ? 'text-primary-text opacity-100'
                   : 'opacity-80 hover:opacity-100'
               }`}
             >
@@ -158,7 +158,7 @@ export const ConnectedPlayerBar: FC = () => {
               aria-label="Sleep Timer"
               className={`hover:bg-muted flex h-8 items-center gap-1 rounded-md px-1.5 text-xs font-bold transition ${
                 sleepMin
-                  ? 'text-primary opacity-100'
+                  ? 'text-primary-text opacity-100'
                   : 'opacity-80 hover:opacity-100'
               }`}
             >

@@ -46,6 +46,7 @@ export const SearchBox: FC = () => {
         onFocus={openPopover}
         onBlur={closePopover}
         placeholder={t('placeholder')}
+        aria-label={t('placeholder')}
         tone="secondary"
         // 44px tall on phones (R-03): the top-bar search is a primary touch
         // control and h-8 is a 32px target. Desktop keeps h-8.
@@ -56,6 +57,7 @@ export const SearchBox: FC = () => {
           data-testid="search-box-clear"
           variant="text"
           onClick={clear}
+          aria-label={t('clear')}
           // after: extends the 24px icon to a 44px touch field (R-03) without
           // moving the visible hit box away from the icon.
           className="absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"

@@ -36,7 +36,7 @@ exports[`SonariumJamHeader > (Snapshot) renders the connected header 1`] = `
         Sonarium
          
         <span
-          class="text-primary text-stroke-4 stroke-text-foreground"
+          class="text-primary-text text-stroke-4 stroke-text-foreground"
         >
           <span
             animate="[object Object]"

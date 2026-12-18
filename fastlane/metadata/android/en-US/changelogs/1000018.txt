@@ -1,0 +1,8 @@
+design pass for dense mobile screens, plus experimental native playback.
+
+- experimental media3 exoplayer engine behind core.playback.nativeAudio (off by default)
+- current track lyrics in android media session, thanks Jecka (https://github.com/jecka22lr)
+- curated plugin icons; fresh installs seed the default plugin stack
+- release apks ship arm64-v8a and armeabi-v7a
+- stream picker shows codec, bitrate and lossless formats
+- generated adblock list; stream proxy refuses private targets

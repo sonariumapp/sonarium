@@ -63,6 +63,23 @@ describe('PlaylistFileService', () => {
     ).toBeNull();
   });
 
+  it('rejects unsafe playlist ids without touching other app files', async () => {
+    const settings = new LazyStore('settings.json');
+    await settings.set('core.privacy.strictOffline', true);
+    await settings.save();
+
+    const service = new PlaylistFileService();
+    const unsafe = new PlaylistBuilder().withId('../settings').build();
+
+    await expect(service.savePlaylist(unsafe)).rejects.toThrow(
+      'Invalid playlist id',
+    );
+    expect(await service.loadPlaylist('../settings')).toBeNull();
+    expect(await service.loadPlaylist('nested/name')).toBeNull();
+    expect(await service.deletePlaylist('../settings')).toEqual([]);
+    expect(await settings.get('core.privacy.strictOffline')).toBe(true);
+  });
+
   it('returns null for corrupted playlist data', async () => {
     const store = new LazyStore('playlists/corrupt.json');
     await store.set('playlist', { garbage: true, notAPlaylist: 42 });

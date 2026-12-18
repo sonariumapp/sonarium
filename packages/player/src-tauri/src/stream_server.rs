@@ -485,6 +485,9 @@ async fn serve_opened_file(
             )
         }
     };
+    if !meta.is_file() {
+        return error_response(StatusCode::NOT_FOUND, "File not found".to_string(), headers);
+    }
     let total_len = meta.len();
     if total_len == 0 {
         return error_response(StatusCode::NOT_FOUND, "Empty file".to_string(), headers);
@@ -963,6 +966,15 @@ mod tests {
                     .and_then(|v| v.to_str().ok()),
                 Some("bytes */4096")
             );
+        }
+
+        #[tokio::test]
+        async fn rejects_directories_named_like_audio_files() {
+            let temp = tempdir().unwrap();
+            std::fs::create_dir(temp.path().join("folder.mp3")).unwrap();
+
+            let resp = serve_dir_file(temp.path(), "folder.mp3", &HeaderMap::new()).await;
+            assert_eq!(resp.status(), StatusCode::NOT_FOUND);
         }
     }
 }

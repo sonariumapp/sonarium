@@ -7,6 +7,8 @@ import type {
 } from '@nuclearplayer/plugin-sdk';
 
 import { Logger } from './logger';
+import { isRequestBlocked, StrictOfflineError } from './privacyGuard';
+import { describeRequestUrl } from './privacyLog';
 
 // The Monochrome plugin still points at the legacy host, which answers every
 // API call with a 308 before the real response. Rewriting to the v2 path cuts
@@ -54,6 +56,13 @@ export const httpHost: HttpHost = {
       if (cached) {
         providerCache.delete(requestUrl);
       }
+    }
+
+    // Enforce strict offline in JS as well as the native flag, so a failed or
+    // stale native sync cannot let app/internal requests (lyrics, metadata,
+    // personalized feed) leave the device.
+    if (isRequestBlocked(requestUrl)) {
+      throw new StrictOfflineError(describeRequestUrl(requestUrl).host);
     }
 
     Logger.http.debug(`${method} ${requestUrl}`);

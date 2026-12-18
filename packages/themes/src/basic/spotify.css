@@ -13,14 +13,14 @@
   --input-foreground: #121212;
   --primary: #1db954;
   --primary-foreground: #000000;
-  --accent-green: #1db954;
+  --accent-green: #12803a;
   --accent-yellow: #e5a800;
   --accent-purple: #7c4dff;
-  --accent-blue: #1a73e8;
-  --accent-orange: #e8590c;
+  --accent-blue: #1565d8;
+  --accent-orange: #b34700;
   --accent-cyan: #0b7285;
-  --accent-red: #d6336c;
-  --accent-green-foreground: #000000;
+  --accent-red: #c72a61;
+  --accent-green-foreground: #ffffff;
   --accent-yellow-foreground: #000000;
   --accent-purple-foreground: #ffffff;
   --accent-blue-foreground: #ffffff;
@@ -90,7 +90,7 @@
   --accent-blue-foreground: #000000;
   --accent-orange-foreground: #000000;
   --accent-cyan-foreground: #000000;
-  --accent-red-foreground: #ffffff;
+  --accent-red-foreground: #000000;
   --border: #2a2a2a;
   --border-width: 0px;
   --ring: #1db954;

@@ -25,7 +25,7 @@ export const ClockChart: FC<ClockChartProps> = ({
     .range([INNER_RADIUS, OUTER_RADIUS]);
 
   return (
-    <svg className="aspect-square w-64" viewBox="0 0 264 264">
+    <svg className="aspect-square w-64 max-w-full" viewBox="0 0 264 264">
       <g transform="translate(132 132)">
         <HourSlots />
         <HourLabels />

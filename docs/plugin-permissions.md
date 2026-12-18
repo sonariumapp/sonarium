@@ -34,14 +34,17 @@ the host enforces them; they are no longer informational.
 - a denied call throws `PluginCapabilityError` with
   `plugin-capability-denied` and logs the plugin id.
 
-the sandbox still blocks the raw bridge, storage and global fetch. capability
-grants are a second, independent layer.
+the plugin worker blocks the raw bridge, storage, DOM, messaging and global
+network primitives before plugin code runs. capability grants are enforced on
+the host side of the worker RPC and are a second, independent layer.
 
 ## tests
 
 `pluginPermissions.test.ts` covers legacy access, scoped hosts, wildcards,
-loopback and malformed URLs. `pluginSandbox.test.ts` covers the bridge/network
-escape attempts. the installed plugin card shows the declared permissions.
+loopback and malformed URLs. `pluginWorkerIsolation.test.ts` covers the hostile
+worker escape fixture (bridge/network/storage/DOM/view attempts and non-JSON
+results); `pluginWorkerHost.test.ts` covers lifecycle/provider/event RPC. the
+installed plugin card shows the declared permissions.
 
 ## still open
 
@@ -49,4 +52,5 @@ escape attempts. the installed plugin card shows the declared permissions.
   be migrated off the empty/missing-field contract to `none` + explicit grants
 - per-plugin download/storage quotas
 - signed permission changes (a permission must not silently expand on update)
-- phase 2 worker host so plugin evaluation no longer needs CSP `unsafe-eval`
+- phase 3 view plugin iframe isolation (view plugins still run in the page
+  realm and can reach the app DOM/bridge)

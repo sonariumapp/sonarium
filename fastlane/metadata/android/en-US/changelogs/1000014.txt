@@ -1,0 +1,8 @@
+theme and plugin reliability plus a real local library.
+
+- marketplace themes apply immediately; shipped themes have light and dark tokens
+- local files are copied into app storage and keep playing after restart
+- scan device music imports the audio library through MediaStore
+- loopback media endpoint serves library files with range requests only
+- jam pairs a browser with a qr code and 6-digit code, hashed tokens and revocation
+- community plugins and themes route through curated registries

@@ -14,10 +14,15 @@ const VOLUME = 'core.playback.volume';
 const MUTED = 'core.playback.muted';
 
 const SHUFFLE_MODES: ShuffleMode[] = ['random', 'explore', 'balanced', 'smart'];
+const REPEAT_MODES: RepeatMode[] = ['off', 'one', 'all'];
+
+const isRepeatMode = (value: unknown): value is RepeatMode =>
+  REPEAT_MODES.includes(value as RepeatMode);
 
 class PlaybackSettings {
   get shuffleEnabled() {
-    return (getSetting(SHUFFLE) as boolean) ?? false;
+    const value = getSetting(SHUFFLE);
+    return typeof value === 'boolean' ? value : false;
   }
 
   get shuffleMode(): ShuffleMode {
@@ -27,8 +32,9 @@ class PlaybackSettings {
       : 'random';
   }
 
-  get repeatMode() {
-    return (getSetting(REPEAT) as RepeatMode) ?? 'off';
+  get repeatMode(): RepeatMode {
+    const value = getSetting(REPEAT);
+    return isRepeatMode(value) ? value : 'off';
   }
 
   get volume() {

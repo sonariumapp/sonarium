@@ -12,6 +12,7 @@ import {
 } from '../services/nativeQueue';
 import { playbackManager } from '../services/playback';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { useSoundStore } from '../stores/soundStore';
 
 const candidate = (
   id: string,
@@ -498,7 +499,84 @@ describe('applyNativeTrackChange', () => {
 
   beforeEach(() => {
     useQueueStore.setState({ items, currentIndex: 0 });
+    useSoundStore.setState({
+      src: null,
+      srcItemId: null,
+      status: 'stopped',
+      seek: 0,
+      seekVersion: 0,
+      seekTarget: undefined,
+      seekTargetUrl: null,
+      duration: 0,
+    });
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    delete window.SonariumAndroid;
+  });
+
+  it('moves the sound store source identity and position with native auto-advance', () => {
+    const previousSource = {
+      url: 'http://127.0.0.1:9100/stream/a?token=abc',
+      protocol: 'http' as const,
+    };
+    useSoundStore.setState({
+      src: previousSource,
+      srcItemId: 'a',
+      status: 'playing',
+      seek: 99,
+      duration: 180,
+    });
+    window.SonariumAndroid = {
+      playbackGetState: () =>
+        JSON.stringify({
+          nativeMode: true,
+          playing: true,
+          mediaId: 'b',
+          url: 'http://127.0.0.1:9100/stream/b?token=abc',
+          positionMs: 1_234,
+          durationMs: 200_000,
+        }),
+    } as unknown as Window['SonariumAndroid'];
+
+    expect(applyNativeTrackChange(1, 'b', 1_200)).toBe(true);
+
+    const sound = useSoundStore.getState();
+    expect(sound.src?.url).toBe('http://127.0.0.1:9100/stream/b?token=abc');
+    expect(sound.srcItemId).toBe('b');
+    expect(sound.seek).toBeCloseTo(1.234);
+    expect(sound.duration).toBe(200);
+    expect(sound.status).toBe('playing');
+  });
+
+  it('derives the next native url from the current proxy when no snapshot is available', () => {
+    const target = queueItem('b', 'https://cdn.example/b.mp3');
+    target.track.durationMs = 120_000;
+    useQueueStore.setState({
+      items: [queueItem('a'), target],
+      currentIndex: 0,
+    });
+    useSoundStore.setState({
+      src: {
+        url: 'http://127.0.0.1:9100/stream/a?token=cur-token',
+        protocol: 'http',
+      },
+      srcItemId: 'a',
+      status: 'playing',
+      seek: 40,
+      duration: 100,
+    });
+
+    expect(applyNativeTrackChange(1, 'b', 2_500)).toBe(true);
+
+    const sound = useSoundStore.getState();
+    expect(sound.src?.url).toBe(
+      `http://127.0.0.1:9100/stream/${b64url('https://cdn.example/b.mp3')}?token=cur-token`,
+    );
+    expect(sound.srcItemId).toBe('b');
+    expect(sound.seek).toBe(2.5);
+    expect(sound.duration).toBe(120);
   });
 
   it('moves the queue index, restores item status and adopts the native track', () => {

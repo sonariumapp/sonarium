@@ -128,6 +128,32 @@ describe('playback position persistence', () => {
     expect(await store.get('playback.positionSeconds')).toBe(1);
   });
 
+  it('flushes the old item position before switching sources for a skip', async () => {
+    const nextItem = createQueueItem('Next Song');
+    useQueueStore.setState({
+      items: [item, nextItem],
+      currentIndex: 0,
+      isReady: true,
+      isLoading: false,
+    });
+    useSoundStore.getState().setSrc(source, item.id);
+    useSoundStore.getState().updatePlayback(30, 100);
+    useSoundStore.getState().play();
+    startPlaybackPositionPersistence();
+
+    // Switch to the next source before the periodic interval fires.
+    useSoundStore.getState().setSrc(source, nextItem.id);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(await store.get('playback.itemId')).toBe(item.id);
+    expect(await store.get('playback.positionSeconds')).toBe(30);
+
+    useSoundStore.getState().updatePlayback(5, 100);
+    await flushPlaybackPosition();
+    expect(await store.get('playback.itemId')).toBe(nextItem.id);
+    expect(await store.get('playback.positionSeconds')).toBe(5);
+  });
+
   it('ignores a saved position for another queue item and malformed data', async () => {
     await store.set('playback.itemId', 'some-other-item');
     await store.set('playback.positionSeconds', 30);

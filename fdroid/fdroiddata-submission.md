@@ -279,12 +279,14 @@ needs a gitlab.com account. nothing else.
    first build is the likely place for recipe fixes (see risks), which
    is a normal round trip, not a rejection.
 
-before opening the MR, update the fastlane metadata still pending for
-F-Droid: real phone screenshots are missing (only the icon exists in
-`fastlane/metadata/android/en-US/images/`), the fastlane changelogs stop
-at versionCode 1000013, and `full_description.txt` still points at the
-old `sonariumapp/nuclear-music-player-mobile` GitHub URL and needs a
-final accuracy pass.
+before opening the MR, finish the remaining fastlane metadata: real phone
+screenshots are still missing (only the icon exists in
+`fastlane/metadata/android/en-US/images/`). the old repo URL in
+`full_description.txt` is fixed to `https://git.cafe/sonariumapp/sonarium`
+(with the GitHub mirror), and changelogs are present for every released
+versionCode from `CHANGELOG.md` through 1.0.5 (`1000050`). keep the metadata
+in sync before submitting; do not add a 1.0.6 changelog or recipe entry
+before the tag exists.
 
 ## 4. known review risks
 
@@ -367,6 +369,11 @@ final accuracy pass.
   not on the remotes and must stay local/unpushed.
 - the YAML metadata file parses with the `yaml` package, and the
   `UpdateCheckData` regexes extract `1000050` and `1.0.5` from the tracked
-  `tauri.properties`.
+  `tauri.properties`; the embedded YAML in this document is checked to match
+  `fdroid/metadata/com.sonarium.app.yml` byte for byte (2026-12-18).
+- the fastlane `full_description.txt` source URL was updated to the current
+  GitCafe repository (GitHub mirror) and changelogs were added from
+  `CHANGELOG.md` for released versionCodes through `1000050`; no 1.0.6
+  changelog or recipe entry was added.
 - no F-Droid build, no `fdroid lint`, no `fdroid readmeta`, no device or
   buildserver run was performed. nothing is submitted or published.

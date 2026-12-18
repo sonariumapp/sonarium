@@ -1,0 +1,9 @@
+audio focus, monochrome, playback fixes.
+
+- media3 default; audio focus, media keys, lock screen controls in sync
+- downloads beat prefetch; recovery keeps position; shuffle fixed
+- position saved per item, restored paused; session adopted on reclaim
+- stream picker states, retries, cross-source search, Wrong version
+- preamp, speed/pitch, eq, bass, loudness, replaygain, limiter
+- isolated challenge webview; wrong-version reports
+- hide slop, offline, hardened http, proxy token, release checks

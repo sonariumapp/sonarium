@@ -16,6 +16,7 @@ export type PlayerWorkspaceSidebarPropsBase = {
   width: number;
   onWidthChange: (width: number) => void;
   onToggle: () => void;
+  toggleLabel?: string;
   className?: string;
 };
 
@@ -32,6 +33,7 @@ export const PlayerWorkspaceSidebar: FC<PlayerWorkspaceSidebarProps> = ({
   width,
   onWidthChange,
   onToggle,
+  toggleLabel,
   side,
   className = '',
 }) => {
@@ -112,6 +114,11 @@ export const PlayerWorkspaceSidebar: FC<PlayerWorkspaceSidebarProps> = ({
           })}
           size="icon"
           onClick={onToggle}
+          aria-label={
+            toggleLabel ??
+            (side === 'left' ? 'Toggle left sidebar' : 'Toggle right sidebar')
+          }
+          aria-expanded={!isCollapsed}
         >
           {side === 'left' ? <PanelLeft /> : <PanelRight />}
         </Button>

@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StreamCandidate } from '@nuclearplayer/model';
@@ -11,6 +12,7 @@ import { resetInMemoryTauriStore } from '../../test/utils/inMemoryTauriStore';
 import { playbackManager } from '../playback';
 import { providersHost } from '../providersHost';
 import { clearStreamingHostCaches, streamingHost } from '../streamingHost';
+import { resetStreamServerInfoForTests } from '../streamServer';
 import { clearAllOfflineBypass } from './offlineBypass';
 import { streamResolution } from './streamResolution';
 
@@ -53,6 +55,7 @@ describe('StreamResolution', () => {
     resetInMemoryTauriStore();
     providersHost.clear();
     clearStreamingHostCaches();
+    resetStreamServerInfoForTests();
     clearAllOfflineBypass();
     useDownloadStore.setState({ items: {}, downloadingKeys: {} });
     useSettingsStore.setState({ definitions: {}, values: {}, loaded: true });
@@ -166,6 +169,91 @@ describe('StreamResolution', () => {
     const abandoned = useQueueStore.getState().getItemById(first.id);
     expect(abandoned?.status).toBeUndefined();
     expect(abandoned?.error).toBeUndefined();
+  });
+
+  it('drops a cached candidate that fails to mount and resolves a fresh stream', async () => {
+    const item = putSingleItem(createQueueItem('Broken Cached Song'));
+    useQueueStore.getState().updateItemState(item.id, {
+      track: {
+        ...item.track,
+        streamCandidates: [
+          {
+            ...candidate('cached-broken', 'youtube', 'Broken Cached Song'),
+            lastResolvedAtIso: new Date().toISOString(),
+            stream: {
+              url: 'http://127.0.0.1:9100/stream/broken-cached',
+              protocol: 'http',
+              source: { provider: 'youtube', id: 'cached-broken' },
+            },
+          },
+        ],
+      },
+    });
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack: async () => [
+        candidate('fresh-candidate', 'youtube', 'Broken Cached Song'),
+      ],
+      getStreamUrl: vi.fn(async () => ({
+        url: 'https://cdn.example/fresh-candidate.mp3',
+        protocol: 'https' as const,
+        source: { provider: 'youtube', id: 'fresh-candidate' },
+      })),
+    });
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('stream server down'));
+
+    await streamResolution.resolve(queued, { autoPlay: true });
+
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('success');
+    expect(current?.track.streamCandidates?.map((c) => c.id)).toEqual([
+      'fresh-candidate',
+    ]);
+    expect(useSoundStore.getState().src?.url).toContain('/stream/');
+  });
+
+  it('tries remaining candidates when one candidate cannot resolve a provider', async () => {
+    const item = putSingleItem(createQueueItem('Missing Provider Song'));
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack: async () => [
+        candidate('missing-provider', 'removed-provider', 'Missing'),
+        candidate('working', 'youtube', 'Missing Provider Song'),
+      ],
+      getStreamUrl: vi.fn(),
+    });
+    const resolveSpy = vi
+      .spyOn(streamingHost, 'resolveStreamForCandidate')
+      .mockImplementation(async (current) => {
+        if (current.id === 'missing-provider') {
+          return undefined;
+        }
+        return {
+          ...current,
+          failed: false,
+          lastResolvedAtIso: new Date().toISOString(),
+          stream: {
+            url: 'https://cdn.example/working.mp3',
+            protocol: 'https',
+            source: { provider: 'youtube', id: 'working' },
+          },
+        };
+      });
+
+    await streamResolution.resolve(item, { autoPlay: true });
+
+    expect(resolveSpy).toHaveBeenCalledTimes(2);
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('success');
+    expect(current?.track.streamCandidates?.map((c) => c.id)).toEqual([
+      'working',
+    ]);
+    expect(useSoundStore.getState().src?.url).toContain('/stream/');
   });
 
   it('retries the excluded provider with fresh candidates as a last resort', async () => {

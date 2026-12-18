@@ -1,6 +1,8 @@
 import { MicVocal, X } from 'lucide-react';
 import { FC } from 'react';
 
+import { useTranslation } from '@nuclearplayer/i18n';
+
 import { useCurrentQueueItem } from '../hooks/useCurrentQueueItem';
 import {
   getActiveLyricLine,
@@ -13,6 +15,7 @@ type LiveLyricTickerProps = {
 };
 
 export const LiveLyricTicker: FC<LiveLyricTickerProps> = ({ variant }) => {
+  const { t } = useTranslation('mobile');
   const currentItem = useCurrentQueueItem();
   const floatingLyricsEnabled = useMobileEnhancementsStore(
     (s) => s.floatingLyricsEnabled,
@@ -72,11 +75,11 @@ export const LiveLyricTicker: FC<LiveLyricTickerProps> = ({ variant }) => {
         type="button"
         onClick={openFullLyrics}
         className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 text-center hover:opacity-100"
-        title="Click to open full synced lyrics"
+        title={t('player.openLyrics')}
       >
         <MicVocal
           size={variant === 'desktop' ? 13 : 11}
-          className={`text-primary shrink-0 ${isPlaying ? 'animate-pulse' : 'opacity-70'}`}
+          className={`text-foreground shrink-0 ${isPlaying ? 'animate-pulse' : ''}`}
         />
         <span className="truncate font-semibold tracking-tight">
           {displayLine}
@@ -90,9 +93,9 @@ export const LiveLyricTicker: FC<LiveLyricTickerProps> = ({ variant }) => {
       <button
         type="button"
         onClick={() => setFloatingLyricsEnabled(false)}
-        aria-label="Hide live lyric bar"
-        title="Hide live lyric bar"
-        className="hover:bg-foreground/10 relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded opacity-55 transition after:absolute after:-inset-2 after:content-[''] hover:opacity-100"
+        aria-label={t('common.hideLyrics')}
+        title={t('common.hideLyrics')}
+        className="hover:bg-foreground/10 relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded opacity-55 transition after:absolute after:-inset-3 after:content-[''] hover:opacity-100"
       >
         <X size={11} />
       </button>

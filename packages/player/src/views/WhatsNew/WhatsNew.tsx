@@ -63,9 +63,9 @@ export const WhatsNew = () => {
             className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               authorFilter === key
                 ? key === 'sonarium'
-                  ? 'bg-accent-green/25 text-accent-green ring-accent-green/50 ring-1'
+                  ? 'bg-accent-green text-accent-green-foreground ring-accent-green/50 ring-1'
                   : key === 'nukeop'
-                    ? 'bg-accent-blue/25 text-accent-blue ring-accent-blue/50 ring-1'
+                    ? 'bg-accent-blue text-accent-blue-foreground ring-accent-blue/50 ring-1'
                     : 'bg-primary text-primary-foreground'
                 : 'bg-muted/70 hover:bg-muted opacity-75 hover:opacity-100'
             }`}

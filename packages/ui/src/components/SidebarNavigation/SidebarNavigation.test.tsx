@@ -65,4 +65,24 @@ describe('SidebarNavigation', () => {
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
+
+  it('renders an onClick item as a keyboard-operable button', async () => {
+    const onClick = vi.fn();
+    render(
+      <SidebarNavigation isCompact={false}>
+        <SidebarNavigationItem
+          icon={<GaugeIcon />}
+          label="Preferences"
+          onClick={onClick}
+        />
+      </SidebarNavigation>,
+    );
+
+    const item = screen.getByRole('button', { name: 'Preferences' });
+    item.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
 });

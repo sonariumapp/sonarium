@@ -1,0 +1,8 @@
+the cleanup and audio pass.
+
+- replaygain 2.0 tags; dsp bypass for external eq; output/device diagnostics
+- media controls, lock screen, bluetooth and headset keys drive playback
+- fresh install seeds metadata and streaming plugins; queue fixes
+- physical keypad and keyboard support, thanks Jecka (https://github.com/jecka22lr)
+- built-in adblocker; self-updater and unused sync features removed
+- less re-rendering and battery use; what's new tab shows sonarium releases

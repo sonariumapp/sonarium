@@ -607,7 +607,7 @@ export const PersonalizedDashboard: FC = () => {
             <div className="text-sm font-bold">
               {t('personalized.recommendationsUnavailable')}
             </div>
-            <div className="text-xs opacity-60">
+            <div className="text-xs opacity-90">
               {t('personalized.historyOffline')}
             </div>
           </div>

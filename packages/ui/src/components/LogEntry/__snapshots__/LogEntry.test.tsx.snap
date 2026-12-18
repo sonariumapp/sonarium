@@ -46,6 +46,7 @@ exports[`LogEntry > (Snapshot) renders core log entry 1`] = `
     data-testid="log-action-panel"
   >
     <button
+      aria-label="Copy"
       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-8 justify-center max-md:size-11"
       data-headlessui-state=""
       data-testid="log-copy-button"
@@ -127,6 +128,7 @@ exports[`LogEntry > (Snapshot) renders plugin log entry 1`] = `
     data-testid="log-action-panel"
   >
     <button
+      aria-label="Copy"
       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-8 justify-center max-md:size-11"
       data-headlessui-state=""
       data-testid="log-copy-button"

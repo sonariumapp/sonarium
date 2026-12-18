@@ -6,8 +6,7 @@ const token = process.env.GITCAFE_TOKEN;
 const tag = process.env.RELEASE_TAG;
 
 if (!token) {
-  console.log('GITCAFE_TOKEN is not set; skipping the GitCafe release publish.');
-  process.exit(0);
+  throw new Error('GITCAFE_TOKEN is not set; cannot publish the GitCafe release.');
 }
 
 if (!tag) {
@@ -39,15 +38,30 @@ const request = async (method, path, body) => {
   return text ? JSON.parse(text) : null;
 };
 
+const RELEASE_LOOKUP_ATTEMPTS = 6;
+const RELEASE_LOOKUP_DELAY_MS = 10_000;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 let release;
-try {
-  release = await request('GET', `/releases/tags/${encodeURIComponent(tag)}`);
-} catch (error) {
-  if (error.status === 404) {
-    console.log(`no GitCafe release exists for ${tag}; nothing to publish.`);
-    process.exit(0);
+for (let attempt = 1; ; attempt += 1) {
+  try {
+    release = await request('GET', `/releases/tags/${encodeURIComponent(tag)}`);
+    break;
+  } catch (error) {
+    if (error.status !== 404) {
+      throw error;
+    }
+    if (attempt >= RELEASE_LOOKUP_ATTEMPTS) {
+      throw new Error(
+        `no GitCafe release exists for ${tag} after ${RELEASE_LOOKUP_ATTEMPTS} attempts; upload the draft release before publishing.`,
+      );
+    }
+    console.log(
+      `no GitCafe release exists for ${tag} yet (attempt ${attempt}/${RELEASE_LOOKUP_ATTEMPTS}); retrying in ${RELEASE_LOOKUP_DELAY_MS / 1000}s.`,
+    );
+    await sleep(RELEASE_LOOKUP_DELAY_MS);
   }
-  throw error;
 }
 
 if (!release.draft) {

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StreamCandidate } from '@nuclearplayer/model';
 
+import { setSetting } from '../../stores/settingsStore';
+import { STRICT_OFFLINE_SETTING_ID, StrictOfflineError } from '../privacyGuard';
 import { resetStreamServerInfoForTests } from '../streamServer';
 import { AudioSourceFactory } from './audioSource';
 
@@ -57,5 +59,25 @@ describe('AudioSourceFactory stream-server auth', () => {
     expect(source.url).toBe(
       'http://127.0.0.1:9200/media/L3N0b3JhZ2UvYS5mbGFj?token=secret-token',
     );
+  });
+
+  it('blocks remote hls streams in strict offline mode', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    try {
+      const factory = new AudioSourceFactory();
+      const hls: StreamCandidate = {
+        ...candidate('https://cdn.example/live.m3u8'),
+        stream: {
+          ...candidate('https://cdn.example/live.m3u8').stream!,
+          protocol: 'hls',
+        },
+      };
+
+      await expect(factory.fromCandidate(hls)).rejects.toBeInstanceOf(
+        StrictOfflineError,
+      );
+    } finally {
+      await setSetting(STRICT_OFFLINE_SETTING_ID, false);
+    }
   });
 });

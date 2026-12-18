@@ -22,4 +22,4 @@ credits and history:
 
 Sonarium is based on Nuclear by nukeop and contributors (https://github.com/nukeop/nuclear), built on top of nuclear-mobile by ivan. Huge thanks to everyone upstream.
 
-license: AGPL-3.0-only. source: https://github.com/sonariumapp/nuclear-music-player-mobile
+license: AGPL-3.0-only. source: https://git.cafe/sonariumapp/sonarium (mirror: https://github.com/sonariumapp/sonarium)

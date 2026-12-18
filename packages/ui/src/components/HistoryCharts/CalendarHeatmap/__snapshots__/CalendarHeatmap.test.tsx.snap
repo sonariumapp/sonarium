@@ -3,7 +3,7 @@
 exports[`CalendarHeatmap > (Snapshot) renders a month of listening data 1`] = `
 <div>
   <div
-    class="w-fit text-xs"
+    class="w-fit max-w-full text-xs"
     data-testid="calendar-heatmap"
     style="color: var(--muted-foreground);"
   >

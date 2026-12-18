@@ -3,14 +3,14 @@
 exports[`ListeningClock > (Snapshot) renders a full day of listening data 1`] = `
 <div>
   <div
-    class="flex items-center gap-8"
+    class="flex flex-col gap-4 @md:flex-row @md:items-center @md:gap-8"
     data-testid="listening-clock"
   >
     <div
       class="shrink-0"
     >
       <svg
-        class="aspect-square w-64"
+        class="aspect-square w-64 max-w-full"
         viewBox="0 0 264 264"
       >
         <g

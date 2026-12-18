@@ -121,13 +121,31 @@ def native_state(adb: Adb, package: str) -> dict:
         if f"package={package}" not in line:
             continue
         block = "\n".join(lines[index : index + 28])
+        # Android 10+ prints `state=PLAYING(3)`; Android 8.1/9 prints only
+        # `state=3` (PlaybackState.STATE_* numeric codes).
         state_match = re.search(
-            r"state=PlaybackState \{state=([A-Z_]+)\((\d+)\), position=(\d+), "
+            r"state=PlaybackState \{state=(?:([A-Z_]+)\()?(\d+)\)?, "
+            r"position=(\d+), "
             r"buffered position=(\d+), speed=([0-9.]+), updated=(\d+)",
             block,
         )
         if not state_match:
             continue
+        state_code = int(state_match.group(2))
+        state_name = state_match.group(1) or {
+            0: "NONE",
+            1: "STOPPED",
+            2: "PAUSED",
+            3: "PLAYING",
+            4: "FAST_FORWARDING",
+            5: "REWINDING",
+            6: "BUFFERING",
+            7: "ERROR",
+            8: "CONNECTING",
+            9: "SKIPPING_TO_PREVIOUS",
+            10: "SKIPPING_TO_NEXT",
+            11: "SKIPPING_TO_QUEUE_ITEM",
+        }.get(state_code, f"STATE_{state_code}")
         metadata = re.search(r"description=([^\n]+)", block)
         title = artist = album = None
         if metadata:
@@ -141,8 +159,8 @@ def native_state(adb: Adb, package: str) -> dict:
         active = re.search(r"active=(true|false)", block)
         candidates.append(
             {
-                "state": state_match.group(1),
-                "state_code": int(state_match.group(2)),
+                "state": state_name,
+                "state_code": state_code,
                 "position_ms": int(state_match.group(3)),
                 "buffered_ms": int(state_match.group(4)),
                 "speed": float(state_match.group(5)),
@@ -168,7 +186,15 @@ def audio_state(adb: Adb, package: str) -> dict:
     out = adb.shell("dumpsys audio", timeout=15)
     matches: list[dict] = []
     for line in out.splitlines():
-        if "AudioPlaybackConfiguration" not in line or f"/{pid} " not in line:
+        current = "AudioPlaybackConfiguration" in line and f"/{pid} " in line
+        # Android 8.1/9 dumpsys audio lists players as
+        # `ID:79 -- type:... -- u/pid:10068/3262 -- state:started -- attr:...`
+        legacy = (
+            "AudioPlaybackConfiguration" not in line
+            and re.search(rf"\bu/pid:\d+/{pid}\b", line) is not None
+            and parse_kv(line, "state") is not None
+        )
+        if not (current or legacy):
             continue
         state = parse_kv(line, "state")
         muted = parse_kv(line, "mutedState")
@@ -192,26 +218,42 @@ def audio_state(adb: Adb, package: str) -> dict:
 
 
 def media_volume(adb: Adb) -> dict | None:
-    out = adb.shell("cmd media_session volume --stream 3 --get", timeout=15)
-    match = re.search(
-        r"volume is (\d+)(?:\s+in range \[(\d+)\.\.(\d+)\])?", out
+    commands = (
+        "cmd media_session volume --stream 3 --get",
+        "media volume --stream 3 --get",
     )
-    if not match:
-        return None
-    return {
-        "level": int(match.group(1)),
-        "min": int(match.group(2)) if match.group(2) is not None else 0,
-        "max": int(match.group(3)) if match.group(3) is not None else VOLUME_SCALE,
-        "raw": out.strip(),
-    }
+    for command in commands:
+        try:
+            out = adb.shell(command, timeout=15)
+        except Exception:  # noqa: BLE001
+            continue
+        match = re.search(
+            r"volume is (\d+)(?:\s+in range \[(\d+)\.\.(\d+)\])?", out
+        )
+        if not match:
+            continue
+        return {
+            "level": int(match.group(1)),
+            "min": int(match.group(2)) if match.group(2) is not None else 0,
+            "max": int(match.group(3)) if match.group(3) is not None else VOLUME_SCALE,
+            "raw": out.strip(),
+        }
+    return None
 
 
 def lower_media_volume_to(adb: Adb, target: int) -> None:
     """Lower the media stream only; never called with a value above current."""
-    adb.shell(
-        f"cmd media_session volume --stream 3 --set {max(0, int(target))}",
+    level = max(0, int(target))
+    result = adb.run(
+        "shell",
+        f"cmd media_session volume --stream 3 --set {level}",
         timeout=15,
     )
+    if result.returncode == 0 and "No shell command implementation" not in (
+        result.stdout + result.stderr
+    ):
+        return
+    adb.shell(f"media volume --stream 3 --set {level}", timeout=15)
 
 
 def wakefulness(adb: Adb) -> str:
@@ -481,7 +523,17 @@ class DeviceSession:
             if self.ui_state().get("icon") == "play":
                 self.js(CLICK_TRANSPORT_JS)
             else:
-                self.adb.shell("cmd media_session dispatch play-pause", timeout=15)
+                result = self.adb.run(
+                    "shell",
+                    "cmd media_session dispatch play-pause",
+                    timeout=15,
+                )
+                if "No shell command implementation" in (
+                    result.stdout + result.stderr
+                ):
+                    self.adb.shell(
+                        "input keyevent KEYCODE_MEDIA_PLAY_PAUSE", timeout=15
+                    )
             native = self.wait_native(
                 {"PLAYING"}, timeout=max(1.0, deadline - time.time())
             )

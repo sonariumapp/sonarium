@@ -1,0 +1,7 @@
+hotfix for playback and registry hygiene.
+
+- youtube playback on android resolves through newpipe extractor and the visionos client, avoiding the throttled old innertube path
+- monochrome metadata skips the legacy redirect and caches responses for five minutes
+- the last.fm plugin is removed from the registry
+- community plugin registry hashes are corrected and the registry is re-signed
+- upstream sync keeps dismissed issues closed and ignores tooling-only commits

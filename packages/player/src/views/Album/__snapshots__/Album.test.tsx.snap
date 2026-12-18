@@ -194,6 +194,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
             class="flex w-full flex-col gap-2"
           >
             <input
+              aria-label="Search"
               autocomplete="off"
               class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-background text-foreground placeholder:text-foreground/60 rounded-md border-(length:--border-width) h-8 px-8 max-md:h-11"
               data-headlessui-state=""
@@ -206,6 +207,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
             />
           </div>
           <button
+            aria-label="Clear search"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"
             data-headlessui-state=""
             data-testid="search-box-clear"
@@ -334,6 +336,8 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
           class="mb-4 flex flex-row items-center justify-end px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 right-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-left"
@@ -748,10 +752,10 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
               />
             </div>
             <div>
-              <div
+              <button
                 class="flex w-full items-center overflow-hidden rounded-md border-(length:--border-width) cursor-pointer border-transparent max-md:min-h-11"
                 data-testid="sidebar-navigation-item"
-                role="button"
+                type="button"
               >
                 <div
                   class="flex size-8 shrink-0 items-center justify-center"
@@ -784,7 +788,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                 >
                   Preferences
                 </span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -861,7 +865,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                         Prism
                       </h1>
                       <div
-                        class="text-card-foreground/60 block text-base md:text-lg"
+                        class="text-card-foreground/90 block text-base md:text-lg"
                       >
                         by 
                         <span />
@@ -1353,6 +1357,8 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
           class="mb-4 flex flex-row items-center justify-start px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 left-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-right"
@@ -1817,6 +1823,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
             class="flex w-full flex-col gap-2"
           >
             <input
+              aria-label="Search"
               autocomplete="off"
               class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-background text-foreground placeholder:text-foreground/60 rounded-md border-(length:--border-width) h-8 px-8 max-md:h-11"
               data-headlessui-state=""
@@ -1829,6 +1836,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
             />
           </div>
           <button
+            aria-label="Clear search"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"
             data-headlessui-state=""
             data-testid="search-box-clear"
@@ -1960,6 +1968,8 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
           class="mb-4 flex flex-row items-center justify-end px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 right-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-left"
@@ -2374,10 +2384,10 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
               />
             </div>
             <div>
-              <div
+              <button
                 class="flex w-full items-center overflow-hidden rounded-md border-(length:--border-width) cursor-pointer border-transparent max-md:min-h-11"
                 data-testid="sidebar-navigation-item"
-                role="button"
+                type="button"
               >
                 <div
                   class="flex size-8 shrink-0 items-center justify-center"
@@ -2410,7 +2420,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
                 >
                   Preferences
                 </span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -2459,7 +2469,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
                       Prism
                     </h1>
                     <div
-                      class="text-card-foreground/60 text-base"
+                      class="text-card-foreground/90 text-base"
                     >
                       by 
                       <span />
@@ -2709,6 +2719,8 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
           class="mb-4 flex flex-row items-center justify-start px-2 pt-2"
         >
           <button
+            aria-expanded="true"
+            aria-label="Collapse sidebar"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 left-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-right"

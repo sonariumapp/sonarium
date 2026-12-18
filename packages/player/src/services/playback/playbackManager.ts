@@ -16,19 +16,48 @@ export class PlaybackManager {
   private mountedItemId: string | null = null;
   private playRequested = false;
   private pauseRequested = false;
+  private pauseRequestedItemId: string | null = null;
+  private playIntentToken = 0;
+  private pendingResumePositions = new Map<string, number>();
   private pendingAdvance = false;
   private lastFinishedItemId: string | null = null;
   private lastFinishedAt = 0;
   private prematureEofRetriedItemId: string | null = null;
 
+  takePendingResumePosition = (itemId: string): number | undefined => {
+    const position = this.pendingResumePositions.get(itemId);
+    if (position === undefined) {
+      return undefined;
+    }
+    this.pendingResumePositions.delete(itemId);
+    return position;
+  };
+
   beginTrackLoad = (): void => {
-    this.pauseRequested = false;
+    if (!this.pauseRequested) {
+      return;
+    }
+    const currentId = useQueueStore.getState().getCurrentItem()?.id ?? null;
+    // A pause on the previous selection must not prevent the newly selected
+    // track from loading. A pause requested for the item still loading must
+    // survive the debounce window and keep that track paused when it mounts.
+    if (
+      this.pauseRequestedItemId === null ||
+      currentId !== this.pauseRequestedItemId
+    ) {
+      this.pauseRequested = false;
+      this.pauseRequestedItemId = null;
+    }
   };
 
   hasPendingPlayRequest = (): boolean => this.playRequested;
 
   clearPendingPlayback = (itemId?: string): void => {
     this.playRequested = false;
+    this.pauseRequested = false;
+    this.pauseRequestedItemId = null;
+    this.playIntentToken += 1;
+    this.pendingResumePositions.clear();
     this.pendingAdvance = false;
     if (
       !useSoundStore.getState().src &&
@@ -41,6 +70,7 @@ export class PlaybackManager {
   play = (): void => {
     this.pendingAdvance = false;
     this.pauseRequested = false;
+    this.pauseRequestedItemId = null;
     const { status, src } = useSoundStore.getState();
     const item = useQueueStore.getState().getCurrentItem();
 
@@ -85,7 +115,11 @@ export class PlaybackManager {
       if (isAndroidRuntime()) {
         // Cold start deliberately deferred the first resolve; this is the
         // user's play intent. Import lazily to avoid a module cycle.
+        const token = ++this.playIntentToken;
         void import('../streamResolution').then(({ streamResolution }) => {
+          if (!this.playRequested || token !== this.playIntentToken) {
+            return;
+          }
           const current = useQueueStore.getState().getCurrentItem();
           if (!current || current.id !== item.id) {
             return;
@@ -119,7 +153,10 @@ export class PlaybackManager {
 
   pause = (): void => {
     this.playRequested = false;
+    this.playIntentToken += 1;
     this.pauseRequested = true;
+    this.pauseRequestedItemId =
+      useQueueStore.getState().getCurrentItem()?.id ?? null;
     useSoundStore.getState().pause();
     if (typeof document !== 'undefined') {
       document.querySelectorAll('audio').forEach((el) => el.pause());
@@ -149,6 +186,9 @@ export class PlaybackManager {
       !this.pauseRequested && (options.autoPlay || this.playRequested);
     this.playRequested = false;
     this.pauseRequested = false;
+    this.pauseRequestedItemId = null;
+    this.playIntentToken += 1;
+    this.pendingResumePositions.clear();
 
     if (!shouldPlay) {
       return;
@@ -266,8 +306,11 @@ export class PlaybackManager {
   adoptNativeTrack = (itemId: string): void => {
     this.mountedItemId = itemId;
     this.playRequested = false;
+    this.playIntentToken += 1;
     void prefetchUpcomingStreams(2);
     this.pauseRequested = false;
+    this.pauseRequestedItemId = null;
+    this.pendingResumePositions.clear();
     this.pendingAdvance = false;
     this.lastFinishedItemId = null;
     this.lastFinishedAt = 0;
@@ -293,7 +336,8 @@ export class PlaybackManager {
       }
     }
     const candidates = item?.track.streamCandidates ?? [];
-    const wasPlaying = useSoundStore.getState().status === 'playing';
+    const sound = useSoundStore.getState();
+    const wasPlaying = sound.status === 'playing';
 
     const looksLikeExpiredOrBadStream =
       /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported|stalled/i.test(
@@ -311,6 +355,9 @@ export class PlaybackManager {
     }
 
     if (item && candidates.length > 1) {
+      if (wasPlaying && Number.isFinite(sound.seek) && sound.seek > 0) {
+        this.pendingResumePositions.set(item.id, sound.seek);
+      }
       this.mountedItemId = null;
       this.playRequested = wasPlaying;
       useSoundStore.getState().stop();

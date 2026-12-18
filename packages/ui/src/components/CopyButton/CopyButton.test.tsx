@@ -9,6 +9,11 @@ describe('CopyButton', () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
+  it('exposes a default accessible name for icon-only copy buttons', () => {
+    render(<CopyButton text="hello" />);
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+  });
+
   it('copies text to clipboard when clicked', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn(() => Promise.resolve());

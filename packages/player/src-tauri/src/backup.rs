@@ -84,7 +84,12 @@ fn is_backup_file(path: &Path) -> bool {
 }
 
 fn is_skipped_dir(name: &str) -> bool {
-    matches!(name, "plugins" | "downloads" | "backups" | "node_modules")
+    // Case-insensitive so a crafted archive cannot bypass the skip list on
+    // case-insensitive desktop filesystems (Plugins/ vs plugins/).
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "plugins" | "downloads" | "backups" | "node_modules"
+    )
 }
 
 fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> Result<(), String> {
@@ -226,7 +231,11 @@ fn parse_archive(zip_bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
         if limit == 0 {
             return Err("backup archive is too large".to_string());
         }
-        let mut contents = Vec::with_capacity(declared_size.min(limit) as usize);
+        // Reserve only a bounded amount up front: a dishonest entry header can
+        // declare a large size while carrying a tiny payload, and reserving the
+        // declared size for every entry would amplify the archive into an OOM.
+        let initial_capacity = declared_size.min(limit).min(1024 * 1024) as usize;
+        let mut contents = Vec::with_capacity(initial_capacity);
         entry
             .by_ref()
             .take(limit + 1)
@@ -234,6 +243,9 @@ fn parse_archive(zip_bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
             .map_err(|error| format!("read {name}: {error}"))?;
         if contents.len() as u64 > limit {
             return Err("backup archive is too large".to_string());
+        }
+        if contents.len() as u64 != declared_size {
+            return Err(format!("backup entry size does not match header: {name}"));
         }
         total_bytes += contents.len() as u64;
         if total_bytes > MAX_ARCHIVE_BYTES {
@@ -847,9 +859,13 @@ mod tests {
             "..\\escape.json",
             "sub\\settings.json",
             "plugins/state.json",
+            "Plugins/state.json",
             "downloads/track.json",
+            "Downloads/track.json",
             "backups/old.json",
+            "Backups/old.json",
             "node_modules/pkg/data.json",
+            "Node_Modules/pkg/data.json",
         ] {
             assert!(safe_relative(path).is_none(), "{path} must be rejected");
         }

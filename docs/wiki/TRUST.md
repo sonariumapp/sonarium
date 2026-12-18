@@ -96,8 +96,9 @@ installed over adb.
 
 - no remote shell, no screen streaming, no keylogging, no background sms
 - no hidden second apk, no dynamic code download outside curated plugins
-- plugins are sha-256 pinned, compiled in the webview and cannot call native
-  bridge methods outside the host surface
+- logic plugins are sha-256 pinned, compiled on the host and run in a locked
+  down web worker with host-enforced capabilities; view plugins still render in
+  the app page until phase 3 iframe isolation
 - no "anti-theft" or device-admin features
 
 if you find behaviour that contradicts this page, that is a security bug.

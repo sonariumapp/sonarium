@@ -19,7 +19,11 @@ export const ImportPlaylistMenu: FC = () => {
         className="relative"
         panelClassName="surface-background px-0 py-0"
         trigger={
-          <Button size="icon" data-testid="import-playlist-button">
+          <Button
+            size="icon"
+            data-testid="import-playlist-button"
+            aria-label={t('import')}
+          >
             <Import size={16} />
           </Button>
         }

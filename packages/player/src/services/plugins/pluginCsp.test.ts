@@ -10,26 +10,50 @@ const scriptSrcOf = (csp: string): string =>
     .map((directive) => directive.trim())
     .find((directive) => directive.startsWith('script-src')) ?? '';
 
+const directiveOf = (csp: string, name: string): string =>
+  csp
+    .split(';')
+    .map((directive) => directive.trim())
+    .find((directive) => directive.startsWith(`${name} `)) ?? '';
+
 describe('plugin CSP guard', () => {
-  it('keeps unsafe-eval only while the in-realm evaluator needs new Function', () => {
+  it('never allows eval or new Function in the webview realm', () => {
+    const config = JSON.parse(read('../../../src-tauri/tauri.conf.json')) as {
+      app: { security: { csp: string } };
+    };
+    const csp = config.app.security.csp;
+    const scriptSrc = scriptSrcOf(csp);
+    const scriptTokens = scriptSrc.split(/\s+/);
+
+    // Logic plugins execute in a worker imported as a blob module; view
+    // plugin source is hydrated the same way. Neither needs eval in the page
+    // or worker, and the worker also hardens its own global scope.
+    expect(scriptTokens).not.toContain("'unsafe-eval'");
+    expect(scriptTokens).toContain('blob:');
+    expect(directiveOf(csp, 'worker-src').split(/\s+/)).toContain("'self'");
+
+    const evaluatorSources = [
+      './PluginLoader.ts',
+      './pluginWorker.ts',
+      './pluginWorkerRuntime.ts',
+      './pluginWorkerModule.ts',
+      '../../services/bridge/hydrateView.ts',
+    ];
+    for (const file of evaluatorSources) {
+      const source = read(file);
+      expect(source).not.toMatch(/\bnew\s+Function\s*\(/);
+      expect(source).not.toMatch(/(^|[^.\w])eval\s*\(/);
+    }
+  });
+
+  it('keeps wasm-unsafe-eval only because esbuild-wasm compiles plugins', () => {
     const config = JSON.parse(read('../../../src-tauri/tauri.conf.json')) as {
       app: { security: { csp: string } };
     };
     const scriptSrc = scriptSrcOf(config.app.security.csp);
-    const loader = read('./PluginLoader.ts');
-    const usesNewFunction = /new\s+Function\s*\(/.test(loader);
+    const compiler = read('./pluginCompiler.ts');
 
-    // Phase 1 evaluates plugins in the webview realm with new Function. When
-    // phase 2 moves logic plugins to a worker host, remove unsafe-eval with
-    // the evaluator instead of leaving it in the CSP by habit.
-    if (usesNewFunction) {
-      expect(scriptSrc).toContain("'unsafe-eval'");
-    } else {
-      expect(scriptSrc).not.toContain("'unsafe-eval'");
-    }
-
-    // esbuild-wasm compiles plugins via WebAssembly; keep that permission
-    // explicit so dropping unsafe-eval later still leaves compilation working.
+    expect(compiler).toContain('esbuild-wasm');
     expect(scriptSrc).toContain("'wasm-unsafe-eval'");
   });
 });

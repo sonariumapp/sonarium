@@ -6,6 +6,7 @@ import { useTranslation } from '@nuclearplayer/i18n';
 import { cleanTitle, type StreamCandidate } from '@nuclearplayer/model';
 
 import { useCurrentQueueItem } from '../hooks/useCurrentQueueItem';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { haptic } from '../services/androidMediaBridge';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import {
@@ -84,6 +85,8 @@ export const StreamPicker: FC<StreamPickerProps> = ({
     string | null
   >(null);
   const autoSearchedStreamItemRef = useRef<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocus(open, dialogRef);
 
   const currentItemId = currentItem?.id;
   const itemTrack = currentItem?.track;
@@ -226,14 +229,16 @@ export const StreamPicker: FC<StreamPickerProps> = ({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t('streamPicker.title')}
         data-testid="stream-picker"
         className={
           variant === 'sheet'
-            ? 'animate-in slide-in-from-bottom-6 border-border flex max-h-[75dvh] flex-col rounded-t-2xl border-t pb-[max(1rem,env(safe-area-inset-bottom))] duration-200'
-            : 'border-border flex max-h-[75dvh] w-full max-w-md flex-col rounded-2xl border shadow-xl'
+            ? 'animate-in slide-in-from-bottom-6 border-border flex max-h-[75dvh] flex-col rounded-t-2xl border-t pb-[max(1rem,env(safe-area-inset-bottom))] duration-200 outline-none'
+            : 'border-border flex max-h-[75dvh] w-full max-w-md flex-col rounded-2xl border shadow-xl outline-none'
         }
         style={{
           backgroundColor: oledBlackMode ? '#09090b' : 'var(--background)',

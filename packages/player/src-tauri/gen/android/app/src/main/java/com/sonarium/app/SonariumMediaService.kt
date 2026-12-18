@@ -163,6 +163,9 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var pendingSpeed = 1f
     @Volatile private var pendingPreservePitch = true
     @Volatile private var pendingPreampDb = 0f
+    @Volatile private var lastUsbExclusive = false
+    @Volatile private var lastUsbPreferredDeviceId = 0
+    @Volatile var usbExclusiveStatus: UsbExclusiveStatus? = null
 
     private fun stateFailureJson(reason: String, message: String): String =
       JSONObject()
@@ -376,6 +379,23 @@ class SonariumMediaService : MediaSessionService() {
       svc?.mainHandler?.post { svc.applyNativePreamp(preampDb) }
     }
 
+    /**
+     * Opt-in exclusive USB output. The service applies it on the next
+     * AudioTrack configuration (and forces the current track to rebuild its
+     * AudioTrack so a mid-track toggle takes effect) and falls back to the
+     * normal Android mixer path whenever the DAC/API/format cannot honour it.
+     */
+    fun configureUsbExclusive(context: Context, enabled: Boolean, preferredDeviceId: Int) {
+      lastUsbExclusive = enabled
+      lastUsbPreferredDeviceId = preferredDeviceId
+      val svc = instance
+      if (svc != null) {
+        svc.mainHandler.post {
+          svc.applyUsbExclusiveConfig(enabled, preferredDeviceId)
+        }
+      }
+    }
+
     fun stopPlayback(context: Context) {
       val svc = instance ?: return
       svc.mainHandler.post { svc.stopPlaybackInternal() }
@@ -419,6 +439,9 @@ class SonariumMediaService : MediaSessionService() {
   private var wakeLock: PowerManager.WakeLock? = null
   private lateinit var session: MediaSession
   private lateinit var player: MirrorPlayer
+  private lateinit var usbAudioController: UsbExclusiveAudioController
+  private var appliedUsbExclusive = false
+  private var appliedUsbPreferredDeviceId = 0
   private var nativePlayer: ExoPlayer? = null
   @Volatile private var nativeMode = false
   @Volatile private var nativeSourceUrl: String? = null
@@ -870,7 +893,16 @@ class SonariumMediaService : MediaSessionService() {
     createChannel()
 
     player = MirrorPlayer(Looper.getMainLooper())
-    nativePlayer = ExoPlayer.Builder(this)
+    usbAudioController = UsbExclusiveAudioController(this) { refreshUsbAudioPath() }
+    appliedUsbExclusive = lastUsbExclusive
+    appliedUsbPreferredDeviceId = lastUsbPreferredDeviceId
+    usbAudioController.updateRequest(lastUsbExclusive, lastUsbPreferredDeviceId)
+    usbAudioController.start()
+    usbExclusiveStatus = usbAudioController.statusSnapshot()
+    nativePlayer = ExoPlayer.Builder(
+      this,
+      SonariumAudioRenderersFactory(this, usbAudioController.audioTrackProvider()),
+    )
       .setAudioAttributes(
         AudioAttributes.Builder()
           .setUsage(C.USAGE_MEDIA)
@@ -1010,6 +1042,9 @@ class SonariumMediaService : MediaSessionService() {
             val exo = nativePlayer ?: return
             nativeSourceUrl = mediaItem?.localConfiguration?.uri?.toString()
             nativeMediaId = mediaItem?.mediaId
+            if (::usbAudioController.isInitialized) {
+              usbAudioController.updateSourceUrl(nativeSourceUrl)
+            }
             refreshSnapshot()
             emit(
               "track-changed",
@@ -1171,6 +1206,10 @@ class SonariumMediaService : MediaSessionService() {
     // release the session so media3's unique-id registry frees it; without
     // this the next onCreate throws "Session ID must be unique" and kills
     // the whole app.
+    if (::usbAudioController.isInitialized) {
+      usbAudioController.release()
+      if (usbExclusiveStatus != null) usbExclusiveStatus = null
+    }
     releaseNativeDsp()
     nativePlayer?.release()
     nativePlayer = null
@@ -1185,6 +1224,7 @@ class SonariumMediaService : MediaSessionService() {
     nativeMode = false
     nativeSourceUrl = null
     nativeMediaId = null
+    if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(null)
     confirmedNativePlaying = false
     wantsPlayback = false
     userPaused = true
@@ -1441,6 +1481,12 @@ class SonariumMediaService : MediaSessionService() {
     dspBandsJson = eqJson
     dspBassDb = bassDb
     dspLoudnessDb = loudnessDb
+    // Exclusive USB output bypasses Sonarium's DSP so the stream stays
+    // unprocessed until Android's bit-perfect mixer (when active).
+    if (::usbAudioController.isInitialized && usbAudioController.isBitPerfectPathActive()) {
+      releaseNativeDsp()
+      return
+    }
     val exo = nativePlayer ?: return
     if (!nativeMode) return
     val session = exo.audioSessionId
@@ -1520,10 +1566,13 @@ class SonariumMediaService : MediaSessionService() {
     val exo = nativePlayer ?: return
     nativeSpeed = if (speed.isFinite()) speed.coerceIn(0.25f, 3f) else 1f
     nativePreservePitch = preservePitch
-    val pitch = if (preservePitch) 1f else nativeSpeed
+    val bypass = ::usbAudioController.isInitialized &&
+      usbAudioController.isBitPerfectPathActive()
+    val effectiveSpeed = if (bypass) 1f else nativeSpeed
+    val pitch = if (preservePitch) 1f else effectiveSpeed
     runCatching {
       exo.playbackParameters =
-        androidx.media3.common.PlaybackParameters(nativeSpeed, pitch)
+        androidx.media3.common.PlaybackParameters(effectiveSpeed, pitch)
     }
   }
 
@@ -1534,6 +1583,42 @@ class SonariumMediaService : MediaSessionService() {
     } else {
       1f
     }
+    applyNativeVolume()
+  }
+
+  private fun publishUsbStatus() {
+    if (::usbAudioController.isInitialized) {
+      usbExclusiveStatus = usbAudioController.statusSnapshot()
+    }
+  }
+
+  private fun applyUsbExclusiveConfig(enabled: Boolean, preferredDeviceId: Int) {
+    if (!::usbAudioController.isInitialized) return
+    val changed = enabled != appliedUsbExclusive ||
+      preferredDeviceId != appliedUsbPreferredDeviceId
+    appliedUsbExclusive = enabled
+    appliedUsbPreferredDeviceId = preferredDeviceId
+    if (!changed) {
+      publishUsbStatus()
+      return
+    }
+    usbAudioController.updateRequest(enabled, preferredDeviceId)
+    val exo = nativePlayer
+    if (exo != null && exo.audioSessionId > 0) {
+      // Media3 only reads mixer attributes when it builds an AudioTrack.
+      // Resetting the session releases the sink's track so the next buffer
+      // rebuilds it with the new pin/mixer policy (or the default path).
+      runCatching { exo.setAudioSessionId(0) }
+    }
+    refreshUsbAudioPath()
+  }
+
+  private fun refreshUsbAudioPath() {
+    if (!::usbAudioController.isInitialized) return
+    publishUsbStatus()
+    applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
+    applyNativeLimiter(limiterRequested)
+    applyNativeSpeed(nativeSpeed, nativePreservePitch)
     applyNativeVolume()
   }
 
@@ -1548,13 +1633,25 @@ class SonariumMediaService : MediaSessionService() {
 
   /** ExoPlayer volume is 0..1, so the gain sits on top of the user volume. */
   private fun applyNativeVolume() {
+    val bypass = ::usbAudioController.isInitialized &&
+      usbAudioController.isBitPerfectPathActive()
     val duck = if (ducked) 0.2f else 1f
-    nativePlayer?.volume =
-      (userVolume * replayGainLinear * preampLinear * duck).coerceIn(0f, 1f)
+    // ReplayGain/preamp are DSP too; exclusive USB keeps them at unity.
+    val gain = if (bypass) 1f else replayGainLinear * preampLinear
+    val effective = (userVolume * gain * duck).coerceIn(0f, 1f)
+    nativePlayer?.volume = effective
+    if (::usbAudioController.isInitialized) {
+      usbAudioController.setVolumeScale(effective)
+    }
+    publishUsbStatus()
   }
 
   private fun applyNativeLimiter(enabled: Boolean) {
     limiterRequested = enabled
+    if (::usbAudioController.isInitialized && usbAudioController.isBitPerfectPathActive()) {
+      releaseNativeLimiter()
+      return
+    }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
     if (!enabled) {
       runCatching { nativeLimiter?.enabled = false }
@@ -1616,6 +1713,7 @@ class SonariumMediaService : MediaSessionService() {
   private fun setNativeSource(url: String, startPositionMs: Long) {
     val exo = nativePlayer ?: return
     nativeMode = true
+    if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(url)
     if (nativeSourceUrl != url) {
       nativeSourceUrl = url
       nativeMediaId = null
@@ -1649,6 +1747,7 @@ class SonariumMediaService : MediaSessionService() {
     val index = startIndex.coerceIn(0, items.lastIndex)
     val mediaItems = items.map { it.toMediaItem() }
     val start = mediaItems[index]
+    if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(items[index].url)
     val current = exo.currentMediaItem
 
     if (current == null || current.mediaId != start.mediaId) {
@@ -1786,6 +1885,7 @@ class SonariumMediaService : MediaSessionService() {
     confirmedNativePlaying = false
     nativeSourceUrl = null
     nativeMediaId = null
+    if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(null)
     wantsPlayback = false
     userPaused = true
     pausedForFocus = false
@@ -1983,6 +2083,7 @@ class SonariumMediaService : MediaSessionService() {
     confirmedNativePlaying = false
     nativeSourceUrl = null
     nativeMediaId = null
+    if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(null)
     wantsPlayback = false
     userPaused = true
     pausedForFocus = false

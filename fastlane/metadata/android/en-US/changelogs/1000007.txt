@@ -1,0 +1,8 @@
+the robustness pass, tested on a real phone (oneplus nord n10 5g).
+
+- pressing play no longer crashes; offline local streams use bounded chunks with range support
+- store-installed plugins activate immediately; hls starts at full quality
+- 44px touch targets; decorative blur removed on phones
+- album view, downloads drawer and lyrics engine rebuilt
+- 10 second skip buttons; eq preamp, limiter and clip light
+- plugin install is store-only on android; dead desktop updater removed

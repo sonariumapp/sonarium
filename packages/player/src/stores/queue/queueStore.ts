@@ -38,6 +38,11 @@ const persistCurrentQueue = (): void => {
 
 const applyShuffleOrderNow = (): void => {
   const { items, currentIndex } = useQueueStore.getState();
+  // Changing shuffle settings at boot (before queue.json has loaded) must not
+  // seed/persist an empty order over the saved queue.
+  if (items.length === 0) {
+    return;
+  }
   const playOrder = PlayOrder.fromQueue(items, currentIndex).shuffle(
     shufflePickForItems(items, items[currentIndex]?.id),
   );
@@ -92,11 +97,28 @@ let activeShuffleMode = playbackSettings.shuffleMode;
 playbackSettings.onShuffleChange((shuffleEnabled) => {
   if (shuffleEnabled) {
     activeShuffleMode = playbackSettings.shuffleMode;
-    void applyShuffledPlayOrder();
+    if (useQueueStore.getState().items.length > 0) {
+      void applyShuffledPlayOrder();
+    }
     return;
   }
   shuffleApplyToken += 1;
   cancelSmartShuffleFill();
+  const state = useQueueStore.getState();
+  if (state.items.length === 0) {
+    if (
+      state.playOrder.length > 0 ||
+      state.playCursor !== 0 ||
+      state.playNextTailId !== null
+    ) {
+      useQueueStore.setState({
+        playOrder: [],
+        playCursor: 0,
+        playNextTailId: null,
+      });
+    }
+    return;
+  }
   useQueueStore.setState({
     playOrder: [],
     playCursor: 0,
@@ -110,7 +132,10 @@ playbackSettings.onShuffleModeChange((shuffleMode) => {
     return;
   }
   activeShuffleMode = shuffleMode;
-  if (!playbackSettings.shuffleEnabled) {
+  if (
+    !playbackSettings.shuffleEnabled ||
+    useQueueStore.getState().items.length === 0
+  ) {
     return;
   }
   cancelSmartShuffleFill();

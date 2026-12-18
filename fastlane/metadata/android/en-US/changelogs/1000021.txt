@@ -1,0 +1,8 @@
+streaming, audio and quality-of-life improvements.
+
+- native monochrome lossless streaming without a downloaded plugin; source picker, turnstile and flac mapping
+- failed stream candidates fall through installed providers
+- stream picker shows provider, lossless, codec and bitrate; archive.org joins registry
+- queue pauses at zero and keeps the track; single-item queue stops cleanly
+- flac/opus keep codec through proxy
+- spotify and apple music themes; performance mode; dark themes stay dark

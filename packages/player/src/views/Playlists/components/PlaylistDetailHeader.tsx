@@ -110,7 +110,7 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
             </h1>
             {playlist.description && (
               <p
-                className="text-card-foreground/60 line-clamp-2 text-sm md:line-clamp-none md:text-lg"
+                className="text-card-foreground/90 line-clamp-2 text-sm md:line-clamp-none md:text-lg"
                 data-testid="playlist-detail-description"
               >
                 {playlist.description}

@@ -82,7 +82,7 @@ exports[`Card grid > (Snapshot) Renders correctly 1`] = `
             Test album
           </div>
           <div
-            class="text-card-foreground truncate text-xs opacity-60"
+            class="text-card-foreground truncate text-xs opacity-90"
             data-testid="card-subtitle"
           >
             Test artist
@@ -176,7 +176,7 @@ exports[`Card grid > (Snapshot) Sortable 1`] = `
                 First album
               </div>
               <div
-                class="text-card-foreground truncate text-xs opacity-60"
+                class="text-card-foreground truncate text-xs opacity-90"
                 data-testid="card-subtitle"
               >
                 Test artist
@@ -316,7 +316,7 @@ exports[`Card grid > (Snapshot) Sortable 1`] = `
                 Second album
               </div>
               <div
-                class="text-card-foreground truncate text-xs opacity-60"
+                class="text-card-foreground truncate text-xs opacity-90"
                 data-testid="card-subtitle"
               >
                 Test artist
@@ -483,7 +483,7 @@ exports[`Card grid > (Snapshot) Sortable disabled 1`] = `
                 First album
               </div>
               <div
-                class="text-card-foreground truncate text-xs opacity-60"
+                class="text-card-foreground truncate text-xs opacity-90"
                 data-testid="card-subtitle"
               >
                 Test artist

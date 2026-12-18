@@ -8,6 +8,7 @@ import { useSoundStore } from '../../stores/soundStore';
 import { createQueueItem } from '../../test/fixtures/queue';
 import { resetInMemoryTauriStore } from '../../test/utils/inMemoryTauriStore';
 import { eventBus } from '../eventBus';
+import { streamResolution } from '../streamResolution';
 import { PlaybackManager } from './playbackManager';
 
 const DUMMY_SOURCE: AudioSource = { url: '/track.mp3', protocol: 'http' };
@@ -154,6 +155,74 @@ describe('PlaybackManager.finishTrack safeguards', () => {
     expect(useSoundStore.getState().status).toBe('paused');
   });
 
+  it('keeps playback paused when pause is requested before the loading item mounts', () => {
+    const manager = new PlaybackManager();
+    const a = createQueueItem('Paused While Loading');
+    useQueueStore.getState().addToQueue([a.track]);
+    const item = useQueueStore.getState().items[0];
+
+    manager.pause();
+    manager.beginTrackLoad();
+    manager.startTrack(item, DUMMY_SOURCE, { autoPlay: true });
+
+    expect(useSoundStore.getState().status).toBe('paused');
+    expect(useSoundStore.getState().src?.url).toBe(DUMMY_SOURCE.url);
+  });
+
+  it('does not carry a pause on the previous selection into a new track', () => {
+    const manager = new PlaybackManager();
+    const a = createQueueItem('Previous Track');
+    const b = createQueueItem('Selected Track');
+    useQueueStore.getState().addToQueue([a.track, b.track]);
+
+    manager.pause();
+    useQueueStore.getState().goToNext();
+    manager.beginTrackLoad();
+    const selected = useQueueStore.getState().getCurrentItem()!;
+    manager.startTrack(selected, DUMMY_SOURCE, { autoPlay: true });
+
+    expect(useSoundStore.getState().status).toBe('playing');
+  });
+
+  it('cancels a cold-start Android play whose lazy resolve has not started yet when paused', async () => {
+    vi.useRealTimers();
+    const originalUserAgent = Object.getOwnPropertyDescriptor(
+      window.navigator,
+      'userAgent',
+    );
+    Object.defineProperty(window.navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36',
+      configurable: true,
+    });
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolve')
+      .mockResolvedValue(undefined);
+    try {
+      const manager = new PlaybackManager();
+      const a = createQueueItem('Cold Restored Track');
+      useQueueStore.getState().addToQueue([a.track]);
+      useSoundStore.setState({
+        src: null,
+        srcItemId: null,
+        status: 'stopped',
+        seek: 12,
+      });
+
+      manager.play();
+      manager.pause();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(resolveSpy).not.toHaveBeenCalled();
+      expect(useSoundStore.getState().status).toBe('paused');
+      expect(manager.hasPendingPlayRequest()).toBe(false);
+    } finally {
+      resolveSpy.mockRestore();
+      if (originalUserAgent) {
+        Object.defineProperty(window.navigator, 'userAgent', originalUserAgent);
+      }
+    }
+  });
+
   it('recovers once on premature mid-track EOF instead of skipping, then advances if it ends again', () => {
     const manager = new PlaybackManager();
     const a = createQueueItem('Premature EOF Track');
@@ -251,11 +320,13 @@ describe('PlaybackManager.finishTrack safeguards', () => {
     });
 
     manager.startTrack(item, DUMMY_SOURCE, { autoPlay: true });
+    useSoundStore.getState().updatePlayback(45, 180);
     manager.sourceFailed('Decode error');
 
     expect(useSoundStore.getState().status).toBe('stopped');
     expect(useSoundStore.getState().src).toBeNull();
     expect(manager.hasPendingPlayRequest()).toBe(true);
+    expect(manager.takePendingResumePosition(item.id)).toBe(45);
     const updated = useQueueStore.getState().getCurrentItem();
     expect(updated?.track.streamCandidates?.map((c) => c.id)).toEqual([
       'cand-2',

@@ -204,6 +204,11 @@ const RootComponent = () => {
             isCollapsed={leftSidebar.isCollapsed}
             onWidthChange={setLeftSidebarWidth}
             onToggle={toggleLeftSidebar}
+            toggleLabel={
+              leftSidebar.isCollapsed
+                ? t('expandSidebar')
+                : t('collapseSidebar')
+            }
           >
             <SidebarNavigation isCompact={leftSidebar.isCollapsed}>
               <div
@@ -269,6 +274,11 @@ const RootComponent = () => {
             isCollapsed={rightSidebar.isCollapsed}
             onWidthChange={setRightSidebarWidth}
             onToggle={toggleRightSidebar}
+            toggleLabel={
+              rightSidebar.isCollapsed
+                ? t('expandSidebar')
+                : t('collapseSidebar')
+            }
             headerActions={<QueueHeaderActions />}
           >
             <ConnectedQueuePanel isCollapsed={rightSidebar.isCollapsed} />

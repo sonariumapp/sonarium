@@ -6,8 +6,6 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -42,33 +40,10 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
-  fun getAudioOutputInfo(): String {
-    return try {
-      val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-      val devices = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-      val usb = devices.firstOrNull {
-        it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
-      }
-      val active = usb ?: devices.firstOrNull()
-      val type = when (active?.type) {
-        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "usb"
-        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetooth"
-        AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired"
-        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
-        else -> "system"
-      }
-      JSONObject()
-        .put("deviceName", active?.productName?.toString() ?: "System output")
-        .put("deviceType", type)
-        .put("isUsbDac", usb != null)
-        .put("sampleRate", am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: 0)
-        .put("framesPerBuffer", am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)?.toIntOrNull() ?: 0)
-        .put("supportedSampleRates", active?.sampleRates?.joinToString(",") ?: "")
-        .toString()
-    } catch (e: Exception) {
-      JSONObject().put("error", e.message ?: "unavailable").toString()
-    }
-  }
+  fun getAudioOutputInfo(): String = AudioOutputDiagnostics.describe(context)
+
+  @JavascriptInterface
+  fun getUsbAudioDevices(): String = AudioOutputDiagnostics.usbDevices(context)
 
   @JavascriptInterface
   fun getManufacturer(): String = Build.MANUFACTURER ?: ""
@@ -328,6 +303,13 @@ class SonariumAndroidBridge(
   @JavascriptInterface
   fun playbackSetPreamp(preampDb: Double) {
     try { SonariumMediaService.setPreamp(context, preampDb.toFloat()) } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
+  fun playbackConfigureUsbExclusive(enabled: Boolean, preferredDeviceId: Int) {
+    try {
+      SonariumMediaService.configureUsbExclusive(context, enabled, preferredDeviceId)
+    } catch (_: Throwable) {}
   }
 
   @JavascriptInterface
@@ -671,6 +653,9 @@ class SonariumAndroidBridge(
       }
       val appRoots = listOfNotNull(
         context.filesDir,
+        // Tauri's appDataDir on Android is the package data dir, so downloads
+        // live in <data>/downloads rather than under filesDir.
+        context.filesDir.parentFile?.let { File(it, "downloads") },
         context.cacheDir,
         context.noBackupFilesDir,
         context.getExternalFilesDir(null),

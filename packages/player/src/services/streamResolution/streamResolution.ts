@@ -102,8 +102,21 @@ export class StreamResolution {
       !options.providerId &&
       candidateMatchesTrack(current.track, cached)
     ) {
-      await this.startPlayback(current, cached, signal, options);
-      return;
+      try {
+        await this.startPlayback(current, cached, signal, options);
+        return;
+      } catch {
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
+        // A cached URL can go bad between discovery and mounting (expired,
+        // server error). Drop it and continue with downloaded/provider flow
+        // instead of leaking an unhandled rejection with a stuck status.
+        useQueueStore.getState().removeCandidate(item.id, cached.id);
+        if (!useQueueStore.getState().getItemById(item.id)) {
+          return;
+        }
+      }
     }
 
     updateItemState(item.id, { status: 'loading', error: undefined });
@@ -432,6 +445,26 @@ export class StreamResolution {
       return;
     }
     if (!resolved) {
+      useQueueStore.getState().removeCandidate(item.id, candidate.id);
+      const remaining = candidates.filter(
+        (current) => current.id !== candidate.id,
+      );
+      if (remaining.length > 0) {
+        await this.tryCandidatesInOrder(item, remaining, signal, options);
+        return;
+      }
+      if (await this.tryOtherProviders(item, signal, options)) {
+        return;
+      }
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
+        return;
+      }
+      if (await this.tryExcludedProviderFallback(item, signal, options)) {
+        return;
+      }
+      if (signal.aborted || !this.hasQueuedItem(item.id)) {
+        return;
+      }
       this.failItem(item.id, 'streaming:errors.noProviderAvailable');
       return;
     }

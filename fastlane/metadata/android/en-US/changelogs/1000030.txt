@@ -1,0 +1,9 @@
+fixes for playback, monochrome, android 8.1-17.
+
+- native player mirrors play/pause to ui; background audio survives reclaim
+- now playing shows actual provider; failed sources fall back
+- stuck monochrome resolution backs off; native playback removes stutter
+- next/previous keep current track audible until resolved
+- monochrome check follows theme, shows progress and caps at 45s
+- bluetooth/cast route changes no longer pause playback
+- android 8.1/9 downloads and exports request legacy write

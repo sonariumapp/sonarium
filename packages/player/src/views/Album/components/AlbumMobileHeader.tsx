@@ -83,7 +83,7 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
         <h1 className="font-heading text-3xl font-extrabold tracking-tight break-words">
           {cleanTitle(album.title)}
         </h1>
-        <div className="text-card-foreground/60 text-base">
+        <div className="text-card-foreground/90 text-base">
           by{' '}
           {album.artists.map((artist, index) => (
             <span key={artist.name}>

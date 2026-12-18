@@ -408,6 +408,47 @@ describe('downloadStore', () => {
       expect(useDownloadStore.getState().items[key]).toBeUndefined();
     });
 
+    it('removes by key when the artist name contains a comma', async () => {
+      const track = makeTrack('Tyler, The Creator', 'Flower Boy');
+      const key = getTrackDownloadKey(track);
+      useDownloadStore.setState({
+        items: {
+          [key]: downloadedInfo(track, { artist: 'Tyler, The Creator' }),
+        },
+      });
+
+      await useDownloadStore.getState().removeDownloadByKey(key);
+
+      expect(useDownloadStore.getState().items[key]).toBeUndefined();
+      expect(removeMock).toHaveBeenCalledWith(
+        `downloads/${key}.m4a`,
+        expect.objectContaining({ baseDir: expect.anything() }),
+      );
+    });
+
+    it('removes a download from a synthetic offline track whose key differs', async () => {
+      const track = makeTrack('Tyler, The Creator', 'Flower Boy');
+      const key = getTrackDownloadKey(track);
+      useDownloadStore.setState({
+        items: {
+          [key]: downloadedInfo(track, { artist: 'Tyler, The Creator' }),
+        },
+      });
+      const synthetic: Track = {
+        title: 'Flower Boy',
+        artists: [{ name: 'Tyler', roles: [] }],
+        source: { provider: 'offline', id: key },
+      };
+
+      await useDownloadStore.getState().removeDownload(synthetic);
+
+      expect(useDownloadStore.getState().items[key]).toBeUndefined();
+      expect(removeMock).toHaveBeenCalledWith(
+        `downloads/${key}.m4a`,
+        expect.objectContaining({ baseDir: expect.anything() }),
+      );
+    });
+
     it('skips path traversal names from corrupted download metadata', async () => {
       const track = makeTrack('Corrupt', 'Path');
       const key = getTrackDownloadKey(track);

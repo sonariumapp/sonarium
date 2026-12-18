@@ -19,7 +19,7 @@ status meanings:
 | --- | --- | --- |
 | replaygain | partial | tag reading for local files and finished downloads, track/album gain, peak clamp, applied through web audio |
 | dsp | partial | preamp, five-band eq, bass, loudness, limiter, speed/pitch and clip light; native Media3 and WebView fallback paths |
-| usb dac | partial | output device detection and sample-rate reporting; no exclusive or bit-perfect USB output |
+| usb dac | partial | detection, opt-in Android 14+ exclusive AudioTrack with BIT_PERFECT mixer attributes where the DAC advertises a matching format, automatic mixer fallback; no DSD |
 | media3 / exoplayer | working | the default Android audio engine, with a gapless queue window and native DSP/focus; the WebView fallback remains behind `playback.nativeAudio` |
 | bluetooth / headset controls | partial | notification, lock-screen and headset play/pause, seek and next/previous reach the webview player; no android instrumentation test |
 | dsd | not supported | no dsd, dsf or dff decode path |
@@ -196,9 +196,12 @@ evidence: [mobileEnhancements.ts:574](../packages/player/src/services/mobileEnha
 
 what it does **not** do:
 
-- it does not guarantee bit-perfect output.
+- it does not guarantee bit-perfect output by itself.
 - it does not switch the output sample rate or bit depth.
 - it does not bypass the webview decoder or the android mixer.
+- on Android it neutralises the native Media3 DSP chain too; exclusive USB
+  output is the separate opt-in path that requests bit-perfect mixer
+  attributes on Android 14+.
 
 the ui says this directly: sonarium dsp is bypassed so a dac or system eq such
 as wavelet handles the stream, but webview audio is still decoded and mixed by
@@ -262,23 +265,50 @@ the diagnostics section shows codec/container, bitrate, output name and device
 rate
 ([AudioDspPanel.tsx:166](../packages/player/src/components/AudioDspPanel.tsx#L166)).
 
+### exclusive usb output (opt-in, Android 14+)
+
+`core.playback.usbExclusive` (default off, surfaced in the DSP panel when a USB
+DAC is present) and `core.playback.usbPreferredDevice` configure
+`UsbExclusiveAudioController`. Media3 still decodes the track, and its
+`DefaultAudioSink` uses a custom `AudioTrack` provider
+(`SonariumAudioRenderersFactory`):
+
+- the `AudioTrack` is pinned with `setPreferredDevice` to the selected USB
+  output (preferred id if still connected, else the first USB output);
+- on API 34+, the controller looks for a supported mixer format matching the
+  decoded sample rate, PCM encoding and channel layout, calls
+  `AudioManager.setPreferredMixerAttributes` with
+  `MIXER_BEHAVIOR_BIT_PERFECT`, and verifies it with
+  `getPreferredMixerAttributes`;
+- the created `AudioTrack` must report the same sample rate, and its state is
+  checked before it is accepted;
+- while the exclusive path is active, Sonarium's native DSP effects,
+  ReplayGain, preamp and speed changes are neutralised;
+- any unsupported case (no USB DAC, API < 34, DAC without a matching mixer
+  format, rejected mixer attributes or device pin, mismatch, offload/tunnel,
+  DSD source) falls back to Media3's default `AudioTrack` / Android mixer path
+  and reports a fallback reason in diagnostics;
+- `AudioDeviceCallback` re-evaluates the route on USB hotplug;
+- `.dsf`/`.dff` DSD and DoP are not implemented. `dsdSupported` is always
+  `false` and the UI/diagnostics state that DSD is not supported.
+
+No DAC hardware was attached for verification; this is code plus JVM policy
+tests only. It is not a custom UAPP-style USB host driver.
+
 ### limits
 
-- `sampleRate` is the system output property, not the decoded stream's sample
-  rate and not a per-dac negotiated rate.
-- `supportedSampleRates` is the device's declared list. the app does not use it
-  to choose a rate.
-- there is no hotplug listener. the panel reads once when it mounts, so a dac
-  plugged in later is not reflected until the panel is reopened.
-- there is no exclusive mode, no `AudioTrack`, no `AAudio` and no `UsbManager`
-  request in the android source. all audio still goes through the webview and
-  the android mixer.
-- no automatic sample-rate switching. the audio context is created without a
-  `sampleRate` override so it follows the device output rate
-  ([mobileEnhancements.ts:602](../packages/player/src/services/mobileEnhancements.ts#L602)).
-
-so "usb dac detected" means "a usb output is connected and reported", not
-"sonarium owns the dac".
+- `sampleRate` is the system output property, not necessarily the active
+  stream rate. Exclusive diagnostics report the actual `AudioTrack` rate and
+  whether it matched the requested decoded rate.
+- `supportedSampleRates` is the device's declared list. The exclusive path only
+  uses the decoded PCM rate, not arbitrary rate switching beyond that.
+- the panel refreshes on open, after changing the exclusive setting/device, and
+  after a short delay; there is no continuous route polling.
+- the exclusive path still goes through Android `AudioTrack`/AudioFlinger. It
+  relies on Android 14's public bit-perfect mixer attributes and cannot
+  bypass an OS/HAL that ignores them.
+- no DSD/DoP, no native DSD output, no custom USB Audio Class host driver.
+- DSD/DAC behavior on hardware remains unverified.
 
 ## media3 / exoplayer
 
@@ -418,6 +448,8 @@ these have no automated coverage in the tree:
 - bit-perfect bypass actually restoring an unprocessed path to an external dac
   or system eq.
 - usb dac detection, hotplug, sample-rate reporting and supported-rate list.
+- exclusive USB output and Android 14 bit-perfect mixer attributes on real
+  DACs (JVM policy tests cover eligibility/format/fallback only).
 - notification rendering, lock-screen controls, play/pause, previous and next.
 - bluetooth avrcp and wired headset buttons.
 - audio focus loss and gain, phone calls, and headphone unplug.
@@ -450,10 +482,16 @@ these are code-derived but not proven on a device in this tree:
   pause, but route behavior varies by device and OEM, and is not verified here.
 - whether `music-metadata` finds replaygain tags in every container variant on
   android. no fixture tests exist.
+- whether Android 14 `AudioMixerAttributes` bit-perfect mode is accepted and
+  audible on real DACs. the policy/format logic is unit tested; no hardware
+  verification was run.
 - whether downloaded provider files ever carry replaygain tags in practice.
 - usb dac routing. detection reads connected outputs; it does not prove that
   audio is routed to the dac.
-- actual bit-perfect output. the mode is a dsp bypass only.
+- actual bit-perfect output on hardware. the default and fallback path is
+  Android's non-exclusive mixer; the opt-in exclusive USB path requests
+  bit-perfect mixer attributes and reports what Android accepted, but has not
+  been verified with a DAC.
 - bluetooth avrcp mapping for every headset and car unit.
 - android auto, watches and other external media controllers.
 - dsd failure mode on real files.

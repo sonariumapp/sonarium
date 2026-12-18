@@ -15,6 +15,7 @@ export type CopyButtonProps = Omit<
 const CopyButtonImpl: FC<CopyButtonProps> = ({
   text,
   size = 'icon-sm',
+  'aria-label': ariaLabel = 'Copy',
   ...props
 }) => {
   const [copied, setCopied] = useState(false);
@@ -40,7 +41,7 @@ const CopyButtonImpl: FC<CopyButtonProps> = ({
   };
 
   return (
-    <Button size={size} onClick={handleCopy} {...props}>
+    <Button size={size} onClick={handleCopy} aria-label={ariaLabel} {...props}>
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
     </Button>
   );

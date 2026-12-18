@@ -43,4 +43,18 @@ describe('stripResolutionState', () => {
       local,
     ]);
   });
+
+  it('keeps loopback local-library and downloaded-file candidates', () => {
+    const media = candidate(
+      'http://127.0.0.1:9100/media/L3N0b3JhZ2UvYS5mbGFj?token=abc',
+    );
+    const local = candidate(
+      'http://localhost:9100/local/downloaded.flac?token=abc',
+    );
+    const remoteProxy = candidate('http://127.0.0.1:9100/stream/aHR0cHM6');
+
+    const result = stripResolutionState(track([media, local, remoteProxy]));
+
+    expect(result.streamCandidates).toEqual([media, local]);
+  });
 });

@@ -1,0 +1,4 @@
+hotfix for registry and release sources.
+
+- plugins and themes now load from git.cafe first, with github as the fallback
+- release builds are mirrored to git.cafe; publishing the github release publishes the git.cafe release

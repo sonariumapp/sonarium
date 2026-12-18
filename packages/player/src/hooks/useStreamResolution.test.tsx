@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { playbackManager } from '../services/playback';
 import { providersHost } from '../services/providersHost';
 import { clearStreamingHostCaches } from '../services/streamingHost';
 import { streamResolution } from '../services/streamResolution';
@@ -69,6 +70,64 @@ describe('useStreamResolution restored position', () => {
         expect.objectContaining({
           autoPlay: true,
           startPositionSeconds: undefined,
+        }),
+      );
+    } finally {
+      unmount();
+    }
+  });
+
+  it('resumes from the saved position when a failed candidate falls back to the next one', async () => {
+    const items = useQueueStore.getState().items;
+    const first = {
+      ...items[0],
+      track: {
+        ...items[0].track,
+        streamCandidates: [
+          {
+            id: 'cand-1',
+            title: 'Resume A',
+            failed: false,
+            source: { provider: 'test', id: 'cand-1' },
+          },
+          {
+            id: 'cand-2',
+            title: 'Resume A',
+            failed: false,
+            source: { provider: 'test', id: 'cand-2' },
+          },
+        ],
+      },
+    };
+    useQueueStore.setState({
+      items: [first, items[1]],
+      currentIndex: 0,
+      isReady: true,
+      isLoading: false,
+    });
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolve')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamResolution());
+    try {
+      await vi.advanceTimersByTimeAsync(200);
+      resolveSpy.mockClear();
+
+      playbackManager.startTrack(
+        first,
+        { url: '/old.mp3', protocol: 'http' },
+        { autoPlay: true },
+      );
+      useSoundStore.getState().updatePlayback(45, 180);
+      playbackManager.sourceFailed('Decode error');
+
+      await vi.advanceTimersByTimeAsync(200);
+      expect(resolveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ id: first.id }),
+        expect.objectContaining({
+          autoPlay: true,
+          startPositionSeconds: 45,
         }),
       );
     } finally {

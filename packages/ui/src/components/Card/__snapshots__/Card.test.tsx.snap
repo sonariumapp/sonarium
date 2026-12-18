@@ -78,7 +78,7 @@ exports[`Card > (Snapshot) renders correctly 1`] = `
           Test album
         </div>
         <div
-          class="text-card-foreground truncate text-xs opacity-60"
+          class="text-card-foreground truncate text-xs opacity-90"
           data-testid="card-subtitle"
         >
           Test artist
@@ -167,7 +167,7 @@ exports[`Card > (Snapshot) renders while loading 1`] = `
           Test album
         </div>
         <div
-          class="text-card-foreground truncate text-xs opacity-60"
+          class="text-card-foreground truncate text-xs opacity-90"
           data-testid="card-subtitle"
         >
           Test artist
@@ -358,7 +358,7 @@ exports[`Card > (Snapshot) renders with play and menu buttons 1`] = `
           Test album
         </div>
         <div
-          class="text-card-foreground truncate text-xs opacity-60"
+          class="text-card-foreground truncate text-xs opacity-90"
           data-testid="card-subtitle"
         >
           Test artist

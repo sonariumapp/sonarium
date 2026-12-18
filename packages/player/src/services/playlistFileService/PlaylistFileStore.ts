@@ -9,6 +9,12 @@ import { loadValidated } from '../validatedStore';
 
 const PLAYLISTS_DIR = 'playlists';
 const MAX_CACHED_STORES = 20;
+// Playlist ids become file names under playlists/. Keep them to one safe path
+// segment so a plugin or corrupted index cannot escape (../settings, a/b).
+const SAFE_PLAYLIST_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+const isSafePlaylistId = (id: string): boolean =>
+  SAFE_PLAYLIST_ID.test(id) && !id.includes('..') && !id.endsWith('.');
 
 export class PlaylistFileStore {
   #stores = new Map<string, LazyStore>();
@@ -44,6 +50,9 @@ export class PlaylistFileStore {
   }
 
   async load(id: string): Promise<Playlist | null> {
+    if (!isSafePlaylistId(id)) {
+      return null;
+    }
     return loadValidated(
       this.#get(id),
       'playlist',
@@ -53,12 +62,18 @@ export class PlaylistFileStore {
   }
 
   async save(playlist: Playlist): Promise<void> {
+    if (!isSafePlaylistId(playlist.id)) {
+      throw new Error('Invalid playlist id');
+    }
     const store = this.#get(playlist.id);
     await store.set('playlist', playlist);
     await store.save();
   }
 
   async delete(id: string): Promise<void> {
+    if (!isSafePlaylistId(id)) {
+      return;
+    }
     const store = this.#get(id);
     await store.clear();
     await store.save();

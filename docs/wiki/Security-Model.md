@@ -55,8 +55,9 @@ loopback stays available so local files, downloads, jam and mpd keep working.
 remote artwork is filtered across the ui, player bar and media session paths.
 
 it is not a complete firewall: raw webview fetch paths and direct/HLS audio
-stream urls are not covered yet, and plugins still run in the webview realm.
-local files and downloads remain playable while strict offline is on.
+stream urls are not covered yet, and view plugin code still runs in the page
+realm (logic plugins are in a hardened worker). local files and downloads
+remain playable while strict offline is on.
 
 ## stream proxy
 
@@ -112,10 +113,14 @@ not enable jam on public wifi.
 install plugins from the Sonarium marketplace; android is store-only and
 refuses local plugin paths. the registry is verified with a pinned ed25519
 signature, each install/update must carry a version, download url and sha256,
-and the app refuses to extract a zip whose hash does not match. plugins run
-as compiled javascript inside the webview realm with shadowed globals, so
-this is containment, not isolation; a malicious plugin is close to app
-compromise.
+and the app refuses to extract a zip whose hash does not match. logic plugins
+compile on the host and run in a dedicated web worker with a hardened global
+scope and typed JSON-only RPC; the CSP has no `unsafe-eval`. native bridge,
+file, DOM, storage and raw network globals are locked down before plugin code
+runs. worker-hosted logic plugins cannot register custom views/widgets yet.
+custom view sources/plugins still run in the app page realm and can reach the
+app DOM/bridge; that is the main remaining plugin isolation gap until phase 3
+iframe isolation.
 
 host-enforced permissions cover network scopes, guarded domain hosts
 (`history`, `favorites`, `playlists`, `shell`), and global settings behind
