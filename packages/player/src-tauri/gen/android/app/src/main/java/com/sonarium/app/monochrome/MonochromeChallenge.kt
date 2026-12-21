@@ -162,14 +162,43 @@ internal object MonochromeChallenge {
           var progressEl = document.getElementById('progress');
           var retries = 0;
           var settled = false;
+          var attemptTimer = null;
           var setStatus = function (text) {
             statusEl.textContent = text;
           };
+          var clearAttemptTimer = function () {
+            if (attemptTimer !== null) {
+              clearTimeout(attemptTimer);
+              attemptTimer = null;
+            }
+          };
+          var failAttempt = function () {
+            if (settled) return;
+            clearAttemptTimer();
+            if (retries < 2) {
+              retries += 1;
+              setStatus('The check did not load. Retrying…');
+              frame.src = '$URL';
+              armAttemptTimer();
+            } else {
+              progressEl.hidden = true;
+              setStatus('The check could not load.');
+              retryEl.hidden = false;
+            }
+          };
+          var armAttemptTimer = function () {
+            clearAttemptTimer();
+            // Do not leave the progress bar spinning forever if the iframe
+            // never reports a Turnstile state.
+            attemptTimer = setTimeout(failAttempt, 15000);
+          };
           var startCheck = function () {
+            clearAttemptTimer();
             retryEl.hidden = true;
             progressEl.hidden = false;
             setStatus('Verifying you are human…');
             frame.src = '$URL';
+            armAttemptTimer();
           };
           window.addEventListener('message', function (event) {
             if (event.origin !== '$ORIGIN') return;
@@ -177,27 +206,22 @@ internal object MonochromeChallenge {
             if (!data || data.type !== 'monochrome-challenge') return;
             if (settled) return;
             if (data.state === 'interactive') {
+              clearAttemptTimer();
               setStatus('Complete the check below to continue.');
             } else if (data.state === 'idle') {
               setStatus('Verifying you are human…');
+              armAttemptTimer();
             } else if (data.state === 'done' && typeof data.token === 'string') {
               if (settled) return;
               settled = true;
+              clearAttemptTimer();
               progressEl.hidden = true;
               setStatus('Starting playback…');
               SonariumChallenge.onToken(data.token);
             } else if (data.state === 'error') {
               // Turnstile failures are often transient; reload twice before
               // showing the retry action instead of leaving a dead dialog.
-              if (retries < 2) {
-                retries += 1;
-                setStatus('The check did not load. Retrying…');
-                frame.src = '$URL';
-              } else {
-                progressEl.hidden = true;
-                setStatus('The check could not load.');
-                retryEl.hidden = false;
-              }
+              failAttempt();
             }
           });
           retryEl.addEventListener('click', function () {

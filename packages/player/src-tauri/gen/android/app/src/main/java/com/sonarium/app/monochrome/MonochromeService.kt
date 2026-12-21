@@ -677,6 +677,25 @@ object MonochromeService {
                 results.offer(ChallengeOutcome.Failure("Could not load the Monochrome playback check"))
               }
             }
+
+            override fun onReceivedHttpError(
+              view: WebView?,
+              request: android.webkit.WebResourceRequest?,
+              errorResponse: android.webkit.WebResourceResponse?,
+            ) {
+              if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 400) {
+                results.offer(ChallengeOutcome.Failure("Could not load the Monochrome playback check"))
+              }
+            }
+
+            override fun onRenderProcessGone(
+              view: WebView?,
+              detail: android.webkit.RenderProcessGoneDetail?,
+            ): Boolean {
+              results.offer(ChallengeOutcome.Failure("The Monochrome playback check stopped unexpectedly"))
+              mainHandler.post { closeAndCleanup() }
+              return true
+            }
           }
 
         dialog.setContentView(webView)
