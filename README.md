@@ -1,25 +1,14 @@
 <div align="center">
   <img src="assets/sonarium.svg" width="120" alt="sonarium logo" />
   <h1>sonarium (mobile)</h1>
-  <p>a mobile first music player. local files, downloads, playlists, lyrics, plugins.</p>
+  <p>a private, android and desktop first music player with native Media3 playback and lossless FLAC streaming.</p>
 </div>
 
 built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosystem.
 
 ## what it is
 
-sonarium (mobile) is an android music player built on the nuclear backend and api ecosystem. local files, downloads, playlists, lyrics, plugins.
-
-- **android-first playback:** a flat ui with a foreground media service for lock screen, notification, home-screen widget and bluetooth/headset buttons. the native media3/exoplayer engine is the default on android (`playback.nativeAudio`) and owns decode, gapless advance, audio focus and system controls; turning it off falls back to the webview player with its dsp chain.
-- **lossless streaming:** monochrome streams lossless flac, reported up to 24-bit / 96 kHz, with the provider's reported depth and sample rate shown in the stream picker when supplied. youtube, soundcloud and archive.org round out the providers.
-- **built for phones:** designed for older and newer android devices, with queue and player updates isolated from playback ticks. measurements live in `docs/resource-measurements.md`.
-- **your music:** local files, offline downloads, playlists, lyrics and plugins. a default plugin stack is seeded on first launch on android when online.
-- **nuclear backend:** uses the nuclear backend and api packages. no unrelated third-party services.
-- **private by default:** no telemetry, no tracking, no accounts, no google play, no microtransactions. a generated host blocklist (EasyList and EasyPrivacy via AdNauseam's defaults) drops known ad and tracker requests, with provider allowlists.
-- **hardened:** no in-app apk sideloading, no p2p or spotify sync server, scoped file access, and stream verification removed.
-- **plugins and network:** streaming, metadata, lyrics, artwork, the plugin marketplace and first-run plugin downloads need internet; local files and downloads work offline. the yt-dlp helper is desktop-only; android uses its built-in innertube/newpipe resolver. logic plugins run in a dedicated Web Worker with typed JSON-only RPC and CSP without `unsafe-eval`; view plugins still render in the app page and are not sandboxed yet (phase-3 iframe host is on the roadmap).
-- **hifi aware:** replaygain for local files and downloads, a dsp bypass / external eq mode, output device info for usb dacs, and an opt-in Android 14+ exclusive USB path that requests Android's bit-perfect mixer attributes when the DAC advertises a matching format and falls back to android's non-exclusive mixer otherwise. DSD/DSF/DFF is not supported and no DAC hardware verification has been run.
-- **works with vpn/proxy:** built to work well on restricted networks.
+sonarium is a private, android and desktop first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
 
 ## screenshots
 
