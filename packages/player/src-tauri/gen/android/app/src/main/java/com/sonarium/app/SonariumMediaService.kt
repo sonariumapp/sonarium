@@ -442,6 +442,7 @@ class SonariumMediaService : MediaSessionService() {
   private lateinit var usbAudioController: UsbExclusiveAudioController
   private var appliedUsbExclusive = false
   private var appliedUsbPreferredDeviceId = 0
+  private var usbBypassApplied = false
   private var nativePlayer: ExoPlayer? = null
   @Volatile private var nativeMode = false
   @Volatile private var nativeSourceUrl: String? = null
@@ -1616,6 +1617,9 @@ class SonariumMediaService : MediaSessionService() {
   private fun refreshUsbAudioPath() {
     if (!::usbAudioController.isInitialized) return
     publishUsbStatus()
+    val bypass = usbAudioController.isBitPerfectPathActive()
+    if (bypass == usbBypassApplied) return
+    usbBypassApplied = bypass
     applyNativeDsp(dspBandsJson, dspBassDb, dspLoudnessDb)
     applyNativeLimiter(limiterRequested)
     applyNativeSpeed(nativeSpeed, nativePreservePitch)
