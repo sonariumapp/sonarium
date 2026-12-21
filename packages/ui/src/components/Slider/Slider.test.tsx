@@ -111,4 +111,50 @@ describe('Slider (composed)', () => {
     await userEvent.type(input, '{arrowright}');
     expect(onChange).toHaveBeenLastCalledWith(5);
   });
+
+  it('positions the fill and thumb with inset-inline-start', () => {
+    const { container } = render(
+      <Slider min={0} max={10} defaultValue={5}>
+        <Slider.Header label="Volume" />
+        <Slider.Surface>
+          <Slider.Track />
+          <Slider.RangeInput />
+        </Slider.Surface>
+        <Slider.Footer />
+      </Slider>,
+    );
+
+    const fill = container.querySelector('.bg-primary');
+    expect(fill).toHaveClass('start-0', 'rounded-s');
+    const thumb = container.querySelector('.rounded-full');
+    expect(thumb).toHaveStyle({ insetInlineStart: '50%' });
+  });
+
+  it('reverses horizontal arrow keys in RTL', async () => {
+    const onChange = vi.fn();
+    render(
+      <div dir="rtl">
+        <Slider
+          min={0}
+          max={10}
+          step={1}
+          defaultValue={5}
+          onValueChange={onChange}
+        >
+          <Slider.Header label="RTL Size" />
+          <Slider.Surface>
+            <Slider.Track />
+            <Slider.RangeInput />
+          </Slider.Surface>
+          <Slider.Footer />
+        </Slider>
+      </div>,
+    );
+
+    const input = screen.getByRole('slider', { name: 'RTL Size' });
+    await userEvent.type(input, '{arrowright}');
+    expect(onChange).toHaveBeenLastCalledWith(4);
+    await userEvent.type(input, '{arrowleft}');
+    expect(onChange).toHaveBeenLastCalledWith(5);
+  });
 });

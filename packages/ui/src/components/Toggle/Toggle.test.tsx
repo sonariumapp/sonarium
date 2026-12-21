@@ -21,12 +21,18 @@ const renderToggle = (checked: boolean, onChange = vi.fn()) => {
 describe('Toggle', () => {
   it('moves the knob with the checked state', () => {
     const off = renderToggle(false);
-    expect(knob(off.container)).toHaveClass('translate-x-1');
+    expect(knob(off.container)).toHaveClass(
+      'translate-x-1',
+      'rtl:-translate-x-1',
+    );
     expect(knob(off.container)).not.toHaveClass('translate-x-5');
     off.unmount();
 
     const on = renderToggle(true);
-    expect(knob(on.container)).toHaveClass('translate-x-5');
+    expect(knob(on.container)).toHaveClass(
+      'translate-x-5',
+      'rtl:-translate-x-5',
+    );
     expect(knob(on.container)).not.toHaveClass('translate-x-1');
   });
 

@@ -247,7 +247,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-border flex items-center justify-between border-b px-4 py-3">
-          <div className="min-w-0 flex-1 pr-2">
+          <div className="min-w-0 flex-1 pe-2">
             <div className="text-sm font-extrabold">
               {t('streamPicker.title')}
             </div>
@@ -326,7 +326,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
             </div>
           )}
           {isOfflinePlaying && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 py-2.5 text-left">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 py-2.5 text-start">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-bold text-emerald-200">
                   {t('streamPicker.playingOfflineTitle')}
@@ -410,7 +410,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
                         }),
                       );
                     }}
-                    className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2.5 text-left transition active:scale-[0.98]"
+                    className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2.5 text-start transition active:scale-[0.98]"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-bold">
@@ -447,7 +447,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
                         event.stopPropagation();
                         void handleReportWrongVersion(cand);
                       }}
-                      className="flex min-h-11 shrink-0 items-center gap-1 border-l border-current/15 px-2.5 text-[10px] font-semibold opacity-75 transition active:scale-95 disabled:opacity-40"
+                      className="flex min-h-11 shrink-0 items-center gap-1 border-s border-current/15 px-2.5 text-[10px] font-semibold opacity-75 transition active:scale-95 disabled:opacity-40"
                     >
                       {reportingCandidateId === cand.id ? (
                         <Loader2 size={12} className="animate-spin" />

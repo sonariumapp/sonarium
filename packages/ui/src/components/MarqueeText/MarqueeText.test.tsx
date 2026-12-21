@@ -201,7 +201,7 @@ describe('MarqueeText', () => {
 
     expect(container).toHaveAttribute('data-overflowing', 'true');
     expect(container).toHaveAttribute('title', longTitle);
-    expect(container).toHaveClass('nuclear-marquee-mask', 'text-left');
+    expect(container).toHaveClass('nuclear-marquee-mask', 'text-start');
     expect(content).toHaveClass('nuclear-marquee-animate');
     expect(content.style.getPropertyValue('--marquee-distance')).toBe('-176px');
     expect(content.style.getPropertyValue('--marquee-duration')).toBe('16.18s');

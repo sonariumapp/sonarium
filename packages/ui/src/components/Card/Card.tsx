@@ -44,7 +44,7 @@ const CardBase: FC<CardProps> = ({
     <Button
       data-testid="card"
       size="flexible"
-      className="surface-card group-hover:translate-x-shadow-x group-hover:translate-y-shadow-y flex w-full flex-col items-stretch gap-2 p-2 text-left group-hover:shadow-none"
+      className="surface-card group-hover:translate-x-shadow-x group-hover:translate-y-shadow-y flex w-full flex-col items-stretch gap-2 p-2 text-start group-hover:shadow-none"
       onClick={onClick}
     >
       <Box

@@ -9,7 +9,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
       class="flex items-center gap-2 mb-2 shrink-0"
     >
       <div
-        class="ml-auto inline-flex w-full max-w-sm items-stretch"
+        class="ms-auto inline-flex w-full max-w-sm items-stretch"
       >
         <div
           class="flex w-full flex-col gap-2"
@@ -18,7 +18,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-l border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r0:"
               placeholder="Filter tracks"
@@ -26,7 +26,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
               value=""
             />
             <div
-              class="surface-primary border-border flex items-center gap-2 border-l-(length:--border-width) px-3 text-sm"
+              class="surface-primary border-border flex items-center gap-2 border-s-(length:--border-width) px-3 text-sm"
             >
               <svg
                 aria-hidden="true"
@@ -154,7 +154,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -164,7 +164,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-[40%] cursor-pointer"
+                class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -174,7 +174,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -184,7 +184,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-24 cursor-pointer"
+                class="px-2 text-start w-24 cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -241,7 +241,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -320,7 +320,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -399,7 +399,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -450,7 +450,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
       class="flex items-center gap-2 mb-2 shrink-0"
     >
       <div
-        class="ml-auto inline-flex w-full max-w-sm items-stretch"
+        class="ms-auto inline-flex w-full max-w-sm items-stretch"
       >
         <div
           class="flex w-full flex-col gap-2"
@@ -459,7 +459,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-l border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r2:"
               placeholder="Filter tracks"
@@ -467,7 +467,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
               value=""
             />
             <div
-              class="surface-primary border-border flex items-center gap-2 border-l-(length:--border-width) px-3 text-sm"
+              class="surface-primary border-border flex items-center gap-2 border-s-(length:--border-width) px-3 text-sm"
             >
               <svg
                 aria-hidden="true"
@@ -595,7 +595,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -605,7 +605,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-[40%] cursor-pointer"
+                class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -615,7 +615,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -625,7 +625,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-24 cursor-pointer"
+                class="px-2 text-start w-24 cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -682,7 +682,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -761,7 +761,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -840,7 +840,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -919,7 +919,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -998,7 +998,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1066,7 +1066,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
       class="flex items-center gap-2 mb-2 shrink-0"
     >
       <div
-        class="ml-auto inline-flex w-full max-w-sm items-stretch"
+        class="ms-auto inline-flex w-full max-w-sm items-stretch"
       >
         <div
           class="flex w-full flex-col gap-2"
@@ -1075,7 +1075,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-l border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r4:"
               placeholder="Filter tracks"
@@ -1083,7 +1083,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
               value=""
             />
             <div
-              class="surface-primary border-border flex items-center gap-2 border-l-(length:--border-width) px-3 text-sm"
+              class="surface-primary border-border flex items-center gap-2 border-s-(length:--border-width) px-3 text-sm"
             >
               <svg
                 aria-hidden="true"
@@ -1211,7 +1211,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -1221,7 +1221,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-[40%] cursor-pointer"
+                class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -1231,7 +1231,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -1241,7 +1241,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-24 cursor-pointer"
+                class="px-2 text-start w-24 cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -1298,7 +1298,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1377,7 +1377,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1456,7 +1456,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1535,7 +1535,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1614,7 +1614,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1668,7 +1668,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
         class="flex items-center gap-2 mb-2 shrink-0"
       >
         <div
-          class="ml-auto inline-flex w-full max-w-sm items-stretch"
+          class="ms-auto inline-flex w-full max-w-sm items-stretch"
         >
           <div
             class="flex w-full flex-col gap-2"
@@ -1677,7 +1677,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
               class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
             >
               <input
-                class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-l border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 data-headlessui-state=""
                 id="input-:r6:"
                 placeholder="Filter tracks"
@@ -1685,7 +1685,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                 value=""
               />
               <div
-                class="surface-primary border-border flex items-center gap-2 border-l-(length:--border-width) px-3 text-sm"
+                class="surface-primary border-border flex items-center gap-2 border-s-(length:--border-width) px-3 text-sm"
               >
                 <svg
                   aria-hidden="true"
@@ -1813,7 +1813,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </span>
                 </th>
                 <th
-                  class="px-2 text-left cursor-pointer"
+                  class="px-2 text-start cursor-pointer"
                   role="columnheader"
                 >
                   <span
@@ -1823,7 +1823,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </span>
                 </th>
                 <th
-                  class="px-2 text-left w-[40%] cursor-pointer"
+                  class="px-2 text-start w-[40%] cursor-pointer"
                   role="columnheader"
                 >
                   <span
@@ -1833,7 +1833,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </span>
                 </th>
                 <th
-                  class="px-2 text-left cursor-pointer"
+                  class="px-2 text-start cursor-pointer"
                   role="columnheader"
                 >
                   <span
@@ -1843,7 +1843,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </span>
                 </th>
                 <th
-                  class="px-2 text-left w-24 cursor-pointer"
+                  class="px-2 text-start w-24 cursor-pointer"
                   role="columnheader"
                 >
                   <span
@@ -1900,7 +1900,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1979,7 +1979,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2058,7 +2058,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2137,7 +2137,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2216,7 +2216,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2295,7 +2295,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2374,7 +2374,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2453,7 +2453,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2532,7 +2532,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2611,7 +2611,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2690,7 +2690,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2769,7 +2769,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2848,7 +2848,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2927,7 +2927,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3006,7 +3006,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3085,7 +3085,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3164,7 +3164,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3243,7 +3243,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3322,7 +3322,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3401,7 +3401,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center justify-between gap-2"
                   >
                     <button
-                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                      class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3516,7 +3516,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
         </button>
       </div>
       <div
-        class="ml-auto inline-flex w-full max-w-sm items-stretch"
+        class="ms-auto inline-flex w-full max-w-sm items-stretch"
       >
         <div
           class="flex w-full flex-col gap-2"
@@ -3525,7 +3525,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-l border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r8:"
               placeholder="Filter tracks"
@@ -3533,7 +3533,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
               value=""
             />
             <div
-              class="surface-primary border-border flex items-center gap-2 border-l-(length:--border-width) px-3 text-sm"
+              class="surface-primary border-border flex items-center gap-2 border-s-(length:--border-width) px-3 text-sm"
             >
               <svg
                 aria-hidden="true"
@@ -3661,7 +3661,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -3671,7 +3671,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-[40%] cursor-pointer"
+                class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -3681,7 +3681,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left cursor-pointer"
+                class="px-2 text-start cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -3691,7 +3691,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-left w-24 cursor-pointer"
+                class="px-2 text-start w-24 cursor-pointer"
                 role="columnheader"
               >
                 <span
@@ -3748,7 +3748,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3827,7 +3827,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3906,7 +3906,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex items-center justify-between gap-2"
                 >
                   <button
-                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-left hover:underline md:py-2"
+                    class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"

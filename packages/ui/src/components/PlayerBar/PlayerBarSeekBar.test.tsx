@@ -47,6 +47,33 @@ describe('PlayerBarSeekBar', () => {
     expect(onSeek).toHaveBeenCalledWith(100);
   });
 
+  it('maps clicks from the inline start in RTL', () => {
+    const onSeek = vi.fn();
+    render(
+      <div dir="rtl" style={{ width: 200 }}>
+        <PlayerBarSeekBar
+          progress={0}
+          elapsedSeconds={0}
+          remainingSeconds={0}
+          onSeek={onSeek}
+        />
+      </div>,
+    );
+    const container = document.querySelector('[aria-disabled]') as HTMLElement;
+    vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      width: 200,
+      top: 0,
+      height: 8,
+      right: 200,
+      bottom: 8,
+    } as DOMRect);
+    fireEvent.click(container, { clientX: 50 });
+    expect(onSeek).toHaveBeenLastCalledWith(75);
+    fireEvent.click(container, { clientX: 0 });
+    expect(onSeek).toHaveBeenLastCalledWith(100);
+  });
+
   it('does not call onSeek when loading', () => {
     const onSeek = vi.fn();
     render(

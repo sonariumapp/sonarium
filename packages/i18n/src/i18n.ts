@@ -5,6 +5,7 @@ import de_DE from './locales/de_DE.json';
 import en_US from './locales/en_US.json';
 import es_ES from './locales/es_ES.json';
 import fr_FR from './locales/fr_FR.json';
+import he_IL from './locales/he_IL.json';
 import it_IT from './locales/it_IT.json';
 import ja_JP from './locales/ja_JP.json';
 import pl_PL from './locales/pl_PL.json';
@@ -17,6 +18,7 @@ export const resources = {
   de_DE,
   es_ES,
   fr_FR,
+  he_IL,
   it_IT,
   ja_JP,
   pl_PL,
@@ -54,11 +56,33 @@ export const resolveLocale = (locale: unknown): string => {
   );
 };
 
-// Keep the document language in sync so screen readers, font fallback and
-// hyphenation follow the selected locale instead of staying on English.
+const RTL_LANGUAGES = new Set([
+  'ar',
+  'arc',
+  'ckb',
+  'dv',
+  'fa',
+  'he',
+  'iw',
+  'ps',
+  'sd',
+  'ug',
+  'ur',
+  'yi',
+]);
+
+export const getLanguageDirection = (locale?: string): 'rtl' | 'ltr' => {
+  const resolved = locale ? resolveLocale(locale) : DEFAULT_LOCALE;
+  const base = resolved.toLowerCase().split(/[-_]/)[0];
+  return RTL_LANGUAGES.has(base) ? 'rtl' : 'ltr';
+};
+
+// Keep the document language and direction in sync so screen readers, font
+// fallback, hyphenation and RTL layouts follow the selected locale.
 const applyDocumentLanguage = (locale: string): void => {
   if (typeof document !== 'undefined') {
     document.documentElement.lang = locale.replaceAll('_', '-');
+    document.documentElement.dir = getLanguageDirection(locale);
   }
 };
 

@@ -25,7 +25,7 @@ export const BasicThemes = () => {
               className="flex flex-col justify-between gap-2 px-4 py-2"
               onClick={() => selectBasicTheme(theme.id)}
             >
-              <span className="text-left text-base font-bold">
+              <span className="text-start text-base font-bold">
                 {theme.name}
               </span>
               <div className="block">

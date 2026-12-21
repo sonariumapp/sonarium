@@ -121,7 +121,7 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
               {index + 1}
             </span>
             <button
-              className="min-w-0 flex-1 cursor-pointer py-2.5 text-left"
+              className="min-w-0 flex-1 cursor-pointer py-2.5 text-start"
               onClick={() => playFromTrack(track)}
             >
               <div className="truncate text-sm font-semibold">

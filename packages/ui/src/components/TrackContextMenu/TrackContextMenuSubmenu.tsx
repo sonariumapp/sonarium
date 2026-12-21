@@ -61,7 +61,7 @@ export const TrackContextMenuSubmenuTrigger: FC<
           mobileCtx.toggle();
         }}
         className={cn(
-          'hover:bg-muted flex w-full cursor-pointer items-center justify-between gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none',
+          'hover:bg-muted flex w-full cursor-pointer items-center justify-between gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none',
           mobileCtx.isOpen && 'bg-muted border-border',
         )}
         data-testid="submenu-trigger"
@@ -84,7 +84,7 @@ export const TrackContextMenuSubmenuTrigger: FC<
   return (
     <DropdownMenu.SubTrigger
       className={cn(
-        'flex w-full cursor-pointer items-center justify-between gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none not-last:border-b',
+        'flex w-full cursor-pointer items-center justify-between gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none not-last:border-b',
         'data-[highlighted]:bg-muted data-[highlighted]:border-border',
       )}
       data-testid="submenu-trigger"
@@ -114,7 +114,7 @@ export const TrackContextMenuSubmenuContent: FC<
 
     return (
       <div
-        className="border-border bg-muted/40 max-h-56 w-full overflow-x-hidden overflow-y-auto border-t pl-2"
+        className="border-border bg-muted/40 max-h-56 w-full overflow-x-hidden overflow-y-auto border-t ps-2"
         data-testid="submenu-content"
       >
         {children}

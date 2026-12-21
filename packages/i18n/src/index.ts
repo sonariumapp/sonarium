@@ -1,6 +1,7 @@
 export {
   DEFAULT_LOCALE,
   default as i18n,
+  getLanguageDirection,
   resolveLocale,
   supportedLocales,
 } from './i18n';

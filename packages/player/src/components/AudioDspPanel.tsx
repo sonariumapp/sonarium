@@ -281,7 +281,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
         <dl className="mt-2 space-y-1.5 font-mono text-[11px]">
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('source')}</dt>
-            <dd className="truncate text-right">{sourceLabel}</dd>
+            <dd className="truncate text-end">{sourceLabel}</dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('bitrate')}</dt>
@@ -289,7 +289,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           </div>
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('output')}</dt>
-            <dd className="truncate text-right">
+            <dd className="truncate text-end">
               {outputInfo?.deviceName ?? t('system')}
               {outputLabel ? ` (${outputLabel})` : ''}
             </dd>
@@ -298,13 +298,13 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             <>
               <div className="flex justify-between gap-3">
                 <dt className="opacity-60">{t('bluetoothProfile')}</dt>
-                <dd className="text-right">
+                <dd className="text-end">
                   {outputInfo.bluetoothProfile || t('unknown')}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="opacity-60">{t('bluetoothMaxRate')}</dt>
-                <dd className="text-right">{bluetoothMaxRate}</dd>
+                <dd className="text-end">{bluetoothMaxRate}</dd>
               </div>
             </>
           )}
@@ -318,7 +318,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           </div>
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('outputPath')}</dt>
-            <dd className="text-right">
+            <dd className="text-end">
               {exclusiveActive
                 ? t('outputPathExclusive')
                 : outputInfo?.isBluetoothOutput
@@ -329,7 +329,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           {outputInfo?.exclusiveRequested && (
             <div className="flex justify-between gap-3">
               <dt className="opacity-60">{t('bitPerfectMixer')}</dt>
-              <dd className="text-right">
+              <dd className="text-end">
                 {exclusiveActive
                   ? t('bitPerfectMixerActive')
                   : t('bitPerfectMixerFallback')}
@@ -339,7 +339,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           {exclusiveActive && (
             <div className="flex justify-between gap-3">
               <dt className="opacity-60">{t('exclusiveFormat')}</dt>
-              <dd className="text-right">
+              <dd className="text-end">
                 {[
                   outputInfo?.exclusiveSampleRate
                     ? `${Math.round(outputInfo.exclusiveSampleRate / 1000)} kHz`
@@ -360,7 +360,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           {showExclusiveFallback && (
             <div className="flex justify-between gap-3">
               <dt className="opacity-60">{t('usbFallback')}</dt>
-              <dd className="text-right">
+              <dd className="text-end">
                 {t(
                   `usbFallbackReasons.${usbFallbackReasonKey(exclusiveFallbackReason)}`,
                 )}
@@ -369,7 +369,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           )}
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('dsdSupport')}</dt>
-            <dd className="text-right">{t('dsdUnsupported')}</dd>
+            <dd className="text-end">{t('dsdUnsupported')}</dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('replayGain')}</dt>
@@ -480,7 +480,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
                 onChange={(e) => setEqBand(idx, Number(e.target.value))}
                 className="accent-primary flex-1"
               />
-              <span className="w-10 text-right font-mono">
+              <span className="w-10 text-end font-mono">
                 {eqBands[idx] > 0 ? `+${eqBands[idx]}` : eqBands[idx]} dB
               </span>
             </div>

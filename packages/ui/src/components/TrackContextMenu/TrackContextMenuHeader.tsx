@@ -22,12 +22,12 @@ export const TrackContextMenuHeader: FC<TrackContextMenuHeaderProps> = ({
           alt=""
           loading="lazy"
           decoding="async"
-          className="border-border size-16 border-r object-cover"
+          className="border-border size-16 border-e object-cover"
         />
       )}
       <div
-        className={cn('min-w-0 flex-1 py-3 pr-3', {
-          'pl-3': !visibleCoverUrl,
+        className={cn('min-w-0 flex-1 py-3 pe-3', {
+          'ps-3': !visibleCoverUrl,
         })}
       >
         <div className="text-popover-foreground truncate text-sm font-bold">

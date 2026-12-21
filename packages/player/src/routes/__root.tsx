@@ -318,7 +318,7 @@ const RouteErrorScreen = ({ error, reset }: ErrorComponentProps) => {
       <p className="max-w-[420px] text-sm opacity-70">
         {t('errorRoute.description')}
       </p>
-      <pre className="border-border surface-input max-h-40 w-full max-w-[560px] overflow-auto rounded-md border-(length:--border-width) p-3 text-left font-mono text-xs [overflow-wrap:anywhere]">
+      <pre className="border-border surface-input max-h-40 w-full max-w-[560px] overflow-auto rounded-md border-(length:--border-width) p-3 text-start font-mono text-xs [overflow-wrap:anywhere]">
         {error instanceof Error ? error.message : message}
       </pre>
       <div className="flex gap-3">

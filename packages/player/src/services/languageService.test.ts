@@ -42,4 +42,18 @@ describe('changeLanguage', () => {
     expect(i18n.language).toBe('pt_BR');
     expect(Settings.defaultLocale).toBe('pt-BR');
   });
+
+  it('switches Hebrew to RTL and back to LTR for English', async () => {
+    await changeLanguage('he_IL');
+
+    expect(i18n.language).toBe('he_IL');
+    expect(Settings.defaultLocale).toBe('he-IL');
+    expect(document.documentElement.lang).toBe('he-IL');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(i18n.t('common:actions.save')).not.toBe('Save');
+
+    await changeLanguage('en_US');
+    expect(document.documentElement.lang).toBe('en-US');
+    expect(document.documentElement.dir).toBe('ltr');
+  });
 });

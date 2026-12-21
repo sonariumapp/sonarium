@@ -1,0 +1,1191 @@
+{
+  "common": {
+    "app": {
+      "name": "Sonarium",
+      "description": "אפליקציית סטרימינג מוזיקה"
+    },
+    "actions": {
+      "save": "שמירה",
+      "cancel": "ביטול",
+      "delete": "מחיקה",
+      "edit": "עריכה",
+      "close": "סגירה",
+      "back": "חזרה",
+      "next": "הבא",
+      "confirm": "אישור",
+      "apply": "החלה",
+      "reset": "איפוס",
+      "clear": "ניקוי",
+      "copy": "העתקה",
+      "search": "חיפוש",
+      "loading": "טוען...",
+      "retry": "נסה שוב",
+      "moreActions": "פעולות נוספות"
+    },
+    "confirm": {
+      "removeDownload": {
+        "title": "להסיר את ההורדה?",
+        "description": "מסיר את העותק הלא־מקוון של \"{{title}}\" מהמכשיר הזה. קבצים מקומיים ופלייליסטים נשמרים. אפשר להוריד אותו שוב מאוחר יותר.",
+        "thisSong": "השיר הזה",
+        "action": "הסר הורדה"
+      },
+      "clearQueue": {
+        "title": "לנקות את התור?",
+        "description_one": "להסיר {{count}} רצועה מהתור? הורדות וקבצים מקומיים נשמרים.",
+        "description_two": "להסיר {{count}} רצועות מהתור? הורדות וקבצים מקומיים נשמרים.",
+        "description_many": "להסיר {{count}} רצועות מהתור? הורדות וקבצים מקומיים נשמרים.",
+        "description_other": "להסיר את כל {{count}} הרצועות מהתור? הורדות וקבצים מקומיים נשמרים.",
+        "action": "נקה תור"
+      }
+    },
+    "errors": {
+      "network": "שגיאת רשת. בדוק את החיבור שלך.",
+      "notFound": "לא נמצא"
+    },
+    "errorRoute": {
+      "title": "משהו השתבש",
+      "description": "שגיאה לא צפויה עצרה את המסך הזה. הספרייה וההגדרות שלך לא נפגעו.",
+      "retry": "נסה שוב",
+      "home": "חזרה לדף הבית",
+      "details": "פרטים טכניים"
+    }
+  },
+  "navigation": {
+    "explore": "גילוי",
+    "dashboard": "לוח בקרה",
+    "collection": "אוסף",
+    "favoriteAlbums": "אלבומים מועדפים",
+    "favoriteTracks": "רצועות מועדפות",
+    "favoriteArtists": "אמנים מועדפים",
+    "playlists": "פלייליסטים",
+    "history": "היסטוריה",
+    "lyrics": "מילים",
+    "sources": "מקורות",
+    "collapseSidebar": "כיווץ סרגל הצד",
+    "expandSidebar": "הרחבת סרגל הצד"
+  },
+  "history": {
+    "title": "היסטוריה",
+    "empty": "עוד לא נוגן כלום",
+    "emptyDescription": "רצועות שתנגן יופיעו כאן",
+    "today": "היום",
+    "yesterday": "אתמול",
+    "tabs": {
+      "stats": "סטטיסטיקות",
+      "listeningHistory": "היסטוריית האזנה"
+    },
+    "row": {
+      "favorite": "הוסף למועדפים",
+      "unfavorite": "הסר מהמועדפים",
+      "addToQueue": "הוסף לתור"
+    },
+    "stats": {
+      "busiestHour": "השעה העמוסה ביותר",
+      "listeningTime": "זמן האזנה",
+      "hourOfDay": "שעה ביום",
+      "dayOfWeek": "יום בשבוע",
+      "calendar": "יומן האזנה",
+      "topArtists": "אמנים מובילים",
+      "topAlbums": "אלבומים מובילים",
+      "topTracks": "רצועות מובילות",
+      "empty": "אין עדיין נתוני האזנה",
+      "emptyDescription": "רצועות שתאזין להן יופיעו בסטטיסטיקות שלך",
+      "legendLess": "פחות",
+      "legendMore": "יותר",
+      "range": {
+        "last7Days": "7 הימים האחרונים",
+        "last30Days": "30 הימים האחרונים",
+        "last90Days": "90 הימים האחרונים",
+        "last12Months": "12 החודשים האחרונים",
+        "allTime": "כל הזמנים"
+      }
+    }
+  },
+  "sources": {
+    "title": "מקורות",
+    "streaming": "סטרימינג",
+    "streamingDescription": "מקורות סטרימינג מספקים אודיו. כשאתה מנגן רצועה, מקור הסטרימינג מאתר ומעביר את זרם האודיו.",
+    "metadata": "מטא-דאטה",
+    "metadataDescription": "מקורות מטא-דאטה מספקים מידע על אמנים, אלבומים ורצועות. תוצאות חיפוש, דפי אמנים ופרטי אלבום מגיעים ממקור המטא-דאטה הפעיל.",
+    "dashboard": "לוח בקרה",
+    "dashboardDescription": "מקורות לוח בקרה מספקים תוכן מותאם אישית כמו רצועות מובילות, יציאות חדשות והמלצות במסך הבית.",
+    "playlists": "פלייליסטים",
+    "playlistsDescription": "מקורות פלייליסטים מאפשרים לייבא פלייליסטים משירותים חיצוניים לפי כתובת URL.",
+    "discovery": "גילוי",
+    "discoveryDescription": "מקורות גילוי ממליצים על רצועות חדשות לפי מה שאתה מאזין לו. הפעל גילוי מוזיקה באמצעות סמל הבומבוקס בסרגל התחתון.",
+    "lyrics": "מילים",
+    "lyricsDescription": "מקורות מילים מספקים מילים לרצועה הנוכחית. Sonarium מקבל מילים מכל מקורות המילים בו-זמנית ומציג את התוצאה הטובה ביותר. אפשר לבחור מילים ממקור אחר בתצוגת המילים.",
+    "lockedReason": "מקור המטא-דאטה <metadata>{{metadataName}}</metadata> דורש מקור סטרימינג <streaming>{{streamingName}}</streaming>.",
+    "missingStreamingProvider": "ספק הסטרימינג הנדרש \"{{providerId}}\" אינו זמין",
+    "noProviders": "אין ספקים מותקנים"
+  },
+  "discovery": {
+    "recommendationError": "לא ניתן לקבל המלצות"
+  },
+  "favorites": {
+    "albums": {
+      "title": "אלבומים מועדפים",
+      "empty": "אין עדיין אלבומים מועדפים",
+      "emptyDescription": "אלבומים שתסמן כמועדפים יופיעו כאן"
+    },
+    "tracks": {
+      "title": "רצועות מועדפות",
+      "empty": "אין עדיין רצועות מועדפות",
+      "emptyDescription": "רצועות שתסמן כמועדפות יופיעו כאן"
+    },
+    "artists": {
+      "title": "אמנים מועדפים",
+      "empty": "אין עדיין אמנים מועדפים",
+      "emptyDescription": "אמנים שתסמן כמועדפים יופיעו כאן"
+    }
+  },
+  "playlists": {
+    "title": "פלייליסטים",
+    "empty": "אין עדיין פלייליסטים",
+    "emptyDescription": "צור פלייליסט או ייבא אחד כדי להתחיל",
+    "import": "ייבוא פלייליסט",
+    "emptyTracks": "אין רצועות בפלייליסט הזה",
+    "emptyTracksDescription": "הוסף רצועות מתוצאות החיפוש או מהספרייה שלך",
+    "create": "צור חדש",
+    "importJson": "ייבוא מ-JSON",
+    "importM3u8": "ייבוא מ-M3U/M3U8",
+    "exportJson": "ייצוא כ-JSON",
+    "exportM3u8": "ייצוא כ-M3U/M3U8",
+    "add": "הוסף",
+    "addSongs": {
+      "title": "הוספת שירים",
+      "searchPlaceholder": "חיפוש שירים להוספה לפלייליסט...",
+      "tabs": {
+        "search": "חיפוש",
+        "liked": "אהבתי",
+        "downloaded": "הורדו",
+        "queue": "תור"
+      },
+      "add": "הוסף",
+      "added": "נוסף",
+      "addedToast": "השיר \"{{title}}\" נוסף לפלייליסט",
+      "searching": "מחפש...",
+      "noResults": "לא נמצאו שירים תואמים",
+      "emptyTab": "אין כאן שירים עדיין",
+      "searchHint": "הקלד שם שיר או אמן לחיפוש, או בחר מאהבתי, הורדו או תור",
+      "searchError": "החיפוש נכשל. נסה שוב.",
+      "close": "הסתר"
+    },
+    "moveUp": "הזז למעלה",
+    "moveDown": "הזז למטה",
+    "delete": "מחיקת פלייליסט",
+    "deleteConfirm": "למחוק את הפלייליסט הזה? שירים שהורדו וקבצים מקומיים נשמרים.",
+    "play": "נגן",
+    "addToQueue": "הוסף לתור",
+    "saveLocally": "שמור מקומית",
+    "readOnlyBadge": "{{source}}",
+    "readOnlyTooltip": "הפלייליסט הזה מגיע מ-{{source}} והוא לקריאה בלבד. שמור עותק מקומי כדי לערוך אותו.",
+    "trackCount_one": "{{count}} רצועה",
+    "trackCount_two": "{{count}} רצועות",
+    "trackCount_many": "{{count}} רצועות",
+    "trackCount_other": "{{count}} רצועות",
+    "addToPlaylist": "הוסף לפלייליסט",
+    "filterPlaylists": "סינון פלייליסטים...",
+    "sortBy": {
+      "custom": "מותאם אישית",
+      "name": "שם",
+      "dateAdded": "תאריך הוספה",
+      "dateModified": "תאריך שינוי",
+      "trackCount": "רצועות",
+      "duration": "אורך"
+    },
+    "filterNoResults": "אין פלייליסטים שתואמים את הסינון",
+    "filterNoResultsDescription": "שנה או הסר את מונח החיפוש",
+    "createNew": "צור פלייליסט חדש",
+    "saveQueueAsPlaylist": "שמור את התור כפלייליסט",
+    "name": "שם",
+    "namePlaceholder": "שם הפלייליסט...",
+    "exportSuccess": "הפלייליסט יוצא בהצלחה",
+    "exportError": "ייצוא הפלייליסט נכשל",
+    "importSuccess": "הפלייליסט יובא בהצלחה",
+    "importBatchSuccess_one": "{{count}} פלייליסט יובא בהצלחה",
+    "importBatchSuccess_two": "{{count}} פלייליסטים יובאו בהצלחה",
+    "importBatchSuccess_many": "{{count}} פלייליסטים יובאו בהצלחה",
+    "importBatchSuccess_other": "{{count}} פלייליסטים יובאו בהצלחה",
+    "importError": "ייבוא הפלייליסט נכשל",
+    "importNoPlaylists": "לא נמצאו פלייליסטים בקובץ הזה",
+    "importUrl": "ייבוא מ-URL",
+    "importUrlTitle": "ייבוא פלייליסט מכתובת URL",
+    "importUrlPlaceholder": "הדבק כתובת URL של פלייליסט...",
+    "importUrlNoProvider": "אף תוסף לא יכול לטפל בכתובת הזו. התקן תוסף שתומך בשירות הזה.",
+    "importUrlImporting": "מייבא...",
+    "descriptionPlaceholder": "הוסף תיאור...",
+    "cover": {
+      "change": "שינוי עטיפה",
+      "title": "עטיפת פלייליסט",
+      "description": "בחר עטיפה מתוך רצועה בפלייליסט הזה.",
+      "empty": "הוסף רצועות עם עטיפה לפני בחירת עטיפה.",
+      "choose": "השתמש בעטיפה הזו",
+      "selected": "עטיפה נבחרה",
+      "reset": "השתמש בעטיפת הרצועה"
+    },
+    "folders": {
+      "create": "תיקייה חדשה",
+      "createTitle": "יצירת תיקייה חדשה",
+      "namePlaceholder": "שם התיקייה...",
+      "rename": "שינוי שם תיקייה",
+      "delete": "מחיקת תיקייה",
+      "deleteConfirm": "הפלייליסטים בתיקייה הזו יועברו מחוצה לה. הם לא יימחקו.",
+      "playlistCount_one": "{{count}} פלייליסט",
+      "playlistCount_two": "{{count}} פלייליסטים",
+      "playlistCount_many": "{{count}} פלייליסטים",
+      "playlistCount_other": "{{count}} פלייליסטים",
+      "moveTo": "העבר לתיקייה",
+      "removeFrom": "הסר מהתיקייה",
+      "empty": "התיקייה הזו ריקה",
+      "emptyDescription": "העבר לכאן פלייליסטים מהתפריט שלהם, או צור פלייליסט חדש"
+    }
+  },
+  "search": {
+    "title": "חיפוש",
+    "query": "שאילתה",
+    "placeholder": "חיפוש",
+    "noResults": "לא נמצאו תוצאות",
+    "searching": "מחפש...",
+    "failedToLoad": "טעינת התוצאות נכשלה.",
+    "clear": "ניקוי החיפוש",
+    "clearRecentSearches": "ניקוי חיפושים אחרונים",
+    "recentSearches": "חיפושים אחרונים",
+    "results": {
+      "tracks": "רצועות",
+      "albums": "אלבומים",
+      "artists": "אמנים",
+      "playlists": "פלייליסטים"
+    },
+    "filters": {
+      "all": "הכל",
+      "tracks": "רצועות",
+      "albums": "אלבומים",
+      "artists": "אמנים",
+      "playlists": "פלייליסטים"
+    },
+    "empty-state": "לא הותקן תוסף מטא-דאטה",
+    "empty-state-description": "התקן תוסף מטא-דאטה כדי לחפש מוזיקה.",
+    "empty-state-action": "עיין בתוספים",
+    "start-title": "חיפוש מוזיקה",
+    "start-description": "הקלד שם אמן, אלבום או רצועה בסרגל החיפוש למעלה.",
+    "failedStrictOffline": "מצב לא מקוון קפדני מופעל. כבה אותו בהעדפות → פרטיות כדי לחפש באינטרנט."
+  },
+  "artist": {
+    "title": "אמן",
+    "albums": "אלבומים",
+    "tracks": "רצועות",
+    "similar": "אמנים דומים",
+    "popularTracks": "רצועות פופולריות",
+    "biography": "ביוגרפיה",
+    "discography": "דיסקוגרפיה",
+    "topTracks": "רצועות מובילות",
+    "onTour": "בסיבוב הופעות",
+    "notOnTour": "לא בסיבוב הופעות",
+    "followers": "עוקבים",
+    "followings": "עוקב אחרי",
+    "playlists": "פלייליסטים",
+    "errors": {
+      "failedToLoadDetails": "טעינת פרטי האמן נכשלה.",
+      "failedToLoadAlbums": "טעינת האלבומים נכשלה.",
+      "failedToLoadPopularTracks": "טעינת הרצועות הפופולריות נכשלה.",
+      "failedToLoadSimilarArtists": "טעינת האמנים הדומים נכשלה.",
+      "failedToLoadSocialStats": "טעינת הסטטיסטיקות של האמן נכשלה.",
+      "failedToLoadPlaylists": "טעינת הפלייליסטים נכשלה."
+    }
+  },
+  "album": {
+    "title": "אלבום",
+    "genre": "ז'אנר",
+    "year": "שנה",
+    "tracks": "רצועות",
+    "errors": {
+      "failedToLoadDetails": "טעינת פרטי האלבום נכשלה.",
+      "failedToLoadTracks": "טעינת הרצועות נכשלה."
+    }
+  },
+  "themes": {
+    "title": "ערכות נושא",
+    "basic": "ערכות נושא בסיסיות",
+    "marketplace": "ערכות נושא בחנות",
+    "default": "ברירת מחדל",
+    "selectPlaceholder": "בחר ערכת נושא",
+    "tabs": {
+      "myThemes": "ערכות הנושא שלי",
+      "store": "חנות"
+    },
+    "store": {
+      "searchPlaceholder": "חיפוש ערכות נושא...",
+      "install": "התקן",
+      "installing": "מתקין",
+      "installed": "מותקן",
+      "by": "מאת",
+      "installError": "התקנת {{name}} נכשלה",
+      "loadError": "טעינת חנות ערכות הנושא נכשלה.",
+      "apply": "החל",
+      "active": "פעיל",
+      "uninstall": "הסר",
+      "uninstallError": "הסרת {{name}} נכשלה",
+      "applyError": "החלת {{name}} נכשלה"
+    }
+  },
+  "dashboard": {
+    "title": "לוח בקרה",
+    "empty-state": "ברוך הבא ל-Sonarium",
+    "empty-state-description": "התקן תוסף כדי לראות כאן רצועות מובילות, יציאות חדשות והמלצות.",
+    "empty-state-action": "עיין בתוספים",
+    "top-tracks": "רצועות מובילות",
+    "top-artists": "אמנים מובילים",
+    "top-albums": "אלבומים מובילים",
+    "editorial-playlists": "פלייליסטים מובילים",
+    "new-releases": "מוזיקה חדשה",
+    "filter-artists": "סינון אמנים...",
+    "filter-albums": "סינון אלבומים...",
+    "filter-playlists": "סינון פלייליסטים...",
+    "filter-releases": "סינון מוזיקה חדשה...",
+    "nothing-found": "לא נמצאו תוצאות",
+    "personalized": {
+      "showAll": "הצג הכול ({{count}})",
+      "showLess": "הצג פחות",
+      "yourPlaylists": "הפלייליסטים שלך",
+      "yourTopArtists": "האמנים המובילים שלך",
+      "madeForYou": "נבנה עבורך",
+      "basedOn": "מבוסס על {{artists}}",
+      "playMix": "נגן מיקס",
+      "queueAll": "הוסף הכול לתור",
+      "becauseYouListenTo": "כי אתה מאזין ל-{{artist}}",
+      "playRadio": "נגן רדיו",
+      "similarArtists": "אמנים דומים",
+      "newReleases": "מוזיקה חדשה",
+      "mixes": "מיקסים",
+      "startListeningTitle": "התחל להאזין כדי לבנות את הפיד שלך",
+      "startListeningDescription": "נגן כמה שירים, סמן רצועות מועדפות או ייבא פלייליסט כדי לבנות את הפיד שלך.",
+      "recommendationsUnavailable": "ההמלצות אינן זמינות",
+      "historyOffline": "ההיסטוריה והפלייליסטים שלך עובדים גם במצב לא מקוון.",
+      "retry": "נסה שוב",
+      "addedToQueue": "השיר \"{{title}}\" נוסף לתור",
+      "playing": "מנגן את {{label}} ({{count}} רצועות)",
+      "queued": "{{count}} רצועות מ-{{label}} נוספו לתור",
+      "shufflingFavorites": "מערבב {{count}} רצועות מועדפות",
+      "unknownArtist": "אמן לא ידוע",
+      "play": "נגן",
+      "trackActions": "פעולות רצועה",
+      "addToQueue": "הוסף לתור",
+      "shuffleFavorites": "ערבוב מועדפים ({{count}})",
+      "shuffleFavoritesEmpty": "קודם סמן כמה שירים בלב כדי לערבב את המועדפים שלך!",
+      "searchMusic": "חיפוש מוזיקה",
+      "playlists": "פלייליסטים",
+      "seeAll": "הצג הכול",
+      "trackCount_one": "{{count}} רצועה",
+      "trackCount_two": "{{count}} רצועות",
+      "trackCount_many": "{{count}} רצועות",
+      "trackCount_other": "{{count}} רצועות",
+      "radioLabel": "רדיו {{artist}}",
+      "artistActions": "פעולות אמן",
+      "searchArtist": "חיפוש האמן",
+      "playAlbum": "נגן אלבום",
+      "playMixAction": "נגן מיקס",
+      "mixActions": "פעולות מיקס",
+      "mixSubtitle": "{{count}} רצועות · {{artist}}",
+      "saveToPlaylists": "שמור בפלייליסטים"
+    }
+  },
+  "plugins": {
+    "title": "תוספים",
+    "addPlugin": "הוסף תוסף",
+    "viewCrashed": "התצוגה \"{{title}}\" מתוסף {{pluginName}} קרסה והוסרה.",
+    "tabs": {
+      "installed": "מותקנים",
+      "store": "חנות"
+    },
+    "installed": {
+      "empty-state": "לא מותקנים תוספים",
+      "empty-state-description": "עיין בחנות התוספים כדי למצוא תוספי סטרימינג, מטא-דאטה ועוד.",
+      "empty-state-action": "עבור לחנות",
+      "update-available": "עדכון זמין",
+      "by": "מאת",
+      "on": "מופעל",
+      "off": "כבוי",
+      "permissions": "הרשאות"
+    },
+    "store": {
+      "searchPlaceholder": "חיפוש תוספים...",
+      "install": "התקן",
+      "installing": "מתקין",
+      "installed": "מותקן",
+      "by": "מאת",
+      "categories": {
+        "all": "הכל",
+        "streaming": "סטרימינג",
+        "metadata": "מטא-דאטה",
+        "lyrics": "מילים",
+        "scrobbling": "סקרובלינג",
+        "dashboard": "לוח בקרה",
+        "playlists": "פלייליסטים",
+        "discovery": "גילוי",
+        "other": "אחר"
+      },
+      "error": {
+        "title": "טעינת התוספים נכשלה",
+        "description": "לא ניתן לטעון את רשימת התוספים. בדוק את החיבור לאינטרנט.",
+        "retry": "נסה שוב"
+      },
+      "noResults": {
+        "title": "לא נמצאו תוספים",
+        "filtered": "נסה לשנות את החיפוש או המסננים.",
+        "empty": "אין עדיין תוספים זמינים."
+      },
+      "installError": {
+        "title": "התקנת {{name}} נכשלה",
+        "unverifiedRelease": "בקטלוג התוספים אין גרסה מאומתת לתוסף הזה."
+      },
+      "permissionNote": "לתוספים יש את אותן הרשאות גישה כמו לאפליקציה. התקן רק מהקטלוג המאומץ."
+    }
+  },
+  "flatpak": {
+    "sandboxWarning": "Sonarium פועל בתוך סביבה מבודדת של Flatpak. חלק מהתכונות עשויות לא לעבוד כראוי. אם נתקלת בבעיות, נסה את גרסת ה-.deb או ה-AppImage במקום.",
+    "dismiss": "הבנתי"
+  },
+  "preferences": {
+    "title": "העדפות",
+    "navigation": {
+      "general": "הגדרות",
+      "app": "אפליקציה",
+      "pluginSettings": "הגדרות תוספים",
+      "libraryHealth": "תקינות הספרייה"
+    },
+    "general": {
+      "title": "כללי",
+      "language": {
+        "title": "שפה",
+        "description": "בחר את השפה המועדפת עליך"
+      }
+    },
+    "plugins": {
+      "title": "תוספים",
+      "auto-update": {
+        "title": "עדכון תוספים אוטומטי",
+        "description": "הורד והתקן אוטומטית גרסאות חדשות של תוספים מהחנות בעת ההפעלה"
+      }
+    },
+    "themes": {
+      "title": "ערכות נושא"
+    },
+    "logs": {
+      "title": "לוגים"
+    },
+    "whats-new": {
+      "title": "מה חדש"
+    },
+    "shortcuts": {
+      "title": "קיצורי מקלדת",
+      "sections": {
+        "playback": "נגינה",
+        "general": "כללי"
+      },
+      "commands": {
+        "playback.toggle": "נגן / השהה",
+        "playback.next": "הרצועה הבאה",
+        "playback.previous": "הרצועה הקודמת",
+        "playback.seekForward": "דילוג קדימה",
+        "playback.seekBackward": "דילוג אחורה",
+        "playback.volumeUp": "הגברת עוצמת הקול",
+        "playback.volumeDown": "הנמכת עוצמת הקול",
+        "playback.mute": "השתקה / הפעלת שמע",
+        "general.toggleSettings": "פתח הגדרות"
+      },
+      "recording": "הקלד צירוף מקשים...",
+      "resetAll": "איפוס הכול לברירת מחדל",
+      "reset": "איפוס",
+      "conflict": "קיצור הדרך הזה כבר בשימוש על ידי \"{{command}}\""
+    },
+    "appearance": {
+      "title": "מראה",
+      "framelessWindow": {
+        "title": "חלון ללא מסגרת",
+        "description": "מסתיר את שורת הכותרת המקורית. אפשר לגרור את הסרגל העליון כדי להזיז את החלון."
+      },
+      "customTitleBar": {
+        "title": "שורת כותרת מותאמת",
+        "description": "מחליף את שורת הכותרת המקורית בשורה מעוצבת שתואמת את האפליקציה."
+      },
+      "titleBarStyle": {
+        "title": "סגנון שורת הכותרת",
+        "description": "בוחר את המראה של כפתורי שורת הכותרת המותאמת."
+      },
+      "themeMode": {
+        "title": "מצב ערכת נושא",
+        "description": "עוקב אחר הגדרת המצב הכהה או הבהיר של המערכת, או בוחר ערכת נושא קבועה."
+      },
+      "performanceMode": {
+        "title": "מצב ביצועים",
+        "description": "משטח צללים וגרדיאנטים ומשבית אנימציות לא חיוניות. מומלץ בטלפונים ישנים יותר."
+      },
+      "hideSlop": {
+        "title": "הסתרת תוכן AI",
+        "description": "מסתיר מתוצאות החיפוש וההמלצות רצועות שנוצרו ב-AI, עטיפות AI והעלאות מפלטפורמות מוזיקה של AI."
+      },
+      "hideSlopSources": {
+        "title": "הסתרת מקורות תוכן AI",
+        "description": "באזורי הגילוי יש מסנן אחד: ניסוח מפורש של AI יחד עם רשימות קהילתיות נבחרות. הפלייליסטים, המועדפים והתור שלך לא מסוננים אף פעם.",
+        "rules_one": "{{count}} כלל",
+        "rules_two": "{{count}} כללים",
+        "rules_many": "{{count}} כללים",
+        "rules_other": "{{count}} כללים",
+        "entries_one": "{{count}} רשומה",
+        "entries_two": "{{count}} רשומות",
+        "entries_many": "{{count}} רשומות",
+        "entries_other": "{{count}} רשומות",
+        "snapshot": "תמונת מצב של הרשימה: {{date}}"
+      }
+    },
+    "lyrics": {
+      "textSize": {
+        "title": "גודל טקסט המילים",
+        "description": "גודל הטקסט בתצוגת המילים."
+      },
+      "autoScroll": {
+        "title": "גלילה אוטומטית של מילים",
+        "description": "גולל מילים מסונכרנות יחד עם השיר."
+      }
+    },
+    "playback": {
+      "title": "נגינה",
+      "shuffle": {
+        "title": "ערבוב",
+        "description": "מנגן את התור בסדר מעורבב ושומר על הרצועה הנוכחית."
+      },
+      "skipSeconds": {
+        "title": "משך דילוג",
+        "description": "מספר השניות לדילוג קדימה או אחורה"
+      },
+      "crossfadeMs": {
+        "title": "קרוספייד",
+        "description": "משך הקרוספייד בין רצועות במילישניות"
+      },
+      "streamExpiryMs": {
+        "title": "זמן תפוגת סטרים",
+        "description": "כמה זמן לפני שכתובת סטרים נחשבת לפגת תוקף וצריכה פתרון מחדש"
+      },
+      "streamResolutionRetries": {
+        "title": "ניסיונות פתרון סטרים",
+        "description": "מספר הניסיונות לפתור מחדש כתובת סטרים לפני מעבר לאפשרות הבאה"
+      },
+      "shuffleMode": {
+        "title": "מצב ערבוב",
+        "description": "קביעת הסדר בתורים מעורבבים. אקראי מתעלם ממוני השמעה. מאוזן משלב אותם, גילוי מעדיף רצועות שפחות נוגנו, וערבוב חכם מוסיף המלצות קשורות תוך השארת הרצועות שלך ראשונות. בכל מצב, רצועות שנוגנו לאחרונה נדחות אחורה."
+      },
+      "replayGain": {
+        "title": "ReplayGain",
+        "description": "מנרמל את עוצמת הקול מתגי ReplayGain של רצועה או אלבום (MP3, FLAC, OGG, OPUS, MP4). כבוי כברירת מחדל."
+      },
+      "bitPerfect": {
+        "title": "עקיפת DSP / אקולייזר חיצוני",
+        "description": "עוקף את ה-DSP של Sonarium כדי ש-USB DAC או אקולייזר מערכת כמו Wavelet יטפלו בזרם. זה לא עוקף בעצמו את המיקסר של Android; יש להשתמש בפלט USB בלעדי כשזה נתמך. אודיו של WebView עדיין מפוענח ומעורבב על ידי Android."
+      },
+      "usbExclusive": {
+        "title": "פלט USB בלעדי",
+        "description": "פלט AudioTrack ישיר, בהפעלה מרצון, שמוצמד ל-USB DAC עם מאפייני מיקסר bit-perfect של Android 14 במקרים שה-DAC תומך בהם. עוקף את ה-DSP של Sonarium וחוזר אוטומטית למיקסר של Android."
+      },
+      "usbPreferredDevice": {
+        "title": "USB DAC מועדף",
+        "description": "מזהה AudioDeviceInfo המשמש לפלט USB בלעדי. שדה ריק בוחר את ה-USB DAC הראשון שמחובר."
+      },
+      "autoDownloadPlayed": {
+        "title": "הורדה אוטומטית של שירים שנוגנו",
+        "description": "שומר אוטומטית שירים שנוגנו לנגינה לא מקוונת. כבוי כברירת מחדל כדי לחסוך במקום אחסון."
+      },
+      "exportDownloadsToPublicFolder": {
+        "title": "ייצוא הורדות לתיקיית Downloads",
+        "description": "שומר גם עותק נוסף של שירים שהורדו בתיקיית Downloads/Sonarium במערכת."
+      },
+      "nativeAudio": {
+        "title": "מנוע אודיו מקורי",
+        "description": "מנגן אודיו באמצעות מנוע Media3 המקורי במקום WebView. נגינה ברקע, מיקוד אודיו ופקדי המערכת משתמשים בנגן המקורי. אנדרואיד בלבד."
+      }
+    },
+    "history": {
+      "title": "היסטוריה",
+      "enabled": {
+        "title": "תיעוד היסטוריית האזנה",
+        "description": "שמור תיעוד מקומי של המוזיקה שאתה מנגן."
+      },
+      "retentionDays": {
+        "title": "שמירת היסטוריה",
+        "description": "מוחק ניגונים ישנים מהתקופה שנבחרה בעת ההפעלה ובעת שינוי ההגדרה. ברירת המחדל היא לשמור לנצח.",
+        "keepForever": "שמור לנצח",
+        "keep30": "30 ימים",
+        "keep90": "90 ימים",
+        "keep180": "180 ימים",
+        "keep365": "שנה"
+      }
+    },
+    "layout": {
+      "title": "פריסה"
+    },
+    "privacy": {
+      "title": "פרטיות",
+      "strictOffline": {
+        "title": "מצב לא מקוון קפדני",
+        "description": "חוסם בקשות למארחים שאינם loopback מתוספים, מ-API של האפליקציה, מ-http_fetch המקורי, מפרוקסי הסטרימים ומ-yt-dlp. loopback עדיין מותר. בקשות fetch מ-WebView וכתובות של סטרימי אודיו עדיין לא מכוסות."
+      },
+      "dashboard": {
+        "title": "פעילות רשת",
+        "localOnly": "יומן מקומי בלבד. מארחים ונתיבים נשארים בזיכרון ולא נשמרים, ומחרוזות השאילתה מוסרות.",
+        "strictOfflineOn": "מצב לא מקוון קפדני פעיל: בקשות שאינן loopback נחסמות",
+        "strictOfflineOff": "מצב לא מקוון קפדני כבוי",
+        "empty": "עוד לא נרשמו בקשות יוצאות",
+        "blockedCount": "נחסמו: {{count}}",
+        "requestCount": "בקשות: {{count}}",
+        "clear": "ניקוי היומן"
+      }
+    },
+    "integrations": {
+      "title": "שילובים",
+      "jam": {
+        "enabled": {
+          "title": "Sonarium Jam",
+          "description": "Sonarium Jam פותח שרת HTTP מקומי כדי שמכשירים אחרים באותה רשת Wi-Fi יוכלו לשלוט בנגינה. כל דפדפן מזווג באמצעות קוד QR וקוד בן 6 ספרות, ואפשר לבטל זיווג מכשירים בכל עת. השאר כבוי ברשתות Wi-Fi ציבוריות."
+        },
+        "remoteUrl": {
+          "title": "כתובת URL למכשיר מרוחק",
+          "description": "פתח את הכתובת הזו במכשיר אחר והזן את קוד הזיווג כדי להתחבר."
+        },
+        "apiUrl": {
+          "title": "כתובת API",
+          "description": "כתובת בסיס של HTTP API לגישה תכנותית."
+        },
+        "lan": {
+          "title": "גישה מרשת מקומית (LAN)",
+          "description": "מאפשר למכשירים אחרים באותה רשת Wi-Fi להזדווג. כשהאפשרות כבויה, Jam מוגבל למכשיר הזה בלבד; קוד ה-QR יעבוד אז רק בדפדפן של המכשיר הזה."
+        }
+      },
+      "mpd": {
+        "enabled": {
+          "title": "הפעל שרת MPD",
+          "description": "הפעל שרת מקומי תואם MPD כדי שלקוחות MPD יוכלו לשלוט ב-Sonarium."
+        },
+        "serverUrl": {
+          "title": "כתובת שרת MPD",
+          "description": "הצבע את לקוח ה-MPD שלך לכתובת הזו כדי להתחבר ל-Sonarium."
+        }
+      },
+      "discord": {
+        "enabled": {
+          "title": "Discord Rich Presence",
+          "description": "הצג מה שאתה מאזין לו בפרופיל ה-Discord שלך."
+        }
+      }
+    },
+    "offlineCache": {
+      "summary_one": "הורדות לא מקוונות: {{count}} שיר שמור",
+      "summary_two": "הורדות לא מקוונות: {{count}} שירים שמורים",
+      "summary_many": "הורדות לא מקוונות: {{count}} שירים שמורים",
+      "summary_other": "הורדות לא מקוונות: {{count}} שירים שמורים",
+      "clear": "נקה הורדות"
+    },
+    "backup": {
+      "title": "גיבוי מוצפן",
+      "description": "הגדרות, פלייליסטים, תור, מועדפים, מטא-דאטה של הורדות והיסטוריה. קובצי אודיו וקוד תוספים אינם נכללים. argon2id + aes-256-gcm.",
+      "exportButton": "ייצוא גיבוי",
+      "restoreButton": "שחזור גיבוי",
+      "exportTitle": "ייצוא גיבוי",
+      "exportDescription": "בחר סיסמת גיבוי. היא לא נשמרת בשום מקום; בלעדיה לא ניתן לשחזר את הגיבוי.",
+      "passphrasePlaceholder": "סיסמה (8 תווים לפחות)",
+      "repeatPlaceholder": "חזור על הסיסמה",
+      "exportAction": "ייצוא",
+      "encrypting": "מצפין…",
+      "restoreTitle": "שחזור גיבוי",
+      "restoreDescription": "פעולה זו מחליפה הגדרות, פלייליסטים, תור, מועדפים, מטא-דאטה של הורדות והיסטוריה. קובצי האודיו לא נפגעים.",
+      "passphrasePlaceholderShort": "סיסמה",
+      "restoreAction": "שחזור",
+      "restoring": "משחזר…",
+      "useAtLeast8": "יש להשתמש בלפחות 8 תווים.",
+      "passphrasesDoNotMatch": "הסיסמאות אינן תואמות.",
+      "exportUnavailable": "ייצוא גיבוי אינו זמין.",
+      "savedToDownloads": "הגיבוי נשמר ב-Downloads/Sonarium.",
+      "savedToPath": "הגיבוי נשמר ב-{{path}}",
+      "readFailed": "לא ניתן לקרוא את הקובץ הזה.",
+      "restored_one": "{{count}} קובץ שוחזר. טוען מחדש.",
+      "restored_two": "{{count}} קבצים שוחזרו. טוען מחדש.",
+      "restored_many": "{{count}} קבצים שוחזרו. טוען מחדש.",
+      "restored_other": "{{count}} קבצים שוחזרו. טוען מחדש."
+    },
+    "options": {
+      "auto": "אוטומטי",
+      "macos": "macOS",
+      "windows": "Windows / Linux",
+      "system": "מערכת",
+      "light": "בהיר",
+      "dark": "כהה",
+      "random": "אקראי",
+      "explore": "גילוי",
+      "balanced": "מאוזן",
+      "smartShuffle": "ערבוב חכם",
+      "off": "כבוי",
+      "trackGain": "הגברת רצועה",
+      "albumGain": "הגברת אלבום"
+    },
+    "storage": {
+      "title": "אחסון",
+      "description": "ניתן לבנות מחדש נתונים במטמון. הורדות, קבצים מקומיים, היסטוריה ותוספים הם הנתונים שלך ונשארים במקום.",
+      "cache": "מטמון",
+      "cacheHint": "מטמון WebView ועטיפות, מצטמצם אוטומטית ב-64 MB.",
+      "clearCache": "נקה מטמון",
+      "clearing": "מנקה…",
+      "userFilesTitle": "הנתונים שלך",
+      "userFilesHint": "לא נמחקים בניקוי המטמון.",
+      "downloads": "הורדות",
+      "localFiles": "קבצים מקומיים",
+      "localFilesUnavailable": "לא זמין",
+      "history": "היסטוריה",
+      "plugins": "תוספים",
+      "loading": "מחשב…",
+      "error": "לא ניתן לקרוא את נפח האחסון.",
+      "retry": "נסה שוב",
+      "cleared": "המטמון נוקה",
+      "clearedDetail": "האפליקציה תוריד שוב עטיפות ונתוני ספקים לפי הצורך."
+    }
+  },
+  "queue": {
+    "title": "תור",
+    "empty": {
+      "title": "התור ריק",
+      "subtitle": "הוסף רצועות כדי להתחיל לנגן"
+    },
+    "actions": {
+      "remove": "הסר מהתור",
+      "clear": "נקה תור",
+      "saveAsPlaylist": "שמור את התור כפלייליסט"
+    },
+    "errors": {
+      "playback": "שגיאת נגינה"
+    },
+    "candidates": {
+      "empty": "אין אפשרויות סטרים",
+      "failed": "נכשל"
+    }
+  },
+  "track": {
+    "actions": {
+      "playNow": "נגן עכשיו",
+      "playNext": "נגן הבא",
+      "addToQueue": "הוסף לתור",
+      "addToFavorites": "הוסף למועדפים",
+      "removeFromFavorites": "הסר מהמועדפים"
+    }
+  },
+  "trackTable": {
+    "headers": {
+      "artist": "אמן",
+      "title": "כותרת",
+      "album": "אלבום",
+      "duration": "משך"
+    },
+    "favorite": "הוסף למועדפים",
+    "unfavorite": "הסר מהמועדפים",
+    "playAll": "נגן הכול",
+    "addAllToQueue": "הוסף הכל לתור",
+    "addToQueue": "הוסף לתור",
+    "trackOptions": "אפשרויות רצועה",
+    "remove": "הסר מהרשימה",
+    "filterPlaceholder": "סינון רצועות"
+  },
+  "pagination": {
+    "navigation": "עימוד",
+    "previous": "העמוד הקודם",
+    "next": "העמוד הבא",
+    "page": "עמוד {{pageNumber}}"
+  },
+  "streaming": {
+    "ytdlp": {
+      "install": {
+        "progress": "מוריד את yt-dlp… {{percent}}%",
+        "progressUnknown": "מוריד את yt-dlp…",
+        "finished": "yt-dlp הורד",
+        "failed": "לא ניתן להוריד את yt-dlp"
+      },
+      "update": {
+        "progress": "מעדכן את yt-dlp… {{percent}}%",
+        "progressUnknown": "מעדכן את yt-dlp…",
+        "finished": "yt-dlp עודכן",
+        "failed": "לא ניתן לעדכן את yt-dlp"
+      }
+    },
+    "errors": {
+      "noCandidatesFound": "לא נמצאו אפשרויות סטרים",
+      "allCandidatesFailed": "כל אפשרויות הסטרים נכשלו",
+      "noProviderAvailable": "אין ספק סטרימינג זמין. התקן תוסף סטרימינג כדי לנגן מוזיקה.",
+      "streamRecoveryFailed": "הסטרים הפך ללא זמין ולא ניתן היה לשחזר אותו",
+      "hifi": {
+        "loadFailed": "לא ניתן לטעון את סטרים האודיו: {{details}}",
+        "unsupportedFormat": "סטרים האודיו אינו בפורמט נתמך. נסה מקור אחר לרצועה הזו.",
+        "mseUnavailable": "סטרימינג אינו זמין כי למערכת הזו חסרים MediaSource Extensions. עדכון מנוע האינטרנט של המערכת עשוי לפתור זאת.",
+        "appendRejected": "מנוע האודיו דחה את נתוני הסטרים. ייתכן שהקודק אינו נתמך. נסה מקור אחר לרצועה הזו."
+      },
+      "localFileUnavailable": "הקובץ המקומי הזה כבר לא זמין. הוסף אותו שוב דרך הורדות → נגן קבצים מקומיים."
+    }
+  },
+  "dsp": {
+    "preamp": "קדם-הגברה",
+    "clipLight": "מחוון חיתוך (Clip)",
+    "clipLightTitle": "נדלק כשהפלט הגיע למלוא הסקאלה בשנייה האחרונה. הנמך את קדם-ההגברה אם הוא נשאר דלוק.",
+    "output": "פלט",
+    "deviceRate": "קצב המכשיר",
+    "usbDac": "USB DAC",
+    "bluetooth": "Bluetooth",
+    "bluetoothProfile": "פרופיל Bluetooth",
+    "bluetoothMaxRate": "קצב Bluetooth מרבי",
+    "bluetoothNote": "Android מנהל משא ומתן על קודק ה-Bluetooth (SBC, AAC, aptX או LDAC) והמיקסר של Android מעביר את הזרם. Sonarium מציג את המסלול ואת הקצב שהמכשיר תומך בו, אבל לא שולט במצב LDAC ולא מצהיר על פלט bit-perfect דרך Bluetooth.",
+    "outputPathBluetooth": "אודיו Bluetooth (מיקסר Android, לא בלעדי)",
+    "usbDacNote": "זוהה USB DAC. פלט USB בלעדי מופעל מרצון ודורש Android 14 ומכשיר DAC שתומך במאפייני מיקסר bit-perfect; אחרת האודיו עובר במיקסר הלא-בלעדי של Android.",
+    "replayGain": "ReplayGain",
+    "dspBypass": "עקיפת DSP / אקולייזר חיצוני",
+    "dspBypassNote": "ה-DSP של Sonarium עוקף כדי שה-DAC או אקולייזר מערכת כמו Wavelet יטפל בזרם. המתג הזה לבדו לא עוקף את המיקסר של Android ולא מבטיח פלט bit-perfect; פלט USB בלעדי עושה זאת כשזה נתמך.",
+    "usbExclusive": "פלט USB בלעדי",
+    "usbDevice": "USB DAC",
+    "usbDeviceAuto": "אוטומטי",
+    "usbExclusiveNote": "הפעלה מרצון. מצמיד את ה-AudioTrack המקורי של Media3 ל-USB DAC שנבחר ומבקש מאפייני מיקסר bit-perfect של Android 14 בקצב הדגימה המפוענח כשהמכשיר תומך בהם. עוקף את ה-DSP של Sonarium, ReplayGain, קדם-ההגברה ושינויי מהירות. חוזר אוטומטית למיקסר של Android. אינו תומך ב-DSD/DSF/DFF.",
+    "usbUnavailable": {
+      "ready": "מוכן",
+      "no_dac": "חבר USB DAC כדי להפעיל פלט בלעדי.",
+      "requires_android_14": "פלט בלעדי דורש Android 14 או גרסה חדשה יותר.",
+      "mixer_unsupported": "ה-USB DAC הזה לא מצהיר על פורמט מיקסר bit-perfect של Android 14.",
+      "unavailable": "פרטי פלט האודיו אינם זמינים."
+    },
+    "outputPath": "מסלול הפלט",
+    "outputPathMixer": "מיקסר Android (לא בלעדי)",
+    "outputPathExclusive": "USB בלעדי (מיקסר bit-perfect)",
+    "bitPerfectMixer": "מיקסר bit-perfect",
+    "bitPerfectMixerActive": "פעיל",
+    "bitPerfectMixerFallback": "גיבוי",
+    "exclusiveFormat": "פורמט בלעדי",
+    "sampleRateNotMatched": "אי-התאמה בקצב",
+    "usbFallback": "גיבוי",
+    "usbFallbackReasons": {
+      "none": "ללא",
+      "disabled": "כבוי",
+      "no_usb_dac": "לא מחובר USB DAC",
+      "requires_android_14": "דורש Android 14",
+      "mixer_format_unsupported": "הפורמט המפוענח אינו נתמך על ידי ה-DAC",
+      "dsd_unsupported": "DSD/DSF/DFF אינו נתמך",
+      "passthrough_unsupported": "passthrough/offload אינו נתמך",
+      "mixer_attributes_rejected": "ה-DAC דחה את מאפייני מיקסר bit-perfect",
+      "preferred_device_rejected": "לא ניתן להצמיד את ה-USB DAC",
+      "sample_rate_mismatch": "קצב הדגימה של AudioTrack אינו תואם",
+      "audio_track_failed": "AudioTrack נכשל, עובר למיקסר של Android",
+      "unknown": "לא ידוע"
+    },
+    "dsdSupport": "DSD",
+    "dsdUnsupported": "לא נתמך",
+    "diagnostics": "אבחון נגינה",
+    "source": "מקור",
+    "bitrate": "קצב סיביות",
+    "deviceRateLabel": "קצב המכשיר",
+    "dspState": "DSP",
+    "dspActive": "פעיל כשהאפקטים מופעלים",
+    "dspBypassed": "עוקף",
+    "eqAndSound": "EQ וצליל",
+    "reset": "איפוס",
+    "playbackSpeed": "מהירות נגינה",
+    "preservePitch": "שמירת גובה הצליל",
+    "equalizer": "אקולייזר 5 ערוצים",
+    "bassBoost": "חיזוק בס",
+    "loudness": "פיצוי עוצמה",
+    "systemOutput": "פלט המערכת",
+    "notResolved": "לא זוהה",
+    "replayGainOff": "כבוי",
+    "replayGainTrack": "הגברת רצועה",
+    "replayGainAlbum": "הגברת אלבום",
+    "streamedReplayGainNote": "ReplayGain לסטרימים מוצג רק כשהספק מספק תג אמין. קבצים מקומיים והורדות שהושלמו קוראים את התגים ישירות.",
+    "unknown": "לא ידוע",
+    "noTag": "אין תג",
+    "system": "מערכת"
+  },
+  "playerBar": {
+    "noTrackPlaying": "לא מתנגן שיר",
+    "resolving": "מאתר את הסטרים…",
+    "shuffleOn": "ערבוב: מופעל",
+    "shuffleOnWithMode": "ערבוב: מופעל ({{mode}})",
+    "shuffleOff": "ערבוב: כבוי",
+    "repeatOff": "חזרה: כבויה",
+    "repeatAll": "חזרה: הכל",
+    "repeatOne": "חזרה: רצועה אחת",
+    "discoveryOn": "גילוי: מופעל",
+    "discoveryOff": "גילוי: כבוי"
+  },
+  "lyrics": {
+    "nothingPlaying": "לא מתנגן כלום",
+    "nothingPlayingDescription": "נגן רצועה כדי לראות כאן את המילים שלה.",
+    "noPlugins": "לא מותקנים תוספי מילים",
+    "noPluginsDescription": "התקן תוסף מילים כדי לראות מילים למוזיקה שלך.",
+    "browsePlugins": "עיין בתוספי מילים",
+    "noLyrics": "אין מילים לרצועה הזו",
+    "noLyricsDescription": "{{providers, list}} לא החזירו תוצאות.",
+    "noLyricsFromAnyProvider": "אף ספק מילים לא החזיר תוצאות.",
+    "loadError": "לא ניתן לטעון מילים",
+    "loadErrorDescription": "בדוק את החיבור ל-Sonarium ונסה שוב.",
+    "providerError": "אחד מספקי המילים לא הצליח לטעון מילים",
+    "instrumental": "אינסטרומנטלי",
+    "instrumentalDescription": "אין מילים לרצועה הזו.",
+    "currentLine": "השורה הנוכחית",
+    "showEarlier": "הצג מילים קודמות",
+    "showLater": "הצג מילים מאוחרות יותר",
+    "smaller": "מילים קטנות יותר",
+    "larger": "מילים גדולות יותר",
+    "autoScroll": "גלילה אוטומטית",
+    "types": {
+      "wordSynced": "מסונכרן לפי מילה",
+      "lineSynced": "מסונכרן לפי שורה",
+      "plain": "טקסט רגיל"
+    },
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} שנ׳"
+  },
+  "logs": {
+    "title": "לוגים",
+    "searchPlaceholder": "חיפוש בלוגים...",
+    "searchAriaLabel": "חיפוש בלוגים",
+    "levelLabel": "רמה:",
+    "scopeLabel": "היקף:",
+    "clearButton": "נקה",
+    "exportButton": "ייצוא",
+    "openLogFolderButton": "פתח תיקיית לוגים",
+    "noLogsMessage": "אין לוגים להצגה",
+    "invalidRegexMessage": "תבנית ביטוי רגולרי לא תקינה",
+    "entryCount_one": "{{count}} רשומה",
+    "entryCount_two": "{{count}} רשומות",
+    "entryCount_many": "{{count}} רשומות",
+    "entryCount_other": "{{count}} רשומות",
+    "exportSuccess": "הלוגים יוצאו",
+    "publicLogsLabel": "שמור לוגים ב-Documents/sonarium-logs",
+    "publicLogsDescription": "כבוי כברירת מחדל. כשמופעל, Sonarium שומר קובץ לוג טקסטואלי אחד מחוץ לאפליקציה כדי שתוכל לצרף אותו לדוח באג. כבה כדי להסיר את הקובץ.",
+    "saveNowButton": "שמור עכשיו",
+    "publicLogsSaved": "הלוגים הועתקו ל-Documents/sonarium-logs",
+    "publicLogsRemoved": "הלוגים הציבוריים הוסרו",
+    "publicLogsEnableHint": "הפעל קודם את \"שמור לוגים ב-Documents/sonarium-logs\" כדי ליצור את התיקייה",
+    "shareButton": "שתף לוגים מצונזרים",
+    "shareTitle": "לוגים של Sonarium",
+    "shareSuccess": "הלוגים הועתקו ללוח",
+    "diagnostics": {
+      "title": "אבחון מקומי",
+      "localOnly": "נשמר במכשיר הזה בלבד. שום דבר לא נשלח אוטומטית; שיתוף מתרחש רק כשאתה בוחר בו.",
+      "crashMarkerLabel": "רישום מקומי של סימוני קריסה ו-ANR",
+      "crashMarkerDescription": "שומר רק את הזמן, הסוג והודעת הכשל המצונזרת של היציאה הלא צפויה או הקפיאה האחרונה של הממשק. כבה כדי להסיר את הסימון.",
+      "markerCrash": "זוהתה קריסה בהפעלה האחרונה",
+      "markerAnr": "זוהתה קפיאת ממשק (ANR) בהפעלה האחרונה",
+      "clearMarker": "ניקוי הסימון",
+      "nativeFailuresTitle": "כשלי נגינה במנוע המקורי",
+      "nativePlayback": "נגינה",
+      "nativeService": "שירות",
+      "clearNativeFailures": "ניקוי כשלים"
+    }
+  },
+  "remote": {
+    "connecting": {
+      "title": "מתחבר ל-Sonarium...",
+      "subtitle": "ודא ש-Sonarium פועל ושה-Sonarium Jam מופעל"
+    },
+    "error": {
+      "title": "לא ניתן להתחבר ל-Sonarium",
+      "subtitle": "ודא ש-Sonarium פועל ושה-Sonarium Jam מופעל בהגדרות"
+    },
+    "connection": {
+      "connecting": "מתחבר",
+      "connected": "מחובר",
+      "reconnecting": "מתחבר מחדש",
+      "failed": "מנותק"
+    },
+    "lyrics": {
+      "open": "הצג מילים",
+      "back": "חזרה"
+    },
+    "queue": {
+      "upNext": "הבא בתור",
+      "emptyTitle": "התור ריק",
+      "emptySubtitle": "הוסף רצועות ב-Sonarium כדי לראות אותן כאן"
+    },
+    "search": {
+      "placeholder": "חיפוש מוזיקה",
+      "emptyTitle": "אין תוצאות",
+      "emptyDescription": "לא נמצא כלום עבור מונחי החיפוש שלך",
+      "errorTitle": "החיפוש נכשל",
+      "errorDescription": "בדוק את החיבור ל-Sonarium ונסה שוב"
+    },
+    "qrCode": {
+      "tooltip": "שלט רחוק של Sonarium Jam",
+      "instructions": "סרוק את קוד ה-QR או פתח את הכתובת והזן את קוד הזיווג.",
+      "warning": "נדרש זיווג. רק מכשירים עם אסימון תקף יכולים לשלוט בנגינה. בטל זוגיות של מכשירים שאינך משתמש בהם.",
+      "pairingCode": "קוד זיווג",
+      "revokeDevices": "בטל זיווג מכשירים",
+      "revoked": "זיווג מכשירי Jam בוטל"
+    }
+  },
+  "titleBar": {
+    "title": "Sonarium",
+    "minimize": "מזער",
+    "maximize": "הגדל",
+    "close": "סגור"
+  },
+  "changelog": {
+    "title": "מה חדש",
+    "seeMore_one": "הצג עוד ({{count}} נוספת)",
+    "seeMore_two": "הצג עוד ({{count}} נוספות)",
+    "seeMore_many": "הצג עוד ({{count}} נוספות)",
+    "seeMore_other": "הצג עוד ({{count}} נוספות)",
+    "types": {
+      "feature": "תכונה",
+      "fix": "תיקון",
+      "improvement": "שיפור",
+      "chore": "משימה",
+      "plugin": "תוסף",
+      "docs": "תיעוד"
+    }
+  },
+  "mobile": {
+    "nav": {
+      "home": "בית",
+      "playlists": "פלייליסטים",
+      "downloads": "הורדות",
+      "eq": "EQ"
+    },
+    "common": {
+      "close": "סגירה",
+      "cancel": "ביטול",
+      "retry": "נסה שוב",
+      "clearAll": "ניקוי הכול",
+      "offline": "לא מקוון",
+      "localFile": "קובץ מקומי",
+      "unknownArtist": "אמן לא ידוע",
+      "download": "הורדה",
+      "removeDownload": "הסרת הורדה",
+      "dismissFailedDownload": "סגירת הורדה שנכשלה",
+      "playPause": "נגן או השהה",
+      "nextTrack": "הרצועה הבאה",
+      "previous": "הקודם",
+      "next": "הבא",
+      "shuffle": "ערבוב",
+      "repeat": "חזרה",
+      "favorite": "מועדף",
+      "sleepTimer": "טיימר שינה",
+      "clearQueue": "ניקוי התור",
+      "skipBack": "דילוג אחורה {{seconds}} שניות",
+      "skipForward": "דילוג קדימה {{seconds}} שניות",
+      "dismissNowPlaying": "סגירת תצוגת הנגינה",
+      "openNowPlaying": "פתיחת תצוגת הנגינה: {{title}} מאת {{artist}}",
+      "hideLyrics": "הסתרת סרגל המילים החיות"
+    },
+    "tabs": {
+      "player": "נגן",
+      "lyrics": "מילים",
+      "queue": "תור",
+      "nowPlayingSections": "אזורי תצוגת הנגינה"
+    },
+    "permissions": {
+      "allowTitle": "אפשר נגינה ברקע ושמירה",
+      "allowDescription": "השבת את אופטימיזציית הסוללה לנגינה רציפה, ואפשר גישה לאחסון/מדיה כשמתבקש כדי שניתן יהיה לשמור הורדות.",
+      "allowAction": "אפשר",
+      "infoTitle": "נגינה ברקע ושמירה",
+      "infoDescription": "אם Android מבקש גישה להתראות או למדיה/אחסון, אפשר אותה כדי שהנגינה וההורדות יעבדו בצורה אמינה."
+    },
+    "local": {
+      "added_one": "{{count}} קובץ אודיו מקומי נוסף לתור",
+      "added_two": "{{count}} קבצי אודיו מקומיים נוספו לתור",
+      "added_many": "{{count}} קבצי אודיו מקומיים נוספו לתור",
+      "added_other": "{{count}} קבצי אודיו מקומיים נוספו לתור",
+      "alreadyQueued": "הספרייה המקומית כבר נמצאת בתור",
+      "importFailed": "לא ניתן לייבא את הקבצים המקומיים שנבחרו",
+      "importPartial_one": "לא ניתן היה לייבא {{count}} קובץ",
+      "importPartial_two": "לא ניתן היה לייבא {{count}} קבצים",
+      "importPartial_many": "לא ניתן היה לייבא {{count}} קבצים",
+      "importPartial_other": "לא ניתן היה לייבא {{count}} קבצים",
+      "scanFailed": "לא ניתן לסרוק מוזיקה מקומית"
+    },
+    "backup": {
+      "importedQueue_one": "{{count}} רצועה יובאה מגיבוי",
+      "importedQueue_two": "{{count}} רצועות יובאו מגיבוי",
+      "importedQueue_many": "{{count}} רצועות יובאו מגיבוי",
+      "importedQueue_other": "{{count}} רצועות יובאו מגיבוי",
+      "importedItems_one": "{{count}} רצועה יובאה לתור",
+      "importedItems_two": "{{count}} רצועות יובאו לתור",
+      "importedItems_many": "{{count}} רצועות יובאו לתור",
+      "importedItems_other": "{{count}} רצועות יובאו לתור",
+      "fileRead": "קובץ הגיבוי נקרא",
+      "invalidJson": "קובץ גיבוי JSON לא תקין"
+    },
+    "search": {
+      "noStreams": "לא נמצאו סטרימים נוספים במקורות",
+      "found_one": "נמצא {{count}} סטרים במקורות",
+      "found_two": "נמצאו {{count}} סטרימים במקורות",
+      "found_many": "נמצאו {{count}} סטרימים במקורות",
+      "found_other": "נמצאו {{count}} סטרימים במקורות",
+      "failed": "לא ניתן לחפש במקורות סטרימינג נוספים"
+    },
+    "player": {
+      "noTrack": "לא מתנגן שיר",
+      "tapToRetry": "{{error}} · הקש כדי לנסות שוב",
+      "artworkColors": "שימוש בצבעי העטיפה לערכת הנושא של הנגן",
+      "sourceOffline": "לא מקוון",
+      "sourceLocal": "קובץ מקומי",
+      "tapLineToSeek": "הקש על כל שורה כדי לדלג אליה",
+      "openLyrics": "פתיחת המילים המסונכרנות במלואן",
+      "seek": "מיקום הנגינה",
+      "fetchingLyrics": "טוען מילים מסונכרנות...",
+      "noLyricsForTrack": "אין מילים לרצועה הזו",
+      "nothingPlaying": "לא מתנגן כלום",
+      "lyricsSourcesEmpty": "מקורות המילים לא החזירו תוצאה.",
+      "playSongForLyrics": "נגן שיר כדי למשוך מילים מסונכרנות באופן אוטומטי.",
+      "saveCount": "שמירה ({{count}})",
+      "nowPlayingSections": "אזורי תצוגת הנגינה"
+    },
+    "streamPicker": {
+      "title": "החלפת סטרים אודיו",
+      "resolving": "מאתר את הסטרים…",
+      "playbackFailed": "הנגינה נכשלה",
+      "searchingAll": "מחפש בכל מקורות הסטרימינג...",
+      "searchAll": "חפש בכל מקורות הסטרימינג",
+      "playingOfflineTitle": "▶ מנגן הורדה לא מקוונת (קובץ מקומי)",
+      "playingOfflineDescription": "מנגן מהמטמון המקומי. בחר סטרים מקוון למטה כדי לעבור.",
+      "noCandidates": "אין עדיין אפשרויות סטרים במטמון. הקש למעלה על \"חפש בכל מקורות הסטרימינג\"!",
+      "switched": "הוחלף סטרים: {{title}}",
+      "failed": "נכשל",
+      "lossless": "ללא הפסד",
+      "qualityLossless": "ללא הפסד{{container}}",
+      "wrongVersion": "גרסה שגויה",
+      "wrongVersionReported": "הגרסה השגויה דווחה",
+      "wrongVersionReportFailed": "לא ניתן לדווח על הגרסה השגויה",
+      "wrongVersionRemoved": "הגרסה השגויה הוסרה"
+    },
+    "downloads": {
+      "title": "הורדות",
+      "fixBackgroundTitle": "תיקון עצירת הנגינה ברקע",
+      "fixBackgroundDescription": "אפשר שימוש בלתי מוגבל בסוללה כדי ש-Android לא ישעה את הנגינה כשהמסך כבוי.",
+      "keepAliveVendorTitle": "שמירה על נגינה רציפה ב-{{vendor}}",
+      "keepAliveVendorDescription": "הוראות סוללה ייחודיות למכשיר מ-dontkillmyapp.com.",
+      "localFiles": "קבצים מקומיים",
+      "queue": "תור",
+      "scan": "סריקה",
+      "scanning": "סורק…",
+      "downloadedSongs": "שירים שהורדו",
+      "needsAttention": "דורש טיפול ({{count}})",
+      "downloadFailed": "ההורדה נכשלה",
+      "nothingOfflineTitle": "עדיין אין הורדות לא מקוונות",
+      "nothingOfflineDescription": "הקש על כפתור ההורדה בכל שיר, פלייליסט או במיני-נגן כדי לשמור שירים לנגינה לא מקוונת ב-100%.",
+      "phaseDownloading": "מוריד",
+      "phaseVerifying": "מאמת",
+      "phaseWithPercent": "{{phase}} {{percent}}%",
+      "songCount_one": "{{count}} שיר",
+      "songCount_two": "{{count}} שירים",
+      "songCount_many": "{{count}} שירים",
+      "songCount_other": "{{count}} שירים",
+      "clearAllTitle": "לנקות את כל ההורדות?",
+      "clearAllDescription": "כל שיר שהורד יוסר מהמכשיר הזה. קבצים מקומיים ופלייליסטים נשמרים. אפשר להוריד אותם שוב מאוחר יותר."
+    },
+    "dkma": {
+      "title": "שמירה על נגינה רציפה ברקע",
+      "loading": "טוען את המדריך עבור {{vendor}}...",
+      "guideFrom": "מדריך עבור {{name}} מ-dontkillmyapp.com.",
+      "error": "לא ניתן לטעון את המדריך",
+      "site": "dontkillmyapp.com"
+    }
+  }
+}

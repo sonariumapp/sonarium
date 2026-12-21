@@ -36,6 +36,7 @@ const LANGUAGE_OPTIONS = [
   { value: 'de_DE', label: 'Deutsch' },
   { value: 'es_ES', label: 'Español' },
   { value: 'fr_FR', label: 'Français' },
+  { value: 'he_IL', label: 'עברית' },
   { value: 'it_IT', label: 'Italiano' },
   { value: 'ja_JP', label: '日本語' },
   { value: 'pl_PL', label: 'Polski' },

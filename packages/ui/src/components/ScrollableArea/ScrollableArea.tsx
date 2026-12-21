@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 
-import { cn } from '../../utils';
+import { cn, isRtl } from '../../utils';
 
 export type ScrollableAreaProps = {
   children: ReactNode;
@@ -129,9 +129,10 @@ const Scrollbar: FC<BarProps> = ({
     clientWidth,
   } = metrics;
   const vertical = orientation === 'vertical';
+  const rtl = !vertical && isRtl(containerRef.current);
   const contentExtent = vertical ? scrollHeight : scrollWidth;
   const viewportExtent = vertical ? clientHeight : clientWidth;
-  const scrollPos = vertical ? scrollTop : scrollLeft;
+  const scrollPos = vertical ? scrollTop : rtl ? -scrollLeft : scrollLeft;
 
   const needs = contentExtent > viewportExtent;
   const [isDragging, setIsDragging] = useState(false);
@@ -156,7 +157,11 @@ const Scrollbar: FC<BarProps> = ({
         return;
       }
       const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
-      const clickPos = vertical ? e.clientY - rect.top : e.clientX - rect.left;
+      const pointerOffset = vertical
+        ? e.clientY - rect.top
+        : e.clientX - rect.left;
+      const clickPos =
+        !vertical && rtl ? rect.width - pointerOffset : pointerOffset;
       const trackSize = vertical ? rect.height : rect.width;
       const maxScroll = contentExtent - viewportExtent;
       const ratio = trackSize - thumbSize <= 0 ? 0 : clickPos / trackSize;
@@ -164,10 +169,18 @@ const Scrollbar: FC<BarProps> = ({
       if (vertical) {
         containerRef.current.scrollTop = target;
       } else {
-        containerRef.current.scrollLeft = target;
+        containerRef.current.scrollLeft = rtl ? -target : target;
       }
     },
-    [needs, containerRef, vertical, contentExtent, viewportExtent, thumbSize],
+    [
+      needs,
+      containerRef,
+      vertical,
+      rtl,
+      contentExtent,
+      viewportExtent,
+      thumbSize,
+    ],
   );
 
   const onThumbMouseDown = useCallback(
@@ -180,7 +193,9 @@ const Scrollbar: FC<BarProps> = ({
       const startClient = vertical ? e.clientY : e.clientX;
       const startScroll = vertical
         ? containerRef.current.scrollTop
-        : containerRef.current.scrollLeft;
+        : rtl
+          ? -containerRef.current.scrollLeft
+          : containerRef.current.scrollLeft;
       const maxScroll = contentExtent - viewportExtent;
       const trackSize = viewportExtent; // track matches viewport
       const move = (ev: MouseEvent) => {
@@ -189,10 +204,11 @@ const Scrollbar: FC<BarProps> = ({
         }
         const currentClient = vertical ? ev.clientY : ev.clientX;
         const deltaClient = currentClient - startClient;
-        const scrollDelta =
+        const rawScrollDelta =
           trackSize - thumbSize <= 0
             ? 0
             : (deltaClient / (trackSize - thumbSize)) * maxScroll;
+        const scrollDelta = !vertical && rtl ? -rawScrollDelta : rawScrollDelta;
         const next = Math.max(
           0,
           Math.min(maxScroll, startScroll + scrollDelta),
@@ -200,7 +216,7 @@ const Scrollbar: FC<BarProps> = ({
         if (vertical) {
           containerRef.current.scrollTop = next;
         } else {
-          containerRef.current.scrollLeft = next;
+          containerRef.current.scrollLeft = rtl ? -next : next;
         }
       };
       const up = () => {
@@ -211,7 +227,7 @@ const Scrollbar: FC<BarProps> = ({
       document.addEventListener('mousemove', move);
       document.addEventListener('mouseup', up);
     },
-    [containerRef, vertical, contentExtent, viewportExtent, thumbSize],
+    [containerRef, vertical, rtl, contentExtent, viewportExtent, thumbSize],
   );
 
   if (!needs) {
@@ -223,8 +239,8 @@ const Scrollbar: FC<BarProps> = ({
       className={cn(
         'absolute flex bg-transparent select-none',
         vertical
-          ? 'top-0 right-0 bottom-0 w-3 flex-col items-center'
-          : 'right-0 bottom-0 left-0 h-3 flex-row items-center',
+          ? 'end-0 top-0 bottom-0 w-3 flex-col items-center'
+          : 'start-0 end-0 bottom-0 h-3 flex-row items-center',
       )}
       onClick={onTrackClick}
     >
@@ -238,7 +254,7 @@ const Scrollbar: FC<BarProps> = ({
           [vertical ? 'height' : 'width']: `${thumbSize}px`,
           transform: vertical
             ? `translateY(${thumbOffset}px)`
-            : `translateX(${thumbOffset}px)`,
+            : `translateX(${rtl ? -thumbOffset : thumbOffset}px)`,
         }}
         onMouseDown={onThumbMouseDown}
       />
@@ -310,7 +326,7 @@ export const ScrollableArea: FC<ScrollableAreaProps> = ({
         isScrolling={isScrolling}
       />
       {needsCorner && (
-        <div className="absolute right-0 bottom-0 h-3 w-3 bg-transparent" />
+        <div className="absolute end-0 bottom-0 h-3 w-3 bg-transparent" />
       )}
     </div>
   );

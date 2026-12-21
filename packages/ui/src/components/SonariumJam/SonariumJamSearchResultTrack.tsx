@@ -31,7 +31,7 @@ export const SonariumJamSearchResultTrack: FC<
       type="button"
       onClick={handleClick}
       className={cn(
-        'border-border active:bg-primary flex w-full cursor-pointer items-center gap-3 border-b-(length:--border-width) px-4 py-2 text-left',
+        'border-border active:bg-primary flex w-full cursor-pointer items-center gap-3 border-b-(length:--border-width) px-4 py-2 text-start',
         className,
       )}
       data-testid="jam-search-result-track"

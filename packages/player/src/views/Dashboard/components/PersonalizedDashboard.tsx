@@ -82,7 +82,7 @@ const flattenPlaylists = (nodes: PlaylistIndexNode[]): PlaylistIndexEntry[] => {
   return out;
 };
 
-// Matches @nuclearplayer/ui CardGrid (minmax(10rem, 1fr), gap-4 = 16px, pr-2 = 8px)
+// Matches @nuclearplayer/ui CardGrid (minmax(10rem, 1fr), gap-4 = 16px, pe-2 = 8px)
 const computeGridCols = (
   width: number,
   minCardWidth = 160,
@@ -620,7 +620,7 @@ export const PersonalizedDashboard: FC = () => {
             }}
           >
             <RefreshCw size={13} />
-            <span className="ml-2">{t('personalized.retry')}</span>
+            <span className="ms-2">{t('personalized.retry')}</span>
           </Button>
         </div>
       )}

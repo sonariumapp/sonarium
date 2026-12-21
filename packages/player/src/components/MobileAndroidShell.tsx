@@ -38,7 +38,7 @@ import { toast } from 'sonner';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import { cleanTitle, type RepeatMode, type Track } from '@nuclearplayer/model';
-import { Button, Dialog, MarqueeText } from '@nuclearplayer/ui';
+import { Button, Dialog, isRtl, MarqueeText } from '@nuclearplayer/ui';
 
 import { useStrictOfflineEnabled } from '../hooks/useArtworkUrl';
 import { useCoreSetting } from '../hooks/useCoreSetting';
@@ -113,7 +113,7 @@ const MiniPlayerProgress: FC = () => {
   const progressPercent =
     duration > 0 ? Math.min(100, (position / duration) * 100) : 0;
   return (
-    <div className="bg-foreground/10 absolute top-0 right-0 left-0 h-[2px]">
+    <div className="bg-foreground/10 absolute start-0 end-0 top-0 h-[2px]">
       <div
         className="bg-primary h-full transition-[width] duration-150"
         style={{ width: `${progressPercent}%` }}
@@ -264,7 +264,7 @@ const SyncedLyricsList: FC<{ lines: LrcLine[] }> = ({ lines }) => {
               useSoundStore.getState().seekTo(line.timeSec);
               playbackManager.play();
             }}
-            className={`flex min-h-[44px] w-full items-center px-2 text-left transition-all duration-300 ${
+            className={`flex min-h-[44px] w-full items-center px-2 text-start transition-all duration-300 ${
               isActive
                 ? 'text-foreground text-[1.65rem] leading-snug font-extrabold opacity-100'
                 : isPast
@@ -1021,7 +1021,8 @@ export const MobileAndroidShell: FC = () => {
               touchStartRef.current = null;
               if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
                 haptic('medium');
-                if (dx < 0) {
+                const next = isRtl() ? dx > 0 : dx < 0;
+                if (next) {
                   goToNext();
                 } else {
                   goToPrevious();
@@ -1059,7 +1060,7 @@ export const MobileAndroidShell: FC = () => {
 
             <button
               type="button"
-              className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center py-0.5 text-left"
+              className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center py-0.5 text-start"
               onClick={(e) => {
                 e.stopPropagation();
                 haptic('light');
@@ -1259,7 +1260,7 @@ export const MobileAndroidShell: FC = () => {
                   haptic('medium');
                   window.SonariumAndroid?.requestIgnoreBatteryOptimizations?.();
                 }}
-                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
+                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-start text-xs transition active:scale-95"
               >
                 <div>
                   <div className="font-extrabold">
@@ -1282,7 +1283,7 @@ export const MobileAndroidShell: FC = () => {
                   haptic('light');
                   openDkmaGuide();
                 }}
-                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-left text-xs transition active:scale-95"
+                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-start text-xs transition active:scale-95"
               >
                 <div>
                   <div className="font-extrabold">
@@ -1496,7 +1497,7 @@ export const MobileAndroidShell: FC = () => {
                           )}
                         </div>
                         <button
-                          className="min-w-0 flex-1 text-left"
+                          className="min-w-0 flex-1 text-start"
                           onClick={() => {
                             haptic('light');
                             useQueueStore.getState().clearQueue();
@@ -1635,7 +1636,7 @@ export const MobileAndroidShell: FC = () => {
                 >
                   {label}
                   {tabKey === 'queue' && queueItems.length > 0 ? (
-                    <span className="ml-1 text-[11px] opacity-70">
+                    <span className="ms-1 text-[11px] opacity-70">
                       {queueItems.length}
                     </span>
                   ) : null}
@@ -1678,7 +1679,8 @@ export const MobileAndroidShell: FC = () => {
                   sheetTouchStartRef.current = null;
                   if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy)) {
                     haptic('medium');
-                    if (dx < 0) {
+                    const next = isRtl() ? dx > 0 : dx < 0;
+                    if (next) {
                       goToNext();
                     } else {
                       goToPrevious();
@@ -1730,7 +1732,7 @@ export const MobileAndroidShell: FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <button
-                      className="block w-full text-left"
+                      className="block w-full text-start"
                       onClick={() => {
                         const album = track?.album;
                         if (album?.source?.provider && album?.source?.id) {
@@ -1754,7 +1756,7 @@ export const MobileAndroidShell: FC = () => {
                       </MarqueeText>
                     </button>
                     <button
-                      className="mt-1 block w-full truncate text-left text-[clamp(13px,3.6vw,15px)] text-current/70 hover:underline"
+                      className="mt-1 block w-full truncate text-start text-[clamp(13px,3.6vw,15px)] text-current/70 hover:underline"
                       onClick={() => {
                         const artistSource = track?.artists?.[0]?.source;
                         if (artistSource?.provider && artistSource?.id) {
@@ -1817,7 +1819,7 @@ export const MobileAndroidShell: FC = () => {
                       <button
                         type="button"
                         onClick={() => playbackManager.play()}
-                        className="text-accent-red mt-1 max-w-full truncate text-left text-xs font-medium"
+                        className="text-accent-red mt-1 max-w-full truncate text-start text-xs font-medium"
                       >
                         {t('player.tapToRetry', { error: playbackError })}
                       </button>
@@ -1935,7 +1937,7 @@ export const MobileAndroidShell: FC = () => {
                         size={28}
                         fill="currentColor"
                         strokeWidth={0}
-                        className="ml-0.5"
+                        className="ms-0.5"
                       />
                     )}
                   </button>
@@ -2092,11 +2094,11 @@ export const MobileAndroidShell: FC = () => {
                             {cleanTitle(item.track.title)}
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate pl-6 text-[12px] text-current/60">
+                        <div className="mt-0.5 truncate ps-6 text-[12px] text-current/60">
                           {item.track.artists?.map((a) => a.name).join(', ')}
                         </div>
                       </div>
-                      <div className="ml-3 flex shrink-0 items-center gap-1.5 text-[11px]">
+                      <div className="ms-3 flex shrink-0 items-center gap-1.5 text-[11px]">
                         {isDl && (
                           <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
                             {t('common.offline')}
@@ -2134,7 +2136,7 @@ export const MobileAndroidShell: FC = () => {
               {t('dkma.guideFrom', { name: dkmaGuide.name })}
             </Dialog.Description>
             <div
-              className="text-muted-foreground [&_a]:text-primary-text [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ml-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
+              className="text-muted-foreground [&_a]:text-primary-text [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ms-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
               onClick={(event) => {
                 const link = (event.target as HTMLElement).closest('a');
                 if (link?.href) {
@@ -2152,7 +2154,7 @@ export const MobileAndroidShell: FC = () => {
             onClick={() => openExternal(dkmaPageUrl(dkmaGuide))}
           >
             <ExternalLink size={14} />
-            <span className="ml-1">{t('dkma.site')}</span>
+            <span className="ms-1">{t('dkma.site')}</span>
           </Button>
           <Dialog.Close>{t('common.close')}</Dialog.Close>
         </Dialog.Actions>

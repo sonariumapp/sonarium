@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { isRtl } from '../../utils';
 import { SIDEBAR_CONFIG } from './constants';
 
 export const useSidebarResize = (
@@ -23,14 +24,15 @@ export const useSidebarResize = (
 
       const startX = e.clientX;
       const startWidth = width;
+      const direction = isRtl() ? -1 : 1;
+      const sideDirection = side === 'left' ? 1 : -1;
 
       const handleMouseMove = (e: MouseEvent) => {
         if (!isResizing.current) {
           return;
         }
 
-        const deltaX =
-          side === 'left' ? e.clientX - startX : startX - e.clientX;
+        const deltaX = (e.clientX - startX) * sideDirection * direction;
         const newWidth = Math.max(
           SIDEBAR_CONFIG.MIN_WIDTH,
           Math.min(SIDEBAR_CONFIG.MAX_WIDTH, startWidth + deltaX),

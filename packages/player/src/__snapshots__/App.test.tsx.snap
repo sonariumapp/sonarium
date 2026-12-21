@@ -82,7 +82,7 @@ exports[`App > should render snapshot 1`] = `
               class="flex items-center"
             >
               <span
-                class="ml-0.5"
+                class="ms-0.5"
               >
                 <svg
                   class="h-6 w-6"
@@ -172,7 +172,7 @@ exports[`App > should render snapshot 1`] = `
         >
           <svg
             aria-hidden="true"
-            class="lucide lucide-search text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+            class="lucide lucide-search text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2"
             fill="none"
             height="24"
             stroke="currentColor"
@@ -302,7 +302,7 @@ exports[`App > should render snapshot 1`] = `
     >
       <div
         animate="[object Object]"
-        class="border-border relative flex flex-col overflow-hidden surface-sidebar-left border-r-(length:--border-width) col-start-1 row-start-1 p-2"
+        class="border-border relative flex flex-col overflow-hidden surface-sidebar-left border-e-(length:--border-width) col-start-1 row-start-1 p-2"
         data-testid="sidebar-left"
         transition="[object Object]"
       >
@@ -312,7 +312,7 @@ exports[`App > should render snapshot 1`] = `
           <button
             aria-expanded="true"
             aria-label="Collapse sidebar"
-            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 right-1"
+            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 end-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-left"
             type="button"
@@ -770,7 +770,7 @@ exports[`App > should render snapshot 1`] = `
           </div>
         </div>
         <div
-          class="absolute top-0 bottom-0 w-1 cursor-col-resize transition-colors right-0"
+          class="absolute top-0 bottom-0 w-1 cursor-col-resize transition-colors end-0"
         />
       </div>
       <main
@@ -882,7 +882,7 @@ exports[`App > should render snapshot 1`] = `
       </main>
       <div
         animate="[object Object]"
-        class="border-border relative flex flex-col overflow-hidden surface-sidebar-right border-l-(length:--border-width) col-start-3 row-start-1"
+        class="border-border relative flex flex-col overflow-hidden surface-sidebar-right border-s-(length:--border-width) col-start-3 row-start-1"
         data-testid="sidebar-right"
         transition="[object Object]"
       >
@@ -892,7 +892,7 @@ exports[`App > should render snapshot 1`] = `
           <button
             aria-expanded="true"
             aria-label="Collapse sidebar"
-            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 left-1"
+            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11 top-2 px-2 start-1"
             data-headlessui-state=""
             data-testid="sidebar-toggle-right"
             type="button"
@@ -975,7 +975,7 @@ exports[`App > should render snapshot 1`] = `
           </div>
         </div>
         <div
-          class="absolute top-0 bottom-0 w-1 cursor-col-resize transition-colors left-0"
+          class="absolute top-0 bottom-0 w-1 cursor-col-resize transition-colors start-0"
         />
       </div>
     </div>

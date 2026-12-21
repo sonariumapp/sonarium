@@ -54,7 +54,7 @@ exports[`HistoryRow > (Snapshot) renders a placeholder when artwork is missing 1
         class="flex items-center justify-between gap-2"
       >
         <button
-          class="min-w-0 flex-1 cursor-pointer truncate text-left hover:underline"
+          class="min-w-0 flex-1 cursor-pointer truncate text-start hover:underline"
           data-testid="history-row-title"
         >
           Paranoid Android
@@ -131,7 +131,7 @@ exports[`HistoryRow > (Snapshot) renders with artwork and all actions 1`] = `
         class="flex items-center justify-between gap-2"
       >
         <button
-          class="min-w-0 flex-1 cursor-pointer truncate text-left hover:underline"
+          class="min-w-0 flex-1 cursor-pointer truncate text-start hover:underline"
           data-testid="history-row-title"
         >
           Paranoid Android

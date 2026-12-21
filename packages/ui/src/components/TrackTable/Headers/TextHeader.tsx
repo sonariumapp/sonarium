@@ -29,15 +29,15 @@ export function TextHeader<T extends Track>({
   return (
     <th
       role="columnheader"
-      className={cn('px-2 text-left', className, {
+      className={cn('px-2 text-start', className, {
         'cursor-pointer': canSort,
       })}
       onClick={onClick}
     >
       <span className="flex items-center">
         {children}
-        {isSorted === 'desc' && <SortDesc className="ml-1 h-4 w-4" />}
-        {isSorted === 'asc' && <SortAsc className="ml-1 h-4 w-4" />}
+        {isSorted === 'desc' && <SortDesc className="ms-1 h-4 w-4" />}
+        {isSorted === 'asc' && <SortAsc className="ms-1 h-4 w-4" />}
       </span>
     </th>
   );

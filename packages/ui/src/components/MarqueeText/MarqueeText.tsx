@@ -165,7 +165,7 @@ export const MarqueeText: FC<MarqueeTextProps> = ({
       onClick={onClick}
       className={cn(
         'nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap',
-        isOverflowing && 'nuclear-marquee-mask text-left',
+        isOverflowing && 'nuclear-marquee-mask text-start',
         className,
       )}
     >

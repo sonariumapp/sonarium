@@ -34,7 +34,7 @@ const JumpBackInRow: FC<{
       <button
         type="button"
         data-testid="jump-back-in-row"
-        className="surface-muted active:bg-foreground/10 flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors"
+        className="surface-muted active:bg-foreground/10 flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-3 py-2 text-start transition-colors"
         onClick={() => onPlay(item)}
       >
         <span className="surface-background flex size-[40px] shrink-0 items-center justify-center overflow-hidden rounded-md">

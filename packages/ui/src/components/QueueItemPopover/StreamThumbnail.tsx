@@ -31,7 +31,11 @@ export const StreamThumbnail: FC<StreamThumbnailProps> = ({ candidate }) => {
           />
         </div>
       )}
-      <Badge variant="pill" color="secondary" className="absolute top-2 left-2">
+      <Badge
+        variant="pill"
+        color="secondary"
+        className="absolute start-2 top-2"
+      >
         {candidate.source.provider}
       </Badge>
     </div>

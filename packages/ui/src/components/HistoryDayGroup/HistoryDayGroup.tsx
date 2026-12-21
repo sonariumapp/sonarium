@@ -22,7 +22,7 @@ export const HistoryDayGroup: FC<HistoryDayGroupProps> = ({
     <h2
       data-testid="history-day-marker"
       className={cn(
-        'mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold',
+        'mb-3 flex w-full flex-0 flex-row text-start text-2xl font-bold',
         classes?.marker,
       )}
     >

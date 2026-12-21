@@ -80,7 +80,7 @@ export const HistoryRow: FC<HistoryRowProps> = ({
           <button
             data-testid="history-row-title"
             className={cn(
-              'min-w-0 flex-1 cursor-pointer truncate text-left hover:underline',
+              'min-w-0 flex-1 cursor-pointer truncate text-start hover:underline',
               classes?.title,
             )}
             onClick={(e) => {

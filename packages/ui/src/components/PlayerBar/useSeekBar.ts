@@ -1,5 +1,7 @@
 import { MouseEvent, useCallback, useMemo, useRef } from 'react';
 
+import { isRtl } from '../../utils';
+
 type UseSeekBarParams = {
   progress: number;
   isLoading?: boolean;
@@ -28,7 +30,8 @@ export const useSeekBar = ({
         return;
       }
       const rect = target.getBoundingClientRect();
-      const x = e.clientX - rect.left;
+      const offset = e.clientX - rect.left;
+      const x = isRtl(target) ? rect.width - offset : offset;
       const percent = (x / rect.width) * 100;
       const clampedPercent = Math.max(0, Math.min(100, percent));
       onSeek?.(clampedPercent);

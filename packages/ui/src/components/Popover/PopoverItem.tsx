@@ -4,7 +4,7 @@ import { ComponentProps, FC, ReactNode } from 'react';
 import { cn } from '../../utils';
 
 const popoverItemVariants = cva(
-  'flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none not-last:border-b first:border-t-0 last:border-b-0',
+  'flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none not-last:border-b first:border-t-0 last:border-b-0',
   {
     variants: {
       intent: {

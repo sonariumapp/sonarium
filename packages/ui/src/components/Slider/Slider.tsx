@@ -1,7 +1,7 @@
 import type { KeyboardEvent, PropsWithChildren } from 'react';
 import { FC, useId, useMemo, useRef, useState } from 'react';
 
-import { cn } from '../../utils';
+import { cn, isRtl } from '../../utils';
 import { SliderProvider, useSliderContext } from './context';
 import { useSliderWheel } from './useSliderWheel';
 
@@ -71,10 +71,11 @@ const SliderRoot: FC<
     if (disabled) {
       return;
     }
+    const rtl = isRtl(e.currentTarget);
     const deltas: Record<string, number> = {
-      ArrowRight: step,
+      ArrowRight: rtl ? -step : step,
       ArrowUp: step,
-      ArrowLeft: -step,
+      ArrowLeft: rtl ? step : -step,
       ArrowDown: -step,
       PageUp: step * 10,
       PageDown: -step * 10,
@@ -155,12 +156,12 @@ export const SliderTrack: FC = () => {
     <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2">
       <div className="border-border surface-input relative h-3 w-full rounded-md border-(length:--border-width)">
         <div
-          className="bg-primary absolute top-0 left-0 h-full rounded-l"
+          className="bg-primary absolute start-0 top-0 h-full rounded-s"
           style={{ width: `${percentage}%` }}
         />
         <div
-          className="border-border bg-input absolute top-1/2 -ml-2 h-5 w-5 -translate-y-1/2 rounded-full border-(length:--border-width)"
-          style={{ left: `${percentage}%` }}
+          className="border-border bg-input absolute top-1/2 -ms-2 h-5 w-5 -translate-y-1/2 rounded-full border-(length:--border-width)"
+          style={{ insetInlineStart: `${percentage}%` }}
         />
       </div>
     </div>

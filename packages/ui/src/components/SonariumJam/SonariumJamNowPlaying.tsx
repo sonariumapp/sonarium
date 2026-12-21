@@ -65,7 +65,7 @@ export const SonariumJamNowPlaying: FC<SonariumJamNowPlayingProps> = ({
         {onLyricsClick && (
           <span aria-hidden className="short:hidden size-10 shrink-0" />
         )}
-        <div className="short:text-left min-w-0 flex-1 text-center">
+        <div className="short:text-start min-w-0 flex-1 text-center">
           <MarqueeText
             className="text-foreground short:text-base text-xl font-black"
             data-testid="now-playing-title"

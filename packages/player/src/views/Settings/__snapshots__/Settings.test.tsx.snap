@@ -36,7 +36,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
       >
         <button
           aria-label="Close"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20 max-md:hidden"
+          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute end-3 top-3 z-20 max-md:hidden"
           data-headlessui-state=""
           data-testid="dialog-x-close"
           type="button"
@@ -101,7 +101,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
           </button>
         </div>
         <nav
-          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-r-(length:--border-width) md:border-b-0"
+          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-e-(length:--border-width) md:border-b-0"
         >
           <div
             class="relative h-full w-full"
@@ -655,7 +655,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               Appearance
                             </h2>
@@ -682,7 +682,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -715,7 +715,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -748,7 +748,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -782,7 +782,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5 rtl:-translate-x-5"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -811,7 +811,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
                                     data-headlessui-state=""
                                     id="select-:rd:"
                                     type="button"
@@ -867,7 +867,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
                                     data-headlessui-state=""
                                     id="select-:rk:"
                                     type="button"
@@ -990,7 +990,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               General
                             </h2>
@@ -1013,7 +1013,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
                                     data-headlessui-state=""
                                     id="select-:rr:"
                                     type="button"
@@ -1070,7 +1070,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               Playback
                             </h2>
@@ -1097,7 +1097,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1126,7 +1126,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
                                     data-headlessui-state=""
                                     id="select-:r13:"
                                     type="button"
@@ -1182,7 +1182,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
                                     data-headlessui-state=""
                                     id="select-:r1a:"
                                     type="button"
@@ -1242,7 +1242,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1276,7 +1276,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5 rtl:-translate-x-5"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1409,7 +1409,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1442,7 +1442,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1472,7 +1472,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               History
                             </h2>
@@ -1500,7 +1500,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5 rtl:-translate-x-5"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1529,7 +1529,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-left transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
                                     data-headlessui-state=""
                                     id="select-:r1u:"
                                     type="button"
@@ -1586,7 +1586,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               Integrations
                             </h2>
@@ -1613,7 +1613,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1646,7 +1646,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1789,7 +1789,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1879,7 +1879,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1909,7 +1909,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               Plugins
                             </h2>
@@ -1937,7 +1937,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5 rtl:-translate-x-5"
                                         data-testid="toggle-knob"
                                       />
                                     </button>
@@ -1967,7 +1967,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             class="flex w-full flex-col items-start justify-start mb-0"
                           >
                             <h2
-                              class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                              class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                             >
                               Privacy
                             </h2>
@@ -1994,7 +1994,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1"
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-1 rtl:-translate-x-1"
                                         data-testid="toggle-knob"
                                       />
                                     </button>

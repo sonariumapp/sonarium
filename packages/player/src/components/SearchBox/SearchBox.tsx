@@ -34,7 +34,7 @@ export const SearchBox: FC = () => {
         submit();
       }}
     >
-      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+      <Search className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2" />
       <Input
         ref={inputRef}
         enterKeyHint="search"
@@ -60,7 +60,7 @@ export const SearchBox: FC = () => {
           aria-label={t('clear')}
           // after: extends the 24px icon to a 44px touch field (R-03) without
           // moving the visible hit box away from the icon.
-          className="absolute top-1/2 right-1 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"
+          className="absolute end-1 top-1/2 size-6 -translate-y-1/2 justify-center p-0 after:absolute after:-inset-2.5 after:content-['']"
         >
           <X className="size-4" />
         </Button>

@@ -36,7 +36,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
       >
         <button
           aria-label="Close"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20 max-md:hidden"
+          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute end-3 top-3 z-20 max-md:hidden"
           data-headlessui-state=""
           data-testid="dialog-x-close"
           type="button"
@@ -101,7 +101,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
           </button>
         </div>
         <nav
-          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-r-(length:--border-width) md:border-b-0"
+          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-e-(length:--border-width) md:border-b-0"
         >
           <div
             class="relative h-full w-full"

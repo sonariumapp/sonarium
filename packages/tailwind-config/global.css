@@ -426,6 +426,21 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   );
 }
 
+[dir='rtl'] .nuclear-marquee-mask {
+  mask-image: linear-gradient(
+    to left,
+    black 0,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to left,
+    black 0,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+}
+
 .nuclear-marquee-animate {
   will-change: transform;
   animation-name: nuclear-title-marquee;
@@ -433,6 +448,25 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   animation-timing-function: linear;
   animation-delay: 0.8s;
   animation-iteration-count: infinite;
+}
+
+@keyframes nuclear-title-marquee-rtl {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  46%,
+  58% {
+    transform: translateX(calc(-1 * var(--marquee-distance, 0px)));
+  }
+  92%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+[dir='rtl'] .nuclear-marquee-animate {
+  animation-name: nuclear-title-marquee-rtl;
 }
 
 [data-transitions='suspended'] .nuclear-marquee-animate {
@@ -446,12 +480,14 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nuclear-marquee-mask {
+  .nuclear-marquee-mask,
+  [dir='rtl'] .nuclear-marquee-mask {
     mask-image: none;
     -webkit-mask-image: none;
   }
 
-  .nuclear-marquee-animate {
+  .nuclear-marquee-animate,
+  [dir='rtl'] .nuclear-marquee-animate {
     display: block;
     max-width: 100%;
     overflow: hidden;
@@ -491,6 +527,19 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   background: var(--primary);
   border: none;
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--background) 80%, transparent);
+}
+
+/* Native range inputs mirror their thumb under RTL; mirror the painted fill
+   too so progress still grows from the inline start. */
+[dir='rtl'] .seek-slider {
+  background: linear-gradient(
+    to left,
+    var(--primary) 0%,
+    var(--primary) var(--seek-progress, 0%),
+    color-mix(in oklab, var(--muted-foreground) 35%, transparent)
+      var(--seek-progress, 0%),
+    color-mix(in oklab, var(--muted-foreground) 35%, transparent) 100%
+  );
 }
 
 .seek-slider::-moz-range-thumb {

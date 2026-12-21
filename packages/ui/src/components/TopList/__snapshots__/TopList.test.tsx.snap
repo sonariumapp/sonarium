@@ -16,7 +16,7 @@ exports[`TopList > (Snapshot) renders a list of albums with their artists 1`] = 
         data-testid="top-list-row"
       >
         <span
-          class="text-muted-foreground w-5 text-right text-sm tabular-nums"
+          class="text-muted-foreground w-5 text-end text-sm tabular-nums"
         >
           1
         </span>
@@ -60,7 +60,7 @@ exports[`TopList > (Snapshot) renders a list of albums with their artists 1`] = 
         data-testid="top-list-row"
       >
         <span
-          class="text-muted-foreground w-5 text-right text-sm tabular-nums"
+          class="text-muted-foreground w-5 text-end text-sm tabular-nums"
         >
           2
         </span>
@@ -150,7 +150,7 @@ exports[`TopList > (Snapshot) renders a list of artists 1`] = `
         data-testid="top-list-row"
       >
         <span
-          class="text-muted-foreground w-5 text-right text-sm tabular-nums"
+          class="text-muted-foreground w-5 text-end text-sm tabular-nums"
         >
           1
         </span>
@@ -188,7 +188,7 @@ exports[`TopList > (Snapshot) renders a list of artists 1`] = `
         data-testid="top-list-row"
       >
         <span
-          class="text-muted-foreground w-5 text-right text-sm tabular-nums"
+          class="text-muted-foreground w-5 text-end text-sm tabular-nums"
         >
           2
         </span>
@@ -256,7 +256,7 @@ exports[`TopList > (Snapshot) renders a list of artists 1`] = `
         data-testid="top-list-row"
       >
         <span
-          class="text-muted-foreground w-5 text-right text-sm tabular-nums"
+          class="text-muted-foreground w-5 text-end text-sm tabular-nums"
         >
           3
         </span>

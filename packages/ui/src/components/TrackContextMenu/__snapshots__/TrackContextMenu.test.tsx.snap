@@ -53,7 +53,7 @@ exports[`TrackContextMenu > (Snapshot) renders header without cover image 1`] = 
         class="border-border flex items-center gap-3 border-b"
       >
         <div
-          class="min-w-0 flex-1 py-3 pr-3 pl-3"
+          class="min-w-0 flex-1 py-3 pe-3 ps-3"
         >
           <div
             class="text-popover-foreground truncate text-sm font-bold"
@@ -68,7 +68,7 @@ exports[`TrackContextMenu > (Snapshot) renders header without cover image 1`] = 
         </div>
       </div>
       <div
-        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
+        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
         data-orientation="vertical"
         data-radix-collection-item=""
         role="menuitem"
@@ -151,13 +151,13 @@ exports[`TrackContextMenu > (Snapshot) renders header without subtitle 1`] = `
       >
         <img
           alt=""
-          class="border-border size-16 border-r object-cover"
+          class="border-border size-16 border-e object-cover"
           decoding="async"
           loading="lazy"
           src="https://example.com/night-at-the-opera.jpg"
         />
         <div
-          class="min-w-0 flex-1 py-3 pr-3"
+          class="min-w-0 flex-1 py-3 pe-3"
         >
           <div
             class="text-popover-foreground truncate text-sm font-bold"
@@ -167,7 +167,7 @@ exports[`TrackContextMenu > (Snapshot) renders header without subtitle 1`] = `
         </div>
       </div>
       <div
-        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
+        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
         data-orientation="vertical"
         data-radix-collection-item=""
         role="menuitem"
@@ -250,13 +250,13 @@ exports[`TrackContextMenu > (Snapshot) renders with header and actions 1`] = `
       >
         <img
           alt=""
-          class="border-border size-16 border-r object-cover"
+          class="border-border size-16 border-e object-cover"
           decoding="async"
           loading="lazy"
           src="https://example.com/meddle.jpg"
         />
         <div
-          class="min-w-0 flex-1 py-3 pr-3"
+          class="min-w-0 flex-1 py-3 pe-3"
         >
           <div
             class="text-popover-foreground truncate text-sm font-bold"
@@ -271,7 +271,7 @@ exports[`TrackContextMenu > (Snapshot) renders with header and actions 1`] = `
         </div>
       </div>
       <div
-        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
+        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
         data-orientation="vertical"
         data-radix-collection-item=""
         role="menuitem"
@@ -289,7 +289,7 @@ exports[`TrackContextMenu > (Snapshot) renders with header and actions 1`] = `
         </span>
       </div>
       <div
-        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-left text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
+        class="flex w-full cursor-pointer items-center gap-3 border-t border-transparent px-3 py-2 text-start text-sm outline-none not-last:border-b data-[highlighted]:bg-muted data-[highlighted]:border-border nth-[2]:border-t-transparent"
         data-orientation="vertical"
         data-radix-collection-item=""
         role="menuitem"

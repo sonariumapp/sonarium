@@ -74,7 +74,7 @@ export const PlaylistMobileTrackList: FC<PlaylistMobileTrackListProps> = ({
           >
             <button
               type="button"
-              className="min-w-0 flex-1 cursor-pointer py-0.5 text-left"
+              className="min-w-0 flex-1 cursor-pointer py-0.5 text-start"
               onClick={() => playFromTrack(track)}
             >
               <div className="line-clamp-2 text-[15px] font-semibold">

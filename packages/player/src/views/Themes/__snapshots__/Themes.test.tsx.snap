@@ -36,7 +36,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
       >
         <button
           aria-label="Close"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute top-3 right-3 z-20 max-md:hidden"
+          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 absolute end-3 top-3 z-20 max-md:hidden"
           data-headlessui-state=""
           data-testid="dialog-x-close"
           type="button"
@@ -101,7 +101,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
           </button>
         </div>
         <nav
-          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-r-(length:--border-width) md:border-b-0"
+          class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-e-(length:--border-width) md:border-b-0"
         >
           <div
             class="relative h-full w-full"
@@ -618,7 +618,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                 data-testid="basic-themes"
                               >
                                 <h2
-                                  class="mb-3 flex w-full flex-0 flex-row text-left text-xl font-bold md:text-2xl"
+                                  class="mb-3 flex w-full flex-0 flex-row text-start text-xl font-bold md:text-2xl"
                                 >
                                   Basic themes
                                 </h2>
@@ -635,7 +635,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Sonarium
                                       </span>
@@ -671,7 +671,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Aurora
                                       </span>
@@ -707,7 +707,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Ember
                                       </span>
@@ -743,7 +743,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Lagoon
                                       </span>
@@ -779,7 +779,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Moss
                                       </span>
@@ -815,7 +815,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Spotify
                                       </span>
@@ -851,7 +851,7 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       type="button"
                                     >
                                       <span
-                                        class="text-left text-base font-bold"
+                                        class="text-start text-base font-bold"
                                       >
                                         Apple Music
                                       </span>

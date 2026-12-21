@@ -7,7 +7,7 @@ exports[`HistoryDayGroup > (Snapshot) renders a marker with content 1`] = `
     data-testid="history-day-group"
   >
     <h2
-      class="mb-3 flex w-full flex-0 flex-row text-left text-2xl font-bold"
+      class="mb-3 flex w-full flex-0 flex-row text-start text-2xl font-bold"
       data-testid="history-day-marker"
     >
       Today

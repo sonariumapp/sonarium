@@ -126,7 +126,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
             style="scrollbar-width: none;"
           >
             <div
-              class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 pr-2 pb-4"
+              class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 pe-2 pb-4"
               role="grid"
             >
               <div
@@ -134,7 +134,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
                 data-testid="card-container"
               >
                 <button
-                  class="cursor-pointer rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-auto surface-card group-hover:translate-x-shadow-x group-hover:translate-y-shadow-y flex w-full flex-col items-stretch gap-2 p-2 text-left group-hover:shadow-none"
+                  class="cursor-pointer rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-auto surface-card group-hover:translate-x-shadow-x group-hover:translate-y-shadow-y flex w-full flex-col items-stretch gap-2 p-2 text-start group-hover:shadow-none"
                   data-headlessui-state=""
                   data-testid="card"
                   type="button"
@@ -210,7 +210,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
                     >
                       <div
                         animate="idle"
-                        class="surface-background border-border absolute right-0 bottom-0 flex justify-end divide-x-(--border-width) overflow-hidden border-t-(length:--border-width) border-l-(length:--border-width) bg-clip-padding pointer-events-auto"
+                        class="surface-background border-border absolute end-0 bottom-0 flex justify-end divide-x-(--border-width) overflow-hidden border-s-(length:--border-width) border-t-(length:--border-width) bg-clip-padding pointer-events-auto"
                       >
                         <div>
                           <div
@@ -300,7 +300,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
                 data-testid="card-container"
               >
                 <button
-                  class="cursor-pointer rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-auto surface-card group-hover:translate-x-shadow-x group-hover:translate-y-shadow-y flex w-full flex-col items-stretch gap-2 p-2 text-left group-hover:shadow-none"
+                  class="cursor-pointer rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-auto surface-card group-hover:translate-x-shadow-x group-hover:translate-y-shadow-y flex w-full flex-col items-stretch gap-2 p-2 text-start group-hover:shadow-none"
                   data-headlessui-state=""
                   data-testid="card"
                   type="button"
@@ -376,7 +376,7 @@ exports[`FavoriteAlbums view > (Snapshot) renders with albums 1`] = `
                     >
                       <div
                         animate="idle"
-                        class="surface-background border-border absolute right-0 bottom-0 flex justify-end divide-x-(--border-width) overflow-hidden border-t-(length:--border-width) border-l-(length:--border-width) bg-clip-padding pointer-events-auto"
+                        class="surface-background border-border absolute end-0 bottom-0 flex justify-end divide-x-(--border-width) overflow-hidden border-s-(length:--border-width) border-t-(length:--border-width) bg-clip-padding pointer-events-auto"
                       >
                         <div>
                           <div
