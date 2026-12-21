@@ -208,11 +208,17 @@ class UsbExclusiveAudioController(
   }
 
   private fun handleDeviceChange() {
+    var changed = false
     synchronized(lock) {
       if (released) return
+      val before = status
       recomputeSelectionLocked(preserveActive = true)
+      changed = status != before
     }
-    notifyChanged()
+    // Bluetooth and other non-USB route changes must not republish the USB
+    // status or reapply playback parameters; doing so adds a pause/start
+    // delay on Bluetooth audio.
+    if (changed) notifyChanged()
   }
 
   private fun notifyChanged() {
