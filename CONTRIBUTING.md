@@ -72,6 +72,20 @@ any modified build, fork, prebuilt APK or downstream package must:
 official builds are only the ones published from this repository's release
 workflow. anything else is a third-party build.
 
+## help wanted
+
+Sonarium needs more developers, testers and translators. See the website
+[contributing guide](https://sonariumapp.github.io/docs/contributing/) for
+areas that need help:
+- Android/Kotlin, Rust/Tauri, React/TypeScript, packaging and release tooling
+- device testing: Android 8.1/9, Android 15–17, Bluetooth/call and USB DAC
+- translations: locale files live in `packages/i18n/src/locales`, with
+  `crowdin.yml` configured for translation coordination. Native speakers are
+  welcome to help own a locale; do not send bulk machine-translated files.
+- docs, website and the community plugin/theme registries
+
+Open an issue or comment on an existing one before starting a large change.
+
 ## ai / vibecoded contributions
 
 no AI-agent contributions from new contributors. no vibecoded PRs. every change must be written and understood by the contributor personally. if you can't explain your code, don't send it.
