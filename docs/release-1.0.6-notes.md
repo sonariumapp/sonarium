@@ -30,6 +30,13 @@ published release is 1.0.5. When tagged, the release workflow extracts
   repeatable startup/PSS benchmark script.
 - lyrics provider fixes, artwork downscaling, focus-trapped dialogs, sidebar
   collapse, playlist import from empty state and accessibility/copy actions.
+- Hebrew (`he_IL`) localization with right-to-left layout support and localized
+  lyrics UI strings; Sonarium is now the default theme and Discovery variety
+  was removed from playback settings.
+- the shared lyrics engine adds a LibreTranslate translation engine and the
+  backend API can cache translated lyrics with `target_language`.
+- verified releases are submitted to HoloMarket and refresh the Komi Store
+  index, and the contributing docs now ask for more developers and translators.
 
 ## android build
 

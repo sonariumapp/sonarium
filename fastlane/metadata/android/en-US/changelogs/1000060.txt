@@ -7,3 +7,5 @@ performance, plugin isolation, storage, exclusive usb and playback fixes.
 - baseline profiles, r8 shrinking and apk size budget checks
 - cloudflare check times out/retries; cancel works cleanly
 - bluetooth/ldac route detection fixed; route-change delay gone
+- hebrew localization + RTL; Sonarium default theme
+- lyrics translation engine + backend API support

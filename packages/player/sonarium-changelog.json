@@ -1,6 +1,66 @@
 [
   {
     "date": "2026-12-21",
+    "description": "Hebrew (he_IL) localization and right-to-left layout support across the app, including settings, player bar, queue, lyrics, dialogs and RTL-safe controls.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Localization",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "Sonarium is now the default theme, with legacy nuclear:default falling back to it; the Discovery variety slider was removed and recommendation providers use a fixed variety.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Themes",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "lyrics UI strings are localized across supported locales including Hebrew, and the shared lyrics engine adds a LibreTranslate translation engine with backend API translation support.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Lyrics",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "verified release tags submit the signed APK to HoloMarket moderation and refresh the Komi Store index; Komi Store indexes GitHub releases automatically.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Releases",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
     "description": "Smart Shuffle joins random, balanced and explore modes: related recommendations fill the queue while keeping your own tracks first and moving recently played tracks back.",
     "type": "feature",
     "tags": [
@@ -1543,9 +1603,7 @@
         "color": "green"
       }
     ],
-    "contributors": [
-      "jecka22lr"
-    ]
+    "contributors": ["jecka22lr"]
   },
   {
     "date": "2026-12-06",

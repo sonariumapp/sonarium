@@ -33,15 +33,19 @@ performance, plugin isolation, storage controls and exclusive USB output, with h
 ### lyrics, artwork and ui
 
 - lyrics providers update NetEase search/headers and OVH title cleanup, stop fetching Genius automatically, and keep request failures out of URLs.
+- the shared lyrics engine adds a LibreTranslate-backed translation engine (batching, caching, timestamp-preserving plain and synced text) and the backend API can return cached translated lyrics with `target_language`; Hebrew and RTL are included in the supported locale map.
+- Hebrew (`he_IL`) localization and right-to-left layout support join the supported locales, with translated mobile, dashboard, DSP, lyrics and settings strings and RTL-safe controls across the app.
 - artwork variants downscale Apple, Deezer, SoundCloud and YouTube images to requested display sizes instead of always loading originals.
+- the Sonarium brand theme is now the default theme, with legacy `nuclear:default` selections falling back to Sonarium; the Discovery variety slider was removed and recommendation providers receive a fixed variety.
 - the Cloudflare playback check adds a per-attempt watchdog, retries stalled loads and shows Try again/Cancel instead of spinning forever; HTTP errors and renderer crashes also close it cleanly.
 - dialogs get a focus trap and Escape/restore behavior; queues, downloads and playlists use consistent confirmation dialogs; sidebar collapse, playlist import from empty state, search clear, live lyric bar hide/open and copy actions improve mobile controls.
-- translations update across the supported locales.
+- lyrics UI labels and states are localized across the supported locales, including Hebrew.
 
 ### release
 
 - release workflow publishes a tagged build, calls verification through `workflow_call`, and publishes to GitCafe only after verification succeeds; manual dispatch and missing-token guards fail loudly.
 - release verification checks out the exact tag ref, re-checks checksum, signature, manifest, ABI set and APK budget, and publication retries missing GitCafe drafts instead of silently succeeding.
+- verified tags also submit the signed APK to HoloMarket's moderation queue and refresh the Komi Store index; Komi Store discovers the GitHub releases automatically.
 - 1.0.6 version and versionCode metadata, changelog, in-app changelog entries and fastlane changelog are prepared; tagging and publishing remain manual.
 
 ## [1.0.5] - 2026-12-16
