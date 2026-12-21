@@ -800,54 +800,38 @@ class SonariumMediaService : MediaSessionService() {
       // but inactive Bluetooth/USB device does not hide a move to the speaker.
       val routed = routedDeviceSnapshot()
       if (routed != null) {
-        return when (routed.type) {
-          AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-          AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-          AudioDeviceInfo.TYPE_BLE_HEADSET,
-          AudioDeviceInfo.TYPE_BLE_SPEAKER,
-          AudioDeviceInfo.TYPE_BLE_BROADCAST,
-          AudioDeviceInfo.TYPE_USB_DEVICE,
-          AudioDeviceInfo.TYPE_USB_HEADSET,
-          AudioDeviceInfo.TYPE_USB_ACCESSORY,
-          AudioDeviceInfo.TYPE_HEARING_AID,
-          AudioDeviceInfo.TYPE_HDMI,
-          AudioDeviceInfo.TYPE_HDMI_ARC,
-          AudioDeviceInfo.TYPE_HDMI_EARC,
-          AudioDeviceInfo.TYPE_DOCK,
-          AudioDeviceInfo.TYPE_LINE_ANALOG,
-          AudioDeviceInfo.TYPE_LINE_DIGITAL,
-          AudioDeviceInfo.TYPE_AUX_LINE,
-          -> true
-          else -> false
-        }
+        isRemoteAudioType(routed.type)
+      } else {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { device ->
+          isRemoteAudioType(device.type)
+        } == true
       }
-      val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-      audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { device ->
-        when (device.type) {
-          AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-          AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-          AudioDeviceInfo.TYPE_BLE_HEADSET,
-          AudioDeviceInfo.TYPE_BLE_SPEAKER,
-          AudioDeviceInfo.TYPE_BLE_BROADCAST,
-          AudioDeviceInfo.TYPE_USB_DEVICE,
-          AudioDeviceInfo.TYPE_USB_HEADSET,
-          AudioDeviceInfo.TYPE_USB_ACCESSORY,
-          AudioDeviceInfo.TYPE_HEARING_AID,
-          AudioDeviceInfo.TYPE_HDMI,
-          AudioDeviceInfo.TYPE_HDMI_ARC,
-          AudioDeviceInfo.TYPE_HDMI_EARC,
-          AudioDeviceInfo.TYPE_DOCK,
-          AudioDeviceInfo.TYPE_LINE_ANALOG,
-          AudioDeviceInfo.TYPE_LINE_DIGITAL,
-          AudioDeviceInfo.TYPE_AUX_LINE,
-          -> true
-          else -> false
-        }
-      } == true
     } catch (error: Throwable) {
       Log.w("SonariumMediaService", "Remote audio route check failed: ${error.javaClass.simpleName}")
       false
     }
+
+  private fun isRemoteAudioType(type: Int): Boolean = when (type) {
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+    AudioDeviceInfo.TYPE_BLE_HEADSET,
+    AudioDeviceInfo.TYPE_BLE_SPEAKER,
+    AudioDeviceInfo.TYPE_BLE_BROADCAST,
+    AudioDeviceInfo.TYPE_USB_DEVICE,
+    AudioDeviceInfo.TYPE_USB_HEADSET,
+    AudioDeviceInfo.TYPE_USB_ACCESSORY,
+    AudioDeviceInfo.TYPE_HEARING_AID,
+    AudioDeviceInfo.TYPE_HDMI,
+    AudioDeviceInfo.TYPE_HDMI_ARC,
+    AudioDeviceInfo.TYPE_HDMI_EARC,
+    AudioDeviceInfo.TYPE_DOCK,
+    AudioDeviceInfo.TYPE_LINE_ANALOG,
+    AudioDeviceInfo.TYPE_LINE_DIGITAL,
+    AudioDeviceInfo.TYPE_AUX_LINE,
+    -> true
+    else -> false
+  }
 
   private fun routedDeviceSnapshot(): AudioDeviceInfo? =
     if (::usbAudioController.isInitialized) usbAudioController.currentRoutedDevice() else null
