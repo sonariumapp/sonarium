@@ -23,17 +23,18 @@ Description: |-
 RepoType: git
 Repo: https://git.cafe/sonariumapp/sonarium.git
 
-# Recipe status as of 2026-12-18 (dev tree). Nothing is submitted to fdroiddata,
+# Recipe status as of 2026-12-21 (dev tree). Nothing is submitted to fdroiddata,
 # and F-Droid has not built or shipped Sonarium.
 #
 # - Current published release: 1.0.5 (GitHub and GitCafe, 2026-12-16).
 #   v1.0.5 is an annotated tag; the commit below is the peeled tag commit
 #   (`git rev-parse v1.0.5^{}`), not the tag object. The tag exists on both
 #   the GitCafe origin and the GitHub mirror.
-# - 1.0.6 has no tag, no versionCode bump and no release. When v1.0.6 is cut,
-#   add a new Builds entry with the real peeled tag commit and the new
-#   versionCode, then update CurrentVersion/CurrentVersionCode. Do not reuse
-#   the stale local tags v1.0.6-v1.0.9 from the old fork history.
+# - 1.0.6 is version-bumped on dev (versionCode 1000060) but has no tag and no
+#   release. When v1.0.6 is cut, add a new Builds entry with the real peeled
+#   tag commit and the new versionCode, then update
+#   CurrentVersion/CurrentVersionCode. Do not reuse the stale local tags
+#   v1.0.6-v1.0.9 from the old fork history.
 # - Signing lineage: the GitHub/GitCafe release APK is built by
 #   .github/workflows/release-android.yml with the Sonarium release key
 #   (certificate SHA-256

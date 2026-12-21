@@ -2,6 +2,47 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.6] - 2026-12-21
+
+performance, plugin isolation, storage controls and exclusive USB output, with hardening across playback, lyrics and release automation.
+
+### playback
+
+- Smart Shuffle joins random, balanced and explore modes: related recommendations fill the queue while keeping your own tracks first and moving recently played tracks back.
+- playback restore covers the native queue and activity/process recreation more completely; saved position and session state restore paused without starting playback on their own.
+- stream resolution carries the resolved audio source through candidates and retries; downloads check free space before saving, keep local files and playlists out of download deletion, and confirm removing a download or clearing the queue.
+- exclusive USB output is opt-in on Android 14+: Media3's AudioTrack is pinned to a USB DAC and requests BIT_PERFECT mixer attributes at the decoded rate when supported, bypassing Sonarium DSP/ReplayGain/preamp/speed and falling back to Android's mixer with a diagnostic reason. DSD/DSF/DFF is not supported and no DAC hardware verification has been run.
+- playback diagnostics report output path, exclusive format, sample-rate match and fallback reason, and audio output changes re-evaluate USB routes.
+- Bluetooth route changes no longer republish USB status or reapply playback parameters, removing a pause/start delay when Bluetooth audio connects.
+
+### plugins and security
+
+- logic plugins now run in a dedicated Web Worker with typed JSON-only RPC; network, DOM, storage, wasm and Tauri/Android bridge globals are locked down, and CSP drops `unsafe-eval` (view plugins still render in the app page and are not isolated yet).
+- plugin capabilities and the signed registry contract stay host-enforced; `["none"]` remains default-deny with legacy `[]` compatibility for existing plugins.
+- logs, exported logs and diagnostics redact URLs, query strings, auth headers, bearer tokens and sensitive key/value pairs; local diagnostics show crash/ANR markers and recent native playback failures, stay on-device and can be shared redacted.
+- strict offline is enforced in the JS HTTP host as well as native sync; backup import rejects case-variant skipped folders and dishonest entry sizes before touching live data, and the local stream server rejects non-regular files while keeping its per-launch token boundary.
+
+### storage and performance
+
+- settings adds a storage breakdown for cache, downloads, local files, history and plugins plus a safe Clear cache action that leaves user data untouched; in-memory caches trim on Android `onTrimMemory` and caches have a 64 MB budget.
+- history retention can keep plays forever or prune after 30/90/180/365 days, applied at startup and when changed.
+- Android baseline profiles are packaged and checked in CI and release verification; release builds use R8 minification and resource shrinking.
+- APK size budgets and trimming checks run in CI and before release upload; `scripts/perf-benchmark.py` adds repeatable cold/warm start and PSS benchmarking.
+
+### lyrics, artwork and ui
+
+- lyrics providers update NetEase search/headers and OVH title cleanup, stop fetching Genius automatically, and keep request failures out of URLs.
+- artwork variants downscale Apple, Deezer, SoundCloud and YouTube images to requested display sizes instead of always loading originals.
+- the Cloudflare playback check adds a per-attempt watchdog, retries stalled loads and shows Try again/Cancel instead of spinning forever; HTTP errors and renderer crashes also close it cleanly.
+- dialogs get a focus trap and Escape/restore behavior; queues, downloads and playlists use consistent confirmation dialogs; sidebar collapse, playlist import from empty state, search clear, live lyric bar hide/open and copy actions improve mobile controls.
+- translations update across the supported locales.
+
+### release
+
+- release workflow publishes a tagged build, calls verification through `workflow_call`, and publishes to GitCafe only after verification succeeds; manual dispatch and missing-token guards fail loudly.
+- release verification checks out the exact tag ref, re-checks checksum, signature, manifest, ABI set and APK budget, and publication retries missing GitCafe drafts instead of silently succeeding.
+- 1.0.6 version and versionCode metadata, changelog, in-app changelog entries and fastlane changelog are prepared; tagging and publishing remain manual.
+
 ## [1.0.5] - 2026-12-16
 
 native audio focus, faster monochrome starts, safer networking and playback fixes.

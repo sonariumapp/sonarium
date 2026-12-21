@@ -4,11 +4,11 @@ maintainer-facing. nothing here is submitted yet. this documents the
 metadata file to add to gitlab.com/fdroid/fdroiddata, the MR steps, and
 the known review risks, so the submission is a copy-paste job.
 
-updated 2026-12-18 on `dev`. current published release is **1.0.5**
-(`1000050`, released 2026-12-16 on GitHub and GitCafe). **1.0.6 has no
-tag, no versionCode bump and no release**; its work is in the `dev` tree
-only. nothing here is published, and F-Droid has not built or shipped
-Sonarium.
+updated 2026-12-21 on `dev`. current published release is **1.0.5**
+(`1000050`, released 2026-12-16 on GitHub and GitCafe). **1.0.6 is
+version-bumped on `dev` (`versionName 1.0.6`, `versionCode 1000060`) but has
+no tag and no release**; nothing here is published, and F-Droid has not built
+or shipped Sonarium.
 
 the app will list on f-droid as **Sonarium** (AutoName). a prerelease
 suffix in a versionName is shown as part of the version string, nothing
@@ -56,10 +56,11 @@ Repo: https://git.cafe/sonariumapp/sonarium.git
 #   v1.0.5 is an annotated tag; the commit below is the peeled tag commit
 #   (`git rev-parse v1.0.5^{}`), not the tag object. The tag exists on both
 #   the GitCafe origin and the GitHub mirror.
-# - 1.0.6 has no tag, no versionCode bump and no release. When v1.0.6 is cut,
-#   add a new Builds entry with the real peeled tag commit and the new
-#   versionCode, then update CurrentVersion/CurrentVersionCode. Do not reuse
-#   the stale local tags v1.0.6-v1.0.9 from the old fork history.
+# - 1.0.6 is version-bumped on dev (versionCode 1000060) but has no tag and no
+#   release. When v1.0.6 is cut, add a new Builds entry with the real peeled
+#   tag commit and the new versionCode, then update
+#   CurrentVersion/CurrentVersionCode. Do not reuse the stale local tags
+#   v1.0.6-v1.0.9 from the old fork history.
 # - Signing lineage: the GitHub/GitCafe release APK is built by
 #   .github/workflows/release-android.yml with the Sonarium release key
 #   (certificate SHA-256
@@ -125,8 +126,9 @@ why the recipe looks the way it does:
   and `gen/android/app/tauri.properties` at the v1.0.5 tag. the scheme is
   `major * 1000000 + explicit versionCode`, monotonic from the early
   betas (`1000017` beta.9, `1000018` beta.10, `1000019` 1.0.0,
-  `1000050` 1.0.5). 1.0.6 has no tag and no code yet; the next release
-  must pick a code above `1000050`.
+  `1000050` 1.0.5). 1.0.6 is version-bumped to `1000060` on dev but has no
+  tag and no release yet; the next release must pick a code above
+  `1000050`.
 - `AutoUpdateMode: Version` + `UpdateCheckMode: Tags` follows the
   fdroiddata rule for tag-driven updates (no pattern is used with `Tags`).
   `UpdateCheckData` reads the tracked `tauri.properties` because

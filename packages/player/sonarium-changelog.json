@@ -1,5 +1,215 @@
 [
   {
+    "date": "2026-12-21",
+    "description": "Smart Shuffle joins random, balanced and explore modes: related recommendations fill the queue while keeping your own tracks first and moving recently played tracks back.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "playback restore covers the native queue and activity/process recreation more completely; saved position and session state restore paused without starting playback on their own.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "Bluetooth route changes no longer republish USB status or reapply playback parameters, removing a pause/start delay when Bluetooth audio connects.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "exclusive USB output is opt-in on Android 14+: Media3 AudioTrack is pinned to a USB DAC and requests BIT_PERFECT mixer attributes when supported, bypassing Sonarium DSP and falling back to Android's mixer with a diagnostic reason; DSD is not supported and no DAC hardware verification has been run.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "the Cloudflare playback check adds a per-attempt watchdog, retries stalled loads and shows Try again/Cancel instead of spinning forever; HTTP errors and renderer crashes also close it cleanly.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Monochrome",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "downloads check free space before saving, keep local files and playlists out of download deletion, and confirm removing a download or clearing the queue.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Downloads",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "logic plugins now run in a dedicated Web Worker with typed JSON-only RPC; network, DOM, storage, wasm and Tauri/Android bridge globals are locked down, and CSP drops unsafe-eval; view plugins still render in the app page and are not isolated yet.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "logs, exported logs and diagnostics redact URLs, query strings, auth headers, bearer tokens and sensitive key/value pairs; local diagnostics show crash/ANR markers and recent native playback failures and stay on-device.",
+    "type": "security",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "strict offline is enforced in the JS HTTP host as well as native sync; backup import rejects case-variant skipped folders and dishonest entry sizes before touching live data, and the local stream server rejects non-regular files while keeping its per-launch token boundary.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "settings adds a storage breakdown for cache, downloads, local files, history and plugins plus a safe Clear cache action that leaves user data untouched; in-memory caches trim on Android onTrimMemory and caches have a 64 MB budget.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Storage",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "history retention can keep plays forever or prune after 30/90/180/365 days, applied at startup and when changed.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Quality of life",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "Android baseline profiles are packaged and checked in CI and release verification; release builds use R8 minification and resource shrinking, APK size budgets and trimming checks run in CI, and perf-benchmark adds repeatable cold/warm start and PSS benchmarking.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "lyrics providers update NetEase search/headers and OVH title cleanup, stop fetching Genius automatically, and keep request failures out of URLs.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Lyrics",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "description": "dialogs get a focus trap and Escape/restore behavior; queues, downloads and playlists use consistent confirmation dialogs; sidebar collapse, playlist import from empty state, search clear, live lyric bar hide/open and copy actions improve mobile controls, with translations across supported locales.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "green"
+      }
+    ]
+  },
+  {
     "date": "2026-12-16",
     "description": "native Media3 is the default engine; audio focus pauses and resumes, media keys and lock-screen controls stay in sync, and a live native session restores after WebView or activity recreation.",
     "type": "fix",
@@ -1318,7 +1528,9 @@
         "color": "green"
       }
     ],
-    "contributors": ["jecka22lr"]
+    "contributors": [
+      "jecka22lr"
+    ]
   },
   {
     "date": "2026-12-06",

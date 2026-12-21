@@ -3,9 +3,28 @@
 in order of intent, not in order of promises. this is a hobby scale
 project and things move when they move.
 
-## 1.0.5 - hardening and native playback polish (in preparation)
+## 1.0.6 - performance, plugin isolation and storage (prepared on dev, untagged)
 
-the 1.0.5 tree focuses on trust and reliability rather than new surface area:
+the 1.0.6 tree keeps hardening playback and security while adding controls:
+
+- exclusive USB output is opt-in on Android 14+ and requests bit-perfect mixer
+  attributes when the DAC advertises a matching format, with automatic mixer
+  fallback and no DSD claim
+- logic plugins run in a dedicated Web Worker over typed JSON RPC and CSP drops
+  `unsafe-eval`; view plugins still render in the app page and await the phase-3
+  iframe host
+- storage breakdown plus safe Clear cache, history retention, baseline
+  profiles, R8 shrinking and APK size budgets in CI
+- Smart Shuffle, Bluetooth route-change delay fix, and a Cloudflare playback
+  check watchdog with retry and cancel instead of an endless spinner
+
+still pending: Android 8.1/9 hardware/emulator pass, Bluetooth/call matrix,
+view plugin iframe isolation, and full native/WebView state restore across
+process death.
+
+## 1.0.5 - hardening and native playback polish (published 2026-12-16)
+
+the 1.0.5 tree focused on trust and reliability rather than new surface area:
 
 - native Media3 play confirmation is ownership-correct (ExoPlayer transport
   state is authoritative, live native sessions survive WebView recreation)
@@ -23,8 +42,8 @@ the 1.0.5 tree focuses on trust and reliability rather than new surface area:
   `scripts/`
 
 still pending after 1.0.5: Android 8.1/9 hardware/emulator pass, Bluetooth/call
-matrix, exclusive USB audio transport, phase-2 plugin worker isolation, and
-full native/WebView state restore across process death.
+matrix, and full native/WebView state restore across process death. exclusive
+USB audio transport and phase-2 logic plugin worker isolation landed in 1.0.6.
 
 ## 1.0.4 - playback reliability
 
@@ -67,10 +86,11 @@ installs an apk by itself.
 
 ## stable releases
 
-1.0.0 shipped in december 2026. 1.0.4 is the current published release and
-1.0.5 is in preparation. patch releases follow the same signing key, so they
-upgrade in place. hotfixes are patch releases with a short changelog; a
-published version is never replaced again.
+1.0.0 shipped in december 2026. 1.0.5 is the current published release,
+1.0.6 is version-bumped and prepared on `dev` and is not tagged yet. patch
+releases follow the same signing key, so they upgrade in place. hotfixes are
+patch releases with a short changelog; a published version is never replaced
+again.
 
 ## hifi audio
 
@@ -80,11 +100,11 @@ dsp (including the native chain), and the dsp tab shows the active output
 device and sample rate. both native Media3 and webview output are still
 non-exclusive and mixed by Android, so there is no bit-perfect claim.
 
-exclusive native usb dac output is the next step. it needs the native rust
-audio engine, not the webview: direct `AudioTrack` output, Android 14
-`BIT_PERFECT` mixer attributes, sample-rate matching and DSD over PCM
-or native DSD for `.dsf` / `.dff` files. DSD is not claimable until
-that path exists, so the app does not pretend to decode it today.
+1.0.6 adds an opt-in Android 14+ exclusive USB path that pins Media3's
+AudioTrack to a USB DAC and requests `BIT_PERFECT` mixer attributes when the
+DAC advertises a matching format, with automatic mixer fallback and no
+hardware verification yet. it is not a custom USB host driver and DSD/DoP is
+still not supported; native DSD remains future work.
 
 ## jam hardening
 
