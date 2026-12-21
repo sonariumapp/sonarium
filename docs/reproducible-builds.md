@@ -214,6 +214,5 @@ no F-Droid build has been run.
   prerequisites for reproducible F-Droid verification. `Binaries:` is not
   set; add it only after a reproducible `foss` build exists and has been
   compared against the F-Droid build.
-- 1.0.6 has no tag and no release. its work stays on `dev`; do not add a
-  1.0.6 recipe entry or bump version metadata before the maintainer approves
-  and tags it.
+- 1.0.6 is version-bumped and prepared on `dev` but has no tag and no release;
+  do not add a 1.0.6 recipe entry until the maintainer tags it.

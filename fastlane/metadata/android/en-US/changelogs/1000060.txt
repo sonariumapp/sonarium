@@ -1,0 +1,9 @@
+performance, plugin isolation, storage, exclusive usb and playback fixes.
+
+- smart shuffle; restore, download space and confirm fixes
+- opt-in android 14+ exclusive usb with fallback diagnostics
+- logic plugins in a worker; csp drops unsafe-eval
+- redacted logs, local diagnostics, storage panel, history retention
+- baseline profiles, r8 shrinking and apk size budget checks
+- cloudflare check times out/retries; cancel works cleanly
+- bluetooth route changes no longer reapply usb playback params

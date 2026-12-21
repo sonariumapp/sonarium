@@ -7,10 +7,14 @@ through ivan's nuclear-mobile fork. same idea, rebuilt for phones.
   notification, lock screen and widget. the native media3 engine is the
   default player on android; the webview player remains available when
   `playback.nativeAudio` is off, see [[playback]]
-- 1.0.5 (in preparation): native media3 default with audio focus handling
-  and synced system controls, per-launch stream proxy token, strict-offline
-  artwork filtering, plugin `["none"]` default-deny capability mode, safer
-  backup restore, and monochrome wrong-version reporting
+- 1.0.6 (in preparation on `dev`): exclusive USB output opt-in on Android
+  14+, plugin logic worker isolation with CSP without `unsafe-eval`, storage
+  breakdown and cache clearing, history retention, baseline profiles and APK
+  budget checks, Smart Shuffle, Bluetooth delay and Cloudflare-check fixes
+- 1.0.5: native media3 default with audio focus handling and synced system
+  controls, per-launch stream proxy token, strict-offline artwork filtering,
+  plugin `["none"]` default-deny capability mode, safer backup restore, and
+  monochrome wrong-version reporting
 - lossless streaming: monochrome flac reported up to 24-bit / 96 khz, with
   the provider's reported depth and rate in the stream picker
 - local files, downloads, playlists, lyrics
@@ -42,8 +46,8 @@ in the repo.
 
 status
 
-1.0.4 is the current published release. 1.0.5 is in preparation on `dev`
-with the hardening and native playback changes listed in [[roadmap]]. apk
+1.0.5 is the current published release. 1.0.6 is version-bumped and prepared
+on `dev`, not tagged or released, with the changes listed in [[roadmap]]. apk
 releases on
 [github releases](https://github.com/sonariumapp/sonarium/releases).
 no f-droid yet.

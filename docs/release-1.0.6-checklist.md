@@ -1,9 +1,27 @@
-# release 1.0.6 checklist (draft, untagged)
+# release 1.0.6 checklist (prepared on dev, untagged)
 
-**status: 1.0.6 is not tagged, version-bumped or released.** the current
-published release is 1.0.5 (GitHub and GitCafe, 2026-12-16). all 1.0.6 work
-stays on `dev` until the maintainer approves, bumps the version/versionCode
-and tags it (use the 1.0.5 checklist as the historical release record).
+**status: 1.0.6 is version-bumped and prepared on `dev`, not tagged or
+released.** the current published release is 1.0.5 (GitHub and GitCafe,
+2026-12-16). tagging, workflow runs and publication remain manual and need
+maintainer approval; use the 1.0.5 checklist as the historical release record.
+
+## release prep completed 2026-12-21
+
+- [x] `packages/player/src-tauri/tauri.conf.json` `version` is `1.0.6` and
+      `bundle.android.versionCode` is `1000060`.
+- [x] `packages/player/package.json` `version` is `1.0.6`.
+- [x] `packages/player/src-tauri/gen/android/app/tauri.properties` has
+      `versionName=1.0.6` and `versionCode=1000060`.
+- [x] `CHANGELOG.md` and `packages/player/sonarium-changelog.json` cover 1.0.6;
+      `node scripts/check-changelog.mjs` passed (`19 releases, 214 sonarium
+      entries, latest 1.0.6`).
+- [x] `fastlane/metadata/android/en-US/changelogs/1000060.txt` added.
+- [x] `docs/release-1.0.6-notes.md` draft notes added; wiki Home/Roadmap,
+      README plugin status, reproducible-builds and fdroiddata notes updated
+      for the prepared 1.0.6 tree.
+- [ ] not yet run: full JS/Kotlin/Rust tests, type-check/lint, Android build,
+      actionlint/shellcheck, device torture and performance gates, tag build
+      or release publication.
 
 ## release automation changes on `dev`
 
@@ -31,8 +49,9 @@ and tags it (use the 1.0.5 checklist as the historical release record).
 
 - the 1.0.5 recipe remains pinned to peeled `v1.0.5` commit
   `5130e5fff841e41cc1106f0a000d0a25f00bd3f7`, versionName `1.0.5`,
-  versionCode `1000050`, `foss` flavor. 1.0.6 has no recipe entry, no fastlane
-  changelog and no version bump until it is tagged.
+  versionCode `1000050`, `foss` flavor. 1.0.6 is version-bumped on dev but has
+  no recipe entry or tag yet; its fastlane changelog `1000060.txt` is
+  prepared.
 - nothing has been submitted to F-Droid. no F-Droid build, `fdroid lint` or
   `fdroid readmeta` has been run (fdroidserver is not installed locally).
 - `fdroid/fdroiddata-submission.md` embeds the same YAML as
@@ -64,12 +83,20 @@ and tags it (use the 1.0.5 checklist as the historical release record).
   workflow run, release or F-Droid submission. actual GitHub Actions evaluation
   of the reusable workflow calls and permissions is unverified until a run.
 
-## before tagging 1.0.6 (when approved)
+## before tagging 1.0.6 (still required)
 
-- bump version/versionCode in `tauri.conf.json`, `package.json`,
-  `tauri.properties`, `CHANGELOG.md` and `sonarium-changelog.json`; add the
-  fastlane changelog for the new versionCode; add the F-Droid build entry only
-  after the peeled tag commit exists; run `pnpm lint:changelog` and the full
-  release checklist.
-- verify the tag commit, signed APK, checksum, manifest, ABI set, provenance
-  and immutable assets after publish; do not replace published assets.
+- [x] bump version/versionCode in `tauri.conf.json`, `package.json`,
+      `tauri.properties`, `CHANGELOG.md`, `sonarium-changelog.json` and add the
+      fastlane changelog for `1000060`.
+- [ ] run `pnpm lint:changelog` and the full release checklist; run JS tests,
+      type-check/lint, Kotlin unit tests, Rust tests and the Android debug
+      build on the final tree.
+- [ ] run device torture/performance gates and record evidence.
+- [ ] create and push the annotated `v1.0.6` tag from the reviewed `dev`
+      commit; do not reuse stale local tags.
+- [ ] add the F-Droid build entry only after the peeled tag commit exists.
+- [ ] verify the tag commit, signed APK, checksum, manifest, ABI set, APK
+      budget, provenance and immutable assets after publish; do not replace
+      published assets.
+- [ ] append the exact 1.0.6 APK size and sha256 to `scripts/apk-budget.json`
+      after publish.
