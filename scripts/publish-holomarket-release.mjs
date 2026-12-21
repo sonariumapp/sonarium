@@ -52,39 +52,64 @@ const releaseNotes = (version) => {
 };
 
 const apk = readFileSync(apkPath);
-const form = new FormData();
-form.append(
-  'file',
-  new Blob([apk], { type: 'application/vnd.android.package-archive' }),
-  basename(apkPath),
-);
-form.append('repository', repository);
-form.append('tag', tag);
-form.append('title', 'Sonarium');
-form.append(
-  'description',
-  'sonarium is a private, android and desktop first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.',
-);
-form.append('developer', 'Sonarium');
-
 const notes = releaseNotes(tag.replace(/^v/, ''));
-if (notes) {
-  form.append('changelog', notes);
-}
 
-const response = await fetch(publishUrl, {
-  method: 'POST',
-  headers: { 'User-Agent': 'sonarium-release' },
-  body: form,
-  signal: AbortSignal.timeout(120000),
-});
-const body = await response.text();
-
-if (response.status !== 200 && response.status !== 202) {
-  throw new Error(
-    `HoloMarket publish returned HTTP ${response.status}: ${body.slice(0, 500)}`,
+const buildForm = () => {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([apk], { type: 'application/vnd.android.package-archive' }),
+    basename(apkPath),
   );
+  form.append('repository', repository);
+  form.append('tag', tag);
+  form.append('title', 'Sonarium');
+  form.append(
+    'description',
+    'sonarium is a private, android and desktop first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.',
+  );
+  form.append('developer', 'Sonarium');
+  if (notes) {
+    form.append('changelog', notes);
+  }
+  return form;
+};
+
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAYS_MS = [5_000, 15_000];
+let response;
+let body;
+for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+  response = await fetch(publishUrl, {
+    method: 'POST',
+    headers: { 'User-Agent': 'sonarium-release' },
+    body: buildForm(),
+    signal: AbortSignal.timeout(120000),
+  });
+  body = await response.text();
+  if (response.status === 200 || response.status === 202) {
+    console.log(`HoloMarket publish responded HTTP ${response.status}`);
+    console.log(body.slice(0, 500));
+    process.exit(0);
+  }
+  const retryable = response.status === 429 || response.status >= 500;
+  if (!retryable || attempt === MAX_ATTEMPTS) {
+    break;
+  }
+  const delay = RETRY_DELAYS_MS[attempt - 1] ?? 15_000;
+  console.log(
+    `HoloMarket publish returned HTTP ${response.status}; retrying in ${delay / 1000}s (attempt ${attempt}/${MAX_ATTEMPTS})`,
+  );
+  await new Promise((resolve) => setTimeout(resolve, delay));
 }
 
-console.log(`HoloMarket publish responded HTTP ${response.status}`);
-console.log(body.slice(0, 500));
+if (response.status === 429 || response.status >= 500) {
+  console.log(
+    `::warning::HoloMarket publish returned HTTP ${response.status} after ${MAX_ATTEMPTS} attempts; submission skipped, retry later.`,
+  );
+  process.exit(0);
+}
+
+throw new Error(
+  `HoloMarket publish returned HTTP ${response.status}: ${body.slice(0, 500)}`,
+);
