@@ -23,6 +23,28 @@ answers - that is the entire scope.
   vendettas, regardless of who anyone is or believes. disagree
   about code all you like - that's the job.
 
+## no harassment, no exceptions
+
+zero tolerance for slurs, hate speech, personal attacks, threats,
+doxxing, stalking, sexual harassment, or repeated unwanted contact.
+
+- applies everywhere: issues, PRs, comments, commit messages, code,
+  docs, plugin and theme registries, community spaces, and private
+  messages between contributors.
+- criticize code, not people. a disagreement about a fork, distro,
+  license or moderation decision is never a reason to harass anyone.
+- don't use issues, PRs, reviews, packaging, forks or releases to
+  retaliate against someone or to drag an outside dispute into this
+  project.
+- maintainers act without exception: comments get edited or removed,
+  threads get locked, and repeat or severe offenders are blocked from
+  the organization and its spaces. threats, doxxing and slurs do not
+  get a warning first.
+- these rules apply to maintainers too. report a maintainer privately
+  through the repository's security contact if it has one, or to the
+  maintainer directly. reports and their reporters are handled
+  confidentially, and good-faith reports are never retaliated against.
+
 ## why no standard CoC
 
 the big-project codes of conduct have repeatedly been used to
