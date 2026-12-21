@@ -411,3 +411,34 @@ jobs:
       GITCAFE_TOKEN: ${{ secrets.GITCAFE_TOKEN }}
     permissions:
       contents: read
+
+  publish-holomarket:
+    needs: [build-android, verify-release]
+    if: github.repository == 'sonariumapp/sonarium' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download verified release APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          mkdir -p holomarket-release
+          gh release download "$RELEASE_TAG" --dir holomarket-release \
+            --pattern '*.apk' --pattern '*.apk.sha256'
+          (cd holomarket-release && sha256sum -c ./*.apk.sha256)
+
+      - name: Submit release to HoloMarket
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          export APK_PATH="holomarket-release/sonarium-${VERSION}.apk"
+          node scripts/publish-holomarket-release.mjs

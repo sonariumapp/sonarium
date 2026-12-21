@@ -53,6 +53,18 @@ the release apk is signed with the sonarium release key, so updates
 install over the previous build. if you installed an early beta signed
 with a different key, uninstall it once first.
 
+## holomarket
+
+tagged releases are submitted to
+[HoloMarket](https://neotica.id/holomarket) after upload and verification.
+every build is reviewed by a HoloMarket owner before it appears in the store,
+and the APK is the same signed release build from GitHub. updates install over
+the GitHub/GitCafe release build without uninstalling because the signing key
+is the same.
+
+HoloMarket lists the Android 8.1 (API 27) requirement for Sonarium. it is a
+third-party store; Sonarium has no account integration with it.
+
 ## f-droid
 
 not there yet. an f-droid recipe for 1.0.5 is prepared in the repository, but

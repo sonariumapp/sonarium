@@ -46,6 +46,12 @@ or add `https://github.com/sonariumapp/sonarium` in
 mirror and updates the latest signed release apk in place. if a build is ever
 published as a pre-release, enable "include prereleases".
 
+tagged releases are also submitted to
+[HoloMarket](https://neotica.id/holomarket)'s moderation queue after release
+verification. the same signed APK is uploaded; an owner approves each build
+before it appears in the store. HoloMarket is for older and newer android
+devices; Sonarium requires Android 8.1 (API 27) or newer.
+
 from 1.0.0, each github release also ships `sonarium-<version>.apk.sha256`
 and `release-manifest.json`, plus a build provenance attestation. beta.10
 predates these files. rebuild and
@@ -96,6 +102,12 @@ the delta patch, fork notes and regeneration scripts live in
 - git.cafe: https://git.cafe/sonariumapp/sonarium-patches
 
 work on a new branch, not on `main`.
+
+## contributing
+
+Sonarium needs more developers, testers and translators. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and the
+[contributing guide](https://sonariumapp.github.io/docs/contributing/).
 
 ## credits
 

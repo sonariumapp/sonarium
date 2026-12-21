@@ -41,6 +41,13 @@ maintainer approval; use the 1.0.5 checklist as the historical release record.
   missing GitCafe release 6 times at 10 second intervals, then exits non-zero
   with a clear error instead of silently succeeding. an already-published
   release remains an idempotent success.
+- `publish-holomarket` runs after `verify-release` succeeds and downloads the
+  verified release APK + checksum from GitHub, then calls
+  `scripts/publish-holomarket-release.mjs`. It POSTs the signed APK to
+  `https://public.neotica.id/publish` with repository/tag/title/description/
+  developer and the `CHANGELOG.md` section, with no secrets. HTTP 200/202 are
+  success (owner moderation draft); it is not tagged or linked from the site
+  until a HoloMarket owner approves it.
 - published assets are not replaced: the GitCafe draft upload still uses
   `GITCAFE_REPLACE_RELEASE=0`, verification only reads release assets, and
   tokens are checked for non-empty presence without printing them.
