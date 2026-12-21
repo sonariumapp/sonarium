@@ -46,6 +46,12 @@ or add `https://github.com/sonariumapp/sonarium` in
 mirror and updates the latest signed release apk in place. if a build is ever
 published as a pre-release, enable "include prereleases".
 
+[Komi Store](https://komistore.app) indexes public GitHub repositories with
+published releases automatically. Sonarium's GitHub mirror is eligible, so
+search for Sonarium in Komi Store or add
+`https://github.com/sonariumapp/sonarium`. it serves the same signed APK from
+GitHub (same signing lineage) and needs no special account.
+
 tagged releases are also submitted to
 [HoloMarket](https://neotica.id/holomarket)'s moderation queue after release
 verification. the same signed APK is uploaded; an owner approves each build

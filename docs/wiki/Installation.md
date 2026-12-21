@@ -53,6 +53,19 @@ the release apk is signed with the sonarium release key, so updates
 install over the previous build. if you installed an early beta signed
 with a different key, uninstall it once first.
 
+## komi store
+
+[Komi Store](https://komistore.app) indexes public GitHub repositories with
+published releases automatically. Sonarium's public GitHub mirror publishes
+the signed APK with every release, so it is eligible without a manual
+submission. search for Sonarium in Komi Store or add
+`https://github.com/sonariumapp/sonarium` as a repository. the release
+workflow also pings Komi Store to refresh its index after verification.
+
+Komi Store serves the same signed release APK from GitHub, so it shares the
+same signing lineage and updates install over GitHub/GitCafe/Obtanium builds
+without uninstalling. no special account is needed.
+
 ## holomarket
 
 tagged releases are submitted to
@@ -62,8 +75,10 @@ and the APK is the same signed release build from GitHub. updates install over
 the GitHub/GitCafe release build without uninstalling because the signing key
 is the same.
 
-HoloMarket lists the Android 8.1 (API 27) requirement for Sonarium. it is a
-third-party store; Sonarium has no account integration with it.
+submission to HoloMarket is pending owner approval until a tagged release runs
+the publish job. once accepted, the listing will show the Android 8.1 (API 27)
+requirement for Sonarium. it is a third-party store; Sonarium has no account
+integration with it.
 
 ## f-droid
 

@@ -442,3 +442,37 @@ jobs:
           VERSION="${RELEASE_TAG#v}"
           export APK_PATH="holomarket-release/sonarium-${VERSION}.apk"
           node scripts/publish-holomarket-release.mjs
+
+  refresh-komi-store:
+    needs: [build-android, verify-release]
+    if: github.repository == 'sonariumapp/sonarium' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Request Komi Store index refresh
+        run: |
+          set -euo pipefail
+          response="$RUNNER_TEMP/komi-refresh-response.txt"
+          status="$(curl --silent --show-error --output "$response" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --header 'Accept: application/json' \
+            --header 'User-Agent: sonarium-release' \
+            https://api.github-store.org/v1/repo/sonariumapp/sonarium/refresh)"
+          body="$(cat "$response" 2>/dev/null || true)"
+          printf 'Komi Store refresh HTTP %s\n' "$status"
+          if [ -n "$body" ]; then
+            printf 'Response: %.500s\n' "$body"
+          fi
+          case "$status" in
+            200)
+              echo "Komi Store accepted the refresh request."
+              ;;
+            429)
+              echo "::warning::Komi Store rate-limited the refresh (HTTP 429); its index will pick up the release later."
+              ;;
+            *)
+              echo "::error::Komi Store refresh failed with HTTP ${status}."
+              exit 1
+              ;;
+          esac

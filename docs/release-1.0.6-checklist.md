@@ -45,9 +45,17 @@ maintainer approval; use the 1.0.5 checklist as the historical release record.
   verified release APK + checksum from GitHub, then calls
   `scripts/publish-holomarket-release.mjs`. It POSTs the signed APK to
   `https://public.neotica.id/publish` with repository/tag/title/description/
-  developer and the `CHANGELOG.md` section, with no secrets. HTTP 200/202 are
-  success (owner moderation draft); it is not tagged or linked from the site
-  until a HoloMarket owner approves it.
+  developer and the `CHANGELOG.md` section, with no secrets. HTTP 202 creates
+  an owner moderation draft; HTTP 200 is a no-op (`version_not_newer` or
+  `already_pending`); any other status fails the job. it is not tagged or
+  linked from the site until a HoloMarket owner approves it.
+- `refresh-komi-store` runs after `verify-release` succeeds for `v*` tags in
+  the official repository. It POSTs
+  `https://api.github-store.org/v1/repo/sonariumapp/sonarium/refresh` with
+  `Accept: application/json` and `User-Agent: sonarium-release`, with no
+  checkout and no secrets. HTTP 200 is success; HTTP 429 is a non-fatal
+  warning because Komi Store's index will pick up the release later; any
+  other status fails the job.
 - published assets are not replaced: the GitCafe draft upload still uses
   `GITCAFE_REPLACE_RELEASE=0`, verification only reads release assets, and
   tokens are checked for non-empty presence without printing them.
