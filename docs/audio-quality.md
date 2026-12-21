@@ -41,8 +41,11 @@ native:   source -> media3 exoplayer -> android mixer -> output
   a 44.1 kHz source is resampled before it reaches the DAC.
 - eq, replaygain, limiter and bass run in web audio (32-bit float), so the dsp
   is real, but it happens before android's mixer and only on the default path.
-- bluetooth adds its own codec (SBC/AAC/aptX/LDAC); usb dacs are detected and
-  reported but there is no exclusive or native output path.
+- bluetooth adds its own codec (SBC/AAC/aptX/LDAC negotiated by Android);
+  usb dacs are detected and reported with an opt-in Android 14+ exclusive path.
+- sonarium reports the active Bluetooth route, profile and device-supported
+  sample rates (up to 96 kHz for LDAC-capable headsets), but Android keeps the
+  codec/mixer path: Bluetooth is never bit-perfect and LDAC mode is not forced.
 - result: the default path is not bit-perfect (Android mixer) and has no hi-res
   guarantee; the opt-in Android 14+ exclusive USB path asks the system for
   bit-perfect mixer attributes when the DAC supports the decoded format, and

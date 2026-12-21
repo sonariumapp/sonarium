@@ -6,4 +6,4 @@ performance, plugin isolation, storage, exclusive usb and playback fixes.
 - redacted logs, local diagnostics, storage panel, history retention
 - baseline profiles, r8 shrinking and apk size budget checks
 - cloudflare check times out/retries; cancel works cleanly
-- bluetooth route changes no longer reapply usb playback params
+- bluetooth/ldac route detection fixed; route-change delay gone
