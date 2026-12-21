@@ -62,8 +62,6 @@ any modified build, fork, prebuilt APK or downstream package must:
   and the complete corresponding source for the exact build.
 - **install separately:** do not conflict with, replace or overwrite the
   official sonarium package unless the user explicitly chooses to swap them.
-- **install separately:** do not conflict with, replace or overwrite the
-  official sonarium package unless the user explicitly chooses to swap them.
 - **handle its own support:** route bugs to the fork's or package's own
   tracker and state clearly that sonarium does not support the build.
   modified-build reports sent to sonarium's tracker get closed and pointed
