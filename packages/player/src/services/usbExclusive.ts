@@ -7,6 +7,13 @@ export const USB_PREFERRED_DEVICE_SETTING_KEY =
 export type AudioOutputInfo = {
   deviceName?: string;
   deviceType?: string;
+  isRemoteOutput?: boolean;
+  isBluetoothOutput?: boolean;
+  bluetoothDeviceCount?: number;
+  bluetoothDeviceName?: string;
+  bluetoothProfile?: string;
+  bluetoothMaxSampleRate?: number;
+  bluetoothSampleRates?: string;
   isUsbDac?: boolean;
   usbDeviceCount?: number;
   sampleRate?: number;

@@ -117,8 +117,12 @@ per-app proxy.
 a move back to the phone speaker or a usb headphone/speaker disconnect
 pauses cleanly and releases audio focus. from 1.0.3 a change to a
 bluetooth or cast route no longer pauses, and a brief "not playing" state
-while a stream starts no longer stops it. bluetooth hardware coverage is
-still thin; report the headset/car model if something misbehaves.
+while a stream starts no longer stops it. 1.0.6 also reports the routed
+Bluetooth profile and device-supported sample rates (up to 96 kHz for
+LDAC-capable headsets) in diagnostics; Android still negotiates the codec
+and owns the mixer path, so Bluetooth is never claimed bit-perfect. bluetooth
+hardware coverage is still thin; report the headset/car model if something
+misbehaves.
 
 ## does it run on android 8.1?
 

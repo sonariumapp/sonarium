@@ -192,17 +192,18 @@ class UsbExclusiveAudioController(
     return current.exclusiveActive && current.bitPerfectMixer
   }
 
+  fun currentRoutedDevice(): AudioDeviceInfo? =
+    lastTrack.get()?.let { track ->
+      runCatching { track.routedDevice }.getOrNull()
+    }
+
   fun statusSnapshot(): UsbExclusiveStatus {
     val base = status
     val track = lastTrack.get()
     val routedType = if (track == null) {
       "unknown"
     } else {
-      when (runCatching { track.routedDevice?.type }.getOrNull()) {
-        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "usb"
-        null -> "unknown"
-        else -> "other"
-      }
+      routedDeviceTypeLabel(runCatching { track.routedDevice?.type }.getOrNull())
     }
     return base.copy(routedDeviceType = routedType, dsdSupported = false)
   }
@@ -541,12 +542,37 @@ class UsbExclusiveAudioController(
     audioAttributes: MediaAudioAttributes,
     audioSessionId: Int,
     context: Context?,
-  ): AudioTrack = DefaultAudioSink.AudioTrackProvider.DEFAULT.getAudioTrack(
-    config,
-    audioAttributes,
-    audioSessionId,
-    context,
-  )
+  ): AudioTrack {
+    val track = DefaultAudioSink.AudioTrackProvider.DEFAULT.getAudioTrack(
+      config,
+      audioAttributes,
+      audioSessionId,
+      context,
+    )
+    // Keep the latest routed AudioTrack even on the normal Android mixer path
+    // so diagnostics can identify Bluetooth/LDAC and other active outputs.
+    synchronized(lock) {
+      if (!released && !status.exclusiveActive) {
+        lastTrack = WeakReference(track)
+      }
+    }
+    return track
+  }
+
+  private fun routedDeviceTypeLabel(type: Int?): String = when (type) {
+    AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> "usb"
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+    AudioDeviceInfo.TYPE_BLE_HEADSET,
+    AudioDeviceInfo.TYPE_BLE_SPEAKER,
+    AudioDeviceInfo.TYPE_BLE_BROADCAST,
+    AudioDeviceInfo.TYPE_HEARING_AID,
+    -> "bluetooth"
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired"
+    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
+    null -> "unknown"
+    else -> "other"
+  }
 
   private fun markFallback(reason: UsbFallbackReason, plan: UsbExclusivePlan) {
     var changed = false

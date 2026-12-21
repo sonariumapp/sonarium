@@ -11,6 +11,9 @@ published release is 1.0.5. When tagged, the release workflow extracts
 - playback restore covers the native queue and activity/process recreation,
   and Bluetooth route changes no longer reapply USB playback parameters,
   removing a pause/start delay on Bluetooth audio.
+- Bluetooth/LDAC diagnostics report the routed Bluetooth profile and
+  device-supported sample rates such as 96 kHz; Android keeps codec/LDAC
+  negotiation and the non-exclusive mixer path.
 - opt-in exclusive USB output on Android 14+ pins Media3's AudioTrack to a
   USB DAC and requests BIT_PERFECT mixer attributes when supported, with
   diagnostic fallback reasons; DSD is not supported and DAC hardware has not

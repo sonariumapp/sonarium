@@ -46,6 +46,21 @@
   },
   {
     "date": "2026-12-21",
+    "description": "Bluetooth/LDAC awareness: diagnostics use the routed AudioTrack to report the active Bluetooth profile and device-supported sample rates such as 96 kHz, while Android keeps LDAC/codec negotiation and the non-exclusive mixer path.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.6",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
     "description": "exclusive USB output is opt-in on Android 14+: Media3 AudioTrack is pinned to a USB DAC and requests BIT_PERFECT mixer attributes when supported, bypassing Sonarium DSP and falling back to Android's mixer with a diagnostic reason; DSD is not supported and no DAC hardware verification has been run.",
     "type": "feature",
     "tags": [

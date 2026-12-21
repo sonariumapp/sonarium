@@ -405,6 +405,8 @@ class SonariumMediaService : MediaSessionService() {
 
     fun durationMs(): Long = instance?.currentDurationMs() ?: 0L
 
+    fun routedOutputDevice(): AudioDeviceInfo? = instance?.routedDeviceSnapshot()
+
     fun stop(context: Context) {
       val svc = synchronized(stateLock) {
         pendingPlay = false
@@ -794,6 +796,31 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun isRemoteAudioRoute(): Boolean =
     try {
+      // Prefer the AudioTrack's actual routed device so having a connected
+      // but inactive Bluetooth/USB device does not hide a move to the speaker.
+      val routed = routedDeviceSnapshot()
+      if (routed != null) {
+        return when (routed.type) {
+          AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+          AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+          AudioDeviceInfo.TYPE_BLE_HEADSET,
+          AudioDeviceInfo.TYPE_BLE_SPEAKER,
+          AudioDeviceInfo.TYPE_BLE_BROADCAST,
+          AudioDeviceInfo.TYPE_USB_DEVICE,
+          AudioDeviceInfo.TYPE_USB_HEADSET,
+          AudioDeviceInfo.TYPE_USB_ACCESSORY,
+          AudioDeviceInfo.TYPE_HEARING_AID,
+          AudioDeviceInfo.TYPE_HDMI,
+          AudioDeviceInfo.TYPE_HDMI_ARC,
+          AudioDeviceInfo.TYPE_HDMI_EARC,
+          AudioDeviceInfo.TYPE_DOCK,
+          AudioDeviceInfo.TYPE_LINE_ANALOG,
+          AudioDeviceInfo.TYPE_LINE_DIGITAL,
+          AudioDeviceInfo.TYPE_AUX_LINE,
+          -> true
+          else -> false
+        }
+      }
       val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
       audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { device ->
         when (device.type) {
@@ -821,6 +848,9 @@ class SonariumMediaService : MediaSessionService() {
       Log.w("SonariumMediaService", "Remote audio route check failed: ${error.javaClass.simpleName}")
       false
     }
+
+  private fun routedDeviceSnapshot(): AudioDeviceInfo? =
+    if (::usbAudioController.isInitialized) usbAudioController.currentRoutedDevice() else null
 
   private val sessionCallback = object : MediaSession.Callback {
     // Play/pause/seek go straight to the player. The queue lives in the web

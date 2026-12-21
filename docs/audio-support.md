@@ -21,7 +21,7 @@ status meanings:
 | dsp | partial | preamp, five-band eq, bass, loudness, limiter, speed/pitch and clip light; native Media3 and WebView fallback paths |
 | usb dac | partial | detection, opt-in Android 14+ exclusive AudioTrack with BIT_PERFECT mixer attributes where the DAC advertises a matching format, automatic mixer fallback; no DSD |
 | media3 / exoplayer | working | the default Android audio engine, with a gapless queue window and native DSP/focus; the WebView fallback remains behind `playback.nativeAudio` |
-| bluetooth / headset controls | partial | notification, lock-screen and headset play/pause, seek and next/previous reach the webview player; no android instrumentation test |
+| bluetooth / headset controls | partial | notification, lock-screen and headset play/pause, seek and next/previous reach the webview player; A2DP/SCO/LE Audio routes are detected and reported with device-supported sample rates (LDAC is negotiated by Android, not Sonarium); no android instrumentation test |
 | dsd | not supported | no dsd, dsf or dff decode path |
 
 ## replaygain
@@ -295,6 +295,16 @@ DAC is present) and `core.playback.usbPreferredDevice` configure
 No DAC hardware was attached for verification; this is code plus JVM policy
 tests only. It is not a custom UAPP-style USB host driver.
 
+### bluetooth and LDAC diagnostics
+
+`AudioOutputDiagnostics.describe` prefers the active AudioTrack's routed device
+and reports Bluetooth A2DP/SCO/LE Audio profile plus the device-supported sample
+rates (for example 96 kHz on an LDAC-capable headset). the Bluetooth codec is
+negotiated by Android; Sonarium does not force LDAC mode, does not claim
+bit-perfect Bluetooth output, and uses the Android mixer path. the noisy-route
+check also uses the routed AudioTrack so a connected-but-inactive Bluetooth
+device does not mask a move back to the speaker.
+
 ### limits
 
 - `sampleRate` is the system output property, not necessarily the active
@@ -302,8 +312,10 @@ tests only. It is not a custom UAPP-style USB host driver.
   whether it matched the requested decoded rate.
 - `supportedSampleRates` is the device's declared list. The exclusive path only
   uses the decoded PCM rate, not arbitrary rate switching beyond that.
-- the panel refreshes on open, after changing the exclusive setting/device, and
-  after a short delay; there is no continuous route polling.
+- Bluetooth codec and LDAC mode remain owned by Android/Bluetooth settings;
+  Sonarium reports supported rates, not the negotiated codec bitrate.
+- the panel refreshes on open, after changing the exclusive setting/device,
+  after a short delay, and every 2 seconds while open to pick up route changes.
 - the exclusive path still goes through Android `AudioTrack`/AudioFlinger. It
   relies on Android 14's public bit-perfect mixer attributes and cannot
   bypass an OS/HAL that ignores them.

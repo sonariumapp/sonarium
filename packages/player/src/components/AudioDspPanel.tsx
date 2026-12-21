@@ -137,12 +137,26 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
   useEffect(() => {
     refreshOutputInfo();
     // The service applies the route/mixer change on the main thread; a short
-    // delayed read picks up the resulting diagnostics without polling.
+    // delayed read picks up the resulting diagnostics without tight polling.
     const timer = window.setTimeout(refreshOutputInfo, 400);
-    return () => window.clearTimeout(timer);
+    const routeWatcher = window.setInterval(refreshOutputInfo, 2_000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(routeWatcher);
+    };
   }, [refreshOutputInfo, usbExclusive, usbPreferredDevice]);
 
   const availability = usbExclusiveAvailability(outputInfo);
+  const outputLabel = outputInfo?.isBluetoothOutput
+    ? t('bluetooth')
+    : outputInfo?.isUsbDac
+      ? t('usbDac')
+      : null;
+  const bluetoothMaxRate =
+    typeof outputInfo?.bluetoothMaxSampleRate === 'number' &&
+    outputInfo.bluetoothMaxSampleRate > 0
+      ? `${Math.round(outputInfo.bluetoothMaxSampleRate / 1000)} kHz`
+      : t('unknown');
   const exclusiveActive =
     outputInfo?.exclusiveActive === true &&
     outputInfo?.bitPerfectMixer === true;
@@ -170,7 +184,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           </div>
           <div className="mt-1 truncate text-[11px] opacity-75">
             {outputInfo.deviceName ?? t('systemOutput')}
-            {outputInfo.isUsbDac ? ` (${t('usbDac')})` : ''}
+            {outputLabel ? ` (${outputLabel})` : ''}
           </div>
           {(outputInfo.isUsbDac || usbExclusive || usbDevices.length > 0) && (
             <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
@@ -277,9 +291,23 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             <dt className="opacity-60">{t('output')}</dt>
             <dd className="truncate text-right">
               {outputInfo?.deviceName ?? t('system')}
-              {outputInfo?.isUsbDac ? ` (${t('usbDac')})` : ''}
+              {outputLabel ? ` (${outputLabel})` : ''}
             </dd>
           </div>
+          {outputInfo?.isBluetoothOutput && (
+            <>
+              <div className="flex justify-between gap-3">
+                <dt className="opacity-60">{t('bluetoothProfile')}</dt>
+                <dd className="text-right">
+                  {outputInfo.bluetoothProfile || t('unknown')}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="opacity-60">{t('bluetoothMaxRate')}</dt>
+                <dd className="text-right">{bluetoothMaxRate}</dd>
+              </div>
+            </>
+          )}
           <div className="flex justify-between gap-3">
             <dt className="opacity-60">{t('deviceRateLabel')}</dt>
             <dd>
@@ -293,7 +321,9 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             <dd className="text-right">
               {exclusiveActive
                 ? t('outputPathExclusive')
-                : t('outputPathMixer')}
+                : outputInfo?.isBluetoothOutput
+                  ? t('outputPathBluetooth')
+                  : t('outputPathMixer')}
             </dd>
           </div>
           {outputInfo?.exclusiveRequested && (
@@ -354,6 +384,11 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             <dd>{dspBypassed ? t('dspBypassed') : t('dspActive')}</dd>
           </div>
         </dl>
+        {outputInfo?.isBluetoothOutput && (
+          <p className="mt-2 text-[10px] leading-snug opacity-60">
+            {t('bluetoothNote')}
+          </p>
+        )}
         <p className="mt-2 text-[10px] leading-snug opacity-60">
           {t('streamedReplayGainNote')}
         </p>

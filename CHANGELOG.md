@@ -14,6 +14,7 @@ performance, plugin isolation, storage controls and exclusive USB output, with h
 - exclusive USB output is opt-in on Android 14+: Media3's AudioTrack is pinned to a USB DAC and requests BIT_PERFECT mixer attributes at the decoded rate when supported, bypassing Sonarium DSP/ReplayGain/preamp/speed and falling back to Android's mixer with a diagnostic reason. DSD/DSF/DFF is not supported and no DAC hardware verification has been run.
 - playback diagnostics report output path, exclusive format, sample-rate match and fallback reason, and audio output changes re-evaluate USB routes.
 - Bluetooth route changes no longer republish USB status or reapply playback parameters, removing a pause/start delay when Bluetooth audio connects.
+- Bluetooth/LDAC awareness: diagnostics use the routed AudioTrack (with Bluetooth A2DP/SCO/LE Audio and USB fallback) to report the active device, Bluetooth profile and device-supported sample rates such as 96 kHz; Android keeps ownership of LDAC/codec negotiation and the non-exclusive mixer path.
 
 ### plugins and security
 

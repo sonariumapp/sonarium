@@ -112,6 +112,26 @@ describe('usbExclusive output diagnostics parsing', () => {
     ).toMatchObject({ isUsbDac: true, apiLevel: 35, exclusiveActive: true });
   });
 
+  it('parses Bluetooth route and LDAC-capable sample rate fields', () => {
+    expect(
+      parseAudioOutputInfo(
+        JSON.stringify({
+          deviceName: 'WH-1000XM5',
+          deviceType: 'bluetooth',
+          isBluetoothOutput: true,
+          bluetoothProfile: 'A2DP',
+          bluetoothMaxSampleRate: 96000,
+          bluetoothSampleRates: '44100,48000,96000',
+        }),
+      ),
+    ).toMatchObject({
+      deviceType: 'bluetooth',
+      isBluetoothOutput: true,
+      bluetoothProfile: 'A2DP',
+      bluetoothMaxSampleRate: 96000,
+    });
+  });
+
   it('parses and normalizes the usb device list', () => {
     expect(parseUsbAudioDevices(undefined)).toEqual([]);
     expect(parseUsbAudioDevices('{bad')).toEqual([]);
