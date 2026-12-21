@@ -1,1 +1,1 @@
-a mobile-first sonarium music player for android: streams, local files, lyrics
+Private music player with lossless streaming, local files and lyrics.

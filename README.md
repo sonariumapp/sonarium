@@ -1,8 +1,10 @@
 <div align="center">
-  <img src="assets/sonarium.svg" width="120" alt="sonarium logo" />
-  <h1>sonarium (mobile)</h1>
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/sonarium-logo-256.png" width="128" alt="Sonarium logo" />
+  <h1>sonarium</h1>
   <p>a private, android and desktop first music player with native Media3 playback and lossless FLAC streaming.</p>
 </div>
+
+[Website](https://sonariumapp.github.io) · [Docs](https://sonariumapp.github.io/docs/) · [Changelog](https://sonariumapp.github.io/changelog/) · [Releases](https://github.com/sonariumapp/sonarium/releases) · [Contributing](https://sonariumapp.github.io/docs/contributing/)
 
 built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosystem.
 
@@ -10,19 +12,28 @@ built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosys
 
 sonarium is a private, android and desktop first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
 
+## features
+
+- **native playback:** Media3/ExoPlayer engine with gapless queues, audio focus, lock screen and notification controls, Bluetooth/headset buttons and a home-screen widget, plus native DSP and ReplayGain.
+- **lossless streaming:** Monochrome FLAC up to 24-bit/96 kHz, with YouTube, SoundCloud and archive.org as additional sources.
+- **your music:** local files, offline downloads, playlists, favorites, history, synced lyrics and plugins.
+- **plugins and themes:** Sonarium plugin and theme registries, logic plugins in a dedicated Web Worker, and the Sonarium brand theme by default.
+- **private and localized:** no telemetry, tracking, accounts or microtransactions; redacted local logs, generated ad/tracker blocking, VPN/proxy support and 11 locales including Hebrew/RTL.
+- **honest audio limits:** ReplayGain, DSP and USB DAC info; opt-in exclusive USB output on Android 14+ where the DAC supports it, still Android-mixed by default, with no DSD support and no DAC hardware verification yet.
+
 ## screenshots
 
 <p align="center">
-  <img src="assets/screenshots/now-playing.png" width="180" alt="sonarium now playing, Tool - Fear Inoculum" />
-  <img src="assets/screenshots/lyrics.png" width="180" alt="synced lyrics for Tool - Fear Inoculum" />
-  <img src="assets/screenshots/queue.png" width="180" alt="Tool album queue" />
-  <img src="assets/screenshots/stream-picker.png" width="180" alt="stream picker with Wrong version action and Search All Streaming Sources button" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/now-playing.png" width="180" alt="sonarium now playing, Tool - Fear Inoculum" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/lyrics.png" width="180" alt="synced lyrics for Tool - Fear Inoculum" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/queue.png" width="180" alt="Tool album queue" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/stream-picker.png" width="180" alt="stream picker with Wrong version action and Search All Streaming Sources button" />
 </p>
 <p align="center">
-  <img src="assets/screenshots/album.png" width="180" alt="Tool - Fear Inoculum album page" />
-  <img src="assets/screenshots/dsp.png" width="180" alt="output device, DSP bypass and equalizer controls" />
-  <img src="assets/screenshots/settings.png" width="180" alt="Hide Slop sources and appearance settings" />
-  <img src="assets/screenshots/backup.png" width="180" alt="privacy log and encrypted backup panel" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/album.png" width="180" alt="Tool - Fear Inoculum album page" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/dsp.png" width="180" alt="output device, DSP bypass and equalizer controls" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/settings.png" width="180" alt="Hide Slop sources and appearance settings" />
+  <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/screenshots/backup.png" width="180" alt="privacy log and encrypted backup panel" />
 </p>
 
 ## downloads

@@ -1,25 +1,15 @@
-Sonarium is a music player for Android, rebuilt from Nuclear to feel native on mobile. It is a rebranded fork of the Nuclear music player, with a flat, fast interface and a real Android media service (Media3) underneath.
+sonarium is a private, android and desktop first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
 
-what you get:
+features:
 
-- streaming from nuclear-related backend APIs only — no random third-party APIs, no LLM/AI services
-- local file playback, downloads, playlists, and lyrics
-- a plugin system that still works, inherited from Nuclear
-- a media service that behaves like a proper Android app: media notifications, background playback
-- works on old and new Android phones
+- native Media3/ExoPlayer playback with gapless queues, audio focus, lock screen and notification controls, Bluetooth/headset buttons and a home-screen widget
+- Monochrome FLAC streaming up to 24-bit/96 kHz, plus YouTube, SoundCloud and archive.org
+- local files, offline downloads, playlists, favorites, history, synced lyrics and plugins
+- Sonarium plugin and theme registries, with logic plugins running in a dedicated Web Worker
+- 11 locales including Hebrew and right-to-left layouts
+- no telemetry, tracking, analytics or accounts; redacted local logs, strict offline mode and a generated ad/tracker blocklist
+- ReplayGain, native DSP and USB DAC info; opt-in exclusive USB output on Android 14+ where supported, still Android-mixed by default, with no DSD support and no DAC hardware verification yet
 
-privacy:
-
-- no telemetry, no tracking, no analytics, no "anonymous stats"
-- scoped file access; the app only touches files you point it at
-
-security notes:
-
-- the F-Droid build contains no in-app APK sideloading and no self-updater — updates come from the store
-- works fine with a VPN or proxy
-
-credits and history:
-
-Sonarium is based on Nuclear by nukeop and contributors (https://github.com/nukeop/nuclear), built on top of nuclear-mobile by ivan. Huge thanks to everyone upstream.
+sonarium is based on Nuclear by nukeop and contributors (https://github.com/nukeop/nuclear), built on top of nuclear-mobile by ivan. Huge thanks to everyone upstream.
 
 license: AGPL-3.0-only. source: https://git.cafe/sonariumapp/sonarium (mirror: https://github.com/sonariumapp/sonarium)
