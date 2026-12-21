@@ -92,6 +92,12 @@ const formatBytes = (bytes) => {
   return `${sign}${abs.toLocaleString('en-US')} bytes (${sign}${mib.toFixed(2)} MiB)`;
 };
 
+const markdownTableCell = (value) =>
+  String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ');
+
 const sha256File = (buffer) =>
   createHash('sha256').update(buffer).digest('hex');
 
@@ -718,7 +724,7 @@ const main = () => {
       '| --- | --- | --- |',
       ...checks.map(
         (check) =>
-          `| ${check.name} | ${check.status.toUpperCase()} | ${String(check.detail).replace(/\|/g, '\\|')} |`,
+          `| ${markdownTableCell(check.name)} | ${check.status.toUpperCase()} | ${markdownTableCell(check.detail)} |`,
       ),
       '',
     ];
