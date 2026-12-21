@@ -1,4 +1,4 @@
-export const DEFAULT_THEME_ID = 'nuclear:default';
+export const DEFAULT_THEME_ID = 'sonarium:brand';
 
 export const BUILTIN_BASIC_THEME_IDS = [
   DEFAULT_THEME_ID,
@@ -8,7 +8,6 @@ export const BUILTIN_BASIC_THEME_IDS = [
   'nuclear:arctic-moss',
   'nuclear:spotify',
   'nuclear:apple-music',
-  'sonarium:brand',
 ] as const;
 
 export type BuiltinBasicThemeId = (typeof BUILTIN_BASIC_THEME_IDS)[number];

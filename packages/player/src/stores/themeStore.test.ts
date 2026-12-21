@@ -33,6 +33,22 @@ describe('themeStore hydrate', () => {
     );
   });
 
+  it('falls back to the Sonarium brand theme for the legacy nuclear:default id', async () => {
+    await setSetting('core.theme.active.type', 'basic');
+    await setSetting('core.theme.active.id', 'nuclear:default');
+
+    hydrateThemeStore();
+
+    expect(DEFAULT_THEME_ID).toBe('sonarium:brand');
+    expect(useThemeStore.getState().activeTheme).toEqual({
+      type: 'basic',
+      id: 'sonarium:brand',
+    });
+    expect(document.documentElement.getAttribute('data-theme-id')).toBe(
+      'sonarium:brand',
+    );
+  });
+
   it('falls back when the persisted marketplace theme is not installed', async () => {
     await setSetting('core.theme.active.type', 'marketplace');
     await setSetting('core.theme.active.id', 'missing-theme');

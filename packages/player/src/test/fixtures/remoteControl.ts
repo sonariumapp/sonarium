@@ -46,7 +46,7 @@ export const REMOTE_SETTINGS: SettingsState = {
   discovery: false,
   language: 'en_US',
   dark: false,
-  themeId: 'nuclear:default',
+  themeId: 'sonarium:brand',
   lyricsTextSize: 1,
 };
 

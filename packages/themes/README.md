@@ -13,7 +13,7 @@ Theme engine utilities for Nuclear. Tailwind v4 consumes CSS custom properties f
 - `applyAdvancedTheme(theme)` → validates and injects CSS for vars/dark
 - `clearAdvancedTheme()` → removes the injected style tag
 
-Built-in basic theme IDs are namespaced with `nuclear:` to avoid collisions.
+Built-in basic theme IDs are namespaced (for example `sonarium:brand` for the default theme and `nuclear:aurora` for the upstream themes) to avoid collisions. `DEFAULT_THEME_ID` is `sonarium:brand`; unknown or legacy persisted IDs fall back to it.
 
 ## Advanced theme JSON (v2)
 

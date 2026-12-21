@@ -534,12 +534,6 @@
         "title": "ストリーム解決の再試行回数",
         "description": "次の候補に移る前にストリームURLの解決を再試行する回数"
       },
-      "discoveryVariety": {
-        "title": "ディスカバリーの多様性",
-        "description": "おすすめが現在の再生傾向からどれだけ逸脱するか。低いほど近くなります。",
-        "startLabel": "控えめ",
-        "endLabel": "大胆"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

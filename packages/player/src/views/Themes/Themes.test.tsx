@@ -83,11 +83,11 @@ describe('Themes view', async () => {
       );
     });
 
-    it('resets to default when the Default basic theme is clicked', async () => {
+    it('resets to default when the Sonarium basic theme is clicked', async () => {
       await ThemesWrapper.mountWithMarketplaceTheme();
 
       await ThemesWrapper.marketplaceThemeSelect!.select('Sakura');
-      await ThemesWrapper.selectBasicTheme('Default');
+      await ThemesWrapper.selectBasicTheme('Sonarium');
 
       expect(useThemeStore.getState().isBasicThemeSelected()).toBe(true);
     });
@@ -344,7 +344,7 @@ describe('Themes view', async () => {
       });
 
       await ThemesWrapper.goToMyThemesTab();
-      expect(ThemesWrapper.activeBasicTheme).toBe('Default');
+      expect(ThemesWrapper.activeBasicTheme).toBe('Sonarium');
     });
   });
 
@@ -378,12 +378,12 @@ describe('Themes view', async () => {
 
     it('does not inject a style element when a basic theme is active', async () => {
       await ThemesWrapper.mount({
-        activeTheme: { type: 'basic', id: 'nuclear:default' },
+        activeTheme: { type: 'basic', id: 'sonarium:brand' },
       });
       await applyThemeFromSettingsIfAny();
 
       expect(document.getElementById('advanced-theme')).toBeNull();
-      expect(ThemesWrapper.activeBasicTheme).toBe('Default');
+      expect(ThemesWrapper.activeBasicTheme).toBe('Sonarium');
     });
 
     it('does nothing when a marketplace theme id is not found in installed themes', async () => {

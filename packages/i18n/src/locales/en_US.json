@@ -557,12 +557,6 @@
         "title": "Stream resolution retries",
         "description": "Number of times to retry resolving a stream URL before moving to the next candidate"
       },
-      "discoveryVariety": {
-        "title": "Discovery variety",
-        "description": "How far recommendations deviate from your current listening. Lower is closer.",
-        "startLabel": "Less crazy",
-        "endLabel": "More crazy"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Random ignores play counts. Balanced mixes them in, explore favors less-played tracks, and Smart Shuffle adds related recommendations while keeping your own tracks first. Recently played tracks move back in every mode."

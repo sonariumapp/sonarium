@@ -540,12 +540,6 @@
         "title": "Попытки разрешения трансляции",
         "description": "Количество раз, чтобы повторить попытку разрешить URL трансляции перед переходом к следующему кандидату"
       },
-      "discoveryVariety": {
-        "title": "Разнообразие в рекомендациях",
-        "description": "Насколько рекомендации отклоняются от того, что вы слушаете сейчас. Чем меньше значение, тем ближе рекомендации к текущему прослушиванию.",
-        "startLabel": "Меньше сумасшедшего",
-        "endLabel": "Больше сумасшедшего"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

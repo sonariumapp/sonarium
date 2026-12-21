@@ -540,12 +540,6 @@
         "title": "Ponowne próby rozpoznania strumienia",
         "description": "Ile razy ponowić rozpoznanie adresu strumienia, zanim przejdzie się do następnego kandydata"
       },
-      "discoveryVariety": {
-        "title": "Różnorodność odkrywania",
-        "description": "Jak bardzo rekomendacje odbiegają od tego, czego słuchasz. Niższa wartość oznacza bliższe dopasowanie.",
-        "startLabel": "Mniej szalone",
-        "endLabel": "Bardziej szalone"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

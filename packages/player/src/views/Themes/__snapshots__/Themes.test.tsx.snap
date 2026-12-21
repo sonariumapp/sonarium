@@ -637,42 +637,6 @@ exports[`Themes view > (Snapshot) renders the themes view 1`] = `
                                       <span
                                         class="text-left text-base font-bold"
                                       >
-                                        Default
-                                      </span>
-                                      <div
-                                        class="block"
-                                      >
-                                        <span
-                                          aria-hidden="true"
-                                          class="ring-border inline-block size-5 rounded-full ring-2"
-                                          style="background-color: oklch(0.8 0.12 5);"
-                                        />
-                                        <span
-                                          aria-hidden="true"
-                                          class="ring-border inline-block size-5 rounded-full ring-2"
-                                          style="background-color: oklch(0.92 0.036 7);"
-                                        />
-                                        <span
-                                          aria-hidden="true"
-                                          class="ring-border inline-block size-5 rounded-full ring-2"
-                                          style="background-color: oklch(0.5 0.1 5);"
-                                        />
-                                        <span
-                                          aria-hidden="true"
-                                          class="ring-border inline-block size-5 rounded-full ring-2"
-                                          style="background-color: oklch(0.22 0.03 5);"
-                                        />
-                                      </div>
-                                    </button>
-                                    <button
-                                      aria-pressed="false"
-                                      class="cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-auto flex flex-col justify-between gap-2 px-4 py-2"
-                                      data-headlessui-state=""
-                                      type="button"
-                                    >
-                                      <span
-                                        class="text-left text-base font-bold"
-                                      >
                                         Sonarium
                                       </span>
                                       <div

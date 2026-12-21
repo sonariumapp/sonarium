@@ -259,22 +259,6 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
-    id: 'playback.discoveryVariety',
-    title: 'preferences.playback.discoveryVariety.title',
-    description: 'preferences.playback.discoveryVariety.description',
-    category: 'playback',
-    kind: 'number',
-    default: 0.5,
-    widget: {
-      type: 'slider',
-      min: 0,
-      max: 1,
-      step: 0.05,
-      startLabel: 'preferences.playback.discoveryVariety.startLabel',
-      endLabel: 'preferences.playback.discoveryVariety.endLabel',
-    },
-  },
-  {
     id: 'playback.skipSeconds',
     title: 'preferences.playback.skipSeconds.title',
     description: 'preferences.playback.skipSeconds.description',

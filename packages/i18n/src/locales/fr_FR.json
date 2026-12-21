@@ -537,12 +537,6 @@
         "title": "Nouvelles tentatives de résolution du flux",
         "description": "Nombre de nouvelles tentatives de résolution d'une URL de flux avant de passer au candidat suivant"
       },
-      "discoveryVariety": {
-        "title": "Variété des découvertes",
-        "description": "Écart entre les recommandations et votre écoute actuelle. Plus la valeur est basse, plus l'écart est faible.",
-        "startLabel": "Moins surprenant",
-        "endLabel": "Plus surprenant"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

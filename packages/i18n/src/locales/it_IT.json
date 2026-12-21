@@ -537,12 +537,6 @@
         "title": "Riprova risoluzione flusso",
         "description": "Numero di tentativi di risoluzione di un URL di flusso prima di passare al candidato successivo"
       },
-      "discoveryVariety": {
-        "title": "Varietà della scoperta",
-        "description": "Quanto le raccomandazioni si discostano dai tuoi ascolti attuali. Valori più bassi significano raccomandazioni più vicine.",
-        "startLabel": "Meno audace",
-        "endLabel": "Più audace"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

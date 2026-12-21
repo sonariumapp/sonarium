@@ -534,12 +534,6 @@
         "title": "Wiederholungsversuche bei der Stream-Auflösung",
         "description": "Anzahl der Wiederholungsversuche beim Auflösen einer Stream-URL, bevor zum nächsten Kandidaten übergegangen wird"
       },
-      "discoveryVariety": {
-        "title": "Discovery-Vielfalt",
-        "description": "Wie stark sich die Empfehlungen von deinem aktuellen Hörverhalten unterscheiden. Niedriger heißt näher dran.",
-        "startLabel": "Weniger ausgefallen",
-        "endLabel": "Ausgefallener"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

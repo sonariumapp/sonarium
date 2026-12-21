@@ -537,12 +537,6 @@
         "title": "Reintentos de resolución del flujo",
         "description": "Número de veces que se vuelve a intentar resolver la URL de un flujo antes de pasar al siguiente candidato"
       },
-      "discoveryVariety": {
-        "title": "Variedad del descubrimiento",
-        "description": "Cuánto se alejan las recomendaciones de lo que estás escuchando. Cuanto más bajo, más parecidas.",
-        "startLabel": "Menos arriesgado",
-        "endLabel": "Más arriesgado"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

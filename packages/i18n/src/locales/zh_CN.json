@@ -534,12 +534,6 @@
         "title": "音频流解析重试次数",
         "description": "在尝试下一个候选音频流之前，重新解析音频流地址的次数"
       },
-      "discoveryVariety": {
-        "title": "发现多样性",
-        "description": "推荐内容与你当前收听内容的差异程度。数值越低，越接近当前收听内容。",
-        "startLabel": "更稳妥",
-        "endLabel": "更大胆"
-      },
       "shuffleMode": {
         "title": "Shuffle mode",
         "description": "How shuffled queues are ordered. Explore favors tracks you listen to less, balanced sits between the two."

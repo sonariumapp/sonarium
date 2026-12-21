@@ -13,7 +13,7 @@ import { RemoteControlWrapper } from './RemoteControl.test-wrapper';
 
 vi.mock('@nuclearplayer/themes', () => ({
   setThemeId: vi.fn(),
-  DEFAULT_THEME_ID: 'nuclear:default',
+  DEFAULT_THEME_ID: 'sonarium:brand',
 }));
 
 describe('RemoteControl', () => {
