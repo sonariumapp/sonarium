@@ -82,8 +82,8 @@ integration with it.
 
 ## f-droid
 
-not there yet. an f-droid recipe for 1.0.5 is prepared in the repository, but
-nothing has been submitted or built, and 1.0.6 has no tag yet. f-droid builds
+not there yet. an f-droid recipe for 1.0.5 and 1.0.6 is prepared in the
+repository, but nothing has been submitted or built. f-droid builds
 everything from source and signs with its own key, so its apk is a separate
 install lineage from the GitHub/GitCafe release apk: switching requires
 uninstalling and reinstalling. byte-identical reproducible builds are not

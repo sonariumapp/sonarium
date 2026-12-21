@@ -190,9 +190,12 @@ GitCafe release APKs above. the recipe lives in
 `fdroid/fdroiddata-submission.md`. nothing has been submitted to F-Droid and
 no F-Droid build has been run.
 
-- the recipe pins the peeled `v1.0.5` tag commit
-  (`5130e5fff841e41cc1106f0a000d0a25f00bd3f7`, versionName `1.0.5`,
-  versionCode `1000050`) and builds the `foss` flavor:
+- the recipe pins the current 1.0.6 entry to the peeled `v1.0.6` tag commit
+  (`8cf77e4b6e1f6e31b3a70e296adda1cb542ea09c`, versionName `1.0.6`,
+  versionCode `1000060`; annotated tag object
+  `de1ebd42dea57c6b8eb885b8339a882e2fdad965`) and keeps the previous 1.0.5
+  entry (peeled `v1.0.5` commit `5130e5fff841e41cc1106f0a000d0a25f00bd3f7`,
+  versionName `1.0.5`, versionCode `1000050`). both build the `foss` flavor:
   `cargo tauri android build --apk --target aarch64 armv7 --flavor foss`.
 - the `foss` flavor has no self-updater and no `REQUEST_INSTALL_PACKAGES`
   permission. it is built without upstream signing env vars, so the output is
@@ -214,5 +217,11 @@ no F-Droid build has been run.
   prerequisites for reproducible F-Droid verification. `Binaries:` is not
   set; add it only after a reproducible `foss` build exists and has been
   compared against the F-Droid build.
-- 1.0.6 is version-bumped and prepared on `dev` but has no tag and no release;
-  do not add a 1.0.6 recipe entry until the maintainer tags it.
+- 1.0.6 is tagged (annotated `v1.0.6` on 2026-12-21; tag object
+  `de1ebd42dea57c6b8eb885b8339a882e2fdad965`, peeled commit
+  `8cf77e4b6e1f6e31b3a70e296adda1cb542ea09c`, on GitHub and GitCafe) and the
+  recipe carries its build entry. GitHub release `v1.0.6` was published
+  2026-12-21T12:08:21Z (APK 95,814,066 bytes, sha256
+  `4ef96ef5e64983768d2bf8b81a77d3eb4d4cb6805a93caa4a90fa1d1f5923aba`) and the
+  GitCafe release published through verification. nothing is submitted to
+  F-Droid; no F-Droid build, `fdroid lint` or `fdroid readmeta` has been run.

@@ -3,7 +3,7 @@
 in order of intent, not in order of promises. this is a hobby scale
 project and things move when they move.
 
-## 1.0.6 - performance, plugin isolation and storage (prepared on dev, untagged)
+## 1.0.6 - performance, plugin isolation and storage (tagged 2026-12-21)
 
 the 1.0.6 tree keeps hardening playback and security while adding controls:
 
@@ -86,11 +86,11 @@ installs an apk by itself.
 
 ## stable releases
 
-1.0.0 shipped in december 2026. 1.0.5 is the current published release,
-1.0.6 is version-bumped and prepared on `dev` and is not tagged yet. patch
-releases follow the same signing key, so they upgrade in place. hotfixes are
-patch releases with a short changelog; a published version is never replaced
-again.
+1.0.0 shipped in december 2026. 1.0.6 is the current tagged release (annotated
+`v1.0.6`, 2026-12-21); GitHub release publication/workflow was still in
+progress when this was written. patch releases follow the same signing key, so
+they upgrade in place. hotfixes are patch releases with a short changelog; a
+published version is never replaced again.
 
 ## hifi audio
 

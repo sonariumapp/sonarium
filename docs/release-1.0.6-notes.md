@@ -1,8 +1,11 @@
-# sonarium 1.0.6 release notes (draft, untagged)
+# sonarium 1.0.6 release notes
 
-**Prepared on `dev` on 2026-12-21. Not tagged or released yet.** The current
-published release is 1.0.5. When tagged, the release workflow extracts
-`CHANGELOG.md`'s `## [1.0.6]` section for the release body.
+**Released on 2026-12-21 from `dev` (annotated tag `v1.0.6`, commit
+`8cf77e4b6e1f6e31b3a70e296adda1cb542ea09c`).** The GitHub release body is
+extracted from `CHANGELOG.md`'s `## [1.0.6]` section. Previous release: 1.0.5
+(GitHub and GitCafe, 2026-12-16). HoloMarket's moderation submission failed
+with HTTP 500 after publication; GitCafe publication, verification and the
+Komi Store refresh succeeded.
 
 ## highlights
 

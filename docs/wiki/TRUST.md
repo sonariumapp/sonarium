@@ -66,8 +66,8 @@ loopback proxy and its policy checks stay in the path.
 check it:
 
 ```bash
-sha256sum sonarium-1.0.3.apk
-apksigner verify --print-certs sonarium-1.0.3.apk
+sha256sum sonarium-1.0.6.apk
+apksigner verify --print-certs sonarium-1.0.6.apk
 ```
 
 compare the hash with the release page and the certificate with the fingerprint

@@ -26,15 +26,18 @@ Repo: https://git.cafe/sonariumapp/sonarium.git
 # Recipe status as of 2026-12-21 (dev tree). Nothing is submitted to fdroiddata,
 # and F-Droid has not built or shipped Sonarium.
 #
-# - Current published release: 1.0.5 (GitHub and GitCafe, 2026-12-16).
-#   v1.0.5 is an annotated tag; the commit below is the peeled tag commit
-#   (`git rev-parse v1.0.5^{}`), not the tag object. The tag exists on both
-#   the GitCafe origin and the GitHub mirror.
-# - 1.0.6 is version-bumped on dev (versionCode 1000060) but has no tag and no
-#   release. When v1.0.6 is cut, add a new Builds entry with the real peeled
-#   tag commit and the new versionCode, then update
-#   CurrentVersion/CurrentVersionCode. Do not reuse the stale local tags
-#   v1.0.6-v1.0.9 from the old fork history.
+# - Current tagged release: 1.0.6 (v1.0.6 cut 2026-12-21 on GitHub and
+#   GitCafe). v1.0.6 is an annotated tag; the commit below is the peeled tag
+#   commit (`git rev-parse v1.0.6^{}`), not the tag object. Tag object:
+#   de1ebd42dea57c6b8eb885b8339a882e2fdad965; peeled commit:
+#   8cf77e4b6e1f6e31b3a70e296adda1cb542ea09c. The tag exists on both the
+#   GitCafe origin and the GitHub mirror. The GitHub release was published
+#   2026-12-21T12:08:21Z and the GitCafe release published after verification.
+# - Previous release: 1.0.5 (GitHub and GitCafe, 2026-12-16). v1.0.5 is an
+#   annotated tag; the 1.0.5 commit below is the peeled tag commit
+#   (`git rev-parse v1.0.5^{}`), not the tag object.
+# - Do not reuse the stale local tags v1.0.6-v1.0.9 from the old fork history;
+#   they were already deleted and must not be recreated or pushed.
 # - Signing lineage: the GitHub/GitCafe release APK is built by
 #   .github/workflows/release-android.yml with the Sonarium release key
 #   (certificate SHA-256
@@ -49,6 +52,30 @@ Repo: https://git.cafe/sonariumapp/sonarium.git
 #   node 24, pnpm 12.0.0, tauri-cli 2.13.0 and NDK 28.2.13676358. rustup
 #   stable and some runner tools are not pinned.
 Builds:
+  - versionName: 1.0.6
+    versionCode: 1000060
+    commit: 8cf77e4b6e1f6e31b3a70e296adda1cb542ea09c
+    subdir: packages/player/src-tauri
+    sudo:
+      - apt-get update
+      - apt-get install -y curl ca-certificates gnupg
+      - curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+      - apt-get install -y nodejs
+    output: gen/android/app/build/outputs/apk/universalFoss/release/Sonarium-1.0.6-universalFoss-release.apk
+    build:
+      - export PATH="$HOME/.cargo/bin:$PATH"
+      - export ANDROID_HOME=$$SDK$$
+      - export ANDROID_SDK_ROOT=$$SDK$$
+      - export ANDROID_NDK_HOME=$$NDK$$
+      - export NDK_HOME=$$NDK$$
+      - cd ../../..
+      - corepack pnpm install --frozen-lockfile
+      - corepack pnpm --filter @nuclearplayer/player build:frontend
+      - cd packages/player/src-tauri
+      - rustup target add aarch64-linux-android armv7-linux-androideabi
+      - cargo install --locked tauri-cli --version 2.13.0
+      - cargo tauri android build --apk --target aarch64 armv7 --flavor foss
+    ndk: '28.2.13676358'
   - versionName: 1.0.5
     versionCode: 1000050
     commit: 5130e5fff841e41cc1106f0a000d0a25f00bd3f7
@@ -77,5 +104,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: packages/player/src-tauri/gen/android/app/tauri.properties|tauri.android.versionCode=(\d+)|.|tauri.android.versionName=([0-9.]+)
-CurrentVersion: 1.0.5
-CurrentVersionCode: 1000050
+CurrentVersion: 1.0.6
+CurrentVersionCode: 1000060
