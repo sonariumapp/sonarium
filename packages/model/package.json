@@ -31,7 +31,7 @@
     "@nuclearplayer/eslint-config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^5.9.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2"
   }
 }
