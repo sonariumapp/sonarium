@@ -119,7 +119,7 @@ exports[`CardsRow > (Snapshot) renders correctly with items 1`] = `
     </div>
   </div>
   <div
-    class="scrollbar-hide flex gap-2 overflow-x-auto overflow-y-visible [scroll-behavior:smooth] pb-2"
+    class="scrollbar-hide flex gap-2 overflow-x-auto overflow-y-visible pb-2 [scroll-behavior:smooth]"
     style="scrollbar-width: none;"
   >
     <div
