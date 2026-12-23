@@ -34,8 +34,9 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
   const preload: HTMLAudioElement['preload'] = 'auto';
   const crossOrigin = '' as const;
   const [volume01] = useCoreSetting<number>('playback.volume');
-  const [nativeAudio] = useCoreSetting<boolean>('playback.nativeAudio');
-  const useNativeEngine = Boolean(nativeAudio) && nativePlaybackAvailable();
+  // Native engine is built in when available (no toggle) for consistent,
+  // performant playback and media-session behavior.
+  const useNativeEngine = nativePlaybackAvailable();
   const [muted] = useCoreSetting<boolean>('playback.muted');
   const volumePercent = muted ? 0 : Math.round((volume01 ?? 1) * 100);
   const remountOnSeek = isLinuxWebKitRuntime();

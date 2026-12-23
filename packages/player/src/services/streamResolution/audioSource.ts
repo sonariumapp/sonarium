@@ -96,18 +96,9 @@ export class AudioSourceFactory {
   }
 
   private useNativeEngine(): boolean {
-    if (!isAndroidRuntime() || isStrictOfflineEnabled()) {
-      // Strict offline mode is enforced by the loopback proxy; never bypass
-      // it with a direct provider URL.
-      return false;
-    }
-    try {
-      return Boolean(
-        useSettingsStore.getState().getValue('core.playback.nativeAudio'),
-      );
-    } catch {
-      return false;
-    }
+    // Native engine is built in when available (no toggle). Strict offline mode
+    // stays on the loopback proxy so the request gate can enforce it.
+    return isAndroidRuntime() && !isStrictOfflineEnabled();
   }
 
   private isNativeFriendly(candidate: StreamCandidate): boolean {

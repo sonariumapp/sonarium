@@ -247,6 +247,7 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     category: 'playback',
     kind: 'boolean',
     default: true,
+    hidden: true,
     widget: { type: 'toggle' },
   },
   {
