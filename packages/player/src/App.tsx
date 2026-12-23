@@ -13,6 +13,7 @@ import { usePowerSaveMode } from './hooks/usePowerSaveMode';
 import { useYtdlpDownload } from './hooks/useYtdlpDownload';
 import { routeTree } from './routeTree.gen';
 import { mountNavigationRouter } from './services/navigationHost';
+import { useSettingsStore } from './stores/settingsStore';
 
 const router = createRouter({ routeTree });
 const defaultQueryClient = new QueryClient();
@@ -32,13 +33,17 @@ const App: FC<AppProps> = ({ routerProp, queryClientProp }) => {
   useYtdlpDownload();
   useHistoryRecoveryNotice();
   const powerSave = usePowerSaveMode();
+  const performanceMode = useSettingsStore((state) =>
+    Boolean(state.getValue('core.appearance.performanceMode')),
+  );
+  const reducedMotion = powerSave || performanceMode;
   const activeRouter = routerProp ?? router;
   useEffect(() => {
     mountNavigationRouter(activeRouter);
   }, [activeRouter]);
 
   return (
-    <MotionConfig reducedMotion={powerSave ? 'always' : 'user'}>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
       <PlatformProvider platform={platform() as Platform}>
         <I18nextProvider i18n={i18n}>
           <QueryClientProvider client={queryClientProp ?? defaultQueryClient}>

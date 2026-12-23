@@ -1,7 +1,6 @@
 import { AudioSource } from '@nuclearplayer/hifi';
 import type { StreamCandidate } from '@nuclearplayer/model';
 
-import { useSettingsStore } from '../../stores/settingsStore';
 import { isAndroidRuntime } from '../../utils/runtime';
 import {
   isRequestBlocked,
