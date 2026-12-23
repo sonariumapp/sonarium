@@ -94,6 +94,16 @@ export const prefetchUpcomingStreams = async (count = 1): Promise<void> => {
   if (isStrictOfflineEnabled()) {
     return;
   }
+  // Performance/power-save mode: avoid background resolve/network work.
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    if (
+      root.dataset.performance === 'true' ||
+      root.getAttribute('data-power-save') === 'true'
+    ) {
+      return;
+    }
+  }
 
   const { items, currentIndex } = useQueueStore.getState();
   const upcoming = items.slice(currentIndex + 1, currentIndex + 1 + count);

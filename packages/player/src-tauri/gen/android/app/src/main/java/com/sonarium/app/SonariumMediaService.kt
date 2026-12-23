@@ -2070,19 +2070,18 @@ class SonariumMediaService : MediaSessionService() {
         applyNativeVolume()
       }
       AudioManager.AUDIOFOCUS_LOSS -> {
+        // Permanent loss: another app owns audio now. Do not auto-resume or
+        // poll for focus back (that can steal audio after nav/call/other
+        // player sessions).
+        mainHandler.removeCallbacks(focusResumePoll)
+        focusResumeDeadline = 0L
+        resumeOnFocusGain = false
         focusHeld = false
         focusRequested = false
         if (isNativePlaybackWanted()) {
-          resumeOnFocusGain = true
           stopPlaybackForFocus()
         }
-        if (!userPaused) {
-          // An ad or video took focus permanently. Wait for its audio to stop
-          // instead of stealing focus back and interrupting it. Stop looking
-          // after five minutes so switching to another music app does not
-          // start Sonarium again when that app pauses much later.
-          scheduleFocusResumePoll(1_000)
-        }
+        abandonAudioFocus()
       }
     }
   }
