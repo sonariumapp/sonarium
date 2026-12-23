@@ -87,6 +87,7 @@ macro_rules! specta_commands {
                 history::commands::history_top_albums,
                 history::commands::history_top_tracks,
                 history::commands::history_prune_before,
+                history::commands::history_take_recovery_notice,
                 storage::storage_breakdown,
                 storage::storage_clear_cache,
                 $($desktop)*

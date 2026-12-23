@@ -5,11 +5,12 @@ pub mod stats;
 pub mod types;
 pub mod writes;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use sqlx::sqlite::SqlitePool;
 use tauri::Manager;
-use tokio::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
+use tokio::sync::{watch, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 pub struct HistoryDb {
     pool: RwLock<SqlitePool>,
@@ -33,6 +34,37 @@ impl HistoryDb {
     }
 }
 
+#[derive(Default)]
+pub struct RecoveryNotice(Mutex<Option<String>>);
+
+impl RecoveryNotice {
+    fn set(&self, path: &Path) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some(path.to_string_lossy().into_owned());
+    }
+
+    pub fn take(&self) -> Option<String> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+/// Startup state shared with `history_take_recovery_notice`. Commands wait
+/// until history initialization finishes before reading the notice.
+pub struct HistoryRecovery {
+    ready: watch::Receiver<bool>,
+    notice: RecoveryNotice,
+}
+
+impl HistoryRecovery {
+    pub async fn take_notice(&self) -> Option<String> {
+        let mut ready = self.ready.clone();
+        if ready.wait_for(|ready| *ready).await.is_err() {
+            return None;
+        }
+        self.notice.take()
+    }
+}
+
 pub(crate) async fn open_and_migrate(path: &Path) -> Result<SqlitePool, String> {
     let pool = crate::db::open(path).await?;
     if let Err(err) = sqlx::migrate!("./migrations/history").run(&pool).await {
@@ -40,6 +72,18 @@ pub(crate) async fn open_and_migrate(path: &Path) -> Result<SqlitePool, String> 
         return Err(format!("Failed to run history migrations: {err}"));
     }
     Ok(pool)
+}
+
+/// Like [`open_and_migrate`], but moves an unreadable database aside first so
+/// the app can start fresh instead of failing forever on a corrupt file.
+pub async fn open_history(path: &Path) -> Result<(SqlitePool, Option<PathBuf>), String> {
+    let (pool, moved) = crate::db::open_recovering(path).await?;
+    if let Err(err) = sqlx::migrate!("./migrations/history").run(&pool).await {
+        log::error!("Failed to run history migrations; leaving the database in place: {err}");
+        pool.close().await;
+        return Err(format!("Failed to run history migrations: {err}"));
+    }
+    Ok((pool, moved))
 }
 
 const RETENTION_SETTING_KEY: &str = "core.history.retentionDays";
@@ -63,37 +107,53 @@ fn now_ms() -> i64 {
 }
 
 pub fn init_history(app_handle: tauri::AppHandle) {
+    let (ready_tx, ready_rx) = watch::channel(false);
+    app_handle.manage(HistoryRecovery {
+        ready: ready_rx,
+        notice: RecoveryNotice::default(),
+    });
+
     tauri::async_runtime::spawn(async move {
         let data_dir = match app_handle.path().app_data_dir() {
             Ok(dir) => dir,
             Err(err) => {
                 log::error!("Failed to resolve app data dir: {err}");
+                ready_tx.send_replace(true);
                 return;
             }
         };
 
-        let pool = match open_and_migrate(&data_dir.join("databases").join("history.db")).await {
-            Ok(pool) => pool,
+        match open_history(&data_dir.join("databases").join("history.db")).await {
+            Ok((pool, moved)) => {
+                if let Some(moved) = moved {
+                    log::warn!(
+                        "History database was unreadable; moved it to {} and started a fresh one",
+                        moved.display()
+                    );
+                    app_handle.state::<HistoryRecovery>().notice.set(&moved);
+                }
+                let db = HistoryDb::new(pool);
+                if let Some(days) = retention_amount_from_settings(&data_dir.join("settings.json"))
+                {
+                    let cutoff = now_ms().saturating_sub(days.saturating_mul(MS_PER_DAY));
+                    match db.prune_before(cutoff).await {
+                        Ok(0) => {}
+                        Ok(pruned) => log::info!(
+                            "Pruned {pruned} history {} older than {days} days",
+                            if pruned == 1 { "play" } else { "plays" }
+                        ),
+                        Err(err) => log::warn!("History retention prune failed: {err}"),
+                    }
+                }
+                app_handle.manage(db);
+                log::info!("History database initialized");
+            }
             Err(err) => {
-                log::error!("Failed to open history database: {err}");
-                return;
-            }
-        };
-
-        let db = HistoryDb::new(pool);
-        if let Some(days) = retention_amount_from_settings(&data_dir.join("settings.json")) {
-            let cutoff = now_ms().saturating_sub(days.saturating_mul(MS_PER_DAY));
-            match db.prune_before(cutoff).await {
-                Ok(0) => {}
-                Ok(pruned) => log::info!(
-                    "Pruned {pruned} history {} older than {days} days",
-                    if pruned == 1 { "play" } else { "plays" }
-                ),
-                Err(err) => log::warn!("History retention prune failed: {err}"),
+                log::error!("Failed to initialize history database: {err}");
             }
         }
-        app_handle.manage(db);
-        log::info!("History database initialized");
+
+        ready_tx.send_replace(true);
     });
 }
 
@@ -125,3 +185,7 @@ mod tests {
 
 #[cfg(test)]
 pub mod fixtures;
+
+#[cfg(test)]
+#[path = "recovery.test.rs"]
+mod recovery_tests;

@@ -80,6 +80,8 @@ export const commands = {
     }),
   historyPruneBefore: (cutoff: number) =>
     __TAURI_INVOKE<number>('history_prune_before', { cutoff }),
+  historyTakeRecoveryNotice: () =>
+    __TAURI_INVOKE<string | null>('history_take_recovery_notice'),
   storageBreakdown: () => __TAURI_INVOKE<StorageBreakdown>('storage_breakdown'),
   storageClearCache: () =>
     __TAURI_INVOKE<StorageClearResult>('storage_clear_cache'),

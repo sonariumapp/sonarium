@@ -25,6 +25,8 @@ export const defaultInvokeResult = async (cmd: string): Promise<unknown> => {
       return null;
     case 'history_prune_before':
       return 0;
+    case 'history_take_recovery_notice':
+      return null;
     case 'storage_breakdown':
       return {
         cacheBytes: 0,
