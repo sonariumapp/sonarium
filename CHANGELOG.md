@@ -2,6 +2,26 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.7] - 2026-12-23
+
+performance and stability hotfix for Android.
+
+### performance
+
+- performance mode and Android battery saver/power-save now reduce real work: motion and image-reveal animations are disabled, heavy visual effects are flattened, dashboard shelves/items are capped, non-essential dashboard sections are skipped in reduced-work mode, and long mobile track rows skip offscreen rendering.
+- normal usage is lighter too: query cache defaults are bounded, stream prefetch is capped and skipped on power-save, data-saver, or very slow connections.
+- the native audio engine is built in when available (no playback toggle).
+- Android media service trims non-essential artwork/cache memory under memory pressure.
+
+### playback and reliability
+
+- permanent Android audio-focus loss no longer auto-resumes or polls to steal focus back; noisy-route handling pauses when the active route cannot be confirmed as remote.
+- history SQLite storage is hardened and can recover from a corrupted history database with a user notice.
+
+### cleanup
+
+- removed unused legacy dashboard widget code.
+
 ## [1.0.6] - 2026-12-21
 
 performance, plugin isolation, storage controls and exclusive USB output, with hardening across playback, lyrics and release automation.
