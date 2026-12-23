@@ -179,13 +179,26 @@
   }
 }
 
-/* Android power-save: stay responsive instead of spending frames on motion. */
+/* Performance / power-save: stay responsive instead of spending frames on motion. */
+html[data-performance='true'] *,
+html[data-performance='true'] *::before,
+html[data-performance='true'] *::after,
 html[data-power-save='true'] *,
 html[data-power-save='true'] *::before,
 html[data-power-save='true'] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-performance='true'] [class*='animate-'],
+html[data-power-save='true'] [class*='animate-'] {
+  animation: none !important;
+}
+
+html[data-performance='true'],
+html[data-power-save='true'] {
   scroll-behavior: auto !important;
 }
 

@@ -16,6 +16,14 @@ export const SplashIntro: FC = () => {
     if (!enabled) {
       return;
     }
+    const root = document.documentElement;
+    const perfOrPowerSave =
+      root.dataset.performance === 'true' ||
+      root.getAttribute('data-power-save') === 'true';
+    if (perfOrPowerSave) {
+      setVisible(false);
+      return;
+    }
     const reduce = window.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     )?.matches;

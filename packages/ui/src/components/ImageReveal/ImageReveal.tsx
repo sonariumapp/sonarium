@@ -21,10 +21,31 @@ type ImageRevealProps = {
 const isAndroidWebView = () =>
   typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 
-const isPerformanceModeEnabled = () =>
+const readPerformanceOrPowerSave = () =>
   typeof document !== 'undefined' &&
   (document.documentElement.dataset.performance === 'true' ||
     document.documentElement.getAttribute('data-power-save') === 'true');
+
+const usePerformanceOrPowerSave = (): boolean => {
+  const [enabled, setEnabled] = useState(readPerformanceOrPowerSave);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const root = document.documentElement;
+    const sync = () => setEnabled(readPerformanceOrPowerSave());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-performance', 'data-power-save'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  return enabled;
+};
 
 export const ImageReveal: FC<ImageRevealProps> = ({
   src,
@@ -41,14 +62,12 @@ export const ImageReveal: FC<ImageRevealProps> = ({
   onError,
 }) => {
   const prefersReduced = useReducedMotion();
+  const perfOrPowerSave = usePerformanceOrPowerSave();
   // Motion image reveals force per-image compositor work; on Android WebView
   // this is a visible scroll perf cost. Keep the plain image path there.
   // Also skip when performance/power-save mode is on to avoid compositor churn.
   const animationsDisabled =
-    !enabled ||
-    !!prefersReduced ||
-    isAndroidWebView() ||
-    isPerformanceModeEnabled();
+    !enabled || !!prefersReduced || isAndroidWebView() || perfOrPowerSave;
 
   const visibleSrc = applyArtworkUrlFilter(src);
 

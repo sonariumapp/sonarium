@@ -48,6 +48,7 @@ const CardsRowBase: FC<CardsRowProps> = ({
     scrollContainerRef,
     scrollLeft,
     scrollRight,
+    reducedScrollMotion,
   } = useCardsRow(items);
 
   return (
@@ -103,7 +104,10 @@ const CardsRowBase: FC<CardsRowProps> = ({
 
       <div
         ref={scrollContainerRef}
-        className="scrollbar-hide flex gap-2 overflow-x-auto overflow-y-visible [scroll-behavior:smooth] pb-2"
+        className={cn(
+          'scrollbar-hide flex gap-2 overflow-x-auto overflow-y-visible pb-2',
+          !reducedScrollMotion && '[scroll-behavior:smooth]',
+        )}
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         {isEmpty(filteredItems) ? (

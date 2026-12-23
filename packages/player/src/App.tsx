@@ -16,7 +16,16 @@ import { mountNavigationRouter } from './services/navigationHost';
 import { useSettingsStore } from './stores/settingsStore';
 
 const router = createRouter({ routeTree });
-const defaultQueryClient = new QueryClient();
+const defaultQueryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      gcTime: 5 * 60_000,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

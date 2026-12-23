@@ -105,8 +105,26 @@ export const prefetchUpcomingStreams = async (count = 1): Promise<void> => {
     }
   }
 
+  const connection =
+    typeof navigator !== 'undefined'
+      ? (
+          navigator as Navigator & {
+            connection?: { saveData?: boolean; effectiveType?: string };
+          }
+        ).connection
+      : undefined;
+  if (connection?.saveData === true) {
+    return;
+  }
+  const effectiveType = connection?.effectiveType;
+  if (effectiveType === '2g' || effectiveType === 'slow-2g') {
+    return;
+  }
+
+  const safeCount = Math.min(count, 1);
+
   const { items, currentIndex } = useQueueStore.getState();
-  const upcoming = items.slice(currentIndex + 1, currentIndex + 1 + count);
+  const upcoming = items.slice(currentIndex + 1, currentIndex + 1 + safeCount);
   await Promise.allSettled(
     upcoming.map((item) => {
       const pending = inflight.get(item.id);
