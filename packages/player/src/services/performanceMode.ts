@@ -6,8 +6,21 @@ import {
 
 const PERFORMANCE_SETTING_ID = 'core.appearance.performanceMode';
 
+const isNativePowerSave = (): boolean => {
+  try {
+    return (
+      window.SonariumAndroid?.isPowerSaveMode?.() === true ||
+      document.documentElement.getAttribute('data-power-save') === 'true'
+    );
+  } catch {
+    return false;
+  }
+};
+
 const apply = (): void => {
-  const enabled = Boolean(getSetting(PERFORMANCE_SETTING_ID));
+  // Battery saver / power-save auto-enables performance mode behavior.
+  const enabled =
+    Boolean(getSetting(PERFORMANCE_SETTING_ID)) || isNativePowerSave();
   document.documentElement.dataset.performance = enabled ? 'true' : 'false';
 };
 
@@ -53,5 +66,25 @@ export const initPerformanceMode = (): (() => void) => {
     // The bridge can be unavailable in tests.
   }
   apply();
-  return useSettingsStore.subscribe(() => apply());
+  const unsubSettings = useSettingsStore.subscribe(() => apply());
+
+  // React to battery saver / power-save changes.
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => apply());
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['data-power-save'],
+    });
+    const onVisibility = () => apply();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onVisibility);
+    return () => {
+      unsubSettings();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onVisibility);
+    };
+  }
+  return unsubSettings;
 };
