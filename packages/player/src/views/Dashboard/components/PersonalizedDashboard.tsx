@@ -36,6 +36,7 @@ import {
 } from '@nuclearplayer/ui';
 
 import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
+import { useReducedWorkMode } from '../../../hooks/useReducedWorkMode';
 import { haptic } from '../../../services/androidMediaBridge';
 import {
   filterArtworkUrl,
@@ -106,6 +107,8 @@ type ShelfSectionProps<T> = {
   onToggleExpand?: (shelfKey: string) => void;
   actions?: ReactNode;
   renderCard: (item: T) => ReactNode;
+  /** When set, caps the collapsed row to fewer cards (performance/power-save). */
+  maxVisibleItems?: number;
 };
 
 function ShelfSection<T>({
@@ -119,9 +122,13 @@ function ShelfSection<T>({
   onToggleExpand,
   actions,
   renderCard,
+  maxVisibleItems,
 }: ShelfSectionProps<T>) {
   const { t } = useTranslation('dashboard');
-  const rowLimit = computeGridCols(containerWidth, 160, 16);
+  const rowLimit = Math.min(
+    computeGridCols(containerWidth, 160, 16),
+    maxVisibleItems ?? Number.POSITIVE_INFINITY,
+  );
   const canExpand = Boolean(onToggleExpand) && items.length > rowLimit;
   const visibleItems =
     canExpand && !expanded ? items.slice(0, rowLimit) : items;
@@ -160,6 +167,7 @@ function ShelfSection<T>({
 export const PersonalizedDashboard: FC = () => {
   const navigate = useNavigate();
   const strictOffline = useStrictOfflineEnabled();
+  const reducedWork = useReducedWorkMode();
   const { t: tNavigation } = useTranslation('navigation');
   const { t } = useTranslation('dashboard');
   const {
@@ -320,8 +328,8 @@ export const PersonalizedDashboard: FC = () => {
   }, []);
 
   const playlists = useMemo(
-    () => flattenPlaylists(playlistIndex).slice(0, 8),
-    [playlistIndex],
+    () => flattenPlaylists(playlistIndex).slice(0, reducedWork ? 4 : 8),
+    [playlistIndex, reducedWork],
   );
 
   const visibleHistoryTopTracks = useMemo(
@@ -510,7 +518,11 @@ export const PersonalizedDashboard: FC = () => {
       {/* Jump Back In */}
       {visibleHistoryTopTracks.length > 0 && (
         <JumpBackInSection
-          items={visibleHistoryTopTracks}
+          items={
+            reducedWork
+              ? visibleHistoryTopTracks.slice(0, 4)
+              : visibleHistoryTopTracks
+          }
           historyLabel={tNavigation('history')}
           onPlay={(item) => playTrackNow(makeStatTrack(item))}
           onOpenHistory={() => {
@@ -527,6 +539,7 @@ export const PersonalizedDashboard: FC = () => {
           titleText={t('personalized.yourPlaylists')}
           items={playlists}
           containerWidth={containerWidth}
+          maxVisibleItems={reducedWork ? 4 : undefined}
           actions={
             <DashboardQuietAction
               data-testid="dashboard-see-all"
@@ -576,7 +589,10 @@ export const PersonalizedDashboard: FC = () => {
         <section className="flex w-full flex-col gap-3">
           <DashboardSectionHeader title={t('personalized.yourTopArtists')} />
           <div className="flex flex-wrap gap-2">
-            {visibleHistoryTopArtists.map((a) => (
+            {(reducedWork
+              ? visibleHistoryTopArtists.slice(0, 4)
+              : visibleHistoryTopArtists
+            ).map((a) => (
               <Button
                 key={a.name}
                 variant="secondary"
@@ -642,6 +658,7 @@ export const PersonalizedDashboard: FC = () => {
           }
           items={recommendedTracks}
           containerWidth={containerWidth}
+          maxVisibleItems={reducedWork ? 4 : undefined}
           expanded={Boolean(expandedShelves['recommended-tracks'])}
           onToggleExpand={toggleShelfExpanded}
           actions={
@@ -725,75 +742,82 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Because You Listen to <Artist> */}
-      {artistShelves.map((shelf) => (
-        <ShelfSection
-          key={shelf.seedArtist}
-          shelfKey={`shelf:${shelf.seedArtist}`}
-          titleText={t('personalized.becauseYouListenTo', {
-            artist: shelf.seedArtist,
-          })}
-          avatarUrl={shelf.seedImageUrl}
-          items={shelf.tracks}
-          containerWidth={containerWidth}
-          expanded={Boolean(expandedShelves[`shelf:${shelf.seedArtist}`])}
-          onToggleExpand={toggleShelfExpanded}
-          actions={
-            <Button
-              variant="secondary"
-              size="xs"
-              className="gap-1"
-              onClick={() =>
-                playTrackList(
-                  shelf.tracks,
-                  t('personalized.radioLabel', { artist: shelf.seedArtist }),
-                )
-              }
-            >
-              <Play size={12} fill="currentColor" />
-              <span>{t('personalized.playRadio')}</span>
-            </Button>
-          }
-          renderCard={(track) => {
-            const coverUrl =
-              pickArtwork(track.artwork, 'cover', 300, strictOffline)?.url ??
-              pickArtwork(track.artwork, 'thumbnail', 180, strictOffline)
-                ?.url ??
-              pickArtwork(track.album?.artwork, 'cover', 300, strictOffline)
-                ?.url ??
-              pickArtwork(track.album?.artwork, 'thumbnail', 180, strictOffline)
-                ?.url;
-            const artistLabel =
-              track.artists?.map((a) => a.name).join(', ') ||
-              t('personalized.unknownArtist');
-            return (
-              <Card
-                key={`${shelf.seedArtist}-${track.source.id}`}
-                className="w-full"
-                src={coverUrl}
-                title={track.title}
-                subtitle={artistLabel}
-                onClick={() => playTrackNow(track)}
-                onPlay={() => playTrackNow(track)}
-                labels={{
-                  play: t('personalized.play'),
-                  menu: t('personalized.trackActions'),
-                }}
-                menuItems={
-                  <Popover.Item
-                    icon={<Plus size={14} />}
-                    onClick={() => queueSingleTrack(track)}
-                  >
-                    {t('personalized.addToQueue')}
-                  </Popover.Item>
+      {(reducedWork ? artistShelves.slice(0, 1) : artistShelves).map(
+        (shelf) => (
+          <ShelfSection
+            key={shelf.seedArtist}
+            shelfKey={`shelf:${shelf.seedArtist}`}
+            titleText={t('personalized.becauseYouListenTo', {
+              artist: shelf.seedArtist,
+            })}
+            avatarUrl={shelf.seedImageUrl}
+            items={shelf.tracks}
+            containerWidth={containerWidth}
+            maxVisibleItems={reducedWork ? 4 : undefined}
+            expanded={Boolean(expandedShelves[`shelf:${shelf.seedArtist}`])}
+            onToggleExpand={toggleShelfExpanded}
+            actions={
+              <Button
+                variant="secondary"
+                size="xs"
+                className="gap-1"
+                onClick={() =>
+                  playTrackList(
+                    shelf.tracks,
+                    t('personalized.radioLabel', { artist: shelf.seedArtist }),
+                  )
                 }
-              />
-            );
-          }}
-        />
-      ))}
+              >
+                <Play size={12} fill="currentColor" />
+                <span>{t('personalized.playRadio')}</span>
+              </Button>
+            }
+            renderCard={(track) => {
+              const coverUrl =
+                pickArtwork(track.artwork, 'cover', 300, strictOffline)?.url ??
+                pickArtwork(track.artwork, 'thumbnail', 180, strictOffline)
+                  ?.url ??
+                pickArtwork(track.album?.artwork, 'cover', 300, strictOffline)
+                  ?.url ??
+                pickArtwork(
+                  track.album?.artwork,
+                  'thumbnail',
+                  180,
+                  strictOffline,
+                )?.url;
+              const artistLabel =
+                track.artists?.map((a) => a.name).join(', ') ||
+                t('personalized.unknownArtist');
+              return (
+                <Card
+                  key={`${shelf.seedArtist}-${track.source.id}`}
+                  className="w-full"
+                  src={coverUrl}
+                  title={track.title}
+                  subtitle={artistLabel}
+                  onClick={() => playTrackNow(track)}
+                  onPlay={() => playTrackNow(track)}
+                  labels={{
+                    play: t('personalized.play'),
+                    menu: t('personalized.trackActions'),
+                  }}
+                  menuItems={
+                    <Popover.Item
+                      icon={<Plus size={14} />}
+                      onClick={() => queueSingleTrack(track)}
+                    >
+                      {t('personalized.addToQueue')}
+                    </Popover.Item>
+                  }
+                />
+              );
+            }}
+          />
+        ),
+      )}
 
       {/* Similar Artists */}
-      {feed && similarArtists.length > 0 && (
+      {!reducedWork && feed && similarArtists.length > 0 && (
         <ShelfSection
           shelfKey="similar-artists"
           titleText={t('personalized.similarArtists')}
@@ -838,7 +862,7 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Albums & Releases */}
-      {feed && visibleAlbums.length > 0 && (
+      {!reducedWork && feed && visibleAlbums.length > 0 && (
         <ShelfSection
           shelfKey="albums"
           titleText={t('personalized.newReleases')}
@@ -868,7 +892,7 @@ export const PersonalizedDashboard: FC = () => {
       )}
 
       {/* Mixes for You */}
-      {feed && visibleMixes.length > 0 && (
+      {!reducedWork && feed && visibleMixes.length > 0 && (
         <ShelfSection
           shelfKey="mixes"
           titleText={t('personalized.mixes')}

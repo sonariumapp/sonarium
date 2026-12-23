@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { DownloadIcon, EllipsisIcon, Trash2Icon } from 'lucide-react';
-import { FC, useState } from 'react';
+import { FC, useCallback, useState } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import { Button, Dialog, Input, Popover, QueuePanel } from '@nuclearplayer/ui';
@@ -25,15 +25,21 @@ export const ConnectedQueuePanel: FC<ConnectedQueuePanelProps> = ({
   const currentItem = useCurrentQueueItem();
   const actions = useQueueActions();
 
-  const handleSelectItem = (itemId: string) => {
-    haptic('light');
-    actions.goToId(itemId);
-  };
+  const handleSelectItem = useCallback(
+    (itemId: string) => {
+      haptic('light');
+      actions.goToId(itemId);
+    },
+    [actions],
+  );
 
-  const handleRemoveItem = (itemId: string) => {
-    haptic('medium');
-    actions.removeByIds([itemId]);
-  };
+  const handleRemoveItem = useCallback(
+    (itemId: string) => {
+      haptic('medium');
+      actions.removeByIds([itemId]);
+    },
+    [actions],
+  );
 
   return (
     <QueuePanel

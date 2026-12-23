@@ -113,6 +113,10 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
             key={`${track.source.provider}:${track.source.id}`}
             data-testid="track-row"
             className="border-border bg-muted flex items-center gap-3 border-b-(length:--border-width) last:border-b-0"
+            style={{
+              contentVisibility: 'auto',
+              containIntrinsicSize: '1px 48px',
+            }}
           >
             <span
               className="text-foreground/50 w-6 shrink-0 text-center font-mono text-xs"

@@ -71,6 +71,10 @@ export const PlaylistMobileTrackList: FC<PlaylistMobileTrackListProps> = ({
             key={item.id}
             data-testid="track-row"
             className="border-border bg-muted flex min-h-[56px] items-center gap-3 border-b-(length:--border-width) px-3 py-2 last:border-b-0"
+            style={{
+              contentVisibility: 'auto',
+              containIntrinsicSize: '1px 56px',
+            }}
           >
             <button
               type="button"

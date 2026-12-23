@@ -644,4 +644,8 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  image-rendering: auto !important;
 }
