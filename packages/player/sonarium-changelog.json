@@ -1,5 +1,80 @@
 [
   {
+    "date": "2026-12-23",
+    "description": "Performance mode and Android battery/power saver now reduce real work: motion and image-reveal animations are disabled, heavy visual effects are flattened, dashboard shelves are capped, and long mobile track rows skip offscreen rendering.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.7",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-23",
+    "description": "Lighter normal use: query cache defaults are bounded and stream prefetch is capped and skipped on power saver, data saver, or very slow connections.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.7",
+        "color": "blue"
+      },
+      {
+        "label": "Performance",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-23",
+    "description": "The native Android audio engine is built in when available (no playback toggle), and the media service trims non-essential artwork/cache memory under memory pressure.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.7",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-23",
+    "description": "Permanent Android audio-focus loss no longer auto-resumes or polls to steal focus back; noisy-route handling pauses when the active route cannot be confirmed as remote.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.7",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-23",
+    "description": "History SQLite storage is hardened and can recover from a corrupted history database with a user notice.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.7",
+        "color": "blue"
+      },
+      {
+        "label": "Storage",
+        "color": "green"
+      }
+    ]
+  },
+  {
     "date": "2026-12-21",
     "description": "Hebrew (he_IL) localization and right-to-left layout support across the app, including settings, player bar, queue, lyrics, dialogs and RTL-safe controls.",
     "type": "feature",
@@ -1603,7 +1678,9 @@
         "color": "green"
       }
     ],
-    "contributors": ["jecka22lr"]
+    "contributors": [
+      "jecka22lr"
+    ]
   },
   {
     "date": "2026-12-06",
