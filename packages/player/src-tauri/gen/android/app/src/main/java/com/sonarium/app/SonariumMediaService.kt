@@ -802,10 +802,9 @@ class SonariumMediaService : MediaSessionService() {
       if (routed != null) {
         isRemoteAudioType(routed.type)
       } else {
-        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { device ->
-          isRemoteAudioType(device.type)
-        } == true
+        // No confirmed active route: a connected-but-inactive remote device must
+        // not keep playback alive on BECOMING_NOISY. Prefer pausing (safer).
+        false
       }
     } catch (error: Throwable) {
       Log.w("SonariumMediaService", "Remote audio route check failed: ${error.javaClass.simpleName}")
@@ -1199,6 +1198,16 @@ class SonariumMediaService : MediaSessionService() {
         return START_NOT_STICKY
       }
     }
+  }
+
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    if (level < android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) return
+    // Drop non-essential in-memory artwork; it can be re-fetched. No other
+    // cache maps exist in the service.
+    mainHandler.post { dropDecodedArtwork() }
+    SonariumWidgetProvider.clearArtworkCache()
+    Log.i("SonariumMediaService", "onTrimMemory level=$level cleared non-essential caches")
   }
 
   override fun onDestroy() {
