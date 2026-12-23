@@ -127,7 +127,10 @@ function ShelfSection<T>({
     canExpand && !expanded ? items.slice(0, rowLimit) : items;
 
   return (
-    <section className="flex w-full flex-col gap-3">
+    <section
+      className="flex w-full flex-col gap-3"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '1px 320px' }}
+    >
       <DashboardSectionHeader
         title={titleText}
         subtitle={subtitleText}
