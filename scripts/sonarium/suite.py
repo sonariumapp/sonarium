@@ -156,15 +156,14 @@ CLICK_EXPORT_BACKUP_JS = r"""
 """
 
 EXPORT_DIALOG_JS = r"""
-(() => [...document.querySelectorAll('input[type=password]')].length >= 2)()
+(() => [...document.querySelectorAll('[role=dialog]')].some(
+  (dialog) => dialog.querySelectorAll('input[type=password]').length >= 2,
+))()
 """
 
 RESTORE_DIALOG_JS = r"""
-(() => Boolean(
-  [...document.querySelectorAll('input[type=password]')].find(
-    (input) => /passphrase/i.test(input.placeholder || '') ||
-      Boolean(input.closest('[role=dialog]'))
-  )
+(() => [...document.querySelectorAll('[role=dialog]')].some(
+  (dialog) => dialog.querySelectorAll('input[type=password]').length >= 1,
 ))()
 """
 
@@ -196,11 +195,17 @@ INJECT_BACKUP_FILE_JS = r"""
 def _fill_password_inputs_js(passphrase: str, count: int | None) -> str:
     value = json.dumps(passphrase)
     if count == 2:
-        select = "const targets = [...document.querySelectorAll('input[type=password]')].slice(0, 2);"
+        select = (
+            "const dialog = [...document.querySelectorAll('[role=dialog]')]"
+            ".find((d) => d.querySelectorAll('input[type=password]').length >= 2);\n"
+            "  const targets = dialog ? [...dialog.querySelectorAll('input[type=password]')].slice(0, 2) : [];"
+        )
         expected = "if (targets.length < 2) return 'missing-inputs';"
     else:
         select = (
-            "const all = [...document.querySelectorAll('input[type=password]')];\n"
+            "const dialog = [...document.querySelectorAll('[role=dialog]')]"
+            ".find((d) => d.querySelectorAll('input[type=password]').length >= 1);\n"
+            "  const all = dialog ? [...dialog.querySelectorAll('input[type=password]')] : [];\n"
             "  const target = all.find((input) => /passphrase/i.test(input.placeholder || '')) || all[0];\n"
             "  const targets = target ? [target] : [];"
         )
@@ -224,9 +229,8 @@ def _click_dialog_button_js(label: str) -> str:
     wanted = json.dumps(label.lower())
     return f"""
 (() => {{
-  const inputs = [...document.querySelectorAll('input[type=password]')];
-  const input = inputs.find((candidate) => /passphrase/i.test(candidate.placeholder || '')) || inputs[0];
-  const dialog = input?.closest('[role=dialog]') || document.querySelector('[role=dialog]') || document;
+  const dialogs = [...document.querySelectorAll('[role=dialog]')];
+  const dialog = dialogs.find((d) => d.querySelectorAll('input[type=password]').length >= 1) || document;
   const buttons = [...dialog.querySelectorAll('button')];
   let button = buttons
     .find((b) => (b.innerText || '').trim().toLowerCase() === {wanted});
@@ -873,10 +877,9 @@ class SonariumSuite:
             export_state = (
                 self.js(
                     """(() => {
-                        const input = document.querySelector('input[type=password]');
-                        const dialogOpen = Boolean(
-                          document.querySelector('[role=dialog] input[type=password]') || input
-                        );
+                        const dialog = [...document.querySelectorAll('[role=dialog]')]
+                          .find((d) => d.querySelectorAll('input[type=password]').length >= 2);
+                        const dialogOpen = Boolean(dialog);
                         const body = document.body?.innerText || '';
                         return {
                           capturedLen: typeof window.__sonariumTestBackup === 'string'
@@ -959,9 +962,8 @@ class SonariumSuite:
             wrong_state = (
                 self.js(
                     """(() => {
-                        const input = document.querySelector('input[type=password]');
-                        const dialog = input?.closest('[role=dialog]') ||
-                          document.querySelector('[role=dialog]');
+                        const dialog = [...document.querySelectorAll('[role=dialog]')]
+                          .find((d) => d.querySelectorAll('input[type=password]').length >= 1);
                         const body = document.body?.innerText || '';
                         return {
                           dialogOpen: Boolean(dialog),
@@ -1025,7 +1027,7 @@ class SonariumSuite:
                 state = self.device.cdp.evaluate(UI_STATE_JS)
                 origin = self.device.cdp.evaluate("performance.timeOrigin")
                 dialog_open = self.device.cdp.evaluate(
-                    "Boolean(document.querySelector('[role=dialog] input[type=password]'))"
+                    "Boolean([...document.querySelectorAll('[role=dialog]')].find((d) => d.querySelectorAll('input[type=password]').length >= 2))"
                 )
                 last_state = {"ui": state, "origin": origin, "dialogOpen": dialog_open}
                 if (
