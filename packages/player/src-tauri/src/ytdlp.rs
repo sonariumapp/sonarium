@@ -532,9 +532,17 @@ fn is_accepted_stream_status(status: reqwest::StatusCode) -> bool {
     status == reqwest::StatusCode::OK || status == reqwest::StatusCode::PARTIAL_CONTENT
 }
 
+// Probing only a couple of bytes is not representative: some googlevideo
+// clients (notably c=IOS) answer a tiny Range request with 206 but reject the
+// larger ranges and range-less requests used during playback with 403. Probe
+// with the first 256 KiB so those URLs are skipped before the proxy rejects
+// them mid-playback.
+const STREAM_PROBE_RANGE: &str = "bytes=0-262143";
+
 // The stream proxy replays the URL with the client-specific User-Agent, so the
-// only useful check is one that uses the same UA. A 401 here means the URL is
-// already dead and the caller should move on to the next client.
+// only useful check is one that uses the same UA. A 401/403 here means the URL
+// is already dead for playback and the caller should move on to the next
+// client.
 async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
     let parsed = match reqwest::Url::parse(url) {
         Ok(parsed) => parsed,
@@ -548,7 +556,7 @@ async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
     match client
         .get(parsed)
         .header(reqwest::header::USER_AGENT, user_agent)
-        .header(reqwest::header::RANGE, "bytes=0-1")
+        .header(reqwest::header::RANGE, STREAM_PROBE_RANGE)
         .timeout(STREAM_PROBE_TIMEOUT)
         .send()
         .await
