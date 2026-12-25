@@ -161,6 +161,16 @@ export class PlaybackManager {
     if (typeof document !== 'undefined') {
       document.querySelectorAll('audio').forEach((el) => el.pause());
     }
+    const currentItem = useQueueStore.getState().getCurrentItem();
+    if (currentItem?.status === 'loading') {
+      // Pause must cancel an in-flight resolution instead of leaving the
+      // transport stuck on a spinner for the whole provider timeout.
+      void import('../streamResolution')
+        .then(({ streamResolution }) =>
+          streamResolution.cancelActive(currentItem.id),
+        )
+        .catch(() => undefined);
+    }
   };
 
   toggle = (): void => {
@@ -340,7 +350,7 @@ export class PlaybackManager {
     const wasPlaying = sound.status === 'playing';
 
     const looksLikeExpiredOrBadStream =
-      /401|unauthorized|403|forbidden|format error|media_element_error|network|src not supported|stalled/i.test(
+      /401|unauthorized|403|forbidden|response code:\s*40[13]|bad_http_status|format error|media_element_error|network|src not supported|stalled|source error/i.test(
         message,
       );
     if (item && looksLikeExpiredOrBadStream) {

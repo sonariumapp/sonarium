@@ -16,7 +16,7 @@ export const StepperButton: FC<StepperButtonProps> = ({
     aria-label={label}
     title={label}
     className={cn(
-      'flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40',
+      'flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11',
       className,
     )}
     {...props}

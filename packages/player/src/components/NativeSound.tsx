@@ -419,17 +419,17 @@ export const NativeSound: React.FC<SoundProps> = ({
           playStartedAtRef.current = Date.now();
           applyNativeTrackChange(event.index, event.mediaId, event.positionMs);
           break;
-        case 'error':
+        case 'error': {
           clearPlayConfirmTimer();
+          const message = event.message || event.code || 'Playback error';
           recordNativeFailure({
             kind: 'playback',
             code: event.code,
-            message: event.message || event.code || 'Playback error',
+            message,
           });
-          handlers.onError?.(
-            new Error(event.message || event.code || 'Playback error'),
-          );
+          handlers.onError?.(new Error(message));
           break;
+        }
       }
     };
     return () => {

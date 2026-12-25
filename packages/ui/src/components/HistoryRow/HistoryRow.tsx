@@ -95,7 +95,7 @@ export const HistoryRow: FC<HistoryRowProps> = ({
               data-testid="history-row-add-to-queue"
               size="icon-sm"
               variant="text"
-              className="opacity-0 transition-none group-hover:opacity-100"
+              className="opacity-0 transition-none group-hover:opacity-100 max-md:opacity-100"
               aria-label={labels.addToQueue}
               onClick={(e) => {
                 e.stopPropagation();

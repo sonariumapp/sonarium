@@ -11,6 +11,7 @@ import { playbackManager } from '../../services/playback';
 import { formatPlaybackError } from '../../services/playback/playbackErrors';
 import { useFavoritesStore } from '../../stores/favoritesStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
+import { hasNavigableMetadataSource } from '../../utils/metadataNavigation';
 
 export const ConnectedNowPlaying: FC = () => {
   const { t } = useTranslation('playerBar');
@@ -83,7 +84,7 @@ export const ConnectedNowPlaying: FC = () => {
       onArtistClick={
         artist
           ? () => {
-              if (artistSource) {
+              if (hasNavigableMetadataSource(artistSource)) {
                 navigate({
                   to: '/artist/$providerId/$artistId',
                   params: {
@@ -100,13 +101,18 @@ export const ConnectedNowPlaying: FC = () => {
       onTitleClick={
         album
           ? () =>
-              navigate({
-                to: '/album/$providerId/$albumId',
-                params: {
-                  providerId: album.source.provider,
-                  albumId: album.source.id,
-                },
-              })
+              hasNavigableMetadataSource(album.source)
+                ? navigate({
+                    to: '/album/$providerId/$albumId',
+                    params: {
+                      providerId: album.source.provider,
+                      albumId: album.source.id,
+                    },
+                  })
+                : navigate({
+                    to: '/search',
+                    search: { q: `${album.title} ${artist}`.trim() },
+                  })
           : undefined
       }
       action={

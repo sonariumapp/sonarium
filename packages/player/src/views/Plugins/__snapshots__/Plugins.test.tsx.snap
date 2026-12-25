@@ -104,10 +104,10 @@ exports[`Plugins view > (Snapshot) renders the plugins view 1`] = `
           class="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-e-(length:--border-width) md:border-b-0"
         >
           <div
-            class="relative h-full w-full"
+            class="relative h-full w-full min-h-0"
           >
             <div
-              class="scrollbar-hide flex h-full w-full flex-col overflow-auto gap-2 px-3 py-2 md:gap-4 md:p-4"
+              class="scrollbar-hide flex h-full w-full flex-col overflow-auto max-h-[38dvh] gap-2 px-3 py-2 md:max-h-none md:gap-4 md:p-4"
               style="scrollbar-width: none;"
             >
               <div

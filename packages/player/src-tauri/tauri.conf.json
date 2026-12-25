@@ -16,11 +16,13 @@
         "label": "main",
         "title": "Sonarium",
         "width": 1280,
-        "height": 720
+        "height": 720,
+        "minWidth": 360,
+        "minHeight": 480
       }
     ],
     "security": {
-      "csp": "default-src 'self' tauri: asset: http://asset.localhost; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: tauri:; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http: tauri: asset: http://asset.localhost; media-src 'self' data: blob: https: http: tauri: asset: http://asset.localhost http://127.0.0.1:*; connect-src 'self' tauri: ipc: http://ipc.localhost https: http: ws: wss: http://127.0.0.1:*; font-src 'self' data: https:; frame-src https: http: blob:;",
+      "csp": "default-src 'self' tauri: asset: http://asset.localhost; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: tauri:; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http: tauri: asset: http://asset.localhost; media-src 'self' data: blob: https: http: tauri: asset: http://asset.localhost http://127.0.0.1:*; connect-src 'self' tauri: ipc: http://ipc.localhost https: http: ws: wss: http://127.0.0.1:*; font-src 'self' data: https:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';",
       "dangerousDisableAssetCspModification": [
         "style-src"
       ]

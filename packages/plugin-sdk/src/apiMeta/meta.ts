@@ -1,4 +1,5 @@
 import { DashboardAPIMeta } from './dashboard.meta';
+import { DiscordPresenceAPIMeta } from './discordPresence.meta';
 import { FavoritesAPIMeta } from './favorites.meta';
 import { HistoryAPIMeta } from './history.meta';
 import { LyricsAPIMeta } from './lyrics.meta';
@@ -43,4 +44,5 @@ export const apiMeta: ApiMeta = {
   Navigation: NavigationAPIMeta,
   Views: ViewsAPIMeta,
   History: HistoryAPIMeta,
+  DiscordPresence: DiscordPresenceAPIMeta,
 };

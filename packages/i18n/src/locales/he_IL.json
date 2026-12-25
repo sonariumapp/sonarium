@@ -292,7 +292,10 @@
       "failedToLoadSimilarArtists": "טעינת האמנים הדומים נכשלה.",
       "failedToLoadSocialStats": "טעינת הסטטיסטיקות של האמן נכשלה.",
       "failedToLoadPlaylists": "טעינת הפלייליסטים נכשלה."
-    }
+    },
+    "unavailableTitle": "האמן אינו זמין",
+    "unavailableDescription": "האמן הזה הגיע ממקור שאינו ספק מטא-נתונים. אפשר לחפש את שם האמן במקום.",
+    "searchAgain": "חיפוש מחדש"
   },
   "album": {
     "title": "אלבום",
@@ -684,6 +687,10 @@
         "enabled": {
           "title": "Discord Rich Presence",
           "description": "הצג מה שאתה מאזין לו בפרופיל ה-Discord שלך."
+        },
+        "applicationId": {
+          "title": "מזהה אפליקציית Discord",
+          "description": "מזהה אפליקציה מספרי המשמש ל־Discord Rich Presence. המארח שולט בערך הזה; תוספים אינם יכולים לעקוף אותו."
         }
       }
     },

@@ -532,18 +532,16 @@ fn is_accepted_stream_status(status: reqwest::StatusCode) -> bool {
     status == reqwest::StatusCode::OK || status == reqwest::StatusCode::PARTIAL_CONTENT
 }
 
-// Probing only a couple of bytes is not representative: some googlevideo
-// clients (notably c=IOS) answer a tiny Range request with 206 but reject the
-// larger ranges and range-less requests used during playback with 403. Probe
-// with the first 256 KiB so those URLs are skipped before the proxy rejects
-// them mid-playback.
-const STREAM_PROBE_RANGE: &str = "bytes=0-262143";
+// Probe with a small range (the proxy transparently chunks strict
+// googlevideo responses itself), and refuse redirects: a 3xx here is not a
+// playable stream and must fall through to the next client.
+const STREAM_PROBE_RANGE: &str = "bytes=0-1";
 
 // The stream proxy replays the URL with the client-specific User-Agent, so the
-// only useful check is one that uses the same UA. A 401/403 here means the URL
-// is already dead for playback and the caller should move on to the next
+// only useful check is one that uses the same UA. A 401/403/3xx here means the
+// URL is already dead for playback and the caller should move on to the next
 // client.
-async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
+async fn is_playable_stream_url(_client: &reqwest::Client, url: &str) -> bool {
     let parsed = match reqwest::Url::parse(url) {
         Ok(parsed) => parsed,
         Err(_) => return false,
@@ -553,11 +551,17 @@ async fn is_playable_stream_url(client: &reqwest::Client, url: &str) -> bool {
         return false;
     }
     let user_agent = crate::stream_server::user_agent_for_url(url);
-    match client
+    let Ok(probe_client) = crate::net::http_client_builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(STREAM_PROBE_TIMEOUT)
+        .build()
+    else {
+        return false;
+    };
+    match probe_client
         .get(parsed)
         .header(reqwest::header::USER_AGENT, user_agent)
         .header(reqwest::header::RANGE, STREAM_PROBE_RANGE)
-        .timeout(STREAM_PROBE_TIMEOUT)
         .send()
         .await
     {

@@ -709,6 +709,12 @@ export const createPluginWorkerEndpoint = (
           limit === undefined ? [period] : [period, limit],
         ),
     },
+    DiscordPresence: {
+      getStatus: () => call('DiscordPresence', 'getStatus'),
+      setNowPlaying: (snapshot: unknown) =>
+        call('DiscordPresence', 'setNowPlaying', [snapshot]),
+      clear: () => call('DiscordPresence', 'clear'),
+    },
   } as unknown as NuclearPluginAPI;
 
   Object.setPrototypeOf(apiShim, NuclearPluginAPI.prototype);

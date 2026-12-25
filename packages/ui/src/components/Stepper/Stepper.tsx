@@ -34,7 +34,7 @@ export const Stepper: FC<StepperProps> = ({
 }) => (
   <div
     className={cn(
-      'border-border bg-muted text-muted-foreground divide-border flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width)',
+      'border-border bg-muted text-muted-foreground divide-border flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width) max-md:h-11',
       className,
     )}
     {...props}

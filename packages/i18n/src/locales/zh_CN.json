@@ -265,7 +265,10 @@
       "failedToLoadSimilarArtists": "加载相似艺术家失败。",
       "failedToLoadSocialStats": "加载艺术家统计数据失败。",
       "failedToLoadPlaylists": "加载播放列表失败。"
-    }
+    },
+    "unavailableTitle": "艺术家不可用",
+    "unavailableDescription": "该艺术家来自非元数据提供商的来源。请改为搜索艺术家名称。",
+    "searchAgain": "重新搜索"
   },
   "album": {
     "title": "专辑",
@@ -613,6 +616,10 @@
         "enabled": {
           "title": "Discord Rich Presence",
           "description": "在你的 Discord 个人资料中显示你正在收听的内容。"
+        },
+        "applicationId": {
+          "title": "Discord 应用 ID",
+          "description": "用于 Discord Rich Presence 的数字应用 ID。该值由宿主管理，插件无法覆盖。"
         }
       }
     },

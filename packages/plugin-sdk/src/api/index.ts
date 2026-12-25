@@ -1,4 +1,5 @@
 import type { DashboardHost } from '../types/dashboard';
+import type { DiscordPresenceHost } from '../types/discordPresence';
 import type { DiscoveryHost } from '../types/discovery';
 import type { EventsHost } from '../types/events';
 import type { FavoritesHost } from '../types/favorites';
@@ -18,6 +19,7 @@ import type { StreamingHost } from '../types/streaming';
 import type { ViewsHost } from '../types/views';
 import type { YtdlpHost } from '../types/ytdlp';
 import { DashboardAPI } from './dashboard';
+import { DiscordPresenceAPI } from './discordPresence';
 import { DiscoveryAPI } from './discovery';
 import { EventsAPI } from './events';
 import { FavoritesAPI } from './favorites';
@@ -57,6 +59,7 @@ export class NuclearAPI {
   readonly Navigation: NavigationAPI;
   readonly Views: ViewsAPI;
   readonly History: HistoryAPI;
+  readonly DiscordPresence: DiscordPresenceAPI;
 
   constructor(opts?: {
     settingsHost?: SettingsHost;
@@ -78,6 +81,7 @@ export class NuclearAPI {
     navigationHost?: NavigationHost;
     viewsHost?: ViewsHost;
     historyHost?: HistoryHost;
+    discordPresenceHost?: DiscordPresenceHost;
     widgetRegistry?: WidgetRegistry;
     pluginId?: string;
   }) {
@@ -104,6 +108,7 @@ export class NuclearAPI {
     this.Navigation = new NavigationAPI(opts?.navigationHost);
     this.Views = new ViewsAPI(opts?.viewsHost);
     this.History = new HistoryAPI(opts?.historyHost);
+    this.DiscordPresence = new DiscordPresenceAPI(opts?.discordPresenceHost);
   }
 }
 

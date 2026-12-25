@@ -238,6 +238,7 @@ const Scrollbar: FC<BarProps> = ({
     <div
       className={cn(
         'absolute flex bg-transparent select-none',
+        !show && 'pointer-events-none',
         vertical
           ? 'end-0 top-0 bottom-0 w-3 flex-col items-center'
           : 'start-0 end-0 bottom-0 h-3 flex-row items-center',

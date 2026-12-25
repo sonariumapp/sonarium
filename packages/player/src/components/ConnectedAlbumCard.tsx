@@ -11,6 +11,7 @@ import { useFetchedTracksActions } from '../hooks/useFetchedTracksActions';
 import { albumDetailsQuery, albumToTracks } from '../queries/albumDetails';
 import { pickArtwork } from '../services/artwork';
 import { useFavoritesStore } from '../stores/favoritesStore';
+import { hasNavigableMetadataSource } from '../utils/metadataNavigation';
 import { CardMenuItems } from './CardMenuItems';
 
 type ConnectedAlbumCardProps = {
@@ -54,12 +55,21 @@ export const ConnectedAlbumCard: FC<ConnectedAlbumCardProps> = ({ album }) => {
       title={album.title}
       subtitle={album.artists?.map((artist) => artist.name).join(', ')}
       src={pickArtwork(album.artwork, 'cover', 300, strictOffline)?.url}
-      onClick={() =>
-        void navigate({
-          to: '/album/$providerId/$albumId',
-          params: { providerId: provider, albumId: id },
-        })
-      }
+      onClick={() => {
+        if (hasNavigableMetadataSource(album.source)) {
+          void navigate({
+            to: '/album/$providerId/$albumId',
+            params: { providerId: provider, albumId: id },
+          });
+        } else {
+          void navigate({
+            to: '/search',
+            search: {
+              q: `${album.title} ${album.artists?.map((artist) => artist.name).join(' ') ?? ''}`.trim(),
+            },
+          });
+        }
+      }}
       onPlay={play}
       isLoading={isLoading}
       menuItems={

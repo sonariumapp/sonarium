@@ -5,6 +5,7 @@ pub mod commands;
 pub mod db;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod discord;
+pub mod discord_presence;
 pub mod history;
 pub mod http;
 pub mod http_api;
@@ -178,6 +179,7 @@ pub fn run() {
         .plugin(navigation_guard_plugin())
         .plugin(youtube_plugin::init())
         .plugin(monochrome_plugin::init())
+        .plugin(discord_presence::init())
         .plugin(setup::log_plugin());
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]

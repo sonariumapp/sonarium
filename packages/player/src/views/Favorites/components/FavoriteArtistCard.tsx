@@ -12,6 +12,7 @@ import { useFetchedTracksActions } from '../../../hooks/useFetchedTracksActions'
 import { artistTopTracksQuery } from '../../../queries/artistTopTracks';
 import { pickArtwork } from '../../../services/artwork';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
+import { hasNavigableMetadataSource } from '../../../utils/metadataNavigation';
 
 type FavoriteArtistCardProps = {
   artist: ArtistRef;
@@ -49,12 +50,16 @@ export const FavoriteArtistCard: FC<FavoriteArtistCardProps> = ({ artist }) => {
     <Card
       title={artist.name}
       src={pickArtwork(artist.artwork, 'cover', 300, strictOffline)?.url}
-      onClick={() =>
-        void navigate({
-          to: '/artist/$providerId/$artistId',
-          params: { providerId: provider, artistId: id },
-        })
-      }
+      onClick={() => {
+        if (hasNavigableMetadataSource(artist.source)) {
+          void navigate({
+            to: '/artist/$providerId/$artistId',
+            params: { providerId: provider, artistId: id },
+          });
+        } else {
+          void navigate({ to: '/search', search: { q: artist.name } });
+        }
+      }}
       onPlay={play}
       isLoading={isLoading}
       menuItems={

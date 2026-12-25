@@ -9,7 +9,17 @@ export const CAPABILITIES = [
   'storage',
   'credentials',
   'shell',
+  'playback',
+  'queue',
+  'discord-presence',
 ] as const;
+
+/**
+ * Capabilities that must be explicitly declared in the manifest even for
+ * legacy plugins with an empty permission list. Discord presence is invasive
+ * and host-mediated, so it never rides the legacy full-access default.
+ */
+const EXPLICIT_CAPABILITIES = new Set<Capability>(['discord-presence']);
 
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -137,7 +147,10 @@ export const parsePluginPermissions = (
 export const hasCapability = (
   capabilities: PluginCapabilities,
   capability: Capability,
-): boolean => capabilities.legacy || capabilities.grants.has(capability);
+): boolean =>
+  EXPLICIT_CAPABILITIES.has(capability)
+    ? capabilities.grants.has(capability)
+    : capabilities.legacy || capabilities.grants.has(capability);
 
 export const requireUnrestrictedNetwork = (
   pluginId: string,

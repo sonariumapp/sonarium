@@ -265,7 +265,10 @@
       "failedToLoadSimilarArtists": "似ているアーティストの読み込みに失敗しました。",
       "failedToLoadSocialStats": "アーティスト統計の読み込みに失敗しました。",
       "failedToLoadPlaylists": "プレイリストの読み込みに失敗しました。"
-    }
+    },
+    "unavailableTitle": "アーティストを表示できません",
+    "unavailableDescription": "このアーティストはメタデータプロバイダーではない提供元からのものです。代わりにアーティスト名を検索してください。",
+    "searchAgain": "再検索"
   },
   "album": {
     "title": "アルバム",
@@ -613,6 +616,10 @@
         "enabled": {
           "title": "Discord Rich Presence",
           "description": "Discord プロフィールに再生中の音楽を表示します。"
+        },
+        "applicationId": {
+          "title": "Discord アプリケーション ID",
+          "description": "Discord Rich Presence に使用する数値のアプリケーション ID です。この値はホストが管理し、プラグインからは上書きできません。"
         }
       }
     },

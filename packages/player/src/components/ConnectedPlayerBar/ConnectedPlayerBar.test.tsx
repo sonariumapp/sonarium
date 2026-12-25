@@ -10,6 +10,7 @@ import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { DiscoveryProviderBuilder } from '../../test/builders/DiscoveryProviderBuilder';
+import { MetadataProviderBuilder } from '../../test/builders/MetadataProviderBuilder';
 import { ConnectedPlayerBarWrapper as Wrapper } from './ConnectedPlayerBar.test-wrapper';
 
 beforeEach(() => {
@@ -72,6 +73,11 @@ describe('ConnectedNowPlaying', () => {
   });
 
   it('navigates to the artist page when the artist name is clicked', async () => {
+    providersHost.register(
+      MetadataProviderBuilder.albumDetailsProvider()
+        .withId('test-provider')
+        .build(),
+    );
     const item = new Wrapper.QueueItemBuilder()
       .withArtist('Radiohead')
       .withArtistSource('test-provider', 'artist-123')
@@ -87,6 +93,11 @@ describe('ConnectedNowPlaying', () => {
   });
 
   it('navigates to the album page when the title is clicked', async () => {
+    providersHost.register(
+      MetadataProviderBuilder.albumDetailsProvider()
+        .withId('test-provider')
+        .build(),
+    );
     const item = new Wrapper.QueueItemBuilder()
       .withAlbum('OK Computer', 'test-provider', 'album-456')
       .build();

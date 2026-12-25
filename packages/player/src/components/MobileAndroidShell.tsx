@@ -70,7 +70,9 @@ import { streamServerUrl } from '../services/streamServer';
 import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
+import { hasNavigableMetadataSource } from '../utils/metadataNavigation';
 import { ensureDir } from '../utils/path';
+import { isAndroidRuntime } from '../utils/runtime';
 import { AudioDspPanel } from './AudioDspPanel';
 import { ClearQueueDialog } from './ClearQueueDialog';
 import { LiveLyricTicker } from './LiveLyricTicker';
@@ -589,6 +591,9 @@ export const MobileAndroidShell: FC = () => {
       }
     };
     const applyDeviceScale = () => {
+      if (!isAndroidRuntime()) {
+        return;
+      }
       const w = Math.min(window.innerWidth, window.innerHeight);
       const h = Math.max(window.innerWidth, window.innerHeight);
       // Base 390x844 phone = 16px. Scale gently for small phones and tablets.
@@ -1735,15 +1740,24 @@ export const MobileAndroidShell: FC = () => {
                       className="block w-full text-start"
                       onClick={() => {
                         const album = track?.album;
-                        if (album?.source?.provider && album?.source?.id) {
+                        if (album) {
                           setNowPlayingOpen(false);
-                          void navigate({
-                            to: '/album/$providerId/$albumId',
-                            params: {
-                              providerId: album.source.provider,
-                              albumId: album.source.id,
-                            },
-                          });
+                          if (hasNavigableMetadataSource(album.source)) {
+                            void navigate({
+                              to: '/album/$providerId/$albumId',
+                              params: {
+                                providerId: album.source.provider,
+                                albumId: album.source.id,
+                              },
+                            });
+                          } else {
+                            void navigate({
+                              to: '/search',
+                              search: {
+                                q: `${album.title} ${artistName}`.trim(),
+                              },
+                            });
+                          }
                         }
                       }}
                     >
@@ -1759,8 +1773,8 @@ export const MobileAndroidShell: FC = () => {
                       className="mt-1 block w-full truncate text-start text-[clamp(13px,3.6vw,15px)] text-current/70 hover:underline"
                       onClick={() => {
                         const artistSource = track?.artists?.[0]?.source;
-                        if (artistSource?.provider && artistSource?.id) {
-                          setNowPlayingOpen(false);
+                        setNowPlayingOpen(false);
+                        if (hasNavigableMetadataSource(artistSource)) {
                           void navigate({
                             to: '/artist/$providerId/$artistId',
                             params: {
@@ -1769,7 +1783,6 @@ export const MobileAndroidShell: FC = () => {
                             },
                           });
                         } else if (artistName) {
-                          setNowPlayingOpen(false);
                           void navigate({
                             to: '/search',
                             search: { q: artistName },

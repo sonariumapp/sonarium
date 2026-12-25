@@ -118,6 +118,17 @@ describe('plugin permissions', () => {
     expect(host.read()).toBe('value');
   });
 
+  it('requires an explicit discord-presence declaration even for legacy plugins', () => {
+    const legacy = parsePluginPermissions([]);
+    expect(hasCapability(legacy, 'discord-presence')).toBe(false);
+
+    const explicit = parsePluginPermissions(['discord-presence']);
+    expect(hasCapability(explicit, 'discord-presence')).toBe(true);
+    expect(isKnownPermission('discord-presence')).toBe(true);
+    expect(isKnownPermission('playback')).toBe(true);
+    expect(isKnownPermission('queue')).toBe(true);
+  });
+
   it('requires unrestricted network for yt-dlp', () => {
     expect(() =>
       requireUnrestrictedNetwork(

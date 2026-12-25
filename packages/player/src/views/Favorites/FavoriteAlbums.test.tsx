@@ -133,6 +133,11 @@ describe('FavoriteAlbums view', () => {
 
   it('navigates to album detail page when card is clicked', async () => {
     const user = userEvent.setup();
+    providersHost.register(
+      MetadataProviderBuilder.albumDetailsProvider()
+        .withId('test-provider')
+        .build(),
+    );
     const album = createAlbumRef('test-provider', 'test-album-id');
     album.title = 'Test Album';
 

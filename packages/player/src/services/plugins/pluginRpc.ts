@@ -43,6 +43,7 @@ export const PLUGIN_API_DOMAINS = [
   'Navigation',
   'Views',
   'History',
+  'DiscordPresence',
 ] as const;
 
 export type PluginApiDomain = (typeof PLUGIN_API_DOMAINS)[number];
@@ -139,6 +140,7 @@ export type PluginApiMethodMap = {
     | 'getTopAlbums'
     | 'getTopTracks'
     | 'getSummary';
+  DiscordPresence: 'getStatus' | 'setNowPlaying' | 'clear';
 };
 
 export type PluginApiMethod = PluginApiMethodMap[keyof PluginApiMethodMap];
@@ -244,6 +246,7 @@ export const PLUGIN_API_METHODS: {
     'getTopTracks',
     'getSummary',
   ],
+  DiscordPresence: ['getStatus', 'setNowPlaying', 'clear'],
 };
 
 export type PluginSubscriptionKey =

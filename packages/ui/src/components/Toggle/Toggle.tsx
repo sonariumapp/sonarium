@@ -49,7 +49,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
       value={value}
       form={form}
       className={cn(
-        'border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none',
+        'border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""]',
         'data-checked:surface-primary surface-input',
         'data-disabled:cursor-not-allowed data-disabled:opacity-50',
         className,

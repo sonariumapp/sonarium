@@ -14,7 +14,10 @@ export const SettingsPanelNavigation: FC<SettingsPanelNavigationProps> = ({
   footer,
 }) => (
   <nav className="border-border flex max-h-none w-full shrink-0 flex-col border-b-(length:--border-width) md:w-56 md:border-e-(length:--border-width) md:border-b-0">
-    <ScrollableArea viewportClassName="gap-2 px-3 py-2 md:gap-4 md:p-4">
+    <ScrollableArea
+      className="min-h-0"
+      viewportClassName="max-h-[38dvh] gap-2 px-3 py-2 md:max-h-none md:gap-4 md:p-4"
+    >
       {sections.map((section) => (
         <SettingsPanelNavigationSection key={section.id} section={section} />
       ))}

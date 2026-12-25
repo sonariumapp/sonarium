@@ -461,6 +461,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
+    id: 'integrations.discord.applicationId',
+    title: 'preferences.integrations.discord.applicationId.title',
+    description: 'preferences.integrations.discord.applicationId.description',
+    category: 'integrations',
+    kind: 'string',
+    default: '1038970224050962582',
+    widget: { type: 'text', placeholder: '1038970224050962582' },
+  },
+  {
     id: 'lyrics.textSize',
     title: 'preferences.lyrics.textSize.title',
     description: 'preferences.lyrics.textSize.description',

@@ -585,6 +585,30 @@ export class StreamResolution {
     });
   }
 
+  /**
+   * Abort an in-flight resolution without resolving another track (e.g. the
+   * user paused while a slow provider was still being queried).
+   */
+  cancelActive = (itemId?: string): void => {
+    if (itemId && this.activeItemId && this.activeItemId !== itemId) {
+      return;
+    }
+    const controller = this.activeController;
+    const activeId = this.activeItemId;
+    this.activeController = null;
+    this.activeItemId = null;
+    controller?.abort();
+    if (!activeId) {
+      return;
+    }
+    const item = useQueueStore.getState().getItemById(activeId);
+    if (item?.status === 'loading') {
+      useQueueStore.getState().updateItemState(activeId, {
+        status: undefined,
+      });
+    }
+  };
+
   private supersedeActiveResolution(itemId: string): AbortSignal {
     const previousController = this.activeController;
     const previousItemId = this.activeItemId;

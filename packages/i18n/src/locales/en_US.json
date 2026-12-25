@@ -288,7 +288,10 @@
       "failedToLoadSimilarArtists": "Failed to load similar artists.",
       "failedToLoadSocialStats": "Failed to load artist stats.",
       "failedToLoadPlaylists": "Failed to load playlists."
-    }
+    },
+    "unavailableTitle": "Artist unavailable",
+    "unavailableDescription": "This artist came from a source that is not a metadata provider. Search for the artist name instead.",
+    "searchAgain": "Search again"
   },
   "album": {
     "title": "Album",
@@ -674,6 +677,10 @@
         "enabled": {
           "title": "Discord Rich Presence",
           "description": "Show what you're listening to on your Discord profile."
+        },
+        "applicationId": {
+          "title": "Discord application ID",
+          "description": "Numeric application ID used for Discord Rich Presence. The host owns this value; plugins cannot override it."
         }
       }
     },

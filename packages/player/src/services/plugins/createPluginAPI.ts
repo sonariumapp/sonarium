@@ -1,6 +1,7 @@
 import { NuclearPluginAPI } from '@nuclearplayer/plugin-sdk';
 
 import { dashboardHost } from '../../services/dashboardHost';
+import { createPluginDiscordPresenceHost } from '../../services/discordPresenceHost';
 import { discoveryHost } from '../../services/discoveryHost';
 import { eventBus } from '../../services/eventBus';
 import { favoritesHost } from '../../services/favoritesHost';
@@ -75,6 +76,12 @@ export const createPluginAPI = (
     lyricsHost,
     navigationHost,
     historyHost: guardHost(historyHost, pluginId, capabilities, 'history'),
+    discordPresenceHost: guardHost(
+      createPluginDiscordPresenceHost(pluginId),
+      pluginId,
+      capabilities,
+      'discord-presence',
+    ),
     viewsHost: createViewsHost(pluginId, displayName, () => api),
     widgetRegistry,
     pluginId,

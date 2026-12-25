@@ -3,6 +3,8 @@ import { useCallback } from 'react';
 
 import type { AttributedResult } from '@nuclearplayer/plugin-sdk';
 
+import { isRegisteredMetadataProvider } from '../../../utils/metadataNavigation';
+
 type EntityType = 'artist' | 'album';
 
 type EntityInfo = {
@@ -23,7 +25,10 @@ export const useNavigateToEntity = () => {
       result: AttributedResult<T>,
       entityType: EntityType,
     ) => {
-      if (result.metadataProviderId) {
+      if (
+        result.metadataProviderId &&
+        isRegisteredMetadataProvider(result.metadataProviderId)
+      ) {
         if (entityType === 'artist') {
           void navigate({
             to: '/artist/$providerId/$artistId',

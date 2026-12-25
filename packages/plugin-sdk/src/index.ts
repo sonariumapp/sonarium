@@ -1,6 +1,7 @@
 export { NuclearPluginAPI, NuclearAPI } from './api';
 export { DashboardAPI } from './api/dashboard';
 export { DiscoveryAPI } from './api/discovery';
+export { DiscordPresenceAPI } from './api/discordPresence';
 export { EventsAPI } from './api/events';
 export { FavoritesAPI } from './api/favorites';
 export { HistoryAPI } from './api/history';
@@ -39,6 +40,7 @@ export * from './types/history';
 export * from './types/playback';
 export * from './types/playlists';
 export * from './types/dashboard';
+export * from './types/discordPresence';
 export * from './types/lyrics';
 export * from './types/navigation';
 export * from './types/discovery';

@@ -683,8 +683,15 @@ class SonariumMediaService : MediaSessionService() {
       } else {
         mirrorPositionMs = positionNow()
         mirrorPositionSetAt = SystemClock.elapsedRealtime()
-        mirrorPlaying = playWhenReady
-        invalidateState()
+        // A play request from the media session only asks JS to resolve and
+        // start a source. Do not publish PLAYING (or advance the stale
+        // position) until the native/JS bridge confirms real playback;
+        // otherwise a failed stream leaves the session claiming to play in
+        // silence.
+        if (!playWhenReady) {
+          mirrorPlaying = false
+          invalidateState()
+        }
         dispatch(if (playWhenReady) "play" else "pause")
       }
       return Futures.immediateFuture(null)
@@ -1039,10 +1046,22 @@ class SonariumMediaService : MediaSessionService() {
               )
               return
             }
+            val causes = generateSequence(error as Throwable?) { it.cause }.toList()
+            val detail = causes
+              .mapNotNull { it.message?.trim() }
+              .firstOrNull {
+                it.contains("Response code", ignoreCase = true) ||
+                  it.contains("HTTP", ignoreCase = true)
+              }
+            val message =
+              listOfNotNull(error.message?.takeIf { it.isNotBlank() }, detail)
+                .distinct()
+                .joinToString(": ")
+                .ifBlank { error.errorCodeName }
             emit(
               "error",
-              "code" to (error.errorCodeName),
-              "message" to (error.message ?: "Native playback failed"),
+              "code" to error.errorCodeName,
+              "message" to message,
             )
             syncMirrorFromNative()
           }
@@ -1737,7 +1756,40 @@ class SonariumMediaService : MediaSessionService() {
     nativeLimiter = null
   }
 
+  private fun isAllowedNativePlaybackUrl(raw: String): Boolean {
+    val uri = android.net.Uri.parse(raw)
+    if (uri.userInfo != null) return false
+    when (uri.scheme?.lowercase()) {
+      "http" -> {
+        val host = uri.host?.lowercase()
+        if (host != "127.0.0.1" && host != "localhost") return false
+        val port = uri.port
+        if (port !in 9100..9109) return false
+        val path = uri.path ?: return false
+        return path.startsWith("/stream/") ||
+          path.startsWith("/local/") ||
+          path.startsWith("/media/")
+      }
+      "https" -> {
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return false
+        if (host == "localhost" || host == "127.0.0.1" || host == "::1") {
+          return false
+        }
+        return try {
+          java.net.InetAddress.getAllByName(host).all { !isPrivateAddress(it) }
+        } catch (_: Exception) {
+          false
+        }
+      }
+      else -> return false
+    }
+  }
+
   private fun setNativeSource(url: String, startPositionMs: Long) {
+    if (!isAllowedNativePlaybackUrl(url)) {
+      Log.w("SonariumMediaService", "Rejected unsupported native playback URL")
+      return
+    }
     val exo = nativePlayer ?: return
     nativeMode = true
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(url)
@@ -1870,7 +1922,7 @@ class SonariumMediaService : MediaSessionService() {
         for (i in 0 until array.length()) {
           val obj = array.optJSONObject(i) ?: continue
           val url = obj.optString("url").trim()
-          if (url.isEmpty()) continue
+          if (url.isEmpty() || !isAllowedNativePlaybackUrl(url)) continue
           val id = obj.optString("id").trim().ifEmpty { "$MEDIA_ID-queue-$i" }
           if (!seen.add(id)) continue
           add(
@@ -1922,6 +1974,15 @@ class SonariumMediaService : MediaSessionService() {
     nativePlayer?.pause()
     nativePlayer?.clearMediaItems()
     stopTicking()
+    // Do not leave a stale item and extrapolating PLAYING state behind after
+    // the source is cleared; the next real source/track update repopulates
+    // this through updateFromNative.
+    mirrorPlaying = false
+    mirrorPositionMs = 0
+    mirrorDurationMs = 0
+    mirrorPositionSetAt = SystemClock.elapsedRealtime()
+    current = null
+    metadataState = null
     refreshSnapshot()
     player.refresh()
   }
@@ -2358,6 +2419,10 @@ class SonariumMediaService : MediaSessionService() {
       val a = bytes[0].toInt() and 0xff
       val b = bytes[1].toInt() and 0xff
       val c = bytes[2].toInt() and 0xff
+      val first = bytes[0].toInt() and 0xff
+      if ((first and 0xfe) == 0xfc) return true // unique local fc00::/7
+      if (first == 0xfe && (bytes[1].toInt() and 0xc0) == 0x80) return true
+      if (first == 0xff) return true
       if (a == 100 && (b and 0xc0) == 64) return true
       if (a == 198 && (b == 18 || b == 19)) return true
       if (a == 192 && b == 0 && c == 0) return true

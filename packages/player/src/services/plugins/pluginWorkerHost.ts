@@ -3,6 +3,7 @@ import type {
   ProviderDescriptor,
 } from '@nuclearplayer/plugin-sdk';
 
+import { releaseDiscordPresenceOwner } from '../discordPresenceHost';
 import { Logger } from '../logger';
 import {
   deserializePluginError,
@@ -208,6 +209,7 @@ export class PluginWorkerHost {
       }
     }
     this.registeredProviders.clear();
+    releaseDiscordPresenceOwner(this.pluginId);
 
     const worker = this.worker;
     this.worker = undefined;

@@ -271,7 +271,10 @@
       "failedToLoadSimilarArtists": "Не удалось загрузить похожих исполнителей.",
       "failedToLoadSocialStats": "Не удалось загрузить статистику исполнителя.",
       "failedToLoadPlaylists": "Не удалось загрузить плейлисты."
-    }
+    },
+    "unavailableTitle": "Исполнитель недоступен",
+    "unavailableDescription": "Этот исполнитель получен из источника, который не является поставщиком метаданных. Найдите имя исполнителя.",
+    "searchAgain": "Искать снова"
   },
   "album": {
     "title": "Альбом",
@@ -619,6 +622,10 @@
         "enabled": {
           "title": "Discord Rich Presence",
           "description": "Показывает в профиле Discord, что вы слушаете."
+        },
+        "applicationId": {
+          "title": "ID приложения Discord",
+          "description": "Числовой идентификатор приложения для Discord Rich Presence. Значением управляет хост; плагины не могут его переопределить."
         }
       }
     },

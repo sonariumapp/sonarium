@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderMap, Response, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, Response, StatusCode};
 use axum::routing::get;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use futures::StreamExt;
 use reqwest::Client;
 use serde::Deserialize;
 use std::time::Duration;
@@ -191,6 +192,220 @@ fn validate_stream_target(target_url: &reqwest::Url) -> Result<(), String> {
     crate::net::validate_http_url(target_url, false)
 }
 
+const UPSTREAM_CHUNK_BYTES: u64 = 256 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClientRange {
+    Start { start: u64, end: Option<u64> },
+}
+
+fn parse_client_range(value: &HeaderValue) -> Option<ClientRange> {
+    let text = value.to_str().ok()?.trim();
+    let spec = text.strip_prefix("bytes=")?;
+    if spec.contains(',') {
+        return None;
+    }
+    let (start_raw, end_raw) = spec.split_once('-')?;
+    let start_raw = start_raw.trim();
+    let end_raw = end_raw.trim();
+    if start_raw.is_empty() {
+        return None;
+    }
+    let start = start_raw.parse::<u64>().ok()?;
+    if end_raw.is_empty() {
+        return Some(ClientRange::Start { start, end: None });
+    }
+    let end = end_raw.parse::<u64>().ok()?;
+    if end < start {
+        return None;
+    }
+    Some(ClientRange::Start {
+        start,
+        end: Some(end),
+    })
+}
+
+fn content_range_total(headers: &HeaderMap) -> Option<u64> {
+    let value = headers.get(header::CONTENT_RANGE)?.to_str().ok()?;
+    value.rsplit('/').next()?.trim().parse::<u64>().ok()
+}
+
+fn total_size_from_url(url: &str) -> Option<u64> {
+    reqwest::Url::parse(url)
+        .ok()?
+        .query_pairs()
+        .find(|(key, _)| key == "clen")
+        .and_then(|(_, value)| value.parse::<u64>().ok())
+}
+
+async fn fetch_upstream_chunk(
+    client: &Client,
+    url: &str,
+    user_agent: &'static str,
+    start: u64,
+    end: u64,
+) -> Result<(Bytes, Option<u64>), String> {
+    let response = client
+        .get(url)
+        .header(header::USER_AGENT, user_agent)
+        .header(header::RANGE, format!("bytes={start}-{end}"))
+        .send()
+        .await
+        .map_err(|error| error.without_url().to_string())?;
+    let status = response.status();
+    if status != reqwest::StatusCode::PARTIAL_CONTENT
+        && status != reqwest::StatusCode::OK
+    {
+        return Err(format!("chunk request returned {status}"));
+    }
+    let total = content_range_total(response.headers());
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|error| error.without_url().to_string())?;
+    Ok((bytes, total))
+}
+
+/// Some googlevideo responses (e.g. with `rqh=1`) accept tiny Range probes
+/// but reject open-ended or large playback requests with 403. Fetch bounded
+/// chunks and stitch them into one response, translating the player's Range
+/// header into the matching response status and headers.
+async fn chunked_range_response(
+    client: &Client,
+    url: &str,
+    initial_range: &Option<HeaderValue>,
+    request_headers: &HeaderMap,
+) -> Option<Response<Body>> {
+    let requested = match initial_range {
+        None => None,
+        Some(value) => Some(parse_client_range(value)?),
+    };
+    let start = match requested {
+        Some(ClientRange::Start { start, .. }) => start,
+        None => 0,
+    };
+    let user_agent = user_agent_for_url(url);
+    let first_end = start.saturating_add(UPSTREAM_CHUNK_BYTES - 1);
+    let first_response = client
+        .get(url)
+        .header(header::USER_AGENT, user_agent)
+        .header(header::RANGE, format!("bytes={start}-{first_end}"))
+        .send()
+        .await
+        .ok()?;
+    let first_status = first_response.status();
+    if first_status != reqwest::StatusCode::PARTIAL_CONTENT
+        && first_status != reqwest::StatusCode::OK
+    {
+        log::debug!(
+            "[StreamServer] Chunked fallback rejected: {first_status}"
+        );
+        return None;
+    }
+    let total = content_range_total(first_response.headers())
+        .or_else(|| total_size_from_url(url))?;
+    let content_type = first_response.headers().get(header::CONTENT_TYPE).cloned();
+    let mut first_bytes = first_response.bytes().await.ok()?;
+    if total == 0 || start >= total {
+        return Some(error_response(
+            StatusCode::RANGE_NOT_SATISFIABLE,
+            "Requested range not satisfiable".to_string(),
+            request_headers,
+        ));
+    }
+
+    let requested_end = match requested {
+        Some(ClientRange::Start { end: Some(end), .. }) => end.min(total - 1),
+        _ => total - 1,
+    };
+    if requested_end < start {
+        return Some(error_response(
+            StatusCode::RANGE_NOT_SATISFIABLE,
+            "Requested range not satisfiable".to_string(),
+            request_headers,
+        ));
+    }
+    let wanted_len = requested_end - start + 1;
+    if first_bytes.len() as u64 > wanted_len {
+        first_bytes.truncate(wanted_len as usize);
+    }
+    let first_len = first_bytes.len() as u64;
+    if first_len == 0 {
+        return None;
+    }
+    let next_start = start + first_len;
+    let tail_end = requested_end;
+    let content_length = wanted_len;
+
+    let first_stream = futures::stream::once(async move {
+        Ok::<Bytes, std::io::Error>(first_bytes)
+    });
+    let tail_client = client.clone();
+    let tail_url = url.to_string();
+    let tail = futures::stream::unfold(
+        (next_start, tail_end),
+        move |(position, end)| {
+            let client = tail_client.clone();
+            let url = tail_url.clone();
+            async move {
+                if position > end {
+                    return None;
+                }
+                let chunk_end =
+                    position.saturating_add(UPSTREAM_CHUNK_BYTES - 1).min(end);
+                match fetch_upstream_chunk(&client, &url, user_agent, position, chunk_end).await {
+                    Ok((bytes, _)) if bytes.is_empty() => None,
+                    Ok((bytes, _)) => {
+                        let next = position + bytes.len() as u64;
+                        Some((Ok::<Bytes, std::io::Error>(bytes), (next, end)))
+                    }
+                    Err(message) => {
+                        log::warn!("[StreamServer] Chunked stream interrupted: {message}");
+                        Some((
+                            Err(std::io::Error::new(
+                                std::io::ErrorKind::Other,
+                                message,
+                            )),
+                            (end.saturating_add(1), end),
+                        ))
+                    }
+                }
+            }
+        },
+    );
+
+    let body = Body::from_stream(first_stream.chain(tail));
+    let has_range = requested.is_some();
+    let status = if has_range {
+        StatusCode::PARTIAL_CONTENT
+    } else {
+        StatusCode::OK
+    };
+    let mut response = Response::builder().status(status).body(body).ok()?;
+    let headers = response.headers_mut();
+    if let Some(value) = content_type {
+        headers.insert(header::CONTENT_TYPE, value);
+    } else {
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/octet-stream"),
+        );
+    }
+    headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    if let Ok(value) = HeaderValue::from_str(&content_length.to_string()) {
+        headers.insert(header::CONTENT_LENGTH, value);
+    }
+    if has_range {
+        if let Ok(value) =
+            HeaderValue::from_str(&format!("bytes {start}-{requested_end}/{total}"))
+        {
+            headers.insert(header::CONTENT_RANGE, value);
+        }
+    }
+    cors_headers(headers, request_headers);
+    Some(response)
+}
+
 async fn proxy_stream(
     State(ctx): State<ServerContext>,
     Path(encoded_url): Path<String>,
@@ -237,11 +452,13 @@ async fn proxy_stream(
         headers.get(header::RANGE)
     );
 
+    let initial_range = headers.get(header::RANGE).cloned();
     let mut upstream_request = client
         .get(&url)
         .header(header::USER_AGENT, user_agent_for_url(&url));
-    if let Some(range_value) = headers.get(header::RANGE) {
-        upstream_request = upstream_request.header(header::RANGE, range_value);
+    if let Some(range_value) = &initial_range {
+        upstream_request =
+            upstream_request.header(header::RANGE, range_value.clone());
     }
 
     let upstream_response = match upstream_request.send().await {
@@ -257,10 +474,22 @@ async fn proxy_stream(
         }
     };
 
+    let client = &ctx.client;
     let upstream_status = upstream_response.status();
     if !upstream_status.is_success() && upstream_status != StatusCode::PARTIAL_CONTENT {
+        if upstream_status == StatusCode::FORBIDDEN {
+            // Some googlevideo responses (notably with rqh=1) accept tiny
+            // Range probes but reject larger/open-ended or range-less
+            // playback requests. Re-request the media in bounded chunks and
+            // stitch them into one response for the player.
+            if let Some(chunked) =
+                chunked_range_response(client, &url, &initial_range, &headers).await
+            {
+                return chunked;
+            }
+        }
         let host = target_url.host_str().unwrap_or("<unknown>");
-        let client = target_url
+        let diagnostic_client = target_url
             .query_pairs()
             .find(|(key, _)| key == "c")
             .map(|(_, value)| value.into_owned())
@@ -271,7 +500,7 @@ async fn proxy_stream(
             .map(|(_, value)| value.into_owned())
             .unwrap_or_default();
         log::error!(
-            "[StreamServer] Streaming service returned: {upstream_status} host={host} c={client} expire={expire} ua={} range={:?}",
+            "[StreamServer] Streaming service returned: {upstream_status} host={host} c={diagnostic_client} expire={expire} ua={} range={:?}",
             user_agent_for_url(&url),
             headers.get(header::RANGE)
         );

@@ -26,8 +26,8 @@ const inputVariants = cva(
           'surface-background text-foreground placeholder:text-foreground/60',
       },
       size: {
-        sm: 'h-9 text-sm',
-        default: 'h-10',
+        sm: 'h-9 text-sm max-md:h-11',
+        default: 'h-10 max-md:h-11',
         lg: 'h-11 text-lg',
       },
       state: {

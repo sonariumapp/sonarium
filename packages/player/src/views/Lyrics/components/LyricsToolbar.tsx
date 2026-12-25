@@ -52,10 +52,11 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
   const isSynced = !isNil(selectedType) && isSyncedLyricsType(selectedType);
 
   return (
-    <div className="flex h-14 shrink-0 items-center gap-1.5 px-10">
+    <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1.5 px-4 py-2 md:px-10 md:py-0">
       {!isEmpty(sources) && (
         <LyricsSourcePicker
           data-testid="lyrics-source-picker"
+          className="w-auto min-w-0 flex-1 md:w-56 md:flex-none"
           sources={sources}
           value={selectedResult?.providerId ?? ''}
           onValueChange={onSelectProvider}
@@ -69,6 +70,7 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
       {canTranslate && (
         <Button
           data-testid="lyrics-translate-button"
+          className="shrink-0"
           variant="secondary"
           size="icon-sm"
           aria-label={isTranslated ? t('showOriginal') : t('translate')}
@@ -84,9 +86,10 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
           )}
         </Button>
       )}
-      <span className="flex-1" />
+      <span className="hidden flex-1 md:block" />
       {!isEmpty(sources) && !isNil(textSize) && (
         <Stepper
+          className="shrink-0"
           decrementIcon={<AArrowDownIcon size={15} />}
           incrementIcon={<AArrowUpIcon size={15} />}
           onDecrement={() => setTextSize(textSize - 1)}
@@ -100,7 +103,7 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
         />
       )}
       {isSynced && (
-        <label className="flex items-center gap-2 px-2 text-sm font-bold">
+        <label className="flex shrink-0 items-center gap-1.5 px-1 text-sm font-bold md:gap-2 md:px-2">
           {t('autoScroll')}
           <Toggle
             label={t('autoScroll')}
@@ -112,6 +115,7 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
       {isSynced && (
         <Stepper
           data-testid="lyrics-offset-controls"
+          className="shrink-0"
           value={formatLyricsOffset(t, offsetMs)}
           decrementIcon={<MinusIcon size={14} />}
           incrementIcon={<PlusIcon size={14} />}

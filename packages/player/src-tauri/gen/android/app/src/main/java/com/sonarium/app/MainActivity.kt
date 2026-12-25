@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -218,7 +219,24 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     appWebView = webView
-    webView.settings.mediaPlaybackRequiresUserGesture = false
+    webView.settings.apply {
+      mediaPlaybackRequiresUserGesture = false
+      allowFileAccess = false
+      allowContentAccess = false
+      javaScriptCanOpenWindowsAutomatically = false
+      setSupportMultipleWindows(false)
+      @Suppress("DEPRECATION")
+      setAllowFileAccessFromFileURLs(false)
+      @Suppress("DEPRECATION")
+      setAllowUniversalAccessFromFileURLs(false)
+      setGeolocationEnabled(false)
+      databaseEnabled = false
+      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+      safeBrowsingEnabled = true
+    }
+    if (!BuildConfig.DEBUG) {
+      WebView.setWebContentsDebuggingEnabled(false)
+    }
     webView.addJavascriptInterface(
       SonariumAndroidBridge(
         applicationContext,
