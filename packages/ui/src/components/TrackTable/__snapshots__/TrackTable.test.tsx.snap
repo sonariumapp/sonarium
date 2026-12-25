@@ -154,16 +154,6 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
-                role="columnheader"
-              >
-                <span
-                  class="flex items-center"
-                >
-                  Artist
-                </span>
-              </th>
-              <th
                 class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
@@ -171,6 +161,16 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex items-center"
                 >
                   Title
+                </span>
+              </th>
+              <th
+                class="px-2 text-start cursor-pointer"
+                role="columnheader"
+              >
+                <span
+                  class="flex items-center"
+                >
+                  Artist
                 </span>
               </th>
               <th
@@ -226,15 +226,6 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -254,6 +245,15 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -305,15 +305,6 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -333,6 +324,15 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -384,15 +384,6 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -412,6 +403,15 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -595,16 +595,6 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
-                role="columnheader"
-              >
-                <span
-                  class="flex items-center"
-                >
-                  Artist
-                </span>
-              </th>
-              <th
                 class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
@@ -612,6 +602,16 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex items-center"
                 >
                   Title
+                </span>
+              </th>
+              <th
+                class="px-2 text-start cursor-pointer"
+                role="columnheader"
+              >
+                <span
+                  class="flex items-center"
+                >
+                  Artist
                 </span>
               </th>
               <th
@@ -667,15 +667,6 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -695,6 +686,15 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -746,15 +746,6 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -774,6 +765,15 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -825,15 +825,6 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -853,6 +844,15 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -904,15 +904,6 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -932,6 +923,15 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -983,15 +983,6 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -1011,6 +1002,15 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -1211,16 +1211,6 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
-                role="columnheader"
-              >
-                <span
-                  class="flex items-center"
-                >
-                  Artist
-                </span>
-              </th>
-              <th
                 class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
@@ -1228,6 +1218,16 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex items-center"
                 >
                   Title
+                </span>
+              </th>
+              <th
+                class="px-2 text-start cursor-pointer"
+                role="columnheader"
+              >
+                <span
+                  class="flex items-center"
+                >
+                  Artist
                 </span>
               </th>
               <th
@@ -1283,15 +1283,6 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -1311,6 +1302,15 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -1362,15 +1362,6 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -1390,6 +1381,15 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -1441,15 +1441,6 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -1469,6 +1460,15 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -1520,15 +1520,6 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -1548,6 +1539,15 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -1599,15 +1599,6 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -1627,6 +1618,15 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -1813,16 +1813,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </span>
                 </th>
                 <th
-                  class="px-2 text-start cursor-pointer"
-                  role="columnheader"
-                >
-                  <span
-                    class="flex items-center"
-                  >
-                    Artist
-                  </span>
-                </th>
-                <th
                   class="px-2 text-start w-[40%] cursor-pointer"
                   role="columnheader"
                 >
@@ -1830,6 +1820,16 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex items-center"
                   >
                     Title
+                  </span>
+                </th>
+                <th
+                  class="px-2 text-start cursor-pointer"
+                  role="columnheader"
+                >
+                  <span
+                    class="flex items-center"
+                  >
+                    Artist
                   </span>
                 </th>
                 <th
@@ -1885,15 +1885,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -1913,6 +1904,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -1964,15 +1964,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -1992,6 +1983,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2043,15 +2043,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2071,6 +2062,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2122,15 +2122,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2150,6 +2141,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2201,15 +2201,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2229,6 +2220,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2280,15 +2280,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2308,6 +2299,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2359,15 +2359,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2387,6 +2378,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2438,15 +2438,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2466,6 +2457,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2517,15 +2517,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2545,6 +2536,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2596,15 +2596,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2624,6 +2615,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2675,15 +2675,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2703,6 +2694,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2754,15 +2754,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2782,6 +2773,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2833,15 +2833,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2861,6 +2852,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2912,15 +2912,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -2940,6 +2931,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -2991,15 +2991,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -3019,6 +3010,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -3070,15 +3070,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -3098,6 +3089,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -3149,15 +3149,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -3177,6 +3168,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -3228,15 +3228,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -3256,6 +3247,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -3307,15 +3307,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -3335,6 +3326,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -3386,15 +3386,6 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </div>
                 </td>
                 <td
-                  class="cursor-default truncate px-2"
-                >
-                  <div
-                    class="truncate"
-                  >
-                    Frank Zappa
-                  </div>
-                </td>
-                <td
                   class="truncate px-2"
                 >
                   <div
@@ -3414,6 +3405,15 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Frank Zappa
                       </div>
                     </button>
+                  </div>
+                </td>
+                <td
+                  class="cursor-default truncate px-2"
+                >
+                  <div
+                    class="truncate"
+                  >
+                    Frank Zappa
                   </div>
                 </td>
                 <td
@@ -3661,16 +3661,6 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
-                role="columnheader"
-              >
-                <span
-                  class="flex items-center"
-                >
-                  Artist
-                </span>
-              </th>
-              <th
                 class="px-2 text-start w-[40%] cursor-pointer"
                 role="columnheader"
               >
@@ -3678,6 +3668,16 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex items-center"
                 >
                   Title
+                </span>
+              </th>
+              <th
+                class="px-2 text-start cursor-pointer"
+                role="columnheader"
+              >
+                <span
+                  class="flex items-center"
+                >
+                  Artist
                 </span>
               </th>
               <th
@@ -3733,15 +3733,6 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -3761,6 +3752,15 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -3812,15 +3812,6 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -3840,6 +3831,15 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td
@@ -3891,15 +3891,6 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </div>
               </td>
               <td
-                class="cursor-default truncate px-2"
-              >
-                <div
-                  class="truncate"
-                >
-                  Frank Zappa
-                </div>
-              </td>
-              <td
                 class="truncate px-2"
               >
                 <div
@@ -3919,6 +3910,15 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       Frank Zappa
                     </div>
                   </button>
+                </div>
+              </td>
+              <td
+                class="cursor-default truncate px-2"
+              >
+                <div
+                  class="truncate"
+                >
+                  Frank Zappa
                 </div>
               </td>
               <td

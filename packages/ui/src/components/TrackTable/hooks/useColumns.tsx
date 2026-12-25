@@ -58,15 +58,6 @@ export function useColumns<T extends Track = Track>(
             enableSorting: false,
           },
         ),
-      !isMobile &&
-        columnHelper.accessor((track) => track.artists[0]?.name, {
-          id: 'artist',
-          enableSorting: true,
-          header: (context) => (
-            <TextHeader context={context}>{labels.headers.artist}</TextHeader>
-          ),
-          cell: TextCell,
-        }),
       columnHelper.accessor((track) => track.title, {
         id: 'title',
         enableSorting: true,
@@ -77,6 +68,15 @@ export function useColumns<T extends Track = Track>(
         ),
         cell: TitleCell,
       }),
+      !isMobile &&
+        columnHelper.accessor((track) => track.artists[0]?.name, {
+          id: 'artist',
+          enableSorting: true,
+          header: (context) => (
+            <TextHeader context={context}>{labels.headers.artist}</TextHeader>
+          ),
+          cell: TextCell,
+        }),
       !isMobile &&
         display?.displayAlbum &&
         columnHelper.accessor((track) => track.album?.title, {
