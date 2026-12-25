@@ -189,7 +189,7 @@ describe('Providers service', () => {
       expect(useProvidersStore.getState().active.metadata).toBe('ghost');
     });
 
-    it('forces streaming to the paired provider when the active metadata declares a pair', () => {
+    it('keeps an explicit streaming choice when active metadata declares a pair', () => {
       const paired = {
         id: 'meta-paired',
         kind: 'metadata',
@@ -201,6 +201,25 @@ describe('Providers service', () => {
       providersHost.register(createProvider('stream-b', 'streaming', 'B'));
       useProvidersStore.setState({
         active: { metadata: 'meta-paired', streaming: 'stream-b' },
+      });
+
+      providersHost.resolveActiveOnBootstrap();
+
+      expect(useProvidersStore.getState().active.streaming).toBe('stream-b');
+    });
+
+    it('pairs streaming when metadata declares a pair and no streaming is selected', () => {
+      const paired = {
+        id: 'meta-paired',
+        kind: 'metadata',
+        name: 'Paired Meta',
+        streamingProviderId: 'stream-a',
+      } as MetadataProvider;
+      providersHost.register(paired);
+      providersHost.register(createProvider('stream-a', 'streaming', 'A'));
+      providersHost.register(createProvider('stream-b', 'streaming', 'B'));
+      useProvidersStore.setState({
+        active: { metadata: 'meta-paired' },
       });
 
       providersHost.resolveActiveOnBootstrap();
