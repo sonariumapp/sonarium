@@ -190,7 +190,7 @@ internal object MonochromeChallenge {
             clearAttemptTimer();
             // Do not leave the progress bar spinning forever if the iframe
             // never reports a Turnstile state.
-            attemptTimer = setTimeout(failAttempt, 15000);
+            attemptTimer = setTimeout(failAttempt, 8000);
           };
           var startCheck = function () {
             clearAttemptTimer();
@@ -234,7 +234,7 @@ internal object MonochromeChallenge {
             setTimeout(function () {
               if (statusEl.textContent !== 'Verifying you are human…') return;
               setStatus('Still checking… This can take a few seconds.');
-            }, 8000);
+            }, 4000);
           });
         </script>
       </body>

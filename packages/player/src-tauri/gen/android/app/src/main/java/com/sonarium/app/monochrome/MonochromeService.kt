@@ -51,7 +51,7 @@ object MonochromeService {
 
   private const val API_ROOT = "https://apiv2.monochrome.st"
   private const val CATALOG_ROOT = "$API_ROOT/catalog"
-  private const val CHALLENGE_TIMEOUT_MS = 45_000L
+  private const val CHALLENGE_TIMEOUT_MS = 20_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
 
