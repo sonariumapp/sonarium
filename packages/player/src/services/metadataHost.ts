@@ -115,7 +115,12 @@ export const createMetadataHost = (): MetadataHost => {
       if (!provider) {
         throw new Error('No metadata provider available');
       }
-      if (!provider.artistMetadataCapabilities?.includes(capability)) {
+      // If capabilities are declared, enforce them. If undeclared, attempt the
+      // call so older/partial providers still work (the widget handles errors).
+      if (
+        provider.artistMetadataCapabilities &&
+        !provider.artistMetadataCapabilities.includes(capability)
+      ) {
         throw new MissingCapabilityError(capability, provider.name);
       }
       return (provider[method] as (id: string) => Promise<TResult>)!(entityId);

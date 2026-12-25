@@ -18,7 +18,10 @@ export const Artist: FC<ArtistProps> = () => {
     return providersHost.get<MetadataProvider>(providerId, 'metadata');
   }, [providerId]);
 
-  const capabilities = new Set(provider?.artistMetadataCapabilities ?? []);
+  const declared = provider?.artistMetadataCapabilities;
+  const capabilities = new Set(
+    declared ?? ARTIST_WIDGETS.map((widget) => widget.capability),
+  );
 
   const activeWidgets = ARTIST_WIDGETS.filter((widget) =>
     capabilities.has(widget.capability),
