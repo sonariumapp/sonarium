@@ -1072,16 +1072,6 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                                     </span>
                                   </th>
                                   <th
-                                    class="px-2 text-start cursor-pointer"
-                                    role="columnheader"
-                                  >
-                                    <span
-                                      class="flex items-center"
-                                    >
-                                      Artist
-                                    </span>
-                                  </th>
-                                  <th
                                     class="px-2 text-start w-[40%] cursor-pointer"
                                     role="columnheader"
                                   >
@@ -1089,6 +1079,16 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                                       class="flex items-center"
                                     >
                                       Title
+                                    </span>
+                                  </th>
+                                  <th
+                                    class="px-2 text-start cursor-pointer"
+                                    role="columnheader"
+                                  >
+                                    <span
+                                      class="flex items-center"
+                                    >
+                                      Artist
                                     </span>
                                   </th>
                                 </tr>
@@ -1144,15 +1144,6 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                                         loading="lazy"
                                         src="https://img/track.jpg"
                                       />
-                                    </div>
-                                  </td>
-                                  <td
-                                    class="cursor-default truncate px-2"
-                                  >
-                                    <div
-                                      class="truncate"
-                                    >
-                                      Test Artist
                                     </div>
                                   </td>
                                   <td
@@ -1248,6 +1239,15 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
                                           </svg>
                                         </button>
                                       </div>
+                                    </div>
+                                  </td>
+                                  <td
+                                    class="cursor-default truncate px-2"
+                                  >
+                                    <div
+                                      class="truncate"
+                                    >
+                                      Test Artist
                                     </div>
                                   </td>
                                 </tr>
@@ -3069,16 +3069,6 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                                     </span>
                                   </th>
                                   <th
-                                    class="px-2 text-start cursor-pointer"
-                                    role="columnheader"
-                                  >
-                                    <span
-                                      class="flex items-center"
-                                    >
-                                      Artist
-                                    </span>
-                                  </th>
-                                  <th
                                     class="px-2 text-start w-[40%] cursor-pointer"
                                     role="columnheader"
                                   >
@@ -3086,6 +3076,16 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                                       class="flex items-center"
                                     >
                                       Title
+                                    </span>
+                                  </th>
+                                  <th
+                                    class="px-2 text-start cursor-pointer"
+                                    role="columnheader"
+                                  >
+                                    <span
+                                      class="flex items-center"
+                                    >
+                                      Artist
                                     </span>
                                   </th>
                                 </tr>
@@ -3141,15 +3141,6 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                                         loading="lazy"
                                         src="https://img/track.jpg"
                                       />
-                                    </div>
-                                  </td>
-                                  <td
-                                    class="cursor-default truncate px-2"
-                                  >
-                                    <div
-                                      class="truncate"
-                                    >
-                                      Deadmau5
                                     </div>
                                   </td>
                                   <td
@@ -3245,6 +3236,15 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
                                           </svg>
                                         </button>
                                       </div>
+                                    </div>
+                                  </td>
+                                  <td
+                                    class="cursor-default truncate px-2"
+                                  >
+                                    <div
+                                      class="truncate"
+                                    >
+                                      Deadmau5
                                     </div>
                                   </td>
                                 </tr>

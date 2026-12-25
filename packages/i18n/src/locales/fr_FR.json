@@ -517,6 +517,16 @@
       "autoScroll": {
         "title": "Défilement automatique des paroles",
         "description": "Faire défiler les paroles synchronisées avec le morceau."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Serveur de traduction des paroles",
+          "description": "Adresse d’un serveur compatible LibreTranslate pour traduire les paroles. Aucun serveur n’est configuré par défaut. Les paroles sont envoyées à cette adresse lors de la traduction."
+        },
+        "apiKey": {
+          "title": "Clé API de traduction des paroles",
+          "description": "Clé API facultative pour les serveurs de traduction qui en exigent une. Stockée uniquement sur cet appareil."
+        }
       }
     },
     "playback": {
@@ -821,7 +831,25 @@
       "lineSynced": "Synchronisées ligne par ligne",
       "plain": "Texte brut"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Traduire les paroles",
+    "showOriginal": "Afficher les paroles originales",
+    "translateNothing": "Rien à traduire dans ces paroles.",
+    "translateNoEndpoint": "Aucun serveur de traduction configuré",
+    "translateNoEndpointDescription": "Ajoutez l’adresse d’un serveur LibreTranslate dans Préférences → Intégrations pour traduire les paroles.",
+    "translateOffline": "La traduction des paroles est indisponible en mode hors ligne strict",
+    "translateOfflineDescription": "La traduction envoie les paroles à un serveur externe. Désactivez le mode hors ligne strict ou utilisez un serveur local.",
+    "translateError": "Impossible de traduire les paroles",
+    "translateErrors": {
+      "invalidEndpoint": "L’adresse du serveur de traduction est invalide.",
+      "auth": "Le serveur de traduction a refusé la clé API.",
+      "rateLimit": "Le serveur de traduction limite les requêtes. Réessayez plus tard.",
+      "unsupportedLanguage": "Le serveur de traduction ne prend pas en charge cette langue.",
+      "server": "Le serveur de traduction a renvoyé une erreur.",
+      "network": "Impossible de joindre le serveur de traduction. Vérifiez l’adresse et votre connexion.",
+      "empty": "Le serveur de traduction a renvoyé une traduction vide.",
+      "unknown": "Le serveur de traduction a renvoyé une réponse inattendue."
+    }
   },
   "logs": {
     "title": "Logs",

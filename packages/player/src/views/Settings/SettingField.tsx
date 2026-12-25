@@ -142,6 +142,10 @@ export const SettingField: FC<SettingFieldProps> = ({
         description={description}
         value={String(value ?? '')}
         setValue={(v) => setValue(v)}
+        placeholder={
+          (definition.widget as { placeholder?: string } | undefined)
+            ?.placeholder
+        }
         variant="password"
       />
     ),
@@ -151,6 +155,10 @@ export const SettingField: FC<SettingFieldProps> = ({
         description={description}
         value={String(value ?? '')}
         setValue={(v) => setValue(v)}
+        placeholder={
+          (definition.widget as { placeholder?: string } | undefined)
+            ?.placeholder
+        }
         variant="text"
       />
     ),

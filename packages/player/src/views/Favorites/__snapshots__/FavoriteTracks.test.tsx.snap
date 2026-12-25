@@ -308,16 +308,6 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                           </span>
                         </th>
                         <th
-                          class="px-2 text-start cursor-pointer"
-                          role="columnheader"
-                        >
-                          <span
-                            class="flex items-center"
-                          >
-                            Artist
-                          </span>
-                        </th>
-                        <th
                           class="px-2 text-start w-[40%] cursor-pointer"
                           role="columnheader"
                         >
@@ -325,6 +315,16 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                             class="flex items-center"
                           >
                             Title
+                          </span>
+                        </th>
+                        <th
+                          class="px-2 text-start cursor-pointer"
+                          role="columnheader"
+                        >
+                          <span
+                            class="flex items-center"
+                          >
+                            Artist
                           </span>
                         </th>
                       </tr>
@@ -379,15 +379,6 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                               decoding="async"
                               loading="lazy"
                             />
-                          </div>
-                        </td>
-                        <td
-                          class="cursor-default truncate px-2"
-                        >
-                          <div
-                            class="truncate"
-                          >
-                            Test Artist
                           </div>
                         </td>
                         <td
@@ -485,6 +476,15 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                             </div>
                           </div>
                         </td>
+                        <td
+                          class="cursor-default truncate px-2"
+                        >
+                          <div
+                            class="truncate"
+                          >
+                            Test Artist
+                          </div>
+                        </td>
                       </tr>
                       <tr
                         aria-describedby=""
@@ -535,15 +535,6 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                               decoding="async"
                               loading="lazy"
                             />
-                          </div>
-                        </td>
-                        <td
-                          class="cursor-default truncate px-2"
-                        >
-                          <div
-                            class="truncate"
-                          >
-                            Test Artist
                           </div>
                         </td>
                         <td
@@ -639,6 +630,15 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                                 </svg>
                               </button>
                             </div>
+                          </div>
+                        </td>
+                        <td
+                          class="cursor-default truncate px-2"
+                        >
+                          <div
+                            class="truncate"
+                          >
+                            Test Artist
                           </div>
                         </td>
                       </tr>

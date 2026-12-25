@@ -514,6 +514,16 @@
       "autoScroll": {
         "title": "歌詞の自動スクロール",
         "description": "曲に合わせて歌詞を同期スクロールします。"
+      },
+      "translation": {
+        "endpoint": {
+          "title": "歌詞翻訳サーバー",
+          "description": "歌詞の翻訳に使う LibreTranslate 互換サーバーのアドレスです。既定ではサーバーが設定されていません。翻訳時、歌詞はこのアドレスに送信されます。"
+        },
+        "apiKey": {
+          "title": "歌詞翻訳の API キー",
+          "description": "API キーが必要な翻訳サーバー用の任意のキーです。このデバイスにのみ保存されます。"
+        }
       }
     },
     "playback": {
@@ -818,7 +828,25 @@
       "lineSynced": "行同期",
       "plain": "プレーン"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} 秒"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} 秒",
+    "translate": "歌詞を翻訳",
+    "showOriginal": "元の歌詞を表示",
+    "translateNothing": "この歌詞には翻訳する内容がありません。",
+    "translateNoEndpoint": "翻訳サーバーが設定されていません",
+    "translateNoEndpointDescription": "歌詞を翻訳するには、設定 → 連携で LibreTranslate サーバーの URL を追加してください。",
+    "translateOffline": "厳格なオフラインモードでは歌詞を翻訳できません",
+    "translateOfflineDescription": "翻訳すると歌詞が外部サーバーに送信されます。厳格なオフラインモードをオフにするか、ローカルサーバーを使用してください。",
+    "translateError": "歌詞を翻訳できませんでした",
+    "translateErrors": {
+      "invalidEndpoint": "翻訳サーバーの URL が無効です。",
+      "auth": "翻訳サーバーが API キーを拒否しました。",
+      "rateLimit": "翻訳サーバーがリクエストを制限しています。しばらくしてからもう一度お試しください。",
+      "unsupportedLanguage": "翻訳サーバーはこの言語に対応していません。",
+      "server": "翻訳サーバーでエラーが発生しました。",
+      "network": "翻訳サーバーに接続できませんでした。URL と接続を確認してください。",
+      "empty": "翻訳サーバーから空の翻訳が返されました。",
+      "unknown": "翻訳サーバーから予期しない応答が返されました。"
+    }
   },
   "logs": {
     "title": "ログ",

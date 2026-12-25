@@ -1028,16 +1028,6 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                                 </span>
                               </th>
                               <th
-                                class="px-2 text-start cursor-pointer"
-                                role="columnheader"
-                              >
-                                <span
-                                  class="flex items-center"
-                                >
-                                  Artist
-                                </span>
-                              </th>
-                              <th
                                 class="px-2 text-start w-[40%] cursor-pointer"
                                 role="columnheader"
                               >
@@ -1045,6 +1035,16 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                                   class="flex items-center"
                                 >
                                   Title
+                                </span>
+                              </th>
+                              <th
+                                class="px-2 text-start cursor-pointer"
+                                role="columnheader"
+                              >
+                                <span
+                                  class="flex items-center"
+                                >
+                                  Artist
                                 </span>
                               </th>
                             </tr>
@@ -1087,15 +1087,6 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                                     />
                                   </svg>
                                 </button>
-                              </td>
-                              <td
-                                class="cursor-default truncate px-2"
-                              >
-                                <div
-                                  class="truncate"
-                                >
-                                  John Butler
-                                </div>
                               </td>
                               <td
                                 class="truncate px-2"
@@ -1192,6 +1183,15 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                                   </div>
                                 </div>
                               </td>
+                              <td
+                                class="cursor-default truncate px-2"
+                              >
+                                <div
+                                  class="truncate"
+                                >
+                                  John Butler
+                                </div>
+                              </td>
                             </tr>
                             <tr
                               aria-describedby=""
@@ -1230,15 +1230,6 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                                     />
                                   </svg>
                                 </button>
-                              </td>
-                              <td
-                                class="cursor-default truncate px-2"
-                              >
-                                <div
-                                  class="truncate"
-                                >
-                                  John Butler
-                                </div>
                               </td>
                               <td
                                 class="truncate px-2"
@@ -1333,6 +1324,15 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
                                       </svg>
                                     </button>
                                   </div>
+                                </div>
+                              </td>
+                              <td
+                                class="cursor-default truncate px-2"
+                              >
+                                <div
+                                  class="truncate"
+                                >
+                                  John Butler
                                 </div>
                               </td>
                             </tr>
@@ -2573,6 +2573,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
                     <li
                       class="border-border bg-muted flex items-center gap-3 border-b-(length:--border-width) last:border-b-0"
                       data-testid="track-row"
+                      style="content-visibility: auto; contain-intrinsic-size: 1px 48px;"
                     >
                       <span
                         aria-hidden="true"
@@ -2639,6 +2640,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
                     <li
                       class="border-border bg-muted flex items-center gap-3 border-b-(length:--border-width) last:border-b-0"
                       data-testid="track-row"
+                      style="content-visibility: auto; contain-intrinsic-size: 1px 48px;"
                     >
                       <span
                         aria-hidden="true"

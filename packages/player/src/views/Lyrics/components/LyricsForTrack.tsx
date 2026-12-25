@@ -1,7 +1,7 @@
 import find from 'lodash-es/find';
 import head from 'lodash-es/head';
 import isNil from 'lodash-es/isNil';
-import { FC, useRef, useState } from 'react';
+import { FC, useMemo, useRef, useState } from 'react';
 
 import type { QueueItem } from '@nuclearplayer/model';
 import { cn, ScrollableArea } from '@nuclearplayer/ui';
@@ -10,6 +10,7 @@ import { useCoreSetting } from '../../../hooks/useCoreSetting';
 import { useLyricsOffset } from '../../../hooks/useLyricsOffset';
 import { useProviders } from '../../../hooks/useProviders';
 import { useLyrics } from '../hooks/useLyrics';
+import { useLyricsTranslation } from '../hooks/useLyricsTranslation';
 import { LyricsContent } from './LyricsContent';
 import { LyricsToolbar } from './LyricsToolbar';
 
@@ -26,6 +27,19 @@ export const LyricsForTrack: FC<LyricsForTrackProps> = ({ currentItem }) => {
     find(results, { providerId: selectedProviderId }) ?? head(results);
   const [textSize] = useCoreSetting<number>('lyrics.textSize');
   const { offsetMs, showEarlier, showLater } = useLyricsOffset();
+  const {
+    canTranslate,
+    isTranslating,
+    isTranslated,
+    toggleTranslation,
+    translatedLyrics,
+  } = useLyricsTranslation(selectedResult);
+  const displayedResult = useMemo(() => {
+    if (!selectedResult || !translatedLyrics) {
+      return selectedResult;
+    }
+    return { ...selectedResult, lyrics: translatedLyrics };
+  }, [selectedResult, translatedLyrics]);
 
   return (
     <>
@@ -36,6 +50,12 @@ export const LyricsForTrack: FC<LyricsForTrackProps> = ({ currentItem }) => {
         offsetMs={offsetMs}
         onShowEarlier={showEarlier}
         onShowLater={showLater}
+        canTranslate={canTranslate}
+        isTranslating={isTranslating}
+        isTranslated={isTranslated}
+        onToggleTranslation={() => {
+          void toggleTranslation();
+        }}
       />
       <ScrollableArea
         data-testid="lyrics-scroll-area"
@@ -47,7 +67,7 @@ export const LyricsForTrack: FC<LyricsForTrackProps> = ({ currentItem }) => {
           currentItem={currentItem}
           providers={providers}
           isLoading={isLoading}
-          result={selectedResult}
+          result={displayedResult}
           offsetMs={offsetMs}
           viewportRef={viewportRef}
           textSizeClass={cn(

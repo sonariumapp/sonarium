@@ -7,6 +7,7 @@ type Props = {
   description?: string;
   value: string | undefined;
   setValue: (v: string) => void;
+  placeholder?: string;
   variant?: 'text' | 'password';
 };
 
@@ -15,6 +16,7 @@ export const TextField: FC<Props> = ({
   description,
   value,
   setValue,
+  placeholder,
   variant = 'text',
 }) => (
   <Input
@@ -22,6 +24,7 @@ export const TextField: FC<Props> = ({
     label={label}
     description={description}
     value={value ?? ''}
+    placeholder={placeholder}
     onChange={(e) => setValue(e.target.value)}
   />
 );

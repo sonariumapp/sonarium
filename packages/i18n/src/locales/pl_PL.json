@@ -520,6 +520,16 @@
       "autoScroll": {
         "title": "Automatyczne przewijanie tekstów",
         "description": "Przewijaj zsynchronizowane teksty razem z utworem."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Serwer tłumaczenia tekstów",
+          "description": "Adres serwera zgodnego z LibreTranslate, używanego do tłumaczenia tekstów. Domyślnie nie skonfigurowano żadnego serwera. Podczas tłumaczenia tekst jest wysyłany na ten adres."
+        },
+        "apiKey": {
+          "title": "Klucz API do tłumaczenia tekstów",
+          "description": "Opcjonalny klucz API dla serwerów tłumaczeń, które go wymagają. Zapisywany tylko na tym urządzeniu."
+        }
       }
     },
     "playback": {
@@ -824,7 +834,25 @@
       "lineSynced": "Synchronizowane po wierszach",
       "plain": "Zwykły tekst"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Przetłumacz tekst",
+    "showOriginal": "Pokaż oryginalny tekst",
+    "translateNothing": "W tym tekście nie ma nic do przetłumaczenia.",
+    "translateNoEndpoint": "Nie skonfigurowano serwera tłumaczeń",
+    "translateNoEndpointDescription": "Aby tłumaczyć teksty, dodaj adres serwera LibreTranslate w Preferencje → Integracje.",
+    "translateOffline": "Tłumaczenie tekstów jest niedostępne w trybie ścisłego offline",
+    "translateOfflineDescription": "Tłumaczenie wysyła tekst na zewnętrzny serwer. Wyłącz tryb ścisłego offline lub użyj lokalnego serwera.",
+    "translateError": "Nie udało się przetłumaczyć tekstu",
+    "translateErrors": {
+      "invalidEndpoint": "Adres serwera tłumaczeń jest nieprawidłowy.",
+      "auth": "Serwer tłumaczeń odrzucił klucz API.",
+      "rateLimit": "Serwer tłumaczeń ogranicza liczbę żądań. Spróbuj ponownie później.",
+      "unsupportedLanguage": "Serwer tłumaczeń nie obsługuje tego języka.",
+      "server": "Serwer tłumaczeń zwrócił błąd.",
+      "network": "Nie można połączyć się z serwerem tłumaczeń. Sprawdź adres i połączenie.",
+      "empty": "Serwer tłumaczeń zwrócił puste tłumaczenie.",
+      "unknown": "Serwer tłumaczeń zwrócił nieoczekiwaną odpowiedź."
+    }
   },
   "logs": {
     "title": "Logi",

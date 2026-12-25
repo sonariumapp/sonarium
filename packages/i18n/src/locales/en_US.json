@@ -537,6 +537,16 @@
       "autoScroll": {
         "title": "Lyrics auto-scroll",
         "description": "Scroll synced lyrics along with the song."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Lyrics translation server",
+          "description": "LibreTranslate-compatible server address used to translate lyrics. No server is configured by default. Lyrics text is sent to this address when you translate."
+        },
+        "apiKey": {
+          "title": "Lyrics translation API key",
+          "description": "Optional API key for translation servers that require one. Stored on this device only."
+        }
       }
     },
     "playback": {
@@ -925,7 +935,25 @@
       "lineSynced": "Line synced",
       "plain": "Plain"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Translate lyrics",
+    "showOriginal": "Show original lyrics",
+    "translateNothing": "Nothing to translate in these lyrics.",
+    "translateNoEndpoint": "No translation server configured",
+    "translateNoEndpointDescription": "Add a LibreTranslate server URL in Preferences → Integrations to translate lyrics.",
+    "translateOffline": "Lyrics translation is unavailable in strict offline mode",
+    "translateOfflineDescription": "Translation sends lyrics to an external server. Turn off strict offline mode or use a local server.",
+    "translateError": "Could not translate lyrics",
+    "translateErrors": {
+      "invalidEndpoint": "The translation server URL is invalid.",
+      "auth": "The translation server rejected the API key.",
+      "rateLimit": "The translation server is rate-limiting requests. Try again later.",
+      "unsupportedLanguage": "The translation server does not support this language.",
+      "server": "The translation server returned an error.",
+      "network": "Could not reach the translation server. Check the URL and your connection.",
+      "empty": "The translation server returned an empty translation.",
+      "unknown": "The translation server returned an unexpected response."
+    }
   },
   "logs": {
     "title": "Logs",

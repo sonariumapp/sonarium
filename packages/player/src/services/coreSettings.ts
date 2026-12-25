@@ -480,6 +480,24 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     hidden: true,
     widget: { type: 'toggle' },
   },
+  {
+    id: 'lyrics.translate.endpoint',
+    title: 'preferences.lyrics.translation.endpoint.title',
+    description: 'preferences.lyrics.translation.endpoint.description',
+    category: 'integrations',
+    kind: 'string',
+    default: '',
+    widget: { type: 'text', placeholder: 'https://translate.example.com' },
+  },
+  {
+    id: 'lyrics.translate.apiKey',
+    title: 'preferences.lyrics.translation.apiKey.title',
+    description: 'preferences.lyrics.translation.apiKey.description',
+    category: 'integrations',
+    kind: 'string',
+    default: '',
+    widget: { type: 'password' },
+  },
 ];
 
 export const registerBuiltInCoreSettings = () => {

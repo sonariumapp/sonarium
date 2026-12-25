@@ -1,7 +1,11 @@
-import { act } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { ConnectedPlayerBarWrapper } from '../../components/ConnectedPlayerBar/ConnectedPlayerBar.test-wrapper';
 import { QueueWrapper } from '../../integration-tests/Queue.test-wrapper';
+import { httpHost } from '../../services/httpHost';
+import { clearLyricsTranslationCache } from '../../services/lyricsTranslation';
+import { useSettingsStore } from '../../stores/settingsStore';
 import {
   LineSyncedLyricsBuilder,
   PlainLyricsBuilder,
@@ -12,11 +16,28 @@ import { createQueueItem } from '../../test/fixtures/queue';
 import { PluginsWrapper } from '../Plugins/Plugins.test-wrapper';
 import { LyricsWrapper } from './Lyrics.test-wrapper';
 
+const toastError = vi.fn();
+const toastInfo = vi.fn();
+vi.mock('sonner', () => ({
+  toast: {
+    error: (...args: unknown[]) => toastError(...args),
+    info: (...args: unknown[]) => toastInfo(...args),
+    success: vi.fn(),
+  },
+}));
+
+const user = userEvent.setup();
+const TRANSLATION_ENDPOINT_SETTING = 'core.lyrics.translate.endpoint';
+
 describe('Lyrics view', () => {
   beforeEach(() => {
     LyricsWrapper.reset();
     QueueWrapper.initQueue([]);
     ConnectedPlayerBarWrapper.setPlaybackPosition(0);
+    toastError.mockReset();
+    toastInfo.mockReset();
+    clearLyricsTranslationCache();
+    vi.restoreAllMocks();
   });
 
   it('loads the lyrics of the new track when the track changes', async () => {
@@ -931,6 +952,157 @@ describe('Lyrics view', () => {
       await LyricsWrapper.mountLyrics();
 
       expect(LyricsWrapper.textSizePlus.element).toBeDisabled();
+    });
+  });
+
+  describe('translation', () => {
+    beforeEach(() => {
+      QueueWrapper.initQueue([createQueueItem('Lorem Ipsum')]);
+    });
+
+    it('shows the translate button only when lyrics can be translated', async () => {
+      LyricsWrapper.registerLyrics({ type: 'instrumental', metadata: {} });
+      const { unmount } = await LyricsWrapper.mount();
+      await LyricsWrapper.emptyState.find();
+
+      expect(
+        screen.queryByRole('button', { name: 'Translate lyrics' }),
+      ).not.toBeInTheDocument();
+      unmount();
+
+      LyricsWrapper.reset();
+      QueueWrapper.initQueue([createQueueItem('Lorem Ipsum')]);
+      LyricsWrapper.registerLyrics(
+        new PlainLyricsBuilder().withLine('Hello world').build(),
+      );
+      await LyricsWrapper.mountLyrics();
+
+      expect(
+        screen.getByRole('button', { name: 'Translate lyrics' }),
+      ).toBeInTheDocument();
+    });
+
+    it('translates lyrics and toggles back to the original', async () => {
+      useSettingsStore.setState((state) => ({
+        values: {
+          ...state.values,
+          [TRANSLATION_ENDPOINT_SETTING]: 'https://translate.example.com',
+        },
+      }));
+      LyricsWrapper.registerLyrics(
+        new PlainLyricsBuilder()
+          .withSection('Verse 1')
+          .withLine('Hello')
+          .withLine('World')
+          .build(),
+      );
+      const fetchSpy = vi.spyOn(httpHost, 'fetch').mockResolvedValue({
+        status: 200,
+        headers: {},
+        body: JSON.stringify({ translatedText: ['שלום', 'עולם'] }),
+      });
+
+      await LyricsWrapper.mountLyrics();
+
+      await user.click(
+        screen.getByRole('button', { name: 'Translate lyrics' }),
+      );
+
+      expect(
+        await screen.findByRole('button', { name: 'Show original lyrics' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://translate.example.com/translate',
+        expect.objectContaining({ method: 'POST' }),
+      );
+      expect(LyricsWrapper.annotations).toEqual([
+        { type: 'translation', language: 'en', text: 'שלום' },
+        { type: 'translation', language: 'en', text: 'עולם' },
+      ]);
+
+      await user.click(
+        screen.getByRole('button', { name: 'Show original lyrics' }),
+      );
+
+      expect(
+        screen.getByRole('button', { name: 'Translate lyrics' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryAllByTestId('lyrics-annotation')).toHaveLength(0);
+      expect(LyricsWrapper.sections).toEqual([
+        { label: 'Verse 1', lines: ['Hello', 'World'] },
+      ]);
+    });
+
+    it('asks for a translation server when none is configured', async () => {
+      LyricsWrapper.registerLyrics(
+        new PlainLyricsBuilder().withLine('Hello').build(),
+      );
+
+      await LyricsWrapper.mountLyrics();
+      await user.click(
+        screen.getByRole('button', { name: 'Translate lyrics' }),
+      );
+
+      expect(toastError).toHaveBeenCalledWith(
+        'No translation server configured',
+        expect.objectContaining({
+          description: expect.stringContaining('LibreTranslate'),
+        }),
+      );
+    });
+
+    it('shows a rate limit error from the translation server', async () => {
+      useSettingsStore.setState((state) => ({
+        values: {
+          ...state.values,
+          [TRANSLATION_ENDPOINT_SETTING]: 'https://translate.example.com',
+        },
+      }));
+      LyricsWrapper.registerLyrics(
+        new PlainLyricsBuilder().withLine('Hello').build(),
+      );
+      vi.spyOn(httpHost, 'fetch').mockResolvedValue({
+        status: 429,
+        headers: {},
+        body: '{}',
+      });
+
+      await LyricsWrapper.mountLyrics();
+      await user.click(
+        screen.getByRole('button', { name: 'Translate lyrics' }),
+      );
+
+      expect(toastError).toHaveBeenCalledWith(
+        'Could not translate lyrics',
+        expect.objectContaining({
+          description: expect.stringContaining('rate-limiting'),
+        }),
+      );
+    });
+
+    it('blocks translation in strict offline mode without calling httpHost', async () => {
+      useSettingsStore.setState((state) => ({
+        values: {
+          ...state.values,
+          [TRANSLATION_ENDPOINT_SETTING]: 'https://translate.example.com',
+          'core.privacy.strictOffline': true,
+        },
+      }));
+      LyricsWrapper.registerLyrics(
+        new PlainLyricsBuilder().withLine('Hello').build(),
+      );
+      const fetchSpy = vi.spyOn(httpHost, 'fetch');
+
+      await LyricsWrapper.mountLyrics();
+      await user.click(
+        screen.getByRole('button', { name: 'Translate lyrics' }),
+      );
+
+      expect(toastError).toHaveBeenCalledWith(
+        'Lyrics translation is unavailable in strict offline mode',
+        expect.any(Object),
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
     });
   });
 });

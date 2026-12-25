@@ -16,6 +16,7 @@ import type {
 export * from './lrc';
 export * from './metadata';
 export * from './providers';
+export * from './translate';
 export * from './types';
 
 class BoundedCache<T> {

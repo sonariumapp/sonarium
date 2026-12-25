@@ -3,6 +3,8 @@ import isNil from 'lodash-es/isNil';
 import {
   AArrowDownIcon,
   AArrowUpIcon,
+  LanguagesIcon,
+  Loader2Icon,
   MinusIcon,
   PlusIcon,
 } from 'lucide-react';
@@ -11,7 +13,7 @@ import { FC } from 'react';
 import { useTranslation } from '@nuclearplayer/i18n';
 import { isSyncedLyricsType } from '@nuclearplayer/model';
 import type { AttributedLyrics } from '@nuclearplayer/plugin-sdk';
-import { LyricsSourcePicker, Stepper, Toggle } from '@nuclearplayer/ui';
+import { Button, LyricsSourcePicker, Stepper, Toggle } from '@nuclearplayer/ui';
 
 import { useCoreSetting } from '../../../hooks/useCoreSetting';
 import { formatLyricsOffset, toLyricsSources } from '../../../utils/lyrics';
@@ -23,6 +25,10 @@ type LyricsToolbarProps = {
   offsetMs: number;
   onShowEarlier: () => void;
   onShowLater: () => void;
+  canTranslate: boolean;
+  isTranslating: boolean;
+  isTranslated: boolean;
+  onToggleTranslation: () => void;
 };
 
 export const LyricsToolbar: FC<LyricsToolbarProps> = ({
@@ -32,6 +38,10 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
   offsetMs,
   onShowEarlier,
   onShowLater,
+  canTranslate,
+  isTranslating,
+  isTranslated,
+  onToggleTranslation,
 }) => {
   const { t } = useTranslation('lyrics');
   const [textSize, setTextSize] = useCoreSetting<number>('lyrics.textSize');
@@ -55,6 +65,24 @@ export const LyricsToolbar: FC<LyricsToolbarProps> = ({
             plain: t('types.plain'),
           }}
         />
+      )}
+      {canTranslate && (
+        <Button
+          data-testid="lyrics-translate-button"
+          variant="secondary"
+          size="icon-sm"
+          aria-label={isTranslated ? t('showOriginal') : t('translate')}
+          aria-pressed={isTranslated}
+          title={isTranslated ? t('showOriginal') : t('translate')}
+          disabled={isTranslating}
+          onClick={onToggleTranslation}
+        >
+          {isTranslating ? (
+            <Loader2Icon size={16} className="animate-spin" />
+          ) : (
+            <LanguagesIcon size={16} />
+          )}
+        </Button>
       )}
       <span className="flex-1" />
       {!isEmpty(sources) && !isNil(textSize) && (

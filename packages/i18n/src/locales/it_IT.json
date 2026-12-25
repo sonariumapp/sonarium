@@ -517,6 +517,16 @@
       "autoScroll": {
         "title": "Scorrimento automatico dei testi",
         "description": "Fai scorrere i testi sincronizzati insieme al brano."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Server di traduzione dei testi",
+          "description": "Indirizzo di un server compatibile con LibreTranslate per tradurre i testi. Per impostazione predefinita non è configurato alcun server. Durante la traduzione il testo viene inviato a questo indirizzo."
+        },
+        "apiKey": {
+          "title": "Chiave API per la traduzione dei testi",
+          "description": "Chiave API facoltativa per i server di traduzione che la richiedono. Viene salvata solo su questo dispositivo."
+        }
       }
     },
     "playback": {
@@ -821,7 +831,25 @@
       "lineSynced": "Sincronizzati per riga",
       "plain": "Testo semplice"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Traduci testo",
+    "showOriginal": "Mostra testo originale",
+    "translateNothing": "Non c'è nulla da tradurre in questo testo.",
+    "translateNoEndpoint": "Nessun server di traduzione configurato",
+    "translateNoEndpointDescription": "Aggiungi l'URL di un server LibreTranslate in Preferenze → Integrazioni per tradurre i testi.",
+    "translateOffline": "La traduzione dei testi non è disponibile in modalità offline rigorosa",
+    "translateOfflineDescription": "La traduzione invia il testo a un server esterno. Disattiva la modalità offline rigorosa o usa un server locale.",
+    "translateError": "Impossibile tradurre il testo",
+    "translateErrors": {
+      "invalidEndpoint": "L'URL del server di traduzione non è valido.",
+      "auth": "Il server di traduzione ha rifiutato la chiave API.",
+      "rateLimit": "Il server di traduzione sta limitando le richieste. Riprova più tardi.",
+      "unsupportedLanguage": "Il server di traduzione non supporta questa lingua.",
+      "server": "Il server di traduzione ha restituito un errore.",
+      "network": "Impossibile raggiungere il server di traduzione. Controlla l'URL e la connessione.",
+      "empty": "Il server di traduzione ha restituito una traduzione vuota.",
+      "unknown": "Il server di traduzione ha restituito una risposta imprevista."
+    }
   },
   "logs": {
     "title": "Registri",

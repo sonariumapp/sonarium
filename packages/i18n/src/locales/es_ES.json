@@ -517,6 +517,16 @@
       "autoScroll": {
         "title": "Desplazamiento automático de letras",
         "description": "Desplaza las letras sincronizadas junto con la canción."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Servidor de traducción de letras",
+          "description": "Dirección de un servidor compatible con LibreTranslate para traducir letras. No hay ninguno configurado de forma predeterminada. Al traducir, la letra se envía a esta dirección."
+        },
+        "apiKey": {
+          "title": "Clave API del servidor de traducción",
+          "description": "Clave API opcional para servidores de traducción que la requieran. Solo se guarda en este dispositivo."
+        }
       }
     },
     "playback": {
@@ -821,7 +831,25 @@
       "lineSynced": "Sincronizada por línea",
       "plain": "Sin sincronizar"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Traducir letra",
+    "showOriginal": "Mostrar letra original",
+    "translateNothing": "No hay nada que traducir en esta letra.",
+    "translateNoEndpoint": "No hay servidor de traducción configurado",
+    "translateNoEndpointDescription": "Añade la URL de un servidor LibreTranslate en Preferencias → Integraciones para traducir letras.",
+    "translateOffline": "La traducción de letras no está disponible en modo sin conexión estricto",
+    "translateOfflineDescription": "La traducción envía la letra a un servidor externo. Desactiva el modo sin conexión estricto o usa un servidor local.",
+    "translateError": "No se pudo traducir la letra",
+    "translateErrors": {
+      "invalidEndpoint": "La URL del servidor de traducción no es válida.",
+      "auth": "El servidor de traducción rechazó la clave API.",
+      "rateLimit": "El servidor de traducción está limitando las solicitudes. Inténtalo de nuevo más tarde.",
+      "unsupportedLanguage": "El servidor de traducción no admite este idioma.",
+      "server": "El servidor de traducción devolvió un error.",
+      "network": "No se pudo contactar con el servidor de traducción. Comprueba la URL y tu conexión.",
+      "empty": "El servidor de traducción devolvió una traducción vacía.",
+      "unknown": "El servidor de traducción devolvió una respuesta inesperada."
+    }
   },
   "logs": {
     "title": "Registros",

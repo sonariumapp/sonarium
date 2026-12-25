@@ -517,6 +517,16 @@
       "autoScroll": {
         "title": "Rolagem automática das letras",
         "description": "Rolar as letras sincronizadas junto com a música."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Servidor de tradução de letras",
+          "description": "Endereço de um servidor compatível com LibreTranslate usado para traduzir letras. Nenhum servidor é configurado por padrão. Ao traduzir, a letra é enviada para este endereço."
+        },
+        "apiKey": {
+          "title": "Chave de API da tradução de letras",
+          "description": "Chave de API opcional para servidores de tradução que exigem uma. Salva apenas neste dispositivo."
+        }
       }
     },
     "playback": {
@@ -821,7 +831,25 @@
       "lineSynced": "Sincronizada por linha",
       "plain": "Texto simples"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Traduzir letra",
+    "showOriginal": "Mostrar letra original",
+    "translateNothing": "Não há nada para traduzir nesta letra.",
+    "translateNoEndpoint": "Nenhum servidor de tradução configurado",
+    "translateNoEndpointDescription": "Adicione a URL de um servidor LibreTranslate em Preferências → Integrações para traduzir letras.",
+    "translateOffline": "A tradução de letras não está disponível no modo offline estrito",
+    "translateOfflineDescription": "A tradução envia a letra para um servidor externo. Desative o modo offline estrito ou use um servidor local.",
+    "translateError": "Não foi possível traduzir a letra",
+    "translateErrors": {
+      "invalidEndpoint": "A URL do servidor de tradução é inválida.",
+      "auth": "O servidor de tradução rejeitou a chave de API.",
+      "rateLimit": "O servidor de tradução está limitando as solicitações. Tente novamente mais tarde.",
+      "unsupportedLanguage": "O servidor de tradução não suporta este idioma.",
+      "server": "O servidor de tradução retornou um erro.",
+      "network": "Não foi possível acessar o servidor de tradução. Verifique a URL e sua conexão.",
+      "empty": "O servidor de tradução retornou uma tradução vazia.",
+      "unknown": "O servidor de tradução retornou uma resposta inesperada."
+    }
   },
   "logs": {
     "title": "Registros",

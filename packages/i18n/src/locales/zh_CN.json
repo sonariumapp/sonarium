@@ -514,6 +514,16 @@
       "autoScroll": {
         "title": "歌词自动滚动",
         "description": "随歌曲滚动同步歌词。"
+      },
+      "translation": {
+        "endpoint": {
+          "title": "歌词翻译服务器",
+          "description": "用于翻译歌词的 LibreTranslate 兼容服务器地址。默认不配置服务器。翻译时，歌词文本会发送到该地址。"
+        },
+        "apiKey": {
+          "title": "歌词翻译 API 密钥",
+          "description": "需要 API 密钥的翻译服务器所用的可选密钥。仅保存在此设备上。"
+        }
       }
     },
     "playback": {
@@ -818,7 +828,25 @@
       "lineSynced": "逐行同步",
       "plain": "纯文本"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} 秒"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} 秒",
+    "translate": "翻译歌词",
+    "showOriginal": "显示原歌词",
+    "translateNothing": "这首歌的歌词没有可翻译的内容。",
+    "translateNoEndpoint": "未配置翻译服务器",
+    "translateNoEndpointDescription": "请在“设置 → 集成”中添加 LibreTranslate 服务器地址以翻译歌词。",
+    "translateOffline": "严格离线模式下无法翻译歌词",
+    "translateOfflineDescription": "翻译会将歌词发送到外部服务器。请关闭严格离线模式或使用本地服务器。",
+    "translateError": "无法翻译歌词",
+    "translateErrors": {
+      "invalidEndpoint": "翻译服务器地址无效。",
+      "auth": "翻译服务器拒绝了 API 密钥。",
+      "rateLimit": "翻译服务器正在限制请求频率，请稍后再试。",
+      "unsupportedLanguage": "翻译服务器不支持此语言。",
+      "server": "翻译服务器返回了错误。",
+      "network": "无法连接到翻译服务器。请检查地址和网络连接。",
+      "empty": "翻译服务器返回了空译文。",
+      "unknown": "翻译服务器返回了意外的响应。"
+    }
   },
   "logs": {
     "title": "日志",

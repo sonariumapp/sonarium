@@ -621,16 +621,6 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                           </span>
                         </th>
                         <th
-                          class="px-2 text-start cursor-pointer"
-                          role="columnheader"
-                        >
-                          <span
-                            class="flex items-center"
-                          >
-                            Artist
-                          </span>
-                        </th>
-                        <th
                           class="px-2 text-start w-[40%] cursor-pointer"
                           role="columnheader"
                         >
@@ -638,6 +628,16 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                             class="flex items-center"
                           >
                             Title
+                          </span>
+                        </th>
+                        <th
+                          class="px-2 text-start cursor-pointer"
+                          role="columnheader"
+                        >
+                          <span
+                            class="flex items-center"
+                          >
+                            Artist
                           </span>
                         </th>
                         <th
@@ -743,15 +743,6 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                           </div>
                         </td>
                         <td
-                          class="cursor-default truncate px-2"
-                        >
-                          <div
-                            class="truncate"
-                          >
-                            Test Artist
-                          </div>
-                        </td>
-                        <td
                           class="truncate px-2"
                         >
                           <div
@@ -844,6 +835,15 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                                 </svg>
                               </button>
                             </div>
+                          </div>
+                        </td>
+                        <td
+                          class="cursor-default truncate px-2"
+                        >
+                          <div
+                            class="truncate"
+                          >
+                            Test Artist
                           </div>
                         </td>
                         <td
@@ -948,15 +948,6 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                           </div>
                         </td>
                         <td
-                          class="cursor-default truncate px-2"
-                        >
-                          <div
-                            class="truncate"
-                          >
-                            Test Artist
-                          </div>
-                        </td>
-                        <td
                           class="truncate px-2"
                         >
                           <div
@@ -1049,6 +1040,15 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
                                 </svg>
                               </button>
                             </div>
+                          </div>
+                        </td>
+                        <td
+                          class="cursor-default truncate px-2"
+                        >
+                          <div
+                            class="truncate"
+                          >
+                            Test Artist
                           </div>
                         </td>
                         <td

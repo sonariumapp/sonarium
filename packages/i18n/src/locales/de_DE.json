@@ -514,6 +514,16 @@
       "autoScroll": {
         "title": "Automatisches Scrollen der Songtexte",
         "description": "Synchronisierte Songtexte beim Abspielen automatisch mitscrollen lassen."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "Server für Songtextübersetzung",
+          "description": "LibreTranslate-kompatible Serveradresse zum Übersetzen von Songtexten. Standardmäßig ist kein Server eingerichtet. Beim Übersetzen wird der Songtext an diese Adresse gesendet."
+        },
+        "apiKey": {
+          "title": "API-Schlüssel für Songtextübersetzung",
+          "description": "Optionaler API-Schlüssel für Übersetzungsdienste, die einen verlangen. Wird nur auf diesem Gerät gespeichert."
+        }
       }
     },
     "playback": {
@@ -818,7 +828,25 @@
       "lineSynced": "Zeilenweise synchronisiert",
       "plain": "Unsynchronisiert"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} s",
+    "translate": "Songtext übersetzen",
+    "showOriginal": "Originaltext anzeigen",
+    "translateNothing": "In diesem Songtext gibt es nichts zu übersetzen.",
+    "translateNoEndpoint": "Kein Übersetzungsserver eingerichtet",
+    "translateNoEndpointDescription": "Füge in den Einstellungen unter Integrationen eine LibreTranslate-Serveradresse hinzu, um Songtexte zu übersetzen.",
+    "translateOffline": "Songtextübersetzung ist im strikten Offline-Modus nicht verfügbar",
+    "translateOfflineDescription": "Für die Übersetzung wird der Songtext an einen externen Server gesendet. Deaktiviere den strikten Offline-Modus oder verwende einen lokalen Server.",
+    "translateError": "Songtext konnte nicht übersetzt werden",
+    "translateErrors": {
+      "invalidEndpoint": "Die Serveradresse des Übersetzungsdienstes ist ungültig.",
+      "auth": "Der Übersetzungsdienst hat den API-Schlüssel abgelehnt.",
+      "rateLimit": "Der Übersetzungsdienst begrenzt gerade die Anfragen. Versuche es später erneut.",
+      "unsupportedLanguage": "Der Übersetzungsdienst unterstützt diese Sprache nicht.",
+      "server": "Der Übersetzungsdienst hat einen Fehler gemeldet.",
+      "network": "Der Übersetzungsdienst ist nicht erreichbar. Prüfe Adresse und Verbindung.",
+      "empty": "Der Übersetzungsdienst hat eine leere Übersetzung geliefert.",
+      "unknown": "Der Übersetzungsdienst hat unerwartet geantwortet."
+    }
   },
   "logs": {
     "title": "Logs",

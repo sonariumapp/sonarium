@@ -547,6 +547,16 @@
       "autoScroll": {
         "title": "גלילה אוטומטית של מילים",
         "description": "גולל מילים מסונכרנות יחד עם השיר."
+      },
+      "translation": {
+        "endpoint": {
+          "title": "שרת לתרגום מילות שירים",
+          "description": "כתובת של שרת תואם LibreTranslate לתרגום מילות שירים. כברירת מחדל לא מוגדר שרת. בעת התרגום, מילות השיר נשלחות לכתובת הזו."
+        },
+        "apiKey": {
+          "title": "מפתח API לתרגום מילות שירים",
+          "description": "מפתח API אופציונלי לשרתי תרגום שדורשים אותו. נשמר במכשיר הזה בלבד."
+        }
       }
     },
     "playback": {
@@ -939,7 +949,25 @@
       "lineSynced": "מסונכרן לפי שורה",
       "plain": "טקסט רגיל"
     },
-    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} שנ׳"
+    "offsetValue": "{{offset, number(minimumFractionDigits: 1; maximumFractionDigits: 1; signDisplay: exceptZero)}} שנ׳",
+    "translate": "תרגום מילות השיר",
+    "showOriginal": "הצגת מילות השיר המקוריות",
+    "translateNothing": "אין מה לתרגם במילות השיר האלה.",
+    "translateNoEndpoint": "לא הוגדר שרת תרגום",
+    "translateNoEndpointDescription": "כדי לתרגם מילות שירים, הוסיפו כתובת של שרת LibreTranslate בהעדפות ← שילובים.",
+    "translateOffline": "תרגום מילות שירים אינו זמין במצב אופליין קפדני",
+    "translateOfflineDescription": "התרגום שולח את מילות השיר לשרת חיצוני. כבו את מצב האופליין הקפדני או השתמשו בשרת מקומי.",
+    "translateError": "לא ניתן לתרגם את מילות השיר",
+    "translateErrors": {
+      "invalidEndpoint": "כתובת שרת התרגום אינה תקינה.",
+      "auth": "שרת התרגום דחה את מפתח ה־API.",
+      "rateLimit": "שרת התרגום מגביל כרגע את הבקשות. נסו שוב מאוחר יותר.",
+      "unsupportedLanguage": "שרת התרגום אינו תומך בשפה הזו.",
+      "server": "שרת התרגום החזיר שגיאה.",
+      "network": "לא ניתן להתחבר לשרת התרגום. בדקו את הכתובת ואת החיבור לאינטרנט.",
+      "empty": "שרת התרגום החזיר תרגום ריק.",
+      "unknown": "שרת התרגום החזיר תשובה בלתי צפויה."
+    }
   },
   "logs": {
     "title": "לוגים",
