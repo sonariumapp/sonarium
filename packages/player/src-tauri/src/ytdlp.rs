@@ -268,26 +268,28 @@ fn collect_renderers<'a>(
     }
 }
 
-async fn get_visitor_data(client: &reqwest::Client) -> String {
-    VISITOR_DATA
-        .get_or_init(|| async {
-            if let Ok(resp) = client
-                .get("https://www.youtube.com/sw.js_data")
-                .timeout(INNERTUBE_REQUEST_TIMEOUT)
-                .send()
-                .await
-            {
-                if let Ok(text) = resp.text().await {
-                    let clean = text.trim_start_matches(")]}'").trim_start();
-                    if let Ok(json) = serde_json::from_str::<serde_json::Value>(clean) {
-                        if let Some(vd) = json.pointer("/0/2/0/0/13").and_then(|v| v.as_str()) {
-                            return vd.to_string();
-                        }
-                    }
+async fn fetch_visitor_data(client: &reqwest::Client) -> String {
+    if let Ok(resp) = client
+        .get("https://www.youtube.com/sw.js_data")
+        .timeout(INNERTUBE_REQUEST_TIMEOUT)
+        .send()
+        .await
+    {
+        if let Ok(text) = resp.text().await {
+            let clean = text.trim_start_matches(")]}'").trim_start();
+            if let Ok(json) = serde_json::from_str::<serde_json::Value>(clean) {
+                if let Some(vd) = json.pointer("/0/2/0/0/13").and_then(|v| v.as_str()) {
+                    return vd.to_string();
                 }
             }
-            String::new()
-        })
+        }
+    }
+    String::new()
+}
+
+async fn get_visitor_data(client: &reqwest::Client) -> String {
+    VISITOR_DATA
+        .get_or_init(|| fetch_visitor_data(client))
         .await
         .clone()
 }
@@ -485,11 +487,15 @@ fn select_best_piped_audio_stream<'a>(
 fn innertube_clients(visitor_data: &str) -> [(&'static str, &'static str, serde_json::Value); 3] {
     [
         (
-            "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-            crate::stream_server::PLAYSTATION_USER_AGENT,
+            "VISIONOS",
+            crate::stream_server::VISIONOS_USER_AGENT,
             serde_json::json!({
-                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-                "clientVersion": "2.0",
+                "clientName": "VISIONOS",
+                "clientVersion": "1.04",
+                "deviceMake": "Apple",
+                "deviceModel": "RealityDevice17,1",
+                "osName": "visionOS",
+                "osVersion": "26.6.0.23O770",
                 "hl": "en",
                 "gl": "US",
                 "visitorData": visitor_data
@@ -511,15 +517,11 @@ fn innertube_clients(visitor_data: &str) -> [(&'static str, &'static str, serde_
             }),
         ),
         (
-            "VISIONOS",
-            crate::stream_server::VISIONOS_USER_AGENT,
+            "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            crate::stream_server::PLAYSTATION_USER_AGENT,
             serde_json::json!({
-                "clientName": "VISIONOS",
-                "clientVersion": "1.04",
-                "deviceMake": "Apple",
-                "deviceModel": "RealityDevice17,1",
-                "osName": "visionOS",
-                "osVersion": "26.6.0.23O770",
+                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+                "clientVersion": "2.0",
                 "hl": "en",
                 "gl": "US",
                 "visitorData": visitor_data
@@ -532,10 +534,12 @@ fn is_accepted_stream_status(status: reqwest::StatusCode) -> bool {
     status == reqwest::StatusCode::OK || status == reqwest::StatusCode::PARTIAL_CONTENT
 }
 
-// Probe with a small range (the proxy transparently chunks strict
-// googlevideo responses itself), and refuse redirects: a 3xx here is not a
-// playable stream and must fall through to the next client.
-const STREAM_PROBE_RANGE: &str = "bytes=0-1";
+// Some googlevideo responses only serve the first ~1 MiB and reject every
+// range past that (strict `rqh=1` responses). Probe 2 bytes just past 1 MiB
+// so those URLs are rejected up front instead of failing mid-playback.
+// Refuse redirects as well. A 416 for a short track is accepted: it means the
+// offset is past EOF, not that the URL is capped.
+const STREAM_PROBE_RANGE: &str = "bytes=1048576-1048577";
 
 // The stream proxy replays the URL with the client-specific User-Agent, so the
 // only useful check is one that uses the same UA. A 401/403/3xx here means the
@@ -566,6 +570,7 @@ async fn is_playable_stream_url(_client: &reqwest::Client, url: &str) -> bool {
         .await
     {
         Ok(response) if is_accepted_stream_status(response.status()) => true,
+        Ok(response) if response.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE => true,
         Ok(response) => {
             debug!("[yt-dlp] Stream URL rejected with {}", response.status());
             false
@@ -596,106 +601,117 @@ async fn innertube_get_stream(target: &str) -> Result<YtdlpStreamInfo, String> {
         .build()
         .map_err(|e| e.to_string())?;
 
-    let visitor_data = get_visitor_data(&client).await;
+    let cached_visitor_data = get_visitor_data(&client).await;
+    const EXTRACTION_ATTEMPTS: usize = 4;
 
-    let clients = innertube_clients(&visitor_data);
-
-    for (client_name, ua, client_ctx) in clients {
-        let body = serde_json::json!({
-            "context": { "client": client_ctx },
-            "videoId": video_id,
-            "contentCheckOk": true,
-            "racyCheckOk": true
-        });
-
-        let mut req = client
-            .post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
-            .timeout(INNERTUBE_REQUEST_TIMEOUT)
-            .header("User-Agent", ua);
-        if !visitor_data.is_empty() {
-            req = req.header("X-Goog-Visitor-Id", &visitor_data);
-        }
-
-        let Ok(resp) = req.json(&body).send().await else {
-            continue;
-        };
-        let Ok(json) = resp.json::<serde_json::Value>().await else {
-            continue;
-        };
-
-        if is_live_player_response(&json) {
-            return Err("Live streams are not supported".to_string());
-        }
-
-        let Some(formats) = json
-            .pointer("/streamingData/adaptiveFormats")
-            .and_then(|f| f.as_array())
-        else {
-            continue;
-        };
-
-        let Some(chosen) = select_best_innertube_audio_format(formats) else {
-            continue;
-        };
-        let stream_url = chosen
-            .get("url")
-            .and_then(|u| u.as_str())
-            .unwrap()
-            .to_string();
-
-        if !is_playable_stream_url(&client, &stream_url).await {
-            log::warn!("[yt-dlp] {client_name} stream is unplayable, trying next client");
-            continue;
-        }
-        log::info!("[yt-dlp] {client_name} stream accepted");
-
-        let mime = chosen
-            .get("mimeType")
-            .and_then(|m| m.as_str())
-            .unwrap_or("audio/mp4");
-        let container = if mime.contains("webm") {
-            Some("webm".to_string())
+    for attempt in 0..EXTRACTION_ATTEMPTS {
+        // YouTube occasionally returns range-capped stream URLs tied to the
+        // visitor session; a fresh visitor session usually gets a normal URL.
+        let visitor_data = if attempt == 0 {
+            cached_visitor_data.clone()
         } else {
-            Some("m4a".to_string())
+            fetch_visitor_data(&client).await
         };
-        let codec = chosen
-            .get("mimeType")
-            .and_then(|m| m.as_str())
-            .and_then(|m| m.split("codecs=\"").nth(1))
-            .and_then(|s| s.strip_suffix('"'))
-            .map(|s| s.to_string());
+        let clients = innertube_clients(&visitor_data);
 
-        let title = json
-            .pointer("/videoDetails/title")
-            .and_then(|t| t.as_str())
-            .map(|s| s.to_string());
-        let author = json
-            .pointer("/videoDetails/author")
-            .and_then(|a| a.as_str())
-            .map(|s| s.to_string());
-        let duration = json
-            .pointer("/videoDetails/lengthSeconds")
-            .and_then(|l| l.as_str())
-            .and_then(|l| l.parse::<f64>().ok())
-            .or_else(|| {
-                chosen
-                    .get("approxDurationMs")
-                    .and_then(|d| d.as_str())
-                    .and_then(|d| d.parse::<f64>().ok())
-                    .map(|ms| ms / 1000.0)
+        for (client_name, ua, client_ctx) in clients {
+            let body = serde_json::json!({
+                "context": { "client": client_ctx },
+                "videoId": video_id,
+                "contentCheckOk": true,
+                "racyCheckOk": true
             });
 
-        return Ok(YtdlpStreamInfo {
-            stream_url,
-            duration,
-            title,
-            container,
-            codec,
-            album: None,
-            artists: author.into_iter().collect(),
-            album_artists: Vec::new(),
-            upload_date: None,
-        });
+            let mut req = client
+                .post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+                .timeout(INNERTUBE_REQUEST_TIMEOUT)
+                .header("User-Agent", ua);
+            if !visitor_data.is_empty() {
+                req = req.header("X-Goog-Visitor-Id", &visitor_data);
+            }
+
+            let Ok(resp) = req.json(&body).send().await else {
+                continue;
+            };
+            let Ok(json) = resp.json::<serde_json::Value>().await else {
+                continue;
+            };
+
+            if is_live_player_response(&json) {
+                return Err("Live streams are not supported".to_string());
+            }
+
+            let Some(formats) = json
+                .pointer("/streamingData/adaptiveFormats")
+                .and_then(|f| f.as_array())
+            else {
+                continue;
+            };
+
+            let Some(chosen) = select_best_innertube_audio_format(formats) else {
+                continue;
+            };
+            let stream_url = chosen
+                .get("url")
+                .and_then(|u| u.as_str())
+                .unwrap()
+                .to_string();
+
+            if !is_playable_stream_url(&client, &stream_url).await {
+                log::warn!("[yt-dlp] {client_name} stream is unplayable, trying next client");
+                continue;
+            }
+            log::info!("[yt-dlp] {client_name} stream accepted");
+
+            let mime = chosen
+                .get("mimeType")
+                .and_then(|m| m.as_str())
+                .unwrap_or("audio/mp4");
+            let container = if mime.contains("webm") {
+                Some("webm".to_string())
+            } else {
+                Some("m4a".to_string())
+            };
+            let codec = chosen
+                .get("mimeType")
+                .and_then(|m| m.as_str())
+                .and_then(|m| m.split("codecs=\"").nth(1))
+                .and_then(|s| s.strip_suffix('"'))
+                .map(|s| s.to_string());
+
+            let title = json
+                .pointer("/videoDetails/title")
+                .and_then(|t| t.as_str())
+                .map(|s| s.to_string());
+            let author = json
+                .pointer("/videoDetails/author")
+                .and_then(|a| a.as_str())
+                .map(|s| s.to_string());
+            let duration = json
+                .pointer("/videoDetails/lengthSeconds")
+                .and_then(|l| l.as_str())
+                .and_then(|l| l.parse::<f64>().ok())
+                .or_else(|| {
+                    chosen
+                        .get("approxDurationMs")
+                        .and_then(|d| d.as_str())
+                        .and_then(|d| d.parse::<f64>().ok())
+                        .map(|ms| ms / 1000.0)
+                });
+
+            return Ok(YtdlpStreamInfo {
+                stream_url,
+                duration,
+                title,
+                container,
+                codec,
+                album: None,
+                artists: author.into_iter().collect(),
+                album_artists: Vec::new(),
+                upload_date: None,
+            });
+        }
+
     }
 
     // Automatic failover to public Piped API instances if InnerTube is rate-limited
@@ -1533,12 +1549,12 @@ not json
         use super::*;
 
         #[test]
-        fn tries_tvhtml5_then_ios_then_visionos() {
+        fn tries_visionos_then_ios_then_tvhtml5() {
             let clients = innertube_clients("");
             let names: Vec<&str> = clients.iter().map(|(name, _, _)| *name).collect();
             assert_eq!(
                 names,
-                vec!["TVHTML5_SIMPLY_EMBEDDED_PLAYER", "IOS", "VISIONOS"]
+                vec!["VISIONOS", "IOS", "TVHTML5_SIMPLY_EMBEDDED_PLAYER"]
             );
         }
 
@@ -1554,9 +1570,9 @@ not json
         fn client_user_agents_match_the_stream_proxy_mapping() {
             let clients = innertube_clients("");
             let expected = [
-                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5&itag=140",
-                "https://rr1---sn.googlevideo.com/videoplayback?c=IOS&itag=140",
                 "https://rr1---sn.googlevideo.com/videoplayback?c=VISIONOS&itag=140",
+                "https://rr1---sn.googlevideo.com/videoplayback?c=IOS&itag=140",
+                "https://rr1---sn.googlevideo.com/videoplayback?c=TVHTML5&itag=140",
             ];
             for ((_, user_agent, _), url) in clients.iter().zip(expected) {
                 assert_eq!(*user_agent, crate::stream_server::user_agent_for_url(url));

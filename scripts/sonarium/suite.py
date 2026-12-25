@@ -229,12 +229,20 @@ def _click_dialog_button_js(label: str) -> str:
     wanted = json.dumps(label.lower())
     return f"""
 (() => {{
-  const dialogs = [...document.querySelectorAll('[role=dialog]')];
-  const dialog = dialogs.find((d) => d.querySelectorAll('input[type=password]').length >= 1) || document;
-  const buttons = [...dialog.querySelectorAll('button')];
-  let button = buttons
-    .find((b) => (b.innerText || '').trim().toLowerCase() === {wanted});
-  if (!button) button = buttons[buttons.length - 1];
+  const dialogButtons = [...document.querySelectorAll('[role=dialog] button')];
+  const buttons = dialogButtons.length > 0 ? dialogButtons : [...document.querySelectorAll('button')];
+  const visible = buttons.filter((b) => {{
+    const rect = b.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }});
+  let button = visible
+    .filter((b) => (b.innerText || '').trim().toLowerCase() === {wanted})
+    .pop();
+  if (!button) {{
+    const dialogs = [...document.querySelectorAll('[role=dialog]')];
+    const dialog = dialogs.find((d) => d.querySelectorAll('input[type=password]').length >= 1) || document;
+    button = [...dialog.querySelectorAll('button')].pop();
+  }}
   if (!button) return 'no-button';
   if (button.disabled) return 'button-disabled';
   button.click();
@@ -1027,7 +1035,7 @@ class SonariumSuite:
                 state = self.device.cdp.evaluate(UI_STATE_JS)
                 origin = self.device.cdp.evaluate("performance.timeOrigin")
                 dialog_open = self.device.cdp.evaluate(
-                    "Boolean([...document.querySelectorAll('[role=dialog]')].find((d) => d.querySelectorAll('input[type=password]').length >= 2))"
+                    "Boolean([...document.querySelectorAll('[role=dialog]')].find((d) => d.querySelectorAll('input[type=password]').length >= 1))"
                 )
                 last_state = {"ui": state, "origin": origin, "dialogOpen": dialog_open}
                 if (
