@@ -147,8 +147,7 @@ class Adb:
             candidate = match.group(1)
             if candidate.endswith(f"_{pid}"):
                 return candidate
-            fallback = fallback or candidate
-        return fallback
+        return None
 
     def forward_webview(self, package: str) -> int | None:
         """Forward the app WebView devtools socket; None when CDP is disabled."""

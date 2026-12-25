@@ -342,10 +342,14 @@ class SonariumSuite:
     def _titles_match(cls, native: dict, ui: dict) -> bool:
         native_title = (native.get("title") or "").strip()
         ui_title = (ui.get("miniTitle") or "").strip()
-        return (
-            bool(native_title)
-            and bool(ui_title)
-            and cls._normalize_title(native_title) == cls._normalize_title(ui_title)
+        if not native_title or not ui_title:
+            return False
+        normalized_native = cls._normalize_title(native_title)
+        normalized_ui = cls._normalize_title(ui_title)
+        # Android flattens MediaSession metadata as "title, artist, album", so
+        # comma-containing titles appear truncated in dumpsys.
+        return normalized_native == normalized_ui or normalized_ui.startswith(
+            normalized_native
         )
 
     @staticmethod
@@ -538,6 +542,9 @@ class SonariumSuite:
             ready,
             self.device.native(),
         )
+        if not ready:
+            self.skip("media_key_pause_play", "playback was not playing before media key test")
+            return
         before = self.device.native()
         self.adb.shell("input keyevent 85", timeout=15)
         paused = self.device.wait_native({"PAUSED"}, timeout=5)

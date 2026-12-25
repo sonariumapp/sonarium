@@ -25,10 +25,10 @@ UI_STATE_JS = r"""
   const iconClass = transport?.querySelector('svg')?.getAttribute('class') || '';
   const miniTitleEl = document.querySelector('[data-testid=mobile-mini-player-title]');
   const miniTitle = miniTitleEl ? (miniTitleEl.innerText || '').trim() : null;
-  const spinner = Boolean(document.querySelector('.animate-spin'));
+  const spinner = Boolean(transport?.querySelector('.animate-spin'));
   const errors = [...document.querySelectorAll('div,button')]
     .map((el) => (el.innerText || '').trim())
-    .filter((text) => /tap to retry|failed|unavailable|timed out/i.test(text) && text.length < 160);
+    .filter((text) => /tap to retry|failed|unavailable|timed out|source error|response code/i.test(text) && text.length < 160);
   const body = document.body?.innerText || '';
   return {
     url: location.href,
@@ -401,6 +401,7 @@ class DeviceSession:
             return self.cdp.evaluate(expression, await_promise=await_promise)
         except Exception as error:  # noqa: BLE001
             self.note(f"JS error: {str(error)[:180]}")
+            self.close_cdp()
             return None
 
     def console_errors(self) -> list[str]:
@@ -412,6 +413,11 @@ class DeviceSession:
             return []
 
     def ui_state(self) -> dict:
+        if self.cdp is None:
+            try:
+                self.connect_cdp_once()
+            except Exception:  # noqa: BLE001
+                self.close_cdp()
         state = self.js(UI_STATE_JS) or {}
         if state:
             self.last_ui = state
@@ -502,7 +508,12 @@ class DeviceSession:
             )
             return value.strip() or value
 
-        return clean(native) == clean(ui)
+        clean_native = clean(native)
+        clean_ui = clean(ui)
+        # Android MediaSession flattens metadata as "title, artist, album", so
+        # a title containing a comma is parsed as a shorter native title plus
+        # the remainder in the artist field.
+        return clean_native == clean_ui or clean_ui.startswith(clean_native)
 
     def wait_sync(self, timeout: float = 6.0) -> bool:
         deadline = time.time() + timeout
@@ -520,48 +531,33 @@ class DeviceSession:
         deadline = time.time() + timeout
         native = self.native()
         if native.get("state") != "PLAYING":
-            if self.ui_state().get("icon") == "play":
-                self.js(CLICK_TRANSPORT_JS)
-            else:
-                result = self.adb.run(
-                    "shell",
-                    "cmd media_session dispatch play-pause",
-                    timeout=15,
-                )
-                if "No shell command implementation" in (
-                    result.stdout + result.stderr
-                ):
-                    self.adb.shell(
-                        "input keyevent KEYCODE_MEDIA_PLAY_PAUSE", timeout=15
-                    )
+            # Prefer explicit play over play-pause toggling, which can flip a
+            # paused media session into recovery or back off unexpectedly.
+            result = self.adb.run(
+                "shell",
+                "cmd media_session dispatch play",
+                timeout=15,
+            )
+            if result.returncode != 0 or "No shell command implementation" in (
+                result.stdout + result.stderr
+            ):
+                self.adb.shell("input keyevent KEYCODE_MEDIA_PLAY", timeout=15)
             native = self.wait_native(
-                {"PLAYING"}, timeout=max(1.0, deadline - time.time())
+                {"PLAYING"}, timeout=min(3.0, max(1.0, deadline - time.time()))
             )
-        if native.get("state") != "PLAYING":
-            self.js(
-                """(() => {
-                    const b = document.querySelector('[data-testid=card-play-button]');
-                    if (!b) return false;
-                    b.click();
-                    return true;
-                })()"""
-            )
-            native = self.wait_native(
-                {"PLAYING"}, timeout=max(1.0, deadline - time.time())
-            )
-        if native.get("state") != "PLAYING":
-            return False
-        # Media3/MediaSession can publish PLAYING while a stream is still
-        # buffering, and a provider failover can briefly publish PAUSED before
-        # the next candidate starts. Wait for a real started audio track within
-        # the timeout instead of treating a transient pause as final.
         while time.time() < deadline:
-            if self.native().get("state") == "PLAYING":
-                ui = self.ui_state()
+            native = self.native()
+            ui = self.ui_state()
+            if native.get("state") == "PLAYING":
                 audio = self.audio()
                 if not ui.get("spinner") and audio.get("state") == "started":
                     self.ensure_room_for_tests()
                     return True
+            elif ui.get("spinner"):
+                # A provider is still resolving; do not toggle the transport.
+                pass
+            elif ui.get("icon") == "play":
+                self.js(CLICK_TRANSPORT_JS)
             time.sleep(0.3)
         return False
 

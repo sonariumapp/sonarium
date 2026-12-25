@@ -1,5 +1,110 @@
 [
   {
+    "date": "2026-12-25",
+    "description": "Discord Rich Presence host capability (api.DiscordPresence) for Android, with Sonarium Mobile RPC support for Discord activity, Fluxer and Stoat custom status, and opt-in mobile companion integrations.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Integrations",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "description": "Lyrics translation button backed by a configurable LibreTranslate-compatible server, with API key settings, cached translations, paused-safe error handling and strict offline messaging.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Lyrics",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "description": "YouTube stream resolution is more resilient: probes verify realistic playback URLs, chunked Range streaming works around strict googlevideo responses, and native HTTP 403 errors trigger provider recovery instead of repeated source errors.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "description": "Fixed phantom PLAYING media sessions after a cleared source, and pausing while a stream is resolving now cancels the in-flight resolution instead of leaving the transport spinner stuck.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "description": "Artist and album navigation falls back to search for local, offline, personalized and other non-metadata sources, and artist pages handle unavailable providers cleanly instead of showing multiple errors.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Library",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "description": "Mobile layout fixes: the lyrics toolbar wraps on narrow screens, settings navigation stays scrollable in landscape and split-screen, touch targets meet minimum sizes, and Android font scaling no longer jumps on first paint.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Layout",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "description": "Android security hardening: stricter WebView settings and CSP, an allowlist for native playback URLs, explicit device-transfer backup exclusion rules, and scoped Discord presence ownership with explicit capability grants.",
+    "type": "security",
+    "tags": [
+      {
+        "label": "1.0.8",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
     "date": "2026-12-23",
     "description": "Performance mode and Android battery/power saver now reduce real work: motion and image-reveal animations are disabled, heavy visual effects are flattened, dashboard shelves are capped, and long mobile track rows skip offscreen rendering.",
     "type": "improvement",

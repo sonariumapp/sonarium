@@ -2,6 +2,26 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.8] - 2026-12-25
+
+mobile presence, translation, playback resilience and Android hardening.
+
+### features
+
+- lyrics translation button backed by a configurable LibreTranslate-compatible server, with API key settings and cached translations.
+- Discord Rich Presence host capability (`api.DiscordPresence`) for Android and the Sonarium Mobile RPC plugin, including Fluxer and Stoat custom status support and optional mobile companion integrations.
+
+### playback and library
+
+- YouTube fallback probes now validate realistic playback URLs and the loopback proxy chunks strict googlevideo Range responses; native HTTP 403 errors trigger provider recovery instead of repeated source errors.
+- fixed phantom PLAYING media sessions after a cleared source; pausing while a stream resolves cancels the resolution instead of leaving a stuck spinner.
+- artist and album navigation falls back to search for local, offline, personalized and other non-metadata sources; artist pages handle missing providers cleanly.
+- mobile lyrics toolbar wraps on narrow screens; settings navigation stays scrollable in landscape and split-screen; touch targets and Android font scaling were corrected.
+
+### security
+
+- stricter Android WebView settings and CSP, native playback URL allowlist, device-transfer backup exclusion rules, and explicit discord-presence permission handling.
+
 ## [1.0.7] - 2026-12-23
 
 performance and stability hotfix for Android.
