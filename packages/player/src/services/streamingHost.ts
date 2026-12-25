@@ -9,6 +9,7 @@ import { getSetting, useSettingsStore } from '../stores/settingsStore';
 import { errorMessage } from '../utils/errorMessage';
 import { Logger } from './logger';
 import { providersHost } from './providersHost';
+import { isUnwantedVersionCandidate } from './streamResolution/candidateMatch';
 
 const CANDIDATES_CACHE_TTL_MS = 5 * 60 * 1000;
 const CANDIDATES_CACHE_MAX_ENTRIES = 64;
@@ -254,11 +255,16 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
                 track.album?.title,
               );
 
+          const filtered = candidates.filter(
+            (candidate) => !isPreviewCandidate(track, candidate),
+          );
+          const preferred = filtered.filter(
+            (candidate) => !isUnwantedVersionCandidate(track, candidate),
+          );
+
           const result: StreamResolutionResult = {
             success: true,
-            candidates: candidates.filter(
-              (candidate) => !isPreviewCandidate(track, candidate),
-            ),
+            candidates: preferred.length > 0 ? preferred : filtered,
           };
           candidateCache.set(cacheKey, {
             result,

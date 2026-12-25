@@ -42,6 +42,23 @@ const tokensOf = (value: string): string[] =>
  * already ranks candidates, but a same-length album track can slip through
  * (Demiurge vs Bleed are both 7:22) and the user hears the wrong recording.
  */
+const VERSION_WORDS =
+  /\b(remix|re ?mix|remixed|cover|live|karaoke|instrumental|acoustic|demo|sped up|speed up|slowed|nightcore|8d|reverb|bass boost|mashup|medley|reaction|tutorial|lesson|piano|orchestral|8 ?bit|ai cover|ai generated|music video|official video|video clip|visuali[sz]er)\b/i;
+
+export const isUnwantedVersionCandidate = (
+  track: Track,
+  candidate: StreamCandidate,
+): boolean => {
+  const title = candidate.title ?? '';
+  if (!title) {
+    return false;
+  }
+  const trackTitle = track.title ?? '';
+  const wantedHasVersion = VERSION_WORDS.test(trackTitle);
+  const candidateHasVersion = VERSION_WORDS.test(title);
+  return !wantedHasVersion && candidateHasVersion;
+};
+
 export const candidateMatchesTrack = (
   track: Track,
   candidate: StreamCandidate,
