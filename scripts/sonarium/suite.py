@@ -162,8 +162,8 @@ EXPORT_DIALOG_JS = r"""
 """
 
 RESTORE_DIALOG_JS = r"""
-(() => [...document.querySelectorAll('[role=dialog]')].some(
-  (dialog) => dialog.querySelectorAll('input[type=password]').length >= 1,
+(() => [...document.querySelectorAll('input[type=password]')].some(
+  (input) => /^passphrase$/i.test((input.placeholder || '').trim()),
 ))()
 """
 
@@ -203,10 +203,8 @@ def _fill_password_inputs_js(passphrase: str, count: int | None) -> str:
         expected = "if (targets.length < 2) return 'missing-inputs';"
     else:
         select = (
-            "const dialog = [...document.querySelectorAll('[role=dialog]')]"
-            ".find((d) => d.querySelectorAll('input[type=password]').length >= 1);\n"
-            "  const all = dialog ? [...dialog.querySelectorAll('input[type=password]')] : [];\n"
-            "  const target = all.find((input) => /passphrase/i.test(input.placeholder || '')) || all[0];\n"
+            "const all = [...document.querySelectorAll('input[type=password]')];\n"
+            "  const target = all.find((input) => /^passphrase$/i.test((input.placeholder || '').trim())) || all[all.length - 1];\n"
             "  const targets = target ? [target] : [];"
         )
         expected = "if (!targets.length) return 'missing-input';"
@@ -1035,7 +1033,7 @@ class SonariumSuite:
                 state = self.device.cdp.evaluate(UI_STATE_JS)
                 origin = self.device.cdp.evaluate("performance.timeOrigin")
                 dialog_open = self.device.cdp.evaluate(
-                    "Boolean([...document.querySelectorAll('[role=dialog]')].find((d) => d.querySelectorAll('input[type=password]').length >= 1))"
+                    "Boolean([...document.querySelectorAll('input[type=password]')].find((i) => /^passphrase$/i.test((i.placeholder || '').trim())))"
                 )
                 last_state = {"ui": state, "origin": origin, "dialogOpen": dialog_open}
                 if (
