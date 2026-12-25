@@ -170,11 +170,26 @@ describe('Sources view', () => {
     );
   });
 
-  it('syncs the streaming provider in the store when selecting a metadata provider with a locked pair', async () => {
+  it('keeps the explicit streaming provider when selecting a metadata provider with a locked pair', async () => {
     providersHost.register(UNPAIRED_STREAMING_PROVIDER);
     providersHost.register(PAIRED_STREAMING_PROVIDER);
     providersHost.register(UNPAIRED_METADATA_PROVIDER);
     providersHost.register(PAIRED_METADATA_PROVIDER);
+
+    await SourcesWrapper.mount();
+    await SourcesWrapper.section('metadata').providerSelect.select(
+      'Beta Search',
+    );
+
+    expect(useProvidersStore.getState().active.streaming).toBe('alpha-stream');
+  });
+
+  it('fills in the paired streaming provider when the selected streaming provider is not registered', async () => {
+    providersHost.register(UNPAIRED_STREAMING_PROVIDER);
+    providersHost.register(PAIRED_STREAMING_PROVIDER);
+    providersHost.register(UNPAIRED_METADATA_PROVIDER);
+    providersHost.register(PAIRED_METADATA_PROVIDER);
+    providersHost.setActive('streaming', 'missing-stream');
 
     await SourcesWrapper.mount();
     await SourcesWrapper.section('metadata').providerSelect.select(

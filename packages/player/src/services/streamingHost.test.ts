@@ -118,8 +118,8 @@ describe('streamingHost', () => {
       }
     });
 
-    it('searches for track and returns candidates', async () => {
-      const mockCandidates = [
+    it('searches for track and filters out live version candidates', async () => {
+      const mockCandidates: StreamCandidate[] = [
         {
           id: 'candidate-1',
           title: 'Test Track',
@@ -160,13 +160,52 @@ describe('streamingHost', () => {
 
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.candidates).toEqual(mockCandidates);
+        expect(result.candidates).toEqual([mockCandidates[0]]);
       }
       expect(searchForTrack).toHaveBeenCalledWith(
         'Test Artist',
         'Test Track',
         'Test Album',
       );
+    });
+
+    it('falls back to version candidates when no studio version is returned', async () => {
+      const mockCandidates: StreamCandidate[] = [
+        {
+          id: 'candidate-1',
+          title: 'Test Track (Live)',
+          source: { provider: 'youtube', id: 'vid1' },
+          failed: false,
+        },
+        {
+          id: 'candidate-2',
+          title: 'Test Track (Remix)',
+          source: { provider: 'youtube', id: 'vid2' },
+          failed: false,
+        },
+      ];
+
+      const searchForTrack = vi.fn().mockResolvedValue(mockCandidates);
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack,
+        getStreamUrl: vi.fn(),
+      });
+
+      const track: Track = {
+        title: 'Test Track',
+        artists: [{ name: 'Test Artist', roles: [] }],
+        source: { provider: 'test', id: 'track-1' },
+      };
+
+      const result = await streamingHost.resolveCandidatesForTrack(track);
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.candidates).toEqual(mockCandidates);
+      }
     });
 
     it('prefers searchForTrackV2 over searchForTrack when available', async () => {
