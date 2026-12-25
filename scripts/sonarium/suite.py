@@ -156,9 +156,9 @@ CLICK_EXPORT_BACKUP_JS = r"""
 """
 
 EXPORT_DIALOG_JS = r"""
-(() => [...document.querySelectorAll('[role=dialog]')].some(
-  (dialog) => dialog.querySelectorAll('input[type=password]').length >= 2,
-))()
+(() => [...document.querySelectorAll('input[type=password]')].filter(
+  (input) => /passphrase/i.test(input.placeholder || ''),
+).length >= 2)()
 """
 
 RESTORE_DIALOG_JS = r"""
@@ -196,9 +196,8 @@ def _fill_password_inputs_js(passphrase: str, count: int | None) -> str:
     value = json.dumps(passphrase)
     if count == 2:
         select = (
-            "const dialog = [...document.querySelectorAll('[role=dialog]')]"
-            ".find((d) => d.querySelectorAll('input[type=password]').length >= 2);\n"
-            "  const targets = dialog ? [...dialog.querySelectorAll('input[type=password]')].slice(0, 2) : [];"
+            "const targets = [...document.querySelectorAll('input[type=password]')]"
+            ".filter((input) => /passphrase/i.test(input.placeholder || '')).slice(0, 2);"
         )
         expected = "if (targets.length < 2) return 'missing-inputs';"
     else:
@@ -883,9 +882,8 @@ class SonariumSuite:
             export_state = (
                 self.js(
                     """(() => {
-                        const dialog = [...document.querySelectorAll('[role=dialog]')]
-                          .find((d) => d.querySelectorAll('input[type=password]').length >= 2);
-                        const dialogOpen = Boolean(dialog);
+                        const dialogOpen = [...document.querySelectorAll('input[type=password]')]
+                          .filter((input) => /passphrase/i.test(input.placeholder || '')).length >= 2;
                         const body = document.body?.innerText || '';
                         return {
                           capturedLen: typeof window.__sonariumTestBackup === 'string'
