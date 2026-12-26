@@ -1,0 +1,7 @@
+performance, stability and playback recovery hotfix.
+
+- performance mode reduces motion, dashboard work and offscreen track rows
+- battery saver auto-enables performance behavior without saving settings
+- bounded query cache and capped stream prefetch on constrained networks
+- native audio engine built in; safer focus-loss and noisy-route handling
+- hardened history SQLite storage with recovery notice

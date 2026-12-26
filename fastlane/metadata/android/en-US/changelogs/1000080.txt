@@ -1,0 +1,8 @@
+mobile presence, lyric translation, playback resilience and plugin safety.
+
+- Discord Rich Presence host via official Android Discord Binder RPC and Mobile RPC plugin
+- lyric translation with configurable server, cache and strict offline blocking
+- route, metadata, store, backup and plugin validation hardening
+- stream provider failover, bounded proxy ranges and native Media3 playback fixes
+- plugin settings/widget cleanup and legacy plugin response compatibility
+- desktop-only code, Flatpak, MPD, window and desktop yt-dlp tooling removed
