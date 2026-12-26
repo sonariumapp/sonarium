@@ -61,7 +61,7 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
               class="mt-0.5 flex min-w-0 items-center gap-2"
             >
               <span
-                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]"
               >
                 <span
                   class="shrink-0"
@@ -76,7 +76,7 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
                 </span>
               </span>
               <span
-                class="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tracking-wide uppercase select-none"
+                class="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-xs leading-none font-bold tracking-wide uppercase select-none sm:text-[10px]"
                 data-testid="plugin-disabled-badge"
               >
                 OFF
@@ -88,7 +88,7 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
           />
         </div>
         <p
-          class="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
+          class="text-foreground mt-0.5 line-clamp-3 text-sm leading-relaxed break-words select-none sm:line-clamp-2 sm:text-xs sm:leading-snug"
           data-testid="plugin-description"
         >
           This plugin is currently disabled.
@@ -128,7 +128,7 @@ exports[`PluginItem > (Snapshot) renders rightAccessory content 1`] = `
               class="mt-0.5 flex min-w-0 items-center gap-2"
             >
               <span
-                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]"
               >
                 <span
                   class="shrink-0"
@@ -157,7 +157,7 @@ exports[`PluginItem > (Snapshot) renders rightAccessory content 1`] = `
           </div>
         </div>
         <p
-          class="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
+          class="text-foreground mt-0.5 line-clamp-3 text-sm leading-relaxed break-words select-none sm:line-clamp-2 sm:text-xs sm:leading-snug"
           data-testid="plugin-description"
         >
           Has accessory on the right.
@@ -228,7 +228,7 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
               class="mt-0.5 flex min-w-0 items-center gap-2"
             >
               <span
-                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]"
               >
                 <span
                   class="shrink-0"
@@ -322,7 +322,7 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
           </div>
         </div>
         <p
-          class="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
+          class="text-foreground mt-0.5 line-clamp-3 text-sm leading-relaxed break-words select-none sm:line-clamp-2 sm:text-xs sm:leading-snug"
           data-testid="plugin-description"
         >
           Stream music directly from YouTube Music with full search and playlist support.

@@ -14,6 +14,7 @@ type StreamingPairing = {
 export const useStreamingPairing = (
   activeMetadata: MetadataProvider | undefined,
   streamingProviders: ProviderDescriptor<'streaming'>[],
+  activeStreamingId?: string,
 ): StreamingPairing => {
   // We check if the paired streaming provider for this metadata provider is
   // available, and return it.
@@ -21,10 +22,19 @@ export const useStreamingPairing = (
   // packages/player/src/services/streamingPairingSync.ts
   return useMemo(() => {
     const desiredStreamingId = activeMetadata?.streamingProviderId;
-    const lockedStreamingProvider = desiredStreamingId
+    const pairedStreamingProvider = desiredStreamingId
       ? streamingProviders.find(
           (provider) => provider.id === desiredStreamingId,
         )
+      : undefined;
+    // An explicit/persisted streaming provider is not overridden by metadata
+    // pairing, so only show the lock when that paired provider is the active one.
+    const lockApplies =
+      pairedStreamingProvider &&
+      (activeStreamingId === undefined ||
+        activeStreamingId === pairedStreamingProvider.id);
+    const lockedStreamingProvider = lockApplies
+      ? pairedStreamingProvider
       : undefined;
 
     return {
@@ -34,5 +44,5 @@ export const useStreamingPairing = (
       metadataName: activeMetadata?.name,
       streamingName: lockedStreamingProvider?.name,
     };
-  }, [activeMetadata, streamingProviders]);
+  }, [activeMetadata, streamingProviders, activeStreamingId]);
 };

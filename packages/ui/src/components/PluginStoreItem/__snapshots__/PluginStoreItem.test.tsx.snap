@@ -2,7 +2,7 @@
 
 exports[`PluginStoreItem > (Snapshot) renders default state 1`] = `
 <div
-  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
   data-testid="plugin-store-item"
 >
   <div
@@ -36,7 +36,7 @@ exports[`PluginStoreItem > (Snapshot) renders default state 1`] = `
         </p>
       </h3>
       <p
-        class="text-muted-foreground line-clamp-2 text-sm"
+        class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
         data-testid="plugin-store-item-description"
       >
         Stream music directly from YouTube Music with full search and playlist support.
@@ -55,10 +55,10 @@ exports[`PluginStoreItem > (Snapshot) renders default state 1`] = `
     </div>
   </div>
   <div
-    class="shrink-0"
+    class="w-full shrink-0 sm:w-auto"
   >
     <button
-      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
       data-headlessui-state=""
       type="button"
     >
@@ -97,7 +97,7 @@ exports[`PluginStoreItem > (Snapshot) renders default state 1`] = `
 
 exports[`PluginStoreItem > (Snapshot) renders installed state 1`] = `
 <div
-  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
   data-testid="plugin-store-item"
 >
   <div
@@ -131,7 +131,7 @@ exports[`PluginStoreItem > (Snapshot) renders installed state 1`] = `
         </p>
       </h3>
       <p
-        class="text-muted-foreground line-clamp-2 text-sm"
+        class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
         data-testid="plugin-store-item-description"
       >
         Stream music directly from YouTube Music with full search and playlist support.
@@ -150,10 +150,10 @@ exports[`PluginStoreItem > (Snapshot) renders installed state 1`] = `
     </div>
   </div>
   <div
-    class="shrink-0"
+    class="w-full shrink-0 sm:w-auto"
   >
     <button
-      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
       data-disabled=""
       data-headlessui-state="disabled"
       disabled=""
@@ -188,7 +188,7 @@ exports[`PluginStoreItem > (Snapshot) renders installed state 1`] = `
 
 exports[`PluginStoreItem > (Snapshot) renders installing state 1`] = `
 <div
-  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
   data-testid="plugin-store-item"
 >
   <div
@@ -222,7 +222,7 @@ exports[`PluginStoreItem > (Snapshot) renders installing state 1`] = `
         </p>
       </h3>
       <p
-        class="text-muted-foreground line-clamp-2 text-sm"
+        class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
         data-testid="plugin-store-item-description"
       >
         Stream music directly from YouTube Music with full search and playlist support.
@@ -241,10 +241,10 @@ exports[`PluginStoreItem > (Snapshot) renders installing state 1`] = `
     </div>
   </div>
   <div
-    class="shrink-0"
+    class="w-full shrink-0 sm:w-auto"
   >
     <button
-      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
       data-disabled=""
       data-headlessui-state="disabled"
       disabled=""
@@ -266,7 +266,7 @@ exports[`PluginStoreItem > (Snapshot) renders installing state 1`] = `
 
 exports[`PluginStoreItem > (Snapshot) renders with custom labels 1`] = `
 <div
-  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
   data-testid="plugin-store-item"
 >
   <div
@@ -300,7 +300,7 @@ exports[`PluginStoreItem > (Snapshot) renders with custom labels 1`] = `
         </p>
       </h3>
       <p
-        class="text-muted-foreground line-clamp-2 text-sm"
+        class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
         data-testid="plugin-store-item-description"
       >
         Stream music directly from YouTube Music with full search and playlist support.
@@ -319,10 +319,10 @@ exports[`PluginStoreItem > (Snapshot) renders with custom labels 1`] = `
     </div>
   </div>
   <div
-    class="shrink-0"
+    class="w-full shrink-0 sm:w-auto"
   >
     <button
-      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
       data-headlessui-state=""
       type="button"
     >
@@ -361,7 +361,7 @@ exports[`PluginStoreItem > (Snapshot) renders with custom labels 1`] = `
 
 exports[`PluginStoreItem > (Snapshot) renders with long description 1`] = `
 <div
-  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+  class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
   data-testid="plugin-store-item"
 >
   <div
@@ -395,7 +395,7 @@ exports[`PluginStoreItem > (Snapshot) renders with long description 1`] = `
         </p>
       </h3>
       <p
-        class="text-muted-foreground line-clamp-2 text-sm"
+        class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
         data-testid="plugin-store-item-description"
       >
         This is a very long description that should be truncated after two lines. It contains a lot of text that explains what the plugin does in great detail, including all the features and capabilities it provides to users.
@@ -414,10 +414,10 @@ exports[`PluginStoreItem > (Snapshot) renders with long description 1`] = `
     </div>
   </div>
   <div
-    class="shrink-0"
+    class="w-full shrink-0 sm:w-auto"
   >
     <button
-      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+      class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
       data-headlessui-state=""
       type="button"
     >

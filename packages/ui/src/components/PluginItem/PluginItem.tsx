@@ -102,7 +102,7 @@ export const PluginItem: FC<PluginItemProps> = ({
                 {name}
               </h3>
               <div className="mt-0.5 flex min-w-0 items-center gap-2">
-                <span className="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-[11px] opacity-60 select-none">
+                <span className="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]">
                   <span className="shrink-0">{labels.by ?? 'by'}</span>
                   <span
                     className="min-w-0 truncate"
@@ -139,7 +139,7 @@ export const PluginItem: FC<PluginItemProps> = ({
                     data-testid="plugin-update-available"
                     variant="pill"
                     color="green"
-                    className="shrink-0 gap-1 px-1.5 py-0 text-[10px]"
+                    className="shrink-0 gap-1 px-1.5 py-0 text-xs sm:text-[10px]"
                   >
                     <ArrowUpCircle size={10} />
                     {labels.updateAvailable ?? 'Update available'}
@@ -148,7 +148,7 @@ export const PluginItem: FC<PluginItemProps> = ({
                 {disabled && (
                   <span
                     data-testid="plugin-disabled-badge"
-                    className="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tracking-wide uppercase select-none"
+                    className="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-xs leading-none font-bold tracking-wide uppercase select-none sm:text-[10px]"
                   >
                     {labels.off ?? 'OFF'}
                   </span>
@@ -228,14 +228,14 @@ export const PluginItem: FC<PluginItemProps> = ({
 
           <p
             data-testid="plugin-description"
-            className="text-foreground mt-0.5 line-clamp-2 text-xs leading-snug break-words select-none"
+            className="text-foreground mt-0.5 line-clamp-3 text-sm leading-relaxed break-words select-none sm:line-clamp-2 sm:text-xs sm:leading-snug"
           >
             {description}
           </p>
           {permissions && permissions.length > 0 && (
             <p
               data-testid="plugin-permissions"
-              className="text-muted-foreground mt-1 font-mono text-[10px] leading-tight break-words select-none"
+              className="text-muted-foreground mt-1 font-mono text-xs leading-tight break-words select-none sm:text-[10px]"
             >
               {labels.permissions ?? 'permissions'}: {permissions.join(', ')}
             </p>

@@ -634,13 +634,13 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                               </div>
                               <div
                                 aria-label="Filter options"
-                                class="flex flex-wrap gap-2"
+                                class="flex flex-wrap gap-2 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1"
                                 data-testid="filter-chips"
                                 role="radiogroup"
                               >
                                 <button
                                   aria-checked="true"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 bg-foreground text-background"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 bg-foreground text-background"
                                   role="radio"
                                   type="button"
                                 >
@@ -648,7 +648,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -656,7 +656,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -664,7 +664,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -672,7 +672,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -680,7 +680,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -688,7 +688,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -696,7 +696,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -704,7 +704,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                                 <button
                                   aria-checked="false"
-                                  class="border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
+                                  class="border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11 text-foreground hover:bg-foreground/10 bg-transparent"
                                   role="radio"
                                   type="button"
                                 >
@@ -712,7 +712,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 </button>
                               </div>
                               <p
-                                class="text-muted-foreground text-[11px] leading-snug"
+                                class="text-muted-foreground text-xs leading-relaxed sm:text-[11px] sm:leading-snug"
                               >
                                 Plugins run with the same access as the app. Install only from the curated registry.
                               </p>
@@ -728,7 +728,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                   class="flex flex-col gap-3 px-2 py-2"
                                 >
                                   <div
-                                    class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+                                    class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
                                     data-testid="plugin-store-item"
                                   >
                                     <div
@@ -775,7 +775,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                           </p>
                                         </h3>
                                         <p
-                                          class="text-muted-foreground line-clamp-2 text-sm"
+                                          class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
                                           data-testid="plugin-store-item-description"
                                         >
                                           Stream music from YouTube
@@ -790,10 +790,10 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                       </div>
                                     </div>
                                     <div
-                                      class="shrink-0"
+                                      class="w-full shrink-0 sm:w-auto"
                                     >
                                       <button
-                                        class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+                                        class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
                                         data-headlessui-state=""
                                         type="button"
                                       >
@@ -829,7 +829,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                     </div>
                                   </div>
                                   <div
-                                    class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+                                    class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
                                     data-testid="plugin-store-item"
                                   >
                                     <div
@@ -875,7 +875,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                           </p>
                                         </h3>
                                         <p
-                                          class="text-muted-foreground line-clamp-2 text-sm"
+                                          class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
                                           data-testid="plugin-store-item-description"
                                         >
                                           Scrobble your listening history to Last.fm
@@ -890,10 +890,10 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                       </div>
                                     </div>
                                     <div
-                                      class="shrink-0"
+                                      class="w-full shrink-0 sm:w-auto"
                                     >
                                       <button
-                                        class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+                                        class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
                                         data-headlessui-state=""
                                         type="button"
                                       >
@@ -929,7 +929,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                     </div>
                                   </div>
                                   <div
-                                    class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4"
+                                    class="border-border flex h-full w-full rounded-md border-(length:--border-width) p-4 surface-muted shadow-shadow flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
                                     data-testid="plugin-store-item"
                                   >
                                     <div
@@ -975,7 +975,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                           </p>
                                         </h3>
                                         <p
-                                          class="text-muted-foreground line-clamp-2 text-sm"
+                                          class="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
                                           data-testid="plugin-store-item-description"
                                         >
                                           Fetch metadata from MusicBrainz database
@@ -990,10 +990,10 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                       </div>
                                     </div>
                                     <div
-                                      class="shrink-0"
+                                      class="w-full shrink-0 sm:w-auto"
                                     >
                                       <button
-                                        class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-28"
+                                        class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-10 px-4 py-2 max-md:h-11 w-full text-sm sm:w-28 sm:text-base"
                                         data-headlessui-state=""
                                         type="button"
                                       >

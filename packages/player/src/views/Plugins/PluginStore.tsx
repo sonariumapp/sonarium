@@ -108,11 +108,12 @@ export const PluginStore: FC = () => {
           onChange={(e) => setSearch(e.target.value)}
         />
         <FilterChips
+          className="max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1"
           items={categoryItems}
           selected={category}
           onChange={setCategory}
         />
-        <p className="text-muted-foreground text-[11px] leading-snug">
+        <p className="text-muted-foreground text-xs leading-relaxed sm:text-[11px] sm:leading-snug">
           {t('store.permissionNote')}
         </p>
       </div>

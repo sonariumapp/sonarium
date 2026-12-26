@@ -7,7 +7,7 @@ import { useFilterChips, UseFilterChipsConfig } from './useFilterChips';
 // max-md:min-h-11: chips are ~36px otherwise, under the 44px phone tap
 // minimum (R-03); desktop keeps the dense pill.
 const chipVariants = cva(
-  'border-border inline-flex cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11',
+  'border-border inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-(length:--border-width) px-3 py-1 text-sm font-medium transition-colors max-md:min-h-11',
   {
     variants: {
       selected: {

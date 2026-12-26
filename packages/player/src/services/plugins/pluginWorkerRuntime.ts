@@ -493,10 +493,22 @@ export const createPluginWorkerEndpoint = (
         if (!response) {
           throw new Error('Host Http.fetch returned no response');
         }
-        return new options.safeGlobals.Response(response.body, {
+        const body = response.body;
+        const responseInstance = new options.safeGlobals.Response(body, {
           status: response.status,
           statusText: response.statusText ?? '',
           headers: response.headers,
+        });
+        // Community plugins built against the legacy host response read
+        // `response.body` as a string, while newer ones use `.text()`/.json()`.
+        return new Proxy(responseInstance, {
+          get(target, property) {
+            if (property === 'body') {
+              return body;
+            }
+            const value = Reflect.get(target, property, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
         });
       },
     },

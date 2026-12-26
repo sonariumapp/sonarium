@@ -14,6 +14,26 @@ const headersToRecord = (headers: HeadersInit): Record<string, string> => {
   return headers;
 };
 
+/**
+ * Wrap a host response so both standard `.text()`/`.json()` consumers and
+ * older community plugins reading the legacy string `response.body` work.
+ */
+const createCompatibleResponse = (
+  body: string,
+  init: ResponseInit,
+): Response => {
+  const response = new Response(body, init);
+  return new Proxy(response, {
+    get(target, property) {
+      if (property === 'body') {
+        return body;
+      }
+      const value = Reflect.get(target, property, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+};
+
 function createFetchFromHost(host: HttpHost): FetchFunction {
   return async (
     input: RequestInfo | URL,
@@ -29,7 +49,7 @@ function createFetchFromHost(host: HttpHost): FetchFunction {
       body,
     });
 
-    return new Response(response.body, {
+    return createCompatibleResponse(response.body, {
       status: response.status,
       headers: new Headers(response.headers),
     });

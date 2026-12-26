@@ -38,7 +38,7 @@ export const Sources: FC = () => {
   );
 
   const { lockedStreamingId, metadataName, streamingName } =
-    useStreamingPairing(activeMetadata, streamingProviders);
+    useStreamingPairing(activeMetadata, streamingProviders, activeStreamingId);
 
   const warnings = useProviderWarnings(metadataProviders, streamingProviders);
 

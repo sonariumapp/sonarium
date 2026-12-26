@@ -4,23 +4,41 @@ all notable changes to sonarium. format follows keep a changelog.
 
 ## [1.0.8] - 2026-12-25
 
-mobile presence, translation, playback resilience and Android hardening.
+mobile presence, lyrics translation, playback resilience, plugin safety and Android hardening.
 
 ### features
 
-- lyrics translation button backed by a configurable LibreTranslate-compatible server, with API key settings and cached translations.
-- Discord Rich Presence host capability (`api.DiscordPresence`) for Android and the Sonarium Mobile RPC plugin, including Fluxer and Stoat custom status support and optional mobile companion integrations.
+- lyrics translation button backed by a configurable LibreTranslate-compatible server, with endpoint and API key settings in Preferences, batching, a bounded translation cache, synced line timing preserved and other lyric annotations kept. Missing or invalid endpoints, auth, rate limits, unsupported languages, server errors and network failures show clear errors; strict offline mode blocks translation before any request is sent.
+- Discord Rich Presence host capability (`api.DiscordPresence`) for Android and the public Sonarium Mobile RPC plugin (`sonarium-mobile-rpc`), including opt-in Fluxer and Stoat custom status and optional mobile companion integrations. The explicit `discord-presence` permission is required even for legacy plugins with empty permission lists.
+- the Android Discord host binds to the official Discord app's exported local Binder RPC service (`com.discord.socialsdk.rpc.IDiscordRpcService`), owns the Discord application id and native session, probes and retries with backoff, and clears presence on stop, disable or unload. No Discord login, token, OAuth or bundled SDK is used.
 
 ### playback and library
 
-- YouTube fallback probes now validate realistic playback URLs and the loopback proxy chunks strict googlevideo Range responses; native HTTP 403 errors trigger provider recovery instead of repeated source errors.
-- fixed phantom PLAYING media sessions after a cleared source; pausing while a stream resolves cancels the resolution instead of leaving a stuck spinner.
-- artist and album navigation falls back to search for local, offline, personalized and other non-metadata sources; artist pages handle missing providers cleanly.
-- mobile lyrics toolbar wraps on narrow screens; settings navigation stays scrollable in landscape and split-screen; touch targets and Android font scaling were corrected.
+- YouTube stream resolution is more resilient: probes request a playback-sized range past 1 MiB with the client User-Agent and reject redirects or capped URLs, InnerTube retries with a fresh visitor session when a stream URL is capped, and the loopback proxy fetches bounded 256 KiB chunks to work around strict googlevideo Range responses; native HTTP 403 errors trigger provider recovery instead of repeated source errors.
+- active provider candidate lookups time out after 15 seconds and fall back to other installed streaming providers; stream recovery keeps the current item and pending re-invalidations instead of dropping them, and clears stale source state on failure.
+- pausing while a stream resolves cancels the in-flight resolution and clears loading instead of leaving the transport spinner stuck; cleared sources and stop clear native PLAYING/mirror state, foreground notification and wake lock instead of leaving a phantom media session.
+- an already-loaded current source is kept across queue re-renders, native window resyncs no longer reapply a saved start position, and explicit streaming provider choices persist across restarts and metadata-provider pairing.
+- artist and album navigation falls back to search for local, offline, personalized and other non-metadata sources; artist pages show an unavailable state instead of duplicate errors, metadata provider responses are normalized, and missing artist or source fields no longer crash album, favorite, queue or library-health views.
+- candidate matching prefers studio recordings over remix, live, cover and music video matches; the track table shows title before artist; the Monochrome challenge timeout drops to 20 seconds with faster per-attempt timers.
+- mobile layout fixes: the lyrics toolbar wraps on narrow screens, settings navigation stays scrollable in landscape and split-screen, touch targets meet minimum sizes, and Android font scaling no longer jumps on first paint.
+
+### plugins and storage
+
+- plugin registry verification fails closed when the native verifier returns no verdict; Rust Ed25519 verification requires exact 32-byte keys and 64-byte signatures and uses strict verification that rejects weak keys and non-canonical signatures.
+- marketplace installs validate the extracted manifest id and version against the registry entry; plugin managed paths, download cleanup and relative path resolution reject unsafe path segments, separators and paths outside app data or the plugins directory.
+- plugin settings and custom widgets are unregistered and archived on disable, restored on enable, and removed with stored values on uninstall; malformed setting definitions are dropped, widget crashes render an unavailable fallback instead of taking down settings, and custom widget lookups ignore malformed plugin ids.
+- backup restore quiesces queue and playback-position persistence before swapping files and resumes it only on failure; backup creation and restore enforce entry-count and size limits; cache and temp cleanup refuses symlinked cache paths and removes symlinks without following them.
+- persisted downloads, favorites, queue, layout, shortcuts, mobile enhancements, personalized feed and provider selections are sanitized on load with safe fallbacks instead of crashing startup on corrupt or partial data; setting definitions are normalized on registration.
+- native Media3 service validates native playback URLs before queueing them, parses native queues off the main looper, applies pending seeks after startup, rejects unsupported URLs with `unsupported_source`, reports HTTP response details on native errors, handles user-stop focus loss as a user pause, and guards cleanup after destroy.
 
 ### security
 
-- stricter Android WebView settings and CSP, native playback URL allowlist, device-transfer backup exclusion rules, and explicit discord-presence permission handling.
+- stricter Android WebView settings and CSP, native playback URL allowlist, explicit device-transfer and cloud-backup exclusion rules, and scoped Discord presence ownership with explicit capability grants; native HTTP target checks also reject local-use NAT64 addresses.
+- the stream proxy validates chunked Range responses (exact start offset and total length) and bounds each upstream read to 256 KiB while keeping per-launch route authentication.
+
+### cleanup
+
+- removed desktop-only code, settings and dependencies: MPD, desktop Discord IPC, Windows mixer, desktop media controls, Flatpak and AppImage/Wayland setup, title bar and frameless window controls, desktop profiles, desktop yt-dlp binary setup and verification, and desktop release tooling. Sonarium is Android-only; the mobile Discord Rich Presence host is a separate Android Binder bridge.
 
 ## [1.0.7] - 2026-12-23
 

@@ -182,6 +182,9 @@ describe('Sources view', () => {
     );
 
     expect(useProvidersStore.getState().active.streaming).toBe('alpha-stream');
+    expect(
+      SourcesWrapper.section('streaming').providerSelect.isDisabled(),
+    ).toBe(false);
   });
 
   it('fills in the paired streaming provider when the selected streaming provider is not registered', async () => {

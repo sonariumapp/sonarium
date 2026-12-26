@@ -55,7 +55,7 @@ const PluginStoreItemBase: FC<PluginStoreItemProps> = ({
       data-testid="plugin-store-item"
       variant="tertiary"
       className={cn(
-        'flex-row flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4',
+        'flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4',
         className,
       )}
       {...props}
@@ -85,7 +85,7 @@ const PluginStoreItemBase: FC<PluginStoreItemProps> = ({
           </h3>
           <p
             data-testid="plugin-store-item-description"
-            className="text-muted-foreground line-clamp-2 text-sm"
+            className="text-muted-foreground line-clamp-3 text-sm leading-relaxed sm:line-clamp-2 sm:leading-normal"
           >
             {description}
           </p>
@@ -109,19 +109,22 @@ const PluginStoreItemBase: FC<PluginStoreItemProps> = ({
         </div>
       </div>
 
-      <div className="shrink-0">
+      <div className="w-full shrink-0 sm:w-auto">
         {isInstalling ? (
-          <Button disabled className="w-28">
+          <Button disabled className="w-full text-sm sm:w-28 sm:text-base">
             <Loader size="sm" />
             <span className="ms-2">{installing}</span>
           </Button>
         ) : isInstalled ? (
-          <Button disabled className="w-28">
+          <Button disabled className="w-full text-sm sm:w-28 sm:text-base">
             <Check size={16} />
             <span className="ms-2">{installed}</span>
           </Button>
         ) : (
-          <Button onClick={onInstall} className="w-28">
+          <Button
+            onClick={onInstall}
+            className="w-full text-sm sm:w-28 sm:text-base"
+          >
             <Download size={16} />
             <span className="ms-2">{install}</span>
           </Button>
