@@ -19,6 +19,14 @@
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
+    <!-- Android 11+ package visibility for the official Discord local RPC service. -->
+    <queries>
+        <package android:name="com.discord" />
+        <intent>
+            <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".SonariumApplication"
         android:allowBackup="false"
