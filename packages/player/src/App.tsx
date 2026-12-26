@@ -10,7 +10,6 @@ import { Platform, PlatformProvider } from '@nuclearplayer/ui';
 
 import { useHistoryRecoveryNotice } from './hooks/useHistoryRecoveryNotice';
 import { usePowerSaveMode } from './hooks/usePowerSaveMode';
-import { useYtdlpDownload } from './hooks/useYtdlpDownload';
 import { routeTree } from './routeTree.gen';
 import { mountNavigationRouter } from './services/navigationHost';
 import { useSettingsStore } from './stores/settingsStore';
@@ -39,7 +38,6 @@ type AppProps = {
 };
 
 const App: FC<AppProps> = ({ routerProp, queryClientProp }) => {
-  useYtdlpDownload();
   useHistoryRecoveryNotice();
   const powerSave = usePowerSaveMode();
   const performanceMode = useSettingsStore((state) =>

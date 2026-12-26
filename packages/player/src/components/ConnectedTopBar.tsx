@@ -12,8 +12,6 @@ import {
 
 import { useAppVersion } from '../hooks/useAppVersion';
 import { useCanGoForward } from '../hooks/useCanGoForward';
-import { useCoreSetting } from '../hooks/useCoreSetting';
-import { useFramelessWindow } from '../hooks/useFramelessWindow';
 import { haptic } from '../services/androidMediaBridge';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import { useLayoutStore } from '../stores/layoutStore';
@@ -27,10 +25,6 @@ export const ConnectedTopBar: FC = () => {
   const { version } = useAppVersion();
   const canGoBack = useCanGoBack();
   const canGoForward = useCanGoForward();
-  const frameless = useFramelessWindow();
-  const [isTitleBarEnabled] = useCoreSetting<boolean>(
-    'appearance.customTitleBar',
-  );
   const { toggleLeftSidebar, toggleRightSidebar } = useLayoutStore();
   const queueCount = useQueueStore((state) => state.items.length);
   const setNowPlayingOpen = useMobileEnhancementsStore(
@@ -60,7 +54,7 @@ export const ConnectedTopBar: FC = () => {
   };
 
   return (
-    <TopBar draggable={frameless}>
+    <TopBar draggable={false}>
       <div className="flex flex-row items-center gap-1.5 md:gap-4">
         <Button
           size="icon"
@@ -86,7 +80,7 @@ export const ConnectedTopBar: FC = () => {
         >
           <ArrowLeft size={16} />
         </Button>
-        {!isTitleBarEnabled && !isAndroid && (
+        {!isAndroid && (
           <div className="hidden md:flex">
             <Tooltip
               content={`Sonarium ${version}`}

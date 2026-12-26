@@ -500,18 +500,6 @@
     },
     "appearance": {
       "title": "מראה",
-      "framelessWindow": {
-        "title": "חלון ללא מסגרת",
-        "description": "מסתיר את שורת הכותרת המקורית. אפשר לגרור את הסרגל העליון כדי להזיז את החלון."
-      },
-      "customTitleBar": {
-        "title": "שורת כותרת מותאמת",
-        "description": "מחליף את שורת הכותרת המקורית בשורה מעוצבת שתואמת את האפליקציה."
-      },
-      "titleBarStyle": {
-        "title": "סגנון שורת הכותרת",
-        "description": "בוחר את המראה של כפתורי שורת הכותרת המותאמת."
-      },
       "themeMode": {
         "title": "מצב ערכת נושא",
         "description": "עוקב אחר הגדרת המצב הכהה או הבהיר של המערכת, או בוחר ערכת נושא קבועה."
@@ -669,21 +657,7 @@
           "description": "מאפשר למכשירים אחרים באותה רשת Wi-Fi להזדווג. כשהאפשרות כבויה, Jam מוגבל למכשיר הזה בלבד; קוד ה-QR יעבוד אז רק בדפדפן של המכשיר הזה."
         }
       },
-      "mpd": {
-        "enabled": {
-          "title": "הפעל שרת MPD",
-          "description": "הפעל שרת מקומי תואם MPD כדי שלקוחות MPD יוכלו לשלוט ב-Sonarium."
-        },
-        "serverUrl": {
-          "title": "כתובת שרת MPD",
-          "description": "הצבע את לקוח ה-MPD שלך לכתובת הזו כדי להתחבר ל-Sonarium."
-        }
-      },
       "discord": {
-        "enabled": {
-          "title": "Discord Rich Presence",
-          "description": "הצג מה שאתה מאזין לו בפרופיל ה-Discord שלך."
-        },
         "applicationId": {
           "title": "מזהה אפליקציית Discord",
           "description": "מזהה אפליקציה מספרי המשמש ל־Discord Rich Presence. המארח שולט בערך הזה; תוספים אינם יכולים לעקוף אותו."
@@ -725,9 +699,6 @@
       "restored_other": "{{count}} קבצים שוחזרו. טוען מחדש."
     },
     "options": {
-      "auto": "אוטומטי",
-      "macos": "macOS",
-      "windows": "Windows / Linux",
       "system": "מערכת",
       "light": "בהיר",
       "dark": "כהה",
@@ -811,20 +782,6 @@
     "page": "עמוד {{pageNumber}}"
   },
   "streaming": {
-    "ytdlp": {
-      "install": {
-        "progress": "מוריד את yt-dlp… {{percent}}%",
-        "progressUnknown": "מוריד את yt-dlp…",
-        "finished": "yt-dlp הורד",
-        "failed": "לא ניתן להוריד את yt-dlp"
-      },
-      "update": {
-        "progress": "מעדכן את yt-dlp… {{percent}}%",
-        "progressUnknown": "מעדכן את yt-dlp…",
-        "finished": "yt-dlp עודכן",
-        "failed": "לא ניתן לעדכן את yt-dlp"
-      }
-    },
     "errors": {
       "noCandidatesFound": "לא נמצאו אפשרויות סטרים",
       "allCandidatesFailed": "כל אפשרויות הסטרים נכשלו",
@@ -1050,12 +1007,6 @@
       "revokeDevices": "בטל זיווג מכשירים",
       "revoked": "זיווג מכשירי Jam בוטל"
     }
-  },
-  "titleBar": {
-    "title": "Sonarium",
-    "minimize": "מזער",
-    "maximize": "הגדל",
-    "close": "סגור"
   },
   "changelog": {
     "title": "מה חדש",

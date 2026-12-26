@@ -105,15 +105,11 @@ recordings are collapsed, and track pages returned instead of audio are
 rejected by url. a failed lossless candidate falls through the other
 installed streaming providers.
 
-## yt-dlp
+## youtube resolution
 
-on desktop, provider plugins can resolve through the yt-dlp host the app
-exposes. the binary is not shipped inside the app; on first need it is
-downloaded from the yt-dlp nightly releases into the app's private data
-dir and verified against yt-dlp's published checksums and signing key
-before use.
-
-android does not download or update yt-dlp: the built-in youtube resolver
-uses native innertube/newpipe inside the app and `ytdlp_ensure_installed`
-returns early. this is why the app still needs internet for streaming and
-first-run plugin seeding, and works fine over a vpn or proxy.
+sonarium does not download, install or update a yt-dlp binary. The Kotlin
+NewPipe plugin is the primary YouTube path, with an in-process innertube and
+piped fallback inside the Rust host when the plugin cannot handle a video (live
+streams, age restrictions, extractor regressions). This is why the app still
+needs internet for streaming and first-run plugin seeding, and works fine over
+a vpn or proxy.

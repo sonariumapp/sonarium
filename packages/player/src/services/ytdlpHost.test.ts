@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   YtdlpPlaylistInfo,
@@ -10,15 +10,10 @@ import { ytdlpHost } from './ytdlpHost';
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
-  isAndroidRuntime: vi.fn(() => false),
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: mocks.invoke,
-}));
-
-vi.mock('../utils/runtime', () => ({
-  isAndroidRuntime: mocks.isAndroidRuntime,
 }));
 
 const searchResults: YtdlpSearchResult[] = [
@@ -50,117 +45,88 @@ const playlistInfo: YtdlpPlaylistInfo = {
 };
 
 describe('ytdlpHost', () => {
-  beforeEach(() => {
-    mocks.invoke.mockReset();
-    mocks.isAndroidRuntime.mockReset();
-    mocks.isAndroidRuntime.mockReturnValue(false);
-  });
-
   afterEach(() => {
+    mocks.invoke.mockReset();
     vi.restoreAllMocks();
   });
 
-  describe('desktop', () => {
-    it('goes straight to the Rust commands', async () => {
-      mocks.invoke.mockResolvedValue(searchResults);
+  it('prefers the NewPipe plugin and uses the default result limit', async () => {
+    mocks.invoke.mockResolvedValue(searchResults);
 
-      await expect(ytdlpHost.search('query', 5)).resolves.toEqual(
-        searchResults,
-      );
+    await expect(ytdlpHost.search('query')).resolves.toEqual(searchResults);
 
-      expect(mocks.invoke).toHaveBeenCalledTimes(1);
-      expect(mocks.invoke).toHaveBeenCalledWith('ytdlp_search', {
-        query: 'query',
-        maxResults: 5,
-      });
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+    expect(mocks.invoke).toHaveBeenCalledWith(
+      'plugin:sonarium-youtube|search',
+      { query: 'query', maxResults: 10 },
+    );
+  });
+
+  it('passes max results to the NewPipe plugin', async () => {
+    mocks.invoke.mockResolvedValue(searchResults);
+
+    await ytdlpHost.search('query', 5);
+
+    expect(mocks.invoke).toHaveBeenCalledWith(
+      'plugin:sonarium-youtube|search',
+      { query: 'query', maxResults: 5 },
+    );
+  });
+
+  it('falls back to the Rust stream command when NewPipe rejects', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mocks.invoke.mockImplementation((command: string) =>
+      command.startsWith('plugin:')
+        ? Promise.reject(new Error('Live streams are not supported'))
+        : Promise.resolve(streamInfo),
+    );
+
+    await expect(
+      ytdlpHost.getStream('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+    ).resolves.toEqual(streamInfo);
+
+    expect(mocks.invoke).toHaveBeenNthCalledWith(
+      1,
+      'plugin:sonarium-youtube|get_stream',
+      { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+    );
+    expect(mocks.invoke).toHaveBeenNthCalledWith(2, 'ytdlp_get_stream', {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('falling back to ytdlp_get_stream'),
+      expect.any(Error),
+    );
+  });
 
-    it('uses the default result limit', async () => {
-      mocks.invoke.mockResolvedValue(searchResults);
+  it('falls back to the Rust playlist command when NewPipe rejects', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mocks.invoke.mockImplementation((command: string) =>
+      command.startsWith('plugin:')
+        ? Promise.reject(new Error('extractor failed'))
+        : Promise.resolve(playlistInfo),
+    );
 
-      await ytdlpHost.search('query');
+    await expect(
+      ytdlpHost.getPlaylist('https://www.youtube.com/playlist?list=PL123'),
+    ).resolves.toEqual(playlistInfo);
 
-      expect(mocks.invoke).toHaveBeenCalledWith('ytdlp_search', {
-        query: 'query',
-        maxResults: 10,
-      });
+    expect(mocks.invoke).toHaveBeenNthCalledWith(
+      1,
+      'plugin:sonarium-youtube|get_playlist',
+      { url: 'https://www.youtube.com/playlist?list=PL123' },
+    );
+    expect(mocks.invoke).toHaveBeenNthCalledWith(2, 'ytdlp_get_playlist', {
+      url: 'https://www.youtube.com/playlist?list=PL123',
     });
   });
 
-  describe('android', () => {
-    beforeEach(() => {
-      mocks.isAndroidRuntime.mockReturnValue(true);
-    });
+  it('surfaces the Rust error when both paths fail', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mocks.invoke.mockRejectedValue(new Error('Live streams are not supported'));
 
-    it('prefers the NewPipe plugin when it succeeds', async () => {
-      mocks.invoke.mockResolvedValue(searchResults);
-
-      await expect(ytdlpHost.search('query')).resolves.toEqual(searchResults);
-
-      expect(mocks.invoke).toHaveBeenCalledTimes(1);
-      expect(mocks.invoke).toHaveBeenCalledWith(
-        'plugin:sonarium-youtube|search',
-        { query: 'query', maxResults: 10 },
-      );
-    });
-
-    it('falls back to the Rust stream command when NewPipe rejects', async () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mocks.invoke.mockImplementation((command: string) =>
-        command.startsWith('plugin:')
-          ? Promise.reject(new Error('Live streams are not supported'))
-          : Promise.resolve(streamInfo),
-      );
-
-      await expect(
-        ytdlpHost.getStream('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
-      ).resolves.toEqual(streamInfo);
-
-      expect(mocks.invoke).toHaveBeenNthCalledWith(
-        1,
-        'plugin:sonarium-youtube|get_stream',
-        { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
-      );
-      expect(mocks.invoke).toHaveBeenNthCalledWith(2, 'ytdlp_get_stream', {
-        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      });
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('falling back to ytdlp_get_stream'),
-        expect.any(Error),
-      );
-    });
-
-    it('falls back to the Rust playlist command when NewPipe rejects', async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mocks.invoke.mockImplementation((command: string) =>
-        command.startsWith('plugin:')
-          ? Promise.reject(new Error('extractor failed'))
-          : Promise.resolve(playlistInfo),
-      );
-
-      await expect(
-        ytdlpHost.getPlaylist('https://www.youtube.com/playlist?list=PL123'),
-      ).resolves.toEqual(playlistInfo);
-
-      expect(mocks.invoke).toHaveBeenNthCalledWith(
-        1,
-        'plugin:sonarium-youtube|get_playlist',
-        { url: 'https://www.youtube.com/playlist?list=PL123' },
-      );
-      expect(mocks.invoke).toHaveBeenNthCalledWith(2, 'ytdlp_get_playlist', {
-        url: 'https://www.youtube.com/playlist?list=PL123',
-      });
-    });
-
-    it('surfaces the Rust error when both paths fail', async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mocks.invoke.mockRejectedValue(
-        new Error('Live streams are not supported'),
-      );
-
-      await expect(
-        ytdlpHost.getStream('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
-      ).rejects.toThrow('Live streams are not supported');
-    });
+    await expect(
+      ytdlpHost.getStream('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+    ).rejects.toThrow('Live streams are not supported');
   });
 });

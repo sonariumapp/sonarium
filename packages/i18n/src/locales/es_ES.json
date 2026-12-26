@@ -474,18 +474,6 @@
     },
     "appearance": {
       "title": "Apariencia",
-      "framelessWindow": {
-        "title": "Ventana sin marco",
-        "description": "Oculta la barra de título nativa. Arrastra la barra superior para mover la ventana."
-      },
-      "customTitleBar": {
-        "title": "Barra de título personalizada",
-        "description": "Sustituye la barra de título nativa por una con estilo que coincida con la aplicación."
-      },
-      "titleBarStyle": {
-        "title": "Estilo de la barra de título",
-        "description": "Elige el estilo visual de los controles de la barra de título personalizada."
-      },
       "themeMode": {
         "title": "Modo de tema",
         "description": "Seguir el ajuste claro/oscuro del sistema o elegir un tema fijo."
@@ -601,21 +589,7 @@
           "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
-      "mpd": {
-        "enabled": {
-          "title": "Activar servidor MPD",
-          "description": "Inicia un servidor local compatible con MPD para que los clientes MPD puedan controlar Sonarium."
-        },
-        "serverUrl": {
-          "title": "URL del servidor MPD",
-          "description": "Indica a tu cliente MPD esta dirección para conectarse a Sonarium."
-        }
-      },
       "discord": {
-        "enabled": {
-          "title": "Discord Rich Presence",
-          "description": "Muestra lo que estás escuchando en tu perfil de Discord."
-        },
         "applicationId": {
           "title": "ID de aplicación de Discord",
           "description": "ID numérico de aplicación usado para Discord Rich Presence. El host controla este valor; los plugins no pueden sobrescribirlo."
@@ -670,9 +644,6 @@
       "restored_other": "Restored {{count}} files. Reloading."
     },
     "options": {
-      "auto": "Auto",
-      "macos": "macOS",
-      "windows": "Windows / Linux",
       "system": "System",
       "light": "Light",
       "dark": "Dark",
@@ -735,20 +706,6 @@
     "page": "Página {{pageNumber}}"
   },
   "streaming": {
-    "ytdlp": {
-      "install": {
-        "progress": "Descargando yt-dlp… {{percent}}%",
-        "progressUnknown": "Descargando yt-dlp…",
-        "finished": "yt-dlp descargado",
-        "failed": "No se pudo descargar yt-dlp"
-      },
-      "update": {
-        "progress": "Actualizando yt-dlp… {{percent}}%",
-        "progressUnknown": "Actualizando yt-dlp…",
-        "finished": "yt-dlp actualizado",
-        "failed": "No se pudo actualizar yt-dlp"
-      }
-    },
     "errors": {
       "noCandidatesFound": "No se encontraron candidatos de flujo",
       "allCandidatesFailed": "Fallaron todos los candidatos de flujo",
@@ -931,12 +888,6 @@
       "revokeDevices": "Revoke paired devices",
       "revoked": "Paired Jam devices revoked"
     }
-  },
-  "titleBar": {
-    "title": "Sonarium",
-    "minimize": "Minimizar",
-    "maximize": "Maximizar",
-    "close": "Cerrar"
   },
   "changelog": {
     "title": "Qué hay de nuevo",

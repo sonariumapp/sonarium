@@ -471,18 +471,6 @@
     },
     "appearance": {
       "title": "Erscheinungsbild",
-      "framelessWindow": {
-        "title": "Rahmenloses Fenster",
-        "description": "Blende die native Titelleiste aus. Ziehe die obere Leiste, um das Fenster zu verschieben."
-      },
-      "customTitleBar": {
-        "title": "Eigene Titelleiste",
-        "description": "Ersetze die native Titelleiste durch eine gestaltete, die zur App passt."
-      },
-      "titleBarStyle": {
-        "title": "Stil der Titelleiste",
-        "description": "Wähle den visuellen Stil für die Bedienelemente der eigenen Titelleiste."
-      },
       "themeMode": {
         "title": "Design-Modus",
         "description": "Der Systemeinstellung für Dunkel/Hell folgen oder ein festes Design wählen."
@@ -598,21 +586,7 @@
           "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
-      "mpd": {
-        "enabled": {
-          "title": "MPD-Server aktivieren",
-          "description": "Starte einen lokalen, MPD-kompatiblen Server, damit MPD-Clients Sonarium steuern können."
-        },
-        "serverUrl": {
-          "title": "MPD-Server-URL",
-          "description": "Richte deinen MPD-Client auf diese Adresse aus, um dich mit Sonarium zu verbinden."
-        }
-      },
       "discord": {
-        "enabled": {
-          "title": "Discord Rich Presence",
-          "description": "Zeige auf deinem Discord-Profil an, was du gerade hörst."
-        },
         "applicationId": {
           "title": "Discord-Anwendungs-ID",
           "description": "Numerische Anwendungs-ID für Discord Rich Presence. Der Host verwaltet diesen Wert; Plugins können ihn nicht überschreiben."
@@ -667,9 +641,6 @@
       "restored_other": "Restored {{count}} files. Reloading."
     },
     "options": {
-      "auto": "Auto",
-      "macos": "macOS",
-      "windows": "Windows / Linux",
       "system": "System",
       "light": "Light",
       "dark": "Dark",
@@ -732,20 +703,6 @@
     "page": "Seite {{pageNumber}}"
   },
   "streaming": {
-    "ytdlp": {
-      "install": {
-        "progress": "yt-dlp wird heruntergeladen… {{percent}}%",
-        "progressUnknown": "yt-dlp wird heruntergeladen…",
-        "finished": "yt-dlp heruntergeladen",
-        "failed": "yt-dlp konnte nicht heruntergeladen werden"
-      },
-      "update": {
-        "progress": "yt-dlp wird aktualisiert… {{percent}}%",
-        "progressUnknown": "yt-dlp wird aktualisiert…",
-        "finished": "yt-dlp aktualisiert",
-        "failed": "yt-dlp konnte nicht aktualisiert werden"
-      }
-    },
     "errors": {
       "noCandidatesFound": "Streamkandidaten konnten nicht gefunden werden",
       "allCandidatesFailed": "Alle Stream-Kandidaten sind fehlgeschlagen",
@@ -927,12 +884,6 @@
       "revokeDevices": "Revoke paired devices",
       "revoked": "Paired Jam devices revoked"
     }
-  },
-  "titleBar": {
-    "title": "Sonarium",
-    "minimize": "Minimieren",
-    "maximize": "Maximieren",
-    "close": "Schließen"
   },
   "changelog": {
     "title": "Neuigkeiten",

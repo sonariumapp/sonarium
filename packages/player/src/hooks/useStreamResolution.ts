@@ -69,9 +69,9 @@ export const useStreamResolution = (): void => {
       const offlineBypassed = isOfflineBypassed(currentItem.id);
       const prevItemId = lastItemIdRef.current;
       const prevHeadCandidateId = lastHeadCandidateIdRef.current;
+      const prevResolutionKey = resolutionKeyRef.current;
       const candidateChanged =
-        prevItemId === currentItem.id &&
-        prevHeadCandidateId !== headCandidateId;
+        prevItemId === currentItem.id && prevResolutionKey !== resolutionKey;
       resolutionKeyRef.current = resolutionKey;
       lastItemIdRef.current = currentItem.id;
       lastHeadCandidateIdRef.current = headCandidateId;

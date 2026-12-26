@@ -471,18 +471,6 @@
     },
     "appearance": {
       "title": "外観",
-      "framelessWindow": {
-        "title": "フレームレスウィンドウ",
-        "description": "ネイティブのタイトルバーを非表示にします。上部バーをドラッグしてウィンドウを移動できます。"
-      },
-      "customTitleBar": {
-        "title": "カスタムタイトルバー",
-        "description": "ネイティブのタイトルバーをアプリに合わせたスタイルのものに置き換えます。"
-      },
-      "titleBarStyle": {
-        "title": "タイトルバーのスタイル",
-        "description": "カスタムタイトルバーのコントロールの見た目のスタイルを選択してください。"
-      },
       "themeMode": {
         "title": "テーマモード",
         "description": "システムのダーク/ライト設定に従うか、固定のテーマを選択します。"
@@ -598,21 +586,7 @@
           "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
-      "mpd": {
-        "enabled": {
-          "title": "MPD サーバーを有効化",
-          "description": "MPD クライアントが Sonarium を操作できるローカル MPD 互換サーバーを起動します。"
-        },
-        "serverUrl": {
-          "title": "MPD サーバー URL",
-          "description": "MPD クライアントをこのアドレスに向けて Sonarium に接続します。"
-        }
-      },
       "discord": {
-        "enabled": {
-          "title": "Discord Rich Presence",
-          "description": "Discord プロフィールに再生中の音楽を表示します。"
-        },
         "applicationId": {
           "title": "Discord アプリケーション ID",
           "description": "Discord Rich Presence に使用する数値のアプリケーション ID です。この値はホストが管理し、プラグインからは上書きできません。"
@@ -667,9 +641,6 @@
       "restored_other": "Restored {{count}} files. Reloading."
     },
     "options": {
-      "auto": "Auto",
-      "macos": "macOS",
-      "windows": "Windows / Linux",
       "system": "System",
       "light": "Light",
       "dark": "Dark",
@@ -732,20 +703,6 @@
     "page": "ページ {{pageNumber}}"
   },
   "streaming": {
-    "ytdlp": {
-      "install": {
-        "progress": "yt-dlp のダウンロード中… {{percent}}%",
-        "progressUnknown": "yt-dlp のダウンロード中…",
-        "finished": "yt-dlp ダウンロード済み",
-        "failed": "yt-dlp をダウンロードできません"
-      },
-      "update": {
-        "progress": "yt-dlp の更新中… {{percent}}%",
-        "progressUnknown": "yt-dlp の更新中…",
-        "finished": "yt-dlp 更新済み",
-        "failed": "yt-dlp を更新できません"
-      }
-    },
     "errors": {
       "noCandidatesFound": "ストリーム候補が見つかりませんでした",
       "allCandidatesFailed": "すべてのストリーム候補が失敗しました",
@@ -927,12 +884,6 @@
       "revokeDevices": "Revoke paired devices",
       "revoked": "Paired Jam devices revoked"
     }
-  },
-  "titleBar": {
-    "title": "Sonarium",
-    "minimize": "最小化",
-    "maximize": "最大化",
-    "close": "閉じる"
   },
   "changelog": {
     "title": "新着情報",

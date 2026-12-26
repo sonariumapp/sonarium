@@ -175,7 +175,6 @@ the graph forces `masterVolumeGain` to 1 on android so volume is not applied
 twice and squared
 ([mobileEnhancements.ts:649](../packages/player/src/services/mobileEnhancements.ts#L649),
 [mobileEnhancements.ts:747](../packages/player/src/services/mobileEnhancements.ts#L747)).
-desktop still mirrors `audio.volume` into the graph.
 
 ### bit-perfect / external eq mode
 
@@ -399,7 +398,7 @@ keydown events.
 bridge is absent
 ([mobileEnhancements.ts:768](../packages/player/src/services/mobileEnhancements.ts#L768)).
 on android the native session is the one that matters, so these handlers are a
-desktop fallback.
+fallback for non-native runtimes.
 
 ### noisy routes
 

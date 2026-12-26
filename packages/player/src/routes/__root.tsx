@@ -33,7 +33,6 @@ import {
   QueueHeaderActions,
 } from '../components/ConnectedQueuePanel';
 import { ConnectedSettingsModal } from '../components/ConnectedSettingsModal';
-import { ConnectedTitleBar } from '../components/ConnectedTitleBar';
 import { ConnectedTopBar } from '../components/ConnectedTopBar';
 import { CustomViewSidebarEntries } from '../components/CustomViewSidebarEntries';
 import { DevTools } from '../components/DevTools';
@@ -184,7 +183,6 @@ const RootComponent = () => {
       <GlobalShortcuts />
       <SplashIntro />
       <div data-strict-offline={strictOffline ? 'true' : undefined}>
-        <ConnectedTitleBar />
         <ConnectedTopBar />
       </div>
       <StreamResolver />

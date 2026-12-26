@@ -17,8 +17,6 @@ export const defaultInvokeResult = async (cmd: string): Promise<unknown> => {
       return '';
     case 'free_space':
       return null;
-    case 'ytdlp_ensure_installed':
-      return true;
     case 'history_first_play_at':
       return null;
     case 'history_prune_before':

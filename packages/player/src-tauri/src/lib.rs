@@ -17,11 +17,7 @@ mod setup;
 pub mod storage;
 pub mod stream_server;
 pub mod ytdlp;
-pub mod ytdlp_setup;
-pub mod ytdlp_verify;
 pub mod youtube_plugin;
-
-pub struct DefaultIdentifier(pub String);
 
 fn is_allowed_app_navigation(url: &url::Url) -> bool {
     match url.scheme() {
@@ -68,7 +64,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         http_api::http_api_clear_tokens,
         stream_server::stream_server_port,
         stream_server::stream_server_token,
-        ytdlp_setup::ytdlp_ensure_installed,
         bridge::bridge_respond,
         bridge::bridge_notify,
         history::commands::history_record_event,
@@ -90,7 +85,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let context: tauri::Context<tauri::Wry> = tauri::generate_context!();
-    let default_identifier = context.config().identifier.clone();
     let specta_builder = specta_builder();
 
     tauri::Builder::default()
@@ -106,7 +100,6 @@ pub fn run() {
         .plugin(discord_presence::init())
         .plugin(setup::log_plugin())
         .invoke_handler(specta_builder.invoke_handler())
-        .manage(DefaultIdentifier(default_identifier))
         .manage(commands::DownloadRegistry::default())
         .setup(move |app| {
             use tauri::Manager;

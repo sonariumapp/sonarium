@@ -57,9 +57,10 @@ the table lists automatic and feature-triggered requests. user-initiated browser
 | artwork and thumbnail hosts from the provider | any list, album, player or queue view with artwork | image get by url; the host depends on the metadata or streaming provider | [MobileAndroidShell.tsx:406-414](../packages/player/src/components/MobileAndroidShell.tsx#L406-L414), [tauri.conf.json:23](../packages/player/src-tauri/tauri.conf.json#L23) |
 | plugin-defined hosts | any plugin feature that calls the network | whatever the plugin sends; plugins use the app http host or their own requests | [PluginLoader.ts:20-33](../packages/player/src/services/plugins/PluginLoader.ts#L20-L33), [http.rs:129-153](../packages/player/src-tauri/src/http.rs#L129-L153) |
 | `http://<lan-ip>:4120-4129` | sonarium jam is enabled | local lan http; see the jam section | [http_api/mod.rs:16-17](../packages/player/src-tauri/src/http_api/mod.rs#L16-L17) |
-| `github.com/yt-dlp/yt-dlp-nightly-builds` and `api.github.com/.../releases/latest` | desktop only, yt-dlp install and hourly update check | https get for the binary release, checksums and latest tag | [ytdlp_setup.rs:14-16](../packages/player/src-tauri/src/ytdlp_setup.rs#L14-L16), [ytdlp_setup.rs:401-421](../packages/player/src-tauri/src/ytdlp_setup.rs#L401-L421) |
 
-android does not download or update yt-dlp. `ytdlp_ensure_installed` returns early on android and the built-in resolver handles youtube instead ([ytdlp_setup.rs:522-528](../packages/player/src-tauri/src/ytdlp_setup.rs#L522-L528)).
+sonarium does not download, install or update a yt-dlp binary. YouTube search,
+streams and playlists go through the kotlin NewPipe plugin and the in-process
+innertube fallback instead.
 
 third-party plugins are code. they can make their own requests. the no-telemetry claim covers the app and its first-party modules, not the behavior of a plugin you install.
 
@@ -77,7 +78,6 @@ the update-like requests that do exist are:
 
 - plugin registry fetch and plugin auto-update
 - theme registry fetch when the themes view loads
-- desktop-only yt-dlp update check
 
 ## what stays local
 

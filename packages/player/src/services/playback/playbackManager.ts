@@ -3,7 +3,7 @@ import type { QueueItem, Track } from '@nuclearplayer/model';
 
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
-import { isAndroidRuntime, isLinuxWebKitRuntime } from '../../utils/runtime';
+import { isAndroidRuntime } from '../../utils/runtime';
 import { eventBus } from '../eventBus';
 import { playbackSettings } from '../playbackSettings';
 import { prefetchUpcomingStreams } from '../streamResolution/streamPrefetcher';
@@ -291,7 +291,7 @@ export class PlaybackManager {
   private replayCurrentTrack(): void {
     useSoundStore.getState().seekTo(0);
     useSoundStore.getState().play();
-    if (!isLinuxWebKitRuntime() && typeof document !== 'undefined') {
+    if (typeof document !== 'undefined') {
       const audio = document.querySelector('audio');
       if (audio) {
         const restartAudio = () => {

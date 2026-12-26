@@ -48,7 +48,6 @@ export * from './StatChip';
 export * from './Tabs';
 export * from './Textarea';
 export * from './ThemeController';
-export * from './TitleBar';
 export * from './Toaster';
 export * from './Toggle';
 export * from './Tooltip';

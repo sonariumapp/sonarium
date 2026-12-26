@@ -132,7 +132,6 @@ void i18n
       'lyrics',
       'logs',
       'remote',
-      'titleBar',
       'changelog',
       'mobile',
     ],

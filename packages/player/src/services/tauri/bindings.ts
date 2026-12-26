@@ -34,7 +34,6 @@ export const commands = {
   httpApiStop: () => __TAURI_INVOKE<null>('http_api_stop'),
   streamServerPort: () => __TAURI_INVOKE<number>('stream_server_port'),
   streamServerToken: () => __TAURI_INVOKE<string>('stream_server_token'),
-  ytdlpEnsureInstalled: () => __TAURI_INVOKE<boolean>('ytdlp_ensure_installed'),
   bridgeRespond: (response: BridgeResponse) =>
     __TAURI_INVOKE<null>('bridge_respond', { response }),
   bridgeNotify: (notification: BridgeNotification) =>

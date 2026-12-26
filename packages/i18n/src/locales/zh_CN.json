@@ -471,18 +471,6 @@
     },
     "appearance": {
       "title": "外观",
-      "framelessWindow": {
-        "title": "无边框窗口",
-        "description": "隐藏原生标题栏。拖动顶部栏即可移动窗口。"
-      },
-      "customTitleBar": {
-        "title": "自定义标题栏",
-        "description": "用与应用风格一致的标题栏替换原生标题栏。"
-      },
-      "titleBarStyle": {
-        "title": "标题栏样式",
-        "description": "选择自定义标题栏控件的视觉样式。"
-      },
       "themeMode": {
         "title": "主题模式",
         "description": "跟随系统的深色/浅色设置，或选择固定主题。"
@@ -598,21 +586,7 @@
           "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
-      "mpd": {
-        "enabled": {
-          "title": "启用 MPD 服务器",
-          "description": "启动一个兼容 MPD 的本地服务器，使 MPD 客户端可以控制 Sonarium。"
-        },
-        "serverUrl": {
-          "title": "MPD 服务器网址",
-          "description": "将你的 MPD 客户端指向此地址即可连接 Sonarium。"
-        }
-      },
       "discord": {
-        "enabled": {
-          "title": "Discord Rich Presence",
-          "description": "在你的 Discord 个人资料中显示你正在收听的内容。"
-        },
         "applicationId": {
           "title": "Discord 应用 ID",
           "description": "用于 Discord Rich Presence 的数字应用 ID。该值由宿主管理，插件无法覆盖。"
@@ -667,9 +641,6 @@
       "restored_other": "Restored {{count}} files. Reloading."
     },
     "options": {
-      "auto": "Auto",
-      "macos": "macOS",
-      "windows": "Windows / Linux",
       "system": "System",
       "light": "Light",
       "dark": "Dark",
@@ -732,20 +703,6 @@
     "page": "第 {{pageNumber}} 页"
   },
   "streaming": {
-    "ytdlp": {
-      "install": {
-        "progress": "正在下载 yt-dlp…… {{percent}}%",
-        "progressUnknown": "正在下载 yt-dlp……",
-        "finished": "yt-dlp 已下载",
-        "failed": "无法下载 yt-dlp"
-      },
-      "update": {
-        "progress": "正在更新 yt-dlp…… {{percent}}%",
-        "progressUnknown": "正在更新 yt-dlp……",
-        "finished": "yt-dlp 已更新",
-        "failed": "无法更新 yt-dlp"
-      }
-    },
     "errors": {
       "noCandidatesFound": "未能找到候选音频流",
       "allCandidatesFailed": "所有候选音频流均失败",
@@ -927,12 +884,6 @@
       "revokeDevices": "Revoke paired devices",
       "revoked": "Paired Jam devices revoked"
     }
-  },
-  "titleBar": {
-    "title": "Sonarium",
-    "minimize": "最小化",
-    "maximize": "最大化",
-    "close": "关闭"
   },
   "changelog": {
     "title": "更新内容",

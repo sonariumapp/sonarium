@@ -51,9 +51,10 @@ builds stay offline and reproducible.
 ## strict offline
 
 strict offline mode blocks non-loopback network destinations at the app api,
-plugin `api.Http`, native `http_fetch`, desktop yt-dlp, the monochrome native bridge,
-the stream proxy, download commands and the native service artwork loader.
-loopback stays available so local files, downloads and jam keep working.
+plugin `api.Http`, native `http_fetch`, the youtube resolver commands, the
+monochrome native bridge, the stream proxy, download commands and the native
+service artwork loader. loopback stays available so local files, downloads and
+jam keep working.
 remote artwork is filtered across the ui, player bar and media session paths.
 
 it is not a complete firewall: raw webview fetch paths and direct/HLS audio

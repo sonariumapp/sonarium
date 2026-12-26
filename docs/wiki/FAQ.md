@@ -24,13 +24,14 @@ table and verification steps are in [trust](TRUST.md).
 because it is a streaming player. the app talks to the nuclear
 related metadata and streaming apis to search, resolve stream urls,
 fetch lyrics and artwork. the plugin marketplace and first-run default
-plugin downloads and streaming also need network. android does not download a yt-dlp helper. the app does not update
-itself; updates come from the store or the release page. if you only
+plugin downloads and streaming also need network. sonarium does not download a
+yt-dlp helper. the app does not update itself; updates come from the store or
+the release page. if you only
 play local files you can use it offline.
 
 strict offline mode blocks non-loopback requests at the app api, plugin
-`api.Http`, monochrome native bridge, stream proxy, desktop yt-dlp and native
-artwork loaders; loopback stays allowed so local files and downloads keep
+`api.Http`, monochrome native bridge, stream proxy, YouTube resolver commands
+and native artwork loaders; loopback stays allowed so local files and downloads keep
 working. it is not a full network firewall: raw webview fetch paths and
 direct/HLS audio stream urls are not covered yet.
 
@@ -133,8 +134,8 @@ pending in the release checklist).
 
 ## does it work with a vpn or proxy?
 
-yes. streams resolve over normal http(s) requests and built-in resolvers (desktop can use yt-dlp), nothing
-phones home, so routing it through a vpn or a socks/http proxy in an
+yes. streams resolve over normal http(s) requests and built-in resolvers,
+nothing phones home, so routing it through a vpn or a socks/http proxy in an
 android per-app vpn setup is fine.
 
 ## why is it called sonarium if it is based on nuclear?

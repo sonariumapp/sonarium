@@ -477,18 +477,6 @@
     },
     "appearance": {
       "title": "Оформление",
-      "framelessWindow": {
-        "title": "Окно без рамки",
-        "description": "Скрывает стандартную строку заголовка. Зажмите ЛКМ вверху панели для перемещения окна."
-      },
-      "customTitleBar": {
-        "title": "Пользовательская строка заголовка",
-        "description": "Заменяет стандартную строку заголовка стилизованной, которая соответствует приложению."
-      },
-      "titleBarStyle": {
-        "title": "Стиль строки заголовка",
-        "description": "Выберите визуальный стиль для пользовательских элементов управления в строке заголовка."
-      },
       "themeMode": {
         "title": "Режим темы",
         "description": "Следовать системной тёмной/светлой теме или выбрать фиксированную тему."
@@ -604,21 +592,7 @@
           "description": "Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser."
         }
       },
-      "mpd": {
-        "enabled": {
-          "title": "Включить MPD сервер",
-          "description": "Запускает локальный MPD-совместимый сервер, чтобы MPD клиенты могли управлять Sonarium."
-        },
-        "serverUrl": {
-          "title": "URL MPD сервера",
-          "description": "Укажите этот адрес в вашем MPD-клиенте, чтобы подключиться к Sonarium."
-        }
-      },
       "discord": {
-        "enabled": {
-          "title": "Discord Rich Presence",
-          "description": "Показывает в профиле Discord, что вы слушаете."
-        },
         "applicationId": {
           "title": "ID приложения Discord",
           "description": "Числовой идентификатор приложения для Discord Rich Presence. Значением управляет хост; плагины не могут его переопределить."
@@ -673,9 +647,6 @@
       "restored_other": "Restored {{count}} files. Reloading."
     },
     "options": {
-      "auto": "Auto",
-      "macos": "macOS",
-      "windows": "Windows / Linux",
       "system": "System",
       "light": "Light",
       "dark": "Dark",
@@ -738,20 +709,6 @@
     "page": "Страница {{pageNumber}}"
   },
   "streaming": {
-    "ytdlp": {
-      "install": {
-        "progress": "Загрузка yt-dlp… {{percent}}%",
-        "progressUnknown": "Загрузка yt-dlp…",
-        "finished": "yt-dlp загружен",
-        "failed": "Не удалось загрузить yt-dlp"
-      },
-      "update": {
-        "progress": "Обновление yt-dlp… {{percent}}%",
-        "progressUnknown": "Обновление yt-dlp…",
-        "finished": "yt-dlp обновлен",
-        "failed": "Не удалось обновить yt-dlp"
-      }
-    },
     "errors": {
       "noCandidatesFound": "Не удалось найти кандидатов трансляции",
       "allCandidatesFailed": "Все кандидаты не удались",
@@ -935,12 +892,6 @@
       "revokeDevices": "Revoke paired devices",
       "revoked": "Paired Jam devices revoked"
     }
-  },
-  "titleBar": {
-    "title": "Sonarium",
-    "minimize": "Свернуть",
-    "maximize": "Развернуть",
-    "close": "Закрыть"
   },
   "changelog": {
     "title": "Что нового?",

@@ -1,28 +1,17 @@
-//! YouTube / yt-dlp extraction.
+//! YouTube extraction for the Android runtime.
 //!
-//! Desktop runs the bundled yt-dlp binary and falls back to InnerTube when it
-//! is unavailable. Android has no yt-dlp binary: the Kotlin NewPipe plugin
-//! (`youtube_plugin.rs` / `SonariumYoutubePlugin`) is the primary path, and the
-//! `innertube_*` helpers below are the JS-level fallback used by
-//! `ytdlpHost.ts` when the plugin rejects (live streams, age gates, extractor
-//! regressions). Keep both audio-selection paths in sync.
+//! The Kotlin NewPipe plugin (`youtube_plugin.rs` / `SonariumYoutubePlugin`)
+//! is the primary path, and the `innertube_*` helpers below are the JS-level
+//! fallback used by `ytdlpHost.ts` when the plugin rejects (live streams, age
+//! gates, extractor regressions).
 
 use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
     Engine,
 };
 use log::debug;
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-use log::error;
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-use std::process::Stdio;
 use std::time::Duration;
-use tauri::{command, AppHandle};
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-use tokio::io::AsyncReadExt;
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-use crate::ytdlp_setup::ensure_binary;
+use tauri::command;
 
 #[derive(serde::Serialize, Debug, PartialEq, specta::Type)]
 pub struct YtdlpStreamInfo {
@@ -67,178 +56,6 @@ pub struct YtdlpPlaylistInfo {
     pub id: String,
     pub title: String,
     pub entries: Vec<YtdlpPlaylistEntry>,
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-#[derive(serde::Deserialize)]
-struct YtdlpJson {
-    id: Option<String>,
-    title: Option<String>,
-    duration: Option<f64>,
-    url: Option<String>,
-    thumbnail: Option<String>,
-    thumbnails: Option<Vec<YtdlpThumbnail>>,
-    ext: Option<String>,
-    acodec: Option<String>,
-    playlist_title: Option<String>,
-    playlist_id: Option<String>,
-    channel: Option<String>,
-    album: Option<String>,
-    artist: Option<String>,
-    artists: Option<Vec<String>>,
-    album_artist: Option<String>,
-    album_artists: Option<Vec<String>>,
-    creators: Option<Vec<String>>,
-    upload_date: Option<String>,
-}
-
-// Prefer Opus/WebM audio, then fall back to AAC/m4a. yt-dlp picks the first
-// selector that matches, so the order is the preference order. The final bare
-// `bestaudio` keeps playback working when neither container is offered.
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-const AUDIO_FORMAT_SELECTOR: &str = "bestaudio[ext=webm][acodec^=opus]/bestaudio[acodec^=opus]/bestaudio[ext=m4a][acodec^=mp4a]/bestaudio[ext=webm]/bestaudio[acodec^=mp4a]/bestaudio";
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn build_args<'a>(options: &[&'a str], target: &'a str) -> Vec<&'a str> {
-    let mut args = vec!["--geo-bypass"];
-    args.extend_from_slice(options);
-    args.push("--");
-    args.push(target);
-    args
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-const YTDLP_COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-const YTDLP_MAX_STDOUT_BYTES: usize = 32 * 1024 * 1024;
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-const YTDLP_MAX_STDERR_BYTES: usize = 1024 * 1024;
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-async fn read_bounded<R: tokio::io::AsyncRead + Unpin>(
-    reader: &mut R,
-    max_bytes: usize,
-) -> std::io::Result<(Vec<u8>, bool)> {
-    let mut output = Vec::new();
-    let mut buffer = [0u8; 8192];
-    let mut truncated = false;
-    loop {
-        let read = reader.read(&mut buffer).await?;
-        if read == 0 {
-            break;
-        }
-        if output.len() < max_bytes {
-            let keep = (max_bytes - output.len()).min(read);
-            output.extend_from_slice(&buffer[..keep]);
-            if keep < read {
-                truncated = true;
-            }
-        } else {
-            truncated = true;
-        }
-    }
-    Ok((output, truncated))
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-async fn run_ytdlp(
-    app_handle: &AppHandle,
-    options: &[&str],
-    target: &str,
-) -> Result<String, String> {
-    let program = ensure_binary(app_handle).await?;
-    let mut cmd = tokio::process::Command::new(&program);
-    cmd.args(build_args(options, target))
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-
-    #[cfg(target_os = "windows")]
-    {
-        const CREATE_NO_WINDOW: u32 = 0x08000000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
-
-    let mut child = cmd.spawn().map_err(|error| {
-        error!("[yt-dlp] Failed to execute: {}", error);
-        format!("Failed to execute yt-dlp: {}. Is yt-dlp installed?", error)
-    })?;
-    let mut stdout_pipe = child
-        .stdout
-        .take()
-        .ok_or_else(|| "yt-dlp stdout was not captured".to_string())?;
-    let mut stderr_pipe = child
-        .stderr
-        .take()
-        .ok_or_else(|| "yt-dlp stderr was not captured".to_string())?;
-
-    let result = tokio::time::timeout(YTDLP_COMMAND_TIMEOUT, async {
-        let (status, stdout, stderr) = tokio::join!(
-            child.wait(),
-            read_bounded(&mut stdout_pipe, YTDLP_MAX_STDOUT_BYTES),
-            read_bounded(&mut stderr_pipe, YTDLP_MAX_STDERR_BYTES),
-        );
-        (status, stdout, stderr)
-    })
-    .await;
-
-    match result {
-        Ok((Ok(status), Ok((stdout, stdout_truncated)), Ok((stderr, stderr_truncated)))) => {
-            if stdout_truncated || stderr_truncated {
-                error!("[yt-dlp] Command output exceeded the configured limit");
-                return Err("yt-dlp output exceeded the configured limit".to_string());
-            }
-            if !status.success() {
-                let stderr = String::from_utf8_lossy(&stderr);
-                error!("[yt-dlp] Command failed: {}", stderr);
-                return Err(format!("yt-dlp failed: {}", stderr));
-            }
-            Ok(String::from_utf8_lossy(&stdout).into_owned())
-        }
-        Ok((Err(error), _, _)) => {
-            error!("[yt-dlp] Failed to wait for process: {}", error);
-            Err(format!("Failed to wait for yt-dlp: {}", error))
-        }
-        Ok((_, Err(error), _)) | Ok((_, _, Err(error))) => {
-            error!("[yt-dlp] Failed to read output: {}", error);
-            Err(format!("Failed to read yt-dlp output: {}", error))
-        }
-        Err(_) => {
-            let _ = child.kill().await;
-            let _ = child.wait().await;
-            error!(
-                "[yt-dlp] Command timed out after {}s",
-                YTDLP_COMMAND_TIMEOUT.as_secs()
-            );
-            Err("yt-dlp timed out".to_string())
-        }
-    }
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn parse_ndjson_entries(stdout: &str) -> Vec<YtdlpJson> {
-    stdout
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| serde_json::from_str::<YtdlpJson>(line).ok())
-        .collect()
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn normalize_artists(info: &YtdlpJson) -> Vec<String> {
-    info.artists
-        .clone()
-        .or_else(|| info.creators.clone())
-        .or_else(|| info.artist.as_ref().map(|a| vec![a.clone()]))
-        .unwrap_or_default()
-}
-
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-fn normalize_album_artists(info: &YtdlpJson) -> Vec<String> {
-    info.album_artists
-        .clone()
-        .or_else(|| info.album_artist.as_ref().map(|a| vec![a.clone()]))
-        .unwrap_or_default()
 }
 
 static VISITOR_DATA: tokio::sync::OnceCell<String> = tokio::sync::OnceCell::const_new();
@@ -989,63 +806,21 @@ async fn innertube_get_playlist(url: &str) -> Result<YtdlpPlaylistInfo, String> 
 #[command]
 #[specta::specta]
 pub async fn ytdlp_search(
-    app_handle: AppHandle,
     query: String,
     max_results: Option<u32>,
 ) -> Result<Vec<YtdlpSearchResult>, String> {
     crate::offline::check_network()?;
     let limit = max_results.unwrap_or(10);
     debug!("[yt-dlp] Searching: {} (limit: {})", query, limit);
-
-    #[cfg(any(target_os = "android", target_os = "ios"))]
-    {
-        let _ = app_handle;
-        return innertube_search(&query, limit).await;
-    }
-
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    {
-        let search_url = format!("ytsearch{}:{}", limit, query);
-        let stdout = match run_ytdlp(
-            &app_handle,
-            &["--dump-json", "--flat-playlist", "--no-warnings"],
-            &search_url,
-        )
-        .await
-        {
-            Ok(out) => out,
-            Err(_) => return innertube_search(&query, limit).await,
-        };
-
-        let results: Vec<YtdlpSearchResult> = parse_ndjson_entries(&stdout)
-            .into_iter()
-            .filter_map(|entry| {
-                entry.id.map(|id| YtdlpSearchResult {
-                    id,
-                    title: entry.title.unwrap_or_else(|| "Unknown".to_string()),
-                    duration: entry.duration,
-                    thumbnail: entry.thumbnail.or_else(|| {
-                        entry
-                            .thumbnails
-                            .unwrap_or_default()
-                            .last()
-                            .map(|thumbnail| thumbnail.url.clone())
-                    }),
-                    channel: entry.channel,
-                })
-            })
-            .collect();
-
-        debug!("[yt-dlp] Found {} results", results.len());
-        Ok(results)
-    }
+    let results = innertube_search(&query, limit).await?;
+    debug!("[yt-dlp] Found {} results", results.len());
+    Ok(results)
 }
 
 #[command]
 #[specta::specta]
 // TODO: Remove video_id parameter after plugins have auto-updated to use url
 pub async fn ytdlp_get_stream(
-    app_handle: AppHandle,
     url: Option<String>,
     video_id: Option<String>,
 ) -> Result<YtdlpStreamInfo, String> {
@@ -1064,285 +839,20 @@ pub async fn ytdlp_get_stream(
 
     debug!("[yt-dlp] Getting stream for: {}", resolved_url);
     crate::offline::check_network()?;
-
-    // Android/iOS have no yt-dlp binary. This is the fallback behind the
-    // Kotlin NewPipe plugin (see the module doc), not a second primary
-    // extraction path, so it must stay compiled.
-    #[cfg(any(target_os = "android", target_os = "ios"))]
-    {
-        let _ = app_handle;
-        return innertube_get_stream(&resolved_url).await;
-    }
-
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    {
-        let stdout = match run_ytdlp(
-            &app_handle,
-            &[
-                "-f",
-                AUDIO_FORMAT_SELECTOR,
-                "--dump-json",
-                "--no-playlist",
-                "--no-warnings",
-            ],
-            &resolved_url,
-        )
-        .await
-        {
-            Ok(out) => out,
-            Err(_) => return innertube_get_stream(&resolved_url).await,
-        };
-
-        let info: YtdlpJson = serde_json::from_str(&stdout).map_err(|error| {
-            error!("[yt-dlp] Failed to parse output: {}", error);
-            format!("Failed to parse yt-dlp output: {}", error)
-        })?;
-
-        let artists = normalize_artists(&info);
-        let album_artists = normalize_album_artists(&info);
-
-        let stream_url = info.url.ok_or_else(|| {
-            error!("[yt-dlp] No URL in output");
-            "No stream URL returned by yt-dlp".to_string()
-        })?;
-
-        debug!(
-            "[yt-dlp] Got stream for '{}', duration: {:?}s",
-            info.title.as_deref().unwrap_or("Unknown"),
-            info.duration
-        );
-
-        Ok(YtdlpStreamInfo {
-            stream_url,
-            duration: info.duration,
-            title: info.title,
-            container: info.ext,
-            codec: info.acodec,
-            album: info.album,
-            artists,
-            album_artists,
-            upload_date: info.upload_date,
-        })
-    }
+    innertube_get_stream(&resolved_url).await
 }
 
 #[command]
 #[specta::specta]
-pub async fn ytdlp_get_playlist(
-    app_handle: AppHandle,
-    url: String,
-) -> Result<YtdlpPlaylistInfo, String> {
+pub async fn ytdlp_get_playlist(url: String) -> Result<YtdlpPlaylistInfo, String> {
     crate::offline::check_network()?;
     debug!("[yt-dlp] Getting playlist: {}", url);
-
-    #[cfg(any(target_os = "android", target_os = "ios"))]
-    {
-        let _ = app_handle;
-        return innertube_get_playlist(&url).await;
-    }
-
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    {
-        let stdout = match run_ytdlp(
-            &app_handle,
-            &["--dump-json", "--flat-playlist", "--no-warnings"],
-            &url,
-        )
-        .await
-        {
-            Ok(out) => out,
-            Err(_) => return innertube_get_playlist(&url).await,
-        };
-        let entries_json = parse_ndjson_entries(&stdout);
-
-        let playlist_title = entries_json
-            .iter()
-            .find_map(|entry| entry.playlist_title.clone())
-            .ok_or_else(|| {
-                error!("[yt-dlp] No playlist metadata found in output");
-                "No playlist metadata found in yt-dlp output".to_string()
-            })?;
-
-        let playlist_id = entries_json
-            .iter()
-            .find_map(|entry| entry.playlist_id.clone())
-            .unwrap_or_default();
-
-        let entries: Vec<YtdlpPlaylistEntry> = entries_json
-            .into_iter()
-            .filter_map(|entry| {
-                entry.id.map(|id| YtdlpPlaylistEntry {
-                    id,
-                    title: entry.title.unwrap_or_else(|| "Unknown".to_string()),
-                    duration: entry.duration,
-                    thumbnails: entry.thumbnails.unwrap_or_default(),
-                    channel: entry.channel,
-                })
-            })
-            .collect();
-
-        debug!(
-            "[yt-dlp] Playlist '{}' has {} entries",
-            playlist_title,
-            entries.len()
-        );
-
-        Ok(YtdlpPlaylistInfo {
-            id: playlist_id,
-            title: playlist_title,
-            entries,
-        })
-    }
+    innertube_get_playlist(&url).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn empty_json() -> YtdlpJson {
-        YtdlpJson {
-            id: None,
-            title: None,
-            duration: None,
-            url: None,
-            thumbnail: None,
-            thumbnails: None,
-            ext: None,
-            acodec: None,
-            playlist_title: None,
-            playlist_id: None,
-            channel: None,
-            album: None,
-            artist: None,
-            artists: None,
-            album_artist: None,
-            album_artists: None,
-            creators: None,
-            upload_date: None,
-        }
-    }
-
-    mod parse_ndjson {
-        use super::*;
-
-        #[test]
-        fn parses_multiple_lines() {
-            let input = r#"{"id":"v1","title":"First"}
-{"id":"v2","title":"Second"}"#;
-
-            let results = parse_ndjson_entries(input);
-
-            assert_eq!(results.len(), 2);
-            assert_eq!(results[0].id.as_deref(), Some("v1"));
-            assert_eq!(results[1].id.as_deref(), Some("v2"));
-        }
-
-        #[test]
-        fn skips_malformed_lines() {
-            let input = r#"{"id":"good"}
-not json
-{"id":"also_good"}"#;
-
-            let results = parse_ndjson_entries(input);
-
-            assert_eq!(results.len(), 2);
-        }
-
-        #[test]
-        fn skips_empty_lines() {
-            let input = "\n{\"id\":\"v1\"}\n\n{\"id\":\"v2\"}\n";
-
-            let results = parse_ndjson_entries(input);
-
-            assert_eq!(results.len(), 2);
-        }
-
-        #[test]
-        fn returns_empty_vec_for_empty_input() {
-            assert!(parse_ndjson_entries("").is_empty());
-            assert!(parse_ndjson_entries("\n\n").is_empty());
-        }
-    }
-
-    mod normalize_artists_tests {
-        use super::*;
-
-        #[test]
-        fn prefers_artists_over_creators() {
-            let json = YtdlpJson {
-                artists: Some(vec!["Rick Astley".into()]),
-                creators: Some(vec!["Someone Else".into()]),
-                ..empty_json()
-            };
-            assert_eq!(normalize_artists(&json), vec!["Rick Astley"]);
-        }
-
-        #[test]
-        fn falls_back_to_creators() {
-            let json = YtdlpJson {
-                creators: Some(vec!["Performer 1".into(), "Performer 2".into()]),
-                ..empty_json()
-            };
-            assert_eq!(normalize_artists(&json), vec!["Performer 1", "Performer 2"]);
-        }
-
-        #[test]
-        fn falls_back_to_artist_string() {
-            let json = YtdlpJson {
-                artist: Some("Solo Artist".into()),
-                ..empty_json()
-            };
-            assert_eq!(normalize_artists(&json), vec!["Solo Artist"]);
-        }
-
-        #[test]
-        fn returns_empty_when_all_null() {
-            assert!(normalize_artists(&empty_json()).is_empty());
-        }
-    }
-
-    mod normalize_album_artists_tests {
-        use super::*;
-
-        #[test]
-        fn prefers_album_artists_over_album_artist() {
-            let json = YtdlpJson {
-                album_artists: Some(vec!["Group A".into(), "Group B".into()]),
-                album_artist: Some("Ignored".into()),
-                ..empty_json()
-            };
-            assert_eq!(normalize_album_artists(&json), vec!["Group A", "Group B"]);
-        }
-
-        #[test]
-        fn wraps_album_artist_string_in_vec() {
-            let json = YtdlpJson {
-                album_artist: Some("The Band".into()),
-                ..empty_json()
-            };
-            assert_eq!(normalize_album_artists(&json), vec!["The Band"]);
-        }
-
-        #[test]
-        fn returns_empty_when_all_null() {
-            assert!(normalize_album_artists(&empty_json()).is_empty());
-        }
-    }
-
-    mod audio_format_selector_tests {
-        use super::*;
-
-        #[test]
-        fn prefers_webm_opus_before_m4a_aac() {
-            let first = AUDIO_FORMAT_SELECTOR.split('/').next().unwrap();
-            assert!(first.contains("ext=webm"));
-            assert!(first.contains("acodec^=opus"));
-
-            let webm = AUDIO_FORMAT_SELECTOR.find("[ext=webm]").unwrap();
-            let m4a = AUDIO_FORMAT_SELECTOR.find("[ext=m4a]").unwrap();
-            assert!(webm < m4a);
-        }
-    }
 
     mod live_response_tests {
         use super::*;
@@ -1361,42 +871,6 @@ not json
                 "videoDetails": { "isLive": false }
             })));
             assert!(!is_live_player_response(&json!({})));
-        }
-    }
-
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    mod bounded_output_tests {
-        use super::*;
-
-        #[tokio::test]
-        async fn reads_at_most_the_cap_and_marks_truncation() {
-            let mut input: &[u8] = b"0123456789";
-            let (bytes, truncated) = read_bounded(&mut input, 4).await.unwrap();
-            assert_eq!(bytes, b"0123");
-            assert!(truncated);
-
-            let mut small: &[u8] = b"abc";
-            let (bytes, truncated) = read_bounded(&mut small, 4).await.unwrap();
-            assert_eq!(bytes, b"abc");
-            assert!(!truncated);
-        }
-    }
-
-    mod build_args_tests {
-        use super::*;
-
-        #[test]
-        fn places_dash_prefixed_video_id_after_end_of_options_marker() {
-            assert_eq!(
-                build_args(&["--dump-json", "--no-warnings"], "-2-tGiD2MpU"),
-                vec![
-                    "--geo-bypass",
-                    "--dump-json",
-                    "--no-warnings",
-                    "--",
-                    "-2-tGiD2MpU",
-                ]
-            );
         }
     }
 

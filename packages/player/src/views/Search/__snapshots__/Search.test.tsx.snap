@@ -13,7 +13,6 @@ exports[`Search view > (Snapshot) renders the search view 1`] = `
     <div>
       <header
         class="surface-topbar border-border grid h-12 w-full max-w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b-(length:--border-width) px-2 select-none md:grid-cols-[1fr_4fr_1fr] md:px-3"
-        data-tauri-drag-region="true"
       >
         <div
           class="flex flex-row items-center gap-1.5 md:gap-4"
