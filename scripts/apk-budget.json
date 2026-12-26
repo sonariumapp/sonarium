@@ -18,6 +18,12 @@
       "apkBytes": 95814066,
       "sha256": "4ef96ef5e64983768d2bf8b81a77d3eb4d4cb6805a93caa4a90fa1d1f5923aba",
       "source": "published GitHub release asset metadata (sonarium-1.0.6.apk)"
+    },
+    {
+      "version": "1.0.8",
+      "apkBytes": 95958338,
+      "sha256": "2b1d67127f2b49b8094f8a091340a0f2b21fdc04e393ec7add009d69c9a4daee",
+      "source": "published GitHub release asset metadata (sonarium-1.0.8.apk)"
     }
   ]
 }

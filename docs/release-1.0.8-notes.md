@@ -32,8 +32,10 @@ Android hardening release.
 
 ## notes
 
-- Local signed release candidate (built from `c005831a5`): 96,046,424 bytes,
-  SHA-256 `6fa30f2d07164bbc78ff6defa70ec95cad402537a02b64f327f08d04e9682689`.
-  The published checksum and size come from the GitHub tag workflow build.
+- Published release: tag `v1.0.8` at commit `5283ac6eb`, GitHub workflow run
+  `51951182955`. `sonarium-1.0.8.apk` is 95,958,338 bytes (91.51 MiB),
+  SHA-256 `2b1d67127f2b49b8094f8a091340a0f2b21fdc04e393ec7add009d69c9a4daee`.
+  Checksum, manifest, signer certificate, ABIs, APK budget and build
+  provenance were verified.
 - Remaining deeper sandbox, strict-offline, capability and translation work is
   scheduled for 1.0.9.

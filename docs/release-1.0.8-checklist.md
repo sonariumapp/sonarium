@@ -1,7 +1,10 @@
 # release 1.0.8 checklist
 
-**status: release prep in progress. Not tagged, not published. 1.0.7 remains
-the latest published release.**
+**status: released on GitHub and GitCafe as `v1.0.8` on 2026-12-26
+(13:12:34 UTC GitHub; GitCafe publication job succeeded).** Annotated tag
+`v1.0.8` object `088dca496a19b9be10ca94e0acf847e1b2385030`, peeled commit
+`5283ac6ebea6b1f90b68c40435b65b7fe35b6fde`. Previous 1.0.7 release assets were
+not modified.
 
 ## version and changelog
 
@@ -16,12 +19,13 @@ the latest published release.**
 - [x] `docs/release-1.0.8-notes.md` added.
 - [x] `fastlane/metadata/android/en-US/changelogs/1000080.txt` added (also
       filled in `1000070.txt` for the previous release).
-- [ ] `fdroid/metadata/com.sonarium.app.yml` 1.0.8 build entry (add after the
-      peeled `v1.0.8` commit exists; F-Droid stays a separate signing lineage).
-- [ ] website `releases.json` and `download/index.html` update after the signed
-      release asset exists; they intentionally remain on published 1.0.7.
-- [ ] append the published 1.0.8 APK size and sha256 to
-      `scripts/apk-budget.json` after publication.
+- [ ] F-Droid 1.0.8 recipe entry not updated in this release pass; F-Droid is a
+      separate signing lineage and remains out of scope per maintainer note.
+- [x] website refreshed to 1.0.8 in `sonarium-site` commit `a75ffd3`:
+      `releases.json`, `download/index.html` and `changelog/index.html` now
+      point at `sonarium-1.0.8.apk` and mark 1.0.8 as latest.
+- [x] appended the published 1.0.8 APK size and sha256 to
+      `scripts/apk-budget.json`.
 
 ## verification gates
 
@@ -38,28 +42,36 @@ the latest published release.**
       - package `com.sonarium.app`, versionName `1.0.8`, versionCode `1000080`
       - ABIs `arm64-v8a`, `armeabi-v7a`
       - `node scripts/check-apk.mjs`: 11/11 checks passed, +0.22 MiB vs 1.0.6
-- [ ] final commit CI green on `dev` before tagging (latest pushed app commit
-      `c005831a5`: CodeQL success; CI was still running at prep time).
-- [ ] tag workflow `release-android.yml` on `v1.0.8` passes signing,
-      checksum/manifest, provenance and verification jobs.
+- [x] final pre-tag test fix `5283ac6eb` pushed; `LogViewer` and `FilterChips`
+      snapshot tests passed; tag workflow succeeded.
+- [x] tag workflow `release-android.yml` run `51951182955` passed
+      build-android, verify-release, publish-gitcafe, publish-holomarket,
+      refresh-komi-store and website refresh.
+- [x] published assets verified: `sonarium-1.0.8.apk` 95,958,338 bytes
+      (91.51 MiB), SHA-256
+      `2b1d67127f2b49b8094f8a091340a0f2b21fdc04e393ec7add009d69c9a4daee`,
+      `release-manifest.json` matches tag/commit/version/ABIs/signer, checksum
+      `sha256sum -c` passed, `apksigner` certificate
+      `c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6`,
+      `aapt2` versionName `1.0.8` / versionCode `1000080`,
+      `check-apk.mjs` 11/11 passed (+0.14 MiB vs 1.0.6),
+      `gh attestation verify` exit 0.
 
-## release steps remaining after approval
+## release completed 2026-12-26
 
-1. Review and push the final release-prep commit on `dev`; confirm CI green.
-2. Create annotated tag `v1.0.8` on the reviewed `dev` commit (never reuse or
-   replace an older tag). Do not modify `v1.0.7` or its assets.
-3. Push the tag to GitHub (and GitCafe as configured) to run the release
-   workflow; confirm GitHub release published, verify-release passed, GitCafe
-   published, and external store hooks reported their expected results.
-4. Verify published assets with `gh attestation verify`, `apksigner`, `aapt2`,
-   `sha256sum -c`, and `check-apk`; add the published size/sha to
-   `scripts/apk-budget.json`.
-5. Update `fdroid/metadata/com.sonarium.app.yml` with the peeled tag commit
-   if F-Droid is in scope (separate signing lineage).
-6. Refresh the website (`sonarium-site` workflow or `node
-   scripts/update-content.mjs`) so `releases.json`, `download/index.html` and
-   the changelog show the published 1.0.8 APK as latest/unreleased tag cleared.
-7. Record final evidence in `_internal/` and notify maintainer.
+- [x] final release commit `5283ac6eb` reviewed, clean and pushed on `dev`.
+- [x] annotated tag `v1.0.8` created and pushed to GitHub and GitCafe without
+      reusing older tags.
+- [x] GitHub release `v1.0.8` published with `sonarium-1.0.8.apk`,
+      `sonarium-1.0.8.apk.sha256` and `release-manifest.json`; GitCafe release
+      published; HoloMarket submission and Komi Store refresh jobs succeeded.
+- [x] published assets verified with `gh attestation verify`, `apksigner`,
+      `aapt2`, `sha256sum -c`, `check-apk.mjs` and manifest comparison.
+- [x] `scripts/apk-budget.json` updated with published size and sha256.
+- [x] website `sonarium-site` refreshed via the release workflow (`a75ffd3`);
+      download page and releases.json now point at 1.0.8.
+- F-Droid recipe update remains deferred; F-Droid uses a separate signing
+  lineage and was not part of this release flow.
 
 ## deferred to 1.0.9
 
