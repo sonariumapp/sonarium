@@ -15,7 +15,9 @@ import {
   getSetting,
   initializeSettingsStore,
   registerCoreSettings,
+  removePluginSettingValues,
   setSetting,
+  unregisterPluginSettings,
   useSettingsStore,
 } from './settingsStore';
 
@@ -178,6 +180,101 @@ describe('useSettingsStore', () => {
       await initializeSettingsStore();
       const loaded = getSetting('core.general.language');
       expect(loaded).toBe('fr');
+    });
+  });
+
+  describe('definition normalization and cleanup', () => {
+    it('drops malformed plugin definitions and sanitizes enum options', async () => {
+      const host = createPluginSettingsHost('p1', 'Plugin One');
+      const result = await host.register([
+        {
+          id: 'bad-enum',
+          title: 'Bad enum',
+          category: 'plugins',
+          kind: 'enum',
+        },
+        {
+          id: 'bad-kind',
+          title: 'Bad kind',
+          category: 'plugins',
+          kind: 'unknown',
+        },
+        {
+          id: 'good-enum',
+          title: 'Good enum',
+          category: 'plugins',
+          kind: 'enum',
+          widget: { type: 'radio' },
+          options: [
+            { value: 'a', label: 'A' },
+            { value: 2, label: 'Bad' },
+            null,
+          ],
+        },
+        {
+          id: 'missing-title',
+          category: '',
+          kind: 'string',
+        },
+      ] as unknown as Parameters<typeof host.register>[0]);
+
+      expect(result.registered).toEqual([
+        'plugin.p1.good-enum',
+        'plugin.p1.missing-title',
+      ]);
+      const definitions = useSettingsStore.getState().definitions;
+      expect(definitions['plugin.p1.bad-enum']).toBeUndefined();
+      expect(definitions['plugin.p1.bad-kind']).toBeUndefined();
+      expect(definitions['plugin.p1.good-enum']).toMatchObject({
+        title: 'Good enum',
+        options: [{ value: 'a', label: 'A' }],
+        widget: { type: 'radio' },
+      });
+      expect(definitions['plugin.p1.missing-title']).toMatchObject({
+        title: 'missing-title',
+        category: 'general',
+      });
+    });
+
+    it('unregisters plugin definitions and removes plugin values', async () => {
+      registerCoreSettings([
+        {
+          id: 'general.language',
+          title: 'Language',
+          category: 'general',
+          kind: 'string',
+          default: 'en',
+        },
+      ]);
+      const host = createPluginSettingsHost('p1', 'Plugin One');
+      await host.register([
+        {
+          id: 'enabled',
+          title: 'Enabled',
+          category: 'plugins',
+          kind: 'boolean',
+          default: false,
+        },
+      ]);
+      await host.set('enabled', true);
+      await setSetting('plugin.p1.enabled', true);
+
+      const removed = unregisterPluginSettings('p1');
+      expect(removed).toHaveLength(1);
+      expect(
+        useSettingsStore.getState().definitions['plugin.p1.enabled'],
+      ).toBeUndefined();
+      expect(
+        useSettingsStore.getState().definitions['core.general.language'],
+      ).toBeDefined();
+
+      removePluginSettingValues('p1');
+      expect(
+        useSettingsStore.getState().values['plugin.p1.enabled'],
+      ).toBeUndefined();
+      expect(
+        useSettingsStore.getState().getValue('core.general.language'),
+      ).toBe('en');
     });
   });
 });

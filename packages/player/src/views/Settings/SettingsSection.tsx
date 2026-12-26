@@ -10,6 +10,13 @@ type SettingsSectionProps = {
   settings: SettingDefinition[];
 };
 
+const settingKey = (definition: SettingDefinition): string => {
+  if (definition.source?.type === 'plugin') {
+    return `plugin.${definition.source.pluginId}.${definition.id}`;
+  }
+  return `core.${definition.id}`;
+};
+
 export const SettingsSection: FC<SettingsSectionProps> = ({
   title,
   settings,
@@ -17,7 +24,10 @@ export const SettingsSection: FC<SettingsSectionProps> = ({
   <SectionShell title={title} className="mb-0">
     <div className="flex flex-col gap-4 md:gap-6">
       {settings.map((definition) => (
-        <SettingFieldWithHost key={definition.id} definition={definition} />
+        <SettingFieldWithHost
+          key={settingKey(definition)}
+          definition={definition}
+        />
       ))}
     </div>
   </SectionShell>

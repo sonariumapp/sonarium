@@ -53,14 +53,9 @@ export const verifySignedRegistry = async (
     signature: record.signature,
     publicKey: record.publicKey,
   });
-  if (valid === false) {
-    throw new Error('plugin registry signature did not verify');
-  }
   if (valid !== true) {
-    // A mocked or older backend that does not return a verdict. The real
-    // command always returns a boolean, so do not pretend it verified.
-    Logger.plugins.debug(
-      'plugin registry verifier returned no verdict; signature not checked',
-    );
+    // Fail closed: a rejected, missing or undefined verdict must never let an
+    // unsigned/tampered registry through.
+    throw new Error('plugin registry signature did not verify');
   }
 };

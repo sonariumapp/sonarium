@@ -42,6 +42,7 @@ internal class DiscordPresenceHost(context: Context) {
     private const val DEFAULT_APPLICATION_ID = 1038970224050962582L
     private const val PROTOCOL_VERSION = "1"
     private const val HANDSHAKE_TIMEOUT_MS = 20_000L
+    private const val SEND_TIMEOUT_MS = 5_000L
     private const val MIN_RETRY_MS = 1_000L
     private const val MAX_RETRY_MS = 60_000L
     private const val MAX_RETRY_DOUBLINGS = 6
@@ -57,6 +58,12 @@ internal class DiscordPresenceHost(context: Context) {
   private val executor =
     Executors.newSingleThreadScheduledExecutor { runnable ->
       Thread(runnable, "sonarium-discord-rpc").apply { isDaemon = true }
+    }
+  // Blocking Binder transactions stay off `executor` so a hung Discord
+  // process cannot block status/update dispatch or the handshake watchdog.
+  private val binderExecutor =
+    Executors.newSingleThreadExecutor { runnable ->
+      Thread(runnable, "sonarium-discord-rpc-binder").apply { isDaemon = true }
     }
 
   // Everything below runs on `executor`.
@@ -80,10 +87,12 @@ internal class DiscordPresenceHost(context: Context) {
         restartForApplicationId()
       }
       wantConnection = true
-      // Probe/bind immediately; the plugin calls getStatus as soon as it enables.
-      cancelRetry()
-      failedConnects = 0
-      ensureConnection()
+      // Probe/bind immediately on the initial status check, but never bypass
+      // an active reconnect backoff: the plugin refreshes status before every
+      // activity update and that must not reset failed-connection state.
+      if (session == null && retry == null) {
+        ensureConnection()
+      }
       callback(buildStatus())
     }
   }
@@ -110,7 +119,9 @@ internal class DiscordPresenceHost(context: Context) {
       desiredClear = false
       desiredActivity = activity
       wantConnection = true
-      ensureConnection()
+      if (session == null && retry == null) {
+        ensureConnection()
+      }
       if (!installed) {
         callback(
           IllegalStateException(
@@ -120,15 +131,17 @@ internal class DiscordPresenceHost(context: Context) {
         return@execute
       }
       if (ready && session?.connection != null) {
-        if (!sendDesired()) {
-          callback(
-            IllegalStateException(
-              lastError ?: "Could not update Discord Rich Presence",
-            ),
-          )
-          return@execute
+        sendDesired { ok ->
+          if (!ok) {
+            callback(
+              IllegalStateException(
+                lastError ?: "Could not update Discord Rich Presence",
+              ),
+            )
+          } else {
+            callback(null)
+          }
         }
-        callback(null)
         return@execute
       }
       if (session == null && lastError != null) {
@@ -150,15 +163,32 @@ internal class DiscordPresenceHost(context: Context) {
       wantConnection = false
       cancelRetry()
       if (ready && session?.connection != null) {
-        if (!sendDesired()) {
-          callback(
-            IllegalStateException(
-              lastError ?: "Could not clear Discord Rich Presence",
-            ),
-          )
-          return@execute
+        sendDesired { ok ->
+          // Clear releases the Discord service binding; the next activity
+          // update binds again. Do not keep a client service alive while
+          // disabled/idle.
+          stopSession()
+          desiredSet = false
+          desiredClear = false
+          desiredActivity = null
+          if (!ok) {
+            callback(
+              IllegalStateException(
+                lastError ?: "Could not clear Discord Rich Presence",
+              ),
+            )
+          } else {
+            callback(null)
+          }
         }
+        return@execute
       }
+      // Clear releases the Discord service binding; the next activity update
+      // binds again. Do not keep a client service alive while disabled/idle.
+      stopSession()
+      desiredSet = false
+      desiredClear = false
+      desiredActivity = null
       callback(null)
     }
   }
@@ -188,10 +218,14 @@ internal class DiscordPresenceHost(context: Context) {
     val current = session
     val connection = current?.connection
     if (current != null && ready && connection != null) {
-      try {
-        sendFrame(connection, buildFrame(null))
-      } catch (_: Exception) {
-        // Best-effort clear before switching application id.
+      val frame = buildFrame(null)
+      val activeConnection = connection
+      binderExecutor.execute {
+        try {
+          sendFrame(activeConnection, frame)
+        } catch (_: Exception) {
+          // Best-effort clear before switching application id.
+        }
       }
     }
     stopSession()
@@ -307,11 +341,7 @@ internal class DiscordPresenceHost(context: Context) {
       } catch (_: Exception) {
         // Already dead or never linked.
       }
-      try {
-        disconnectBinder(connection)
-      } catch (_: Exception) {
-        // The Discord connection may already be gone.
-      }
+      disconnectBinderAsync(connection)
     }
     if (previous != null && previous.bound) {
       try {
@@ -323,23 +353,72 @@ internal class DiscordPresenceHost(context: Context) {
     }
   }
 
-  private fun sendDesired(): Boolean {
+  private fun disconnectBinderAsync(connection: IBinder) {
+    binderExecutor.execute {
+      try {
+        disconnectBinder(connection)
+      } catch (_: Exception) {
+        // The Discord connection may already be gone.
+      }
+    }
+  }
+
+  private fun sendDesired(onResult: (Boolean) -> Unit) {
     val current = session
     val connection = current?.connection
     if (!ready || current == null || connection == null) {
-      return false
+      onResult(false)
+      return
     }
     if (!desiredSet) {
-      return true
+      onResult(true)
+      return
     }
     val activity = if (desiredClear) null else desiredActivity
-    return try {
-      sendFrame(connection, buildFrame(activity))
-      true
-    } catch (error: Exception) {
-      log("sending Discord RPC failed: ${error.javaClass.simpleName}")
-      handleFailure(current, "Could not send Discord Rich Presence")
-      false
+    val frame = buildFrame(activity)
+    val activeConnection = connection
+    val activeSession = current
+    var settled = false
+    fun settle(ok: Boolean) {
+      if (settled) return
+      settled = true
+      onResult(ok)
+    }
+    val timeout =
+      executor.schedule(
+        {
+          if (!settled) {
+            if (session === activeSession) {
+              handleFailure(activeSession, "Timed out talking to the official Discord app")
+            }
+            settle(false)
+          }
+        },
+        SEND_TIMEOUT_MS,
+        TimeUnit.MILLISECONDS,
+      )
+    binderExecutor.execute {
+      var failure: Exception? = null
+      try {
+        sendFrame(activeConnection, frame)
+      } catch (error: Exception) {
+        failure = error
+      }
+      val error = failure
+      executor.execute done@{
+        timeout.cancel(false)
+        if (session !== activeSession) {
+          settle(false)
+          return@done
+        }
+        if (error != null) {
+          log("sending Discord RPC failed: ${error.javaClass.simpleName}")
+          handleFailure(activeSession, "Could not send Discord Rich Presence")
+          settle(false)
+          return@done
+        }
+        settle(true)
+      }
     }
   }
 
@@ -366,7 +445,7 @@ internal class DiscordPresenceHost(context: Context) {
           owner.watchdog = null
           log("official Discord RPC ready")
           if (desiredSet) {
-            sendDesired()
+            sendDesired { }
           }
         }
         "ERROR" -> {
@@ -476,8 +555,10 @@ internal class DiscordPresenceHost(context: Context) {
     return activity
   }
 
-  private fun isHttpUrl(value: String): Boolean =
-    value.startsWith("https://") || value.startsWith("http://")
+  private fun isHttpUrl(value: String): Boolean {
+    val lower = value.lowercase()
+    return lower.startsWith("https://") || lower.startsWith("http://")
+  }
 
   private fun buildFrame(activity: JSONObject?): String {
     val args = JSONObject().put("pid", Process.myPid())
@@ -512,25 +593,45 @@ internal class DiscordPresenceHost(context: Context) {
     var watchdog: ScheduledFuture<*>? = null
 
     override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-      executor.execute {
-        if (session !== this || service == null) {
-          return@execute
+      executor.execute outer@{
+        if (session !== this) {
+          return@outer
         }
-        try {
-          val connected = connectBinder(service, requestedApplicationId, callback)
-          if (connected == null) {
-            handleFailure(this, "Official Discord app rejected the RPC handshake")
-            return@execute
-          }
-          connection = connected
+        val serviceBinder = service ?: return@outer
+        val applicationId = requestedApplicationId
+        binderExecutor.execute {
+          var connected: IBinder? = null
+          var failureReason: String? = null
           try {
-            connected.linkToDeath(deathRecipient, 0)
-          } catch (_: Exception) {
-            handleFailure(this, "Official Discord app connection is unavailable")
+            connected = connectBinder(serviceBinder, applicationId, callback)
+            if (connected == null) {
+              failureReason = "Official Discord app rejected the RPC handshake"
+            }
+          } catch (error: Exception) {
+            log("Discord RPC handshake failed: ${error.javaClass.simpleName}")
+            failureReason = "Could not connect to the official Discord app"
           }
-        } catch (error: Exception) {
-          log("Discord RPC handshake failed: ${error.javaClass.simpleName}")
-          handleFailure(this, "Could not connect to the official Discord app")
+          val result = connected
+          val reason = failureReason
+          executor.execute done@{
+            if (session !== this) {
+              if (result != null) disconnectBinderAsync(result)
+              return@done
+            }
+            if (result == null) {
+              handleFailure(
+                this,
+                reason ?: "Official Discord app rejected the RPC handshake",
+              )
+              return@done
+            }
+            connection = result
+            try {
+              result.linkToDeath(deathRecipient, 0)
+            } catch (_: Exception) {
+              handleFailure(this, "Official Discord app connection is unavailable")
+            }
+          }
         }
       }
     }

@@ -85,8 +85,8 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
         </h1>
         <div className="text-card-foreground/90 text-base">
           by{' '}
-          {album.artists.map((artist, index) => (
-            <span key={artist.name}>
+          {(album.artists ?? []).map((artist, index) => (
+            <span key={`${artist.name}-${index}`}>
               {index > 0 && ', '}
               {artist.source && (
                 <Link

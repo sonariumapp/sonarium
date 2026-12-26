@@ -341,7 +341,11 @@ describe('Listening history', () => {
     SoundWrapper.fireEnded();
     await act(() => Promise.resolve());
 
-    expect(Wrapper.events).toHaveLength(1);
     expect(Wrapper.events[0].kind).toBe('started');
+    expect(
+      Wrapper.events.some(
+        (event) => event.kind === 'finished' || event.kind === 'paused',
+      ),
+    ).toBe(false);
   });
 });

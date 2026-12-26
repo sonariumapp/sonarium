@@ -7,6 +7,8 @@ import type {
   SettingValue,
 } from '@nuclearplayer/plugin-sdk';
 
+import { normalizeSettingDefinition } from '../services/settingsDefinitions';
+
 const SETTINGS_FILE = 'settings.json';
 const store = new LazyStore(SETTINGS_FILE);
 
@@ -48,12 +50,16 @@ export const useSettingsStore = create<State>((set, get) => ({
   register: (definitions, source) => {
     const fullyQualifiedIds: string[] = [];
     const definitionsMap: Registry = { ...get().definitions };
-    for (const definition of definitions) {
-      const fullyQualifiedId = normalizeId(source, definition.id);
-      const fullDefinition: SettingDefinition = {
-        ...definition,
-        source,
-      };
+    const list = Array.isArray(definitions) ? definitions : [];
+    for (const definition of list) {
+      const fullDefinition = normalizeSettingDefinition(definition, source);
+      if (!fullDefinition) {
+        console.warn(
+          `Ignoring invalid setting definition from ${source.type === 'plugin' ? `plugin ${source.pluginId}` : 'core'}`,
+        );
+        continue;
+      }
+      const fullyQualifiedId = normalizeId(source, fullDefinition.id);
       definitionsMap[fullyQualifiedId] = fullDefinition;
       fullyQualifiedIds.push(fullyQualifiedId);
     }
@@ -92,6 +98,51 @@ const normalizeId = (source: SettingSource, id: string): string => {
 
 export const initializeSettingsStore = async (): Promise<void> => {
   await useSettingsStore.getState().loadFromDisk();
+};
+
+export const unregisterPluginSettings = (
+  pluginId: string,
+): SettingDefinition[] => {
+  const definitions = useSettingsStore.getState().definitions;
+  const nextDefinitions: Registry = {};
+  const removed: SettingDefinition[] = [];
+  for (const [key, definition] of Object.entries(definitions)) {
+    if (
+      definition.source?.type === 'plugin' &&
+      definition.source.pluginId === pluginId
+    ) {
+      removed.push(definition);
+    } else {
+      nextDefinitions[key] = definition;
+    }
+  }
+  if (removed.length > 0) {
+    useSettingsStore.setState({ definitions: nextDefinitions });
+  }
+  return removed;
+};
+
+export const removePluginSettingValues = (pluginId: string): void => {
+  const prefix = `plugin.${pluginId}.`;
+  const values = useSettingsStore.getState().values;
+  const nextValues: Values = {};
+  const removedKeys: string[] = [];
+  for (const [key, value] of Object.entries(values)) {
+    if (key.startsWith(prefix)) {
+      removedKeys.push(key);
+    } else {
+      nextValues[key] = value;
+    }
+  }
+  if (removedKeys.length === 0) {
+    return;
+  }
+  useSettingsStore.setState({ values: nextValues });
+  void Promise.all(removedKeys.map((key) => store.delete(key)))
+    .then(() => store.save())
+    .catch((error) => {
+      console.warn('Failed to remove plugin settings from disk', error);
+    });
 };
 
 export const registerCoreSettings = (

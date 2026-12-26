@@ -56,6 +56,7 @@ export const NativeSound: React.FC<SoundProps> = ({
   const eventsRef = useRef({ onTimeUpdate, onEnd, onCanPlay, onError });
   eventsRef.current = { onTimeUpdate, onEnd, onCanPlay, onError };
   const sourceSetAtRef = useRef(0);
+  const sourceReadyRef = useRef(false);
   const playStartedAtRef = useRef(0);
   // Last transport state known to be reflected by the native service. Used so
   // native-origin state events are not echoed back as commands; an echoed
@@ -119,6 +120,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       }
 
       const srcChanged = syncedUrl !== src.url;
+      const currentSourceChanged = srcChanged || syncedItemId !== item.id;
       // A native auto advance changes the current queue item but leaves
       // src.url on the previous track until JS resolves the new one. Do not
       // rebuild a window from that stale url.
@@ -145,8 +147,11 @@ export const NativeSound: React.FC<SoundProps> = ({
         lastSignature = signature;
         syncedUrl = src.url;
         syncedItemId = item.id;
-        sourceSetAtRef.current = Date.now();
-        playStartedAtRef.current = Date.now();
+        if (currentSourceChanged) {
+          sourceSetAtRef.current = Date.now();
+          sourceReadyRef.current = false;
+          playStartedAtRef.current = Date.now();
+        }
         android.playbackSetQueue(
           JSON.stringify(window.items),
           window.startIndex,
@@ -168,8 +173,11 @@ export const NativeSound: React.FC<SoundProps> = ({
       }
       syncedUrl = src.url;
       syncedItemId = item.id;
-      sourceSetAtRef.current = Date.now();
-      playStartedAtRef.current = Date.now();
+      if (currentSourceChanged) {
+        sourceSetAtRef.current = Date.now();
+        sourceReadyRef.current = false;
+        playStartedAtRef.current = Date.now();
+      }
       android.playbackSetSource?.(
         src.url,
         (src.startPositionSeconds ?? 0) * 1000,
@@ -186,7 +194,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       unsubscribe();
       unsubscribeSettings();
     };
-  }, [src.url, src.startPositionSeconds, requestNativePlay]);
+  }, [src, requestNativePlay]);
 
   // Only tear the native queue down when the native engine itself unmounts
   // (engine switch or app teardown). Doing this on every src.url change
@@ -364,13 +372,17 @@ export const NativeSound: React.FC<SoundProps> = ({
       const handlers = eventsRef.current;
       switch (event.type) {
         case 'ready':
+          sourceReadyRef.current = true;
           handlers.onCanPlay?.();
           break;
         case 'ended':
           // A source that fails right after it is handed to ExoPlayer can
-          // report ENDED before any audio was produced. Ignoring that first
-          // couple of seconds stops the queue from skipping through tracks.
-          if (Date.now() - sourceSetAtRef.current < 2_500) {
+          // report ENDED before ever becoming ready. Ignore only that case so
+          // short tracks and tracks that reached READY still advance normally.
+          if (
+            !sourceReadyRef.current &&
+            Date.now() - sourceSetAtRef.current < 2_500
+          ) {
             break;
           }
           handlers.onEnd?.();
@@ -416,6 +428,7 @@ export const NativeSound: React.FC<SoundProps> = ({
           break;
         case 'track-changed':
           sourceSetAtRef.current = Date.now();
+          sourceReadyRef.current = false;
           playStartedAtRef.current = Date.now();
           applyNativeTrackChange(event.index, event.mediaId, event.positionMs);
           break;

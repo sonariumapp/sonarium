@@ -3,6 +3,8 @@ import { create } from 'zustand';
 
 import type { ProviderKind } from '@nuclearplayer/plugin-sdk';
 
+import { isRecord } from '../utils/persistedData';
+
 const STORE_FILE = 'active-providers.json';
 const STORE_KEY = 'active';
 const store = new LazyStore(STORE_FILE);
@@ -26,10 +28,22 @@ export const useProvidersStore = create<ProvidersStoreState>((set, get) => ({
   active: {},
 
   loadFromDisk: async () => {
-    const record = await store.get<Record<string, string>>(STORE_KEY);
-    set({
-      active: record ?? {},
-    });
+    let active: Record<string, string> = {};
+    try {
+      const record = await store.get<unknown>(STORE_KEY);
+      if (isRecord(record)) {
+        active = Object.fromEntries(
+          Object.entries(record).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+          ),
+        );
+      } else if (record != null) {
+        console.warn('Ignoring invalid stored active provider selections');
+      }
+    } catch (error) {
+      console.warn('Failed to read active providers; using defaults', error);
+    }
+    set({ active });
   },
 
   getActive: (kind: ProviderKind): string | undefined => {

@@ -111,15 +111,38 @@ describe('CustomWidgetField', () => {
     expect(setValue).toHaveBeenCalledWith({ sessionKey: 'new-key' });
   });
 
-  it('throws when the widget is not registered', async () => {
-    expect(() =>
-      render(
-        <CustomWidgetField
-          definition={makeDefinition()}
-          value={undefined}
-          setValue={vi.fn()}
-        />,
-      ),
-    ).toThrow('Custom widget "auth" not found for plugin "lastfm"');
+  it('shows a fallback when the widget is not registered', async () => {
+    render(
+      <CustomWidgetField
+        definition={makeDefinition()}
+        value={undefined}
+        setValue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('custom-widget-unavailable')).toHaveTextContent(
+      'Custom widget "auth" not found for plugin "lastfm"',
+    );
+  });
+
+  it('contains a crashing widget instead of taking down the route', async () => {
+    const BrokenWidget: FC<CustomWidgetProps> = () => {
+      throw new Error('widget boom');
+    };
+
+    const registry = await getTestRegistry();
+    registry.register(PLUGIN_ID, 'auth', BrokenWidget);
+
+    render(
+      <CustomWidgetField
+        definition={makeDefinition()}
+        value={undefined}
+        setValue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('custom-widget-unavailable')).toHaveTextContent(
+      'The plugin widget crashed.',
+    );
   });
 });

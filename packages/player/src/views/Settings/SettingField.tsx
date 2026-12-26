@@ -31,6 +31,11 @@ export const SettingField: FC<SettingFieldProps> = ({
   setValue,
 }) => {
   const activeTheme = useThemeStore((state) => state.activeTheme);
+  const {
+    title: label,
+    description,
+    translateField,
+  } = useSettingTranslation(definition);
   const supportedModes =
     activeTheme.type === 'basic'
       ? getBasicThemeModes(activeTheme.id)
@@ -46,12 +51,18 @@ export const SettingField: FC<SettingFieldProps> = ({
     );
   }
 
-  const {
-    title: label,
-    description,
-    translateField,
-  } = useSettingTranslation(definition);
   const widgetType = definition.widget?.type;
+  const enumOptions =
+    isEnumDefinition(definition) && Array.isArray(definition.options)
+      ? definition.options.filter((option) => {
+          const record = option as unknown;
+          return (
+            typeof record === 'object' &&
+            record !== null &&
+            typeof (record as { value?: unknown }).value === 'string'
+          );
+        })
+      : [];
 
   const renderers: Record<string, () => JSX.Element> = {
     toggle: () => (
@@ -103,21 +114,17 @@ export const SettingField: FC<SettingFieldProps> = ({
         description={description}
         value={String(value ?? '')}
         setValue={(v) => setValue(v)}
-        options={
-          isEnumDefinition(definition)
-            ? definition.options
-                .filter(
-                  (o) =>
-                    definition.id !== 'theme.mode' ||
-                    o.value === 'system' ||
-                    (supportedModes as readonly string[]).includes(o.value),
-                )
-                .map((o) => ({
-                  id: o.value,
-                  label: translateField(o.label) ?? o.label,
-                }))
-            : []
-        }
+        options={enumOptions
+          .filter(
+            (o) =>
+              definition.id !== 'theme.mode' ||
+              o.value === 'system' ||
+              (supportedModes as readonly string[]).includes(o.value),
+          )
+          .map((o) => ({
+            id: o.value,
+            label: translateField(o.label) ?? o.label,
+          }))}
       />
     ),
     radio: () => (
@@ -126,14 +133,10 @@ export const SettingField: FC<SettingFieldProps> = ({
         description={description}
         value={String(value ?? '')}
         setValue={(v) => setValue(v)}
-        options={
-          isEnumDefinition(definition)
-            ? definition.options.map((o) => ({
-                id: o.value,
-                label: translateField(o.label) ?? o.label,
-              }))
-            : []
-        }
+        options={enumOptions.map((o) => ({
+          id: o.value,
+          label: translateField(o.label) ?? o.label,
+        }))}
       />
     ),
     password: () => (

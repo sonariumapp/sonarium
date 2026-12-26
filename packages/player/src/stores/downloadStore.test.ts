@@ -390,6 +390,59 @@ describe('downloadStore', () => {
     });
   });
 
+  describe('persisted metadata validation', () => {
+    it('drops malformed items and fills missing required fields', async () => {
+      const store = new LazyStore('downloads.json');
+      await store.set('items', {
+        broken: { fileName: '' },
+        missingArtist: {
+          fileName: 'missing-artist.m4a',
+          title: 'Title',
+          downloadedAtIso: '2026-12-06T00:00:00.000Z',
+        },
+      });
+      await store.set('failures', {
+        badTrack: { phase: 'failed', track: { title: 'No source' } },
+        good: {
+          phase: 'failed',
+          track: makeTrack('Good', 'Track'),
+          startedAtIso: '2026-12-06T00:00:00.000Z',
+        },
+      });
+
+      await useDownloadStore.getState().loadFromDisk();
+
+      const state = useDownloadStore.getState();
+      expect(state.items.broken).toBeUndefined();
+      expect(state.items.missingArtist.artist).toBe('Unknown Artist');
+      expect(state.items.missingArtist.title).toBe('Title');
+      expect(state.downloadStates.badTrack).toBeUndefined();
+      expect(state.downloadStates.good?.track.title).toBe('Track');
+    });
+
+    it('reconciles metadata missing an artist without throwing', async () => {
+      const store = new LazyStore('downloads.json');
+      await store.set('items', {
+        orphan: {
+          fileName: 'orphan.m4a',
+          title: 'Orphan',
+          downloadedAtIso: '2026-12-06T00:00:00.000Z',
+        },
+      });
+      statMock.mockRejectedValue(new Error('ENOENT'));
+
+      await useDownloadStore.getState().loadFromDisk();
+      await expect(
+        useDownloadStore.getState().reconcileDownloads(),
+      ).resolves.toBeUndefined();
+
+      const failed = useDownloadStore.getState().downloadStates.orphan;
+      expect(failed?.phase).toBe('failed');
+      expect(failed?.track.title).toBe('Orphan');
+      expect(failed?.track.artists[0]?.name).toBe('Unknown Artist');
+    });
+  });
+
   describe('download storage safety', () => {
     it('never deletes imported local files or paths outside downloads', async () => {
       const track = makeTrack('Local', 'File');

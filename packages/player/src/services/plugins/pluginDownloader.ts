@@ -12,6 +12,18 @@ const getCachedAppDataDir = (): Promise<string> => {
 
 const DOWNLOADS_DIR = 'plugins/.downloads';
 
+const assertSafeDownloadId = (pluginId: string): string => {
+  if (
+    !pluginId ||
+    pluginId === '.' ||
+    pluginId === '..' ||
+    /[\\/\0]/.test(pluginId)
+  ) {
+    throw new Error('Unsafe plugin id for download path');
+  }
+  return pluginId;
+};
+
 type DownloadPluginOptions = {
   pluginId: string;
   downloadUrl: string;
@@ -29,10 +41,11 @@ export const downloadAndExtractPlugin = async ({
   downloadUrl,
   sha256,
 }: DownloadPluginOptions): Promise<string> => {
+  const safeId = assertSafeDownloadId(pluginId);
   const downloadsDir = await getDownloadsDir();
-  const zipPath = await join(downloadsDir, `${pluginId}.zip`);
-  const extractPath = await join(downloadsDir, pluginId);
-  const relativeZipPath = await join(DOWNLOADS_DIR, `${pluginId}.zip`);
+  const zipPath = await join(downloadsDir, `${safeId}.zip`);
+  const extractPath = await join(downloadsDir, safeId);
+  const relativeZipPath = await join(DOWNLOADS_DIR, `${safeId}.zip`);
 
   await downloadFile(downloadUrl, zipPath);
   const actualSha256 = await sha256File(zipPath);
@@ -48,6 +61,14 @@ export const downloadAndExtractPlugin = async ({
 };
 
 export const cleanupDownload = async (pluginId: string): Promise<void> => {
+  if (
+    !pluginId ||
+    pluginId === '.' ||
+    pluginId === '..' ||
+    /[\\/\0]/.test(pluginId)
+  ) {
+    return;
+  }
   const downloadsDir = await getDownloadsDir();
   const extractPath = await join(downloadsDir, pluginId);
 

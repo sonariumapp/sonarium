@@ -49,7 +49,10 @@ export const ArtistAlbumsGrid: FC<ArtistAlbumsGridProps> = ({
   return (
     <CardGrid data-testid={dataTestId} className="mx-4">
       {albums?.map((album) => (
-        <ConnectedAlbumCard key={album.source.id} album={album} />
+        <ConnectedAlbumCard
+          key={album.source?.id ?? album.title}
+          album={album}
+        />
       ))}
     </CardGrid>
   );

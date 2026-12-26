@@ -112,6 +112,42 @@ describe('StreamResolution', () => {
     expect(useQueueStore.getState().getCurrentItem()).toBeUndefined();
   });
 
+  it('stops the previous source when the next item fails to resolve', async () => {
+    const first = createQueueItem('Song A');
+    const second = createQueueItem('Song B');
+    useQueueStore.setState({
+      items: [first, second],
+      currentIndex: 1,
+      isReady: true,
+      isLoading: false,
+    });
+    useSoundStore.setState({
+      src: {
+        url: 'http://127.0.0.1:9100/stream/previous',
+        protocol: 'http',
+      },
+      srcItemId: first.id,
+      status: 'playing',
+      seek: 42,
+      duration: 180,
+    });
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack: async () => [],
+      getStreamUrl: vi.fn(),
+    });
+
+    await streamResolution.resolve(second, { autoPlay: true });
+
+    expect(useQueueStore.getState().getItemById(second.id)?.status).toBe(
+      'error',
+    );
+    expect(useSoundStore.getState().src).toBeNull();
+    expect(useSoundStore.getState().status).toBe('stopped');
+  });
+
   it('leaves a superseded item untouched when the abandoned fallback finishes', async () => {
     const first = createQueueItem('Song A');
     const second = createQueueItem('Song B');

@@ -22,15 +22,19 @@ export const ConnectedAlbumCard: FC<ConnectedAlbumCardProps> = ({ album }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const strictOffline = useStrictOfflineEnabled();
-  const { provider, id } = album.source;
+  const provider = album.source?.provider;
+  const id = album.source?.id;
   const isFavorite = useFavoritesStore((state) =>
-    state.isAlbumFavorite(album.source),
+    album.source ? state.isAlbumFavorite(album.source) : false,
   );
   const addAlbum = useFavoritesStore((state) => state.addAlbum);
   const removeAlbum = useFavoritesStore((state) => state.removeAlbum);
   const queryClient = useQueryClient();
 
   const fetchTracks = async () => {
+    if (!provider || !id) {
+      return [];
+    }
     const albumDetails = await queryClient.fetchQuery(
       albumDetailsQuery(provider, id),
     );
@@ -43,6 +47,9 @@ export const ConnectedAlbumCard: FC<ConnectedAlbumCardProps> = ({ album }) => {
   });
 
   const toggleFavorite = () => {
+    if (!album.source) {
+      return;
+    }
     if (isFavorite) {
       removeAlbum(album.source);
       return;

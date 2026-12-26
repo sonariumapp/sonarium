@@ -69,7 +69,7 @@ export function useColumns<T extends Track = Track>(
         cell: TitleCell,
       }),
       !isMobile &&
-        columnHelper.accessor((track) => track.artists[0]?.name, {
+        columnHelper.accessor((track) => track.artists?.[0]?.name, {
           id: 'artist',
           enableSorting: true,
           header: (context) => (

@@ -61,6 +61,6 @@ class SonariumDiscordPresencePlugin(private val activity: Activity) : Plugin(act
     if (!args.has(key) || args.isNull(key)) {
       return null
     }
-    return args.optString(key, null)
+    return args.optString(key).takeIf { it.isNotEmpty() }
   }
 }

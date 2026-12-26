@@ -8,6 +8,7 @@ import { Logger } from '../../services/logger';
 import { playbackSettings } from '../../services/playbackSettings';
 import { shufflePickForItems } from '../../services/shufflePlayCounts';
 import { errorMessage } from '../../utils/errorMessage';
+import { isRecord, sanitizeTrack } from '../../utils/persistedData';
 import { PlayOrder } from './playOrder';
 import type { QueueStore } from './types';
 
@@ -16,6 +17,30 @@ const store = new LazyStore(QUEUE_FILE);
 
 const isPlayOrder = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((id) => typeof id === 'string');
+
+const sanitizeQueueItem = (value: unknown): QueueItem | null => {
+  if (!isRecord(value) || typeof value.id !== 'string' || !value.id) {
+    return null;
+  }
+  const track = sanitizeTrack(value.track);
+  if (!track) {
+    return null;
+  }
+  const origin =
+    value.origin === 'user' || value.origin === 'smart'
+      ? value.origin
+      : undefined;
+  return {
+    id: value.id,
+    track,
+    status: 'idle',
+    addedAtIso:
+      typeof value.addedAtIso === 'string' && value.addedAtIso
+        ? value.addedAtIso
+        : new Date().toISOString(),
+    ...(origin ? { origin } : {}),
+  };
+};
 
 const loadPlayOrder = async (
   state: Pick<QueueStore, 'items' | 'currentIndex'>,
@@ -74,10 +99,15 @@ const loadPlayOrder = async (
 // provider and play the wrong song.
 const dropDeadBlobSources = (track: QueueItem['track']): QueueItem['track'] => {
   const next = { ...track };
-  next.streamCandidates = (track.streamCandidates ?? []).filter(
-    (candidate) => !candidate.stream?.url?.startsWith('blob:'),
+  const candidates = Array.isArray(track.streamCandidates)
+    ? track.streamCandidates
+    : [];
+  const remaining = candidates.filter(
+    (candidate) => !candidate?.stream?.url?.startsWith('blob:'),
   );
-  if (!next.streamCandidates || next.streamCandidates.length === 0) {
+  if (remaining.length > 0) {
+    next.streamCandidates = remaining;
+  } else {
     delete next.streamCandidates;
   }
   if (next.localFile?.fileUri?.startsWith('blob:')) {
@@ -136,6 +166,8 @@ const onVisibilityChange = (): void => {
 const onPageHide = (): void => {
   void flushPendingSave();
 };
+
+export const isQueuePersistenceStarted = (): boolean => lifecycleStarted;
 
 export const startQueuePersistence = (): void => {
   if (lifecycleStarted || typeof document === 'undefined') {
@@ -202,41 +234,52 @@ export const createPersistenceSlice: StateCreator<
 > = (set) => ({
   loadFromDisk: async () => {
     set({ isLoading: true });
-    const rawItems = await store.get<unknown>('queue.items');
-    const items = Array.isArray(rawItems)
-      ? (rawItems as QueueItem[]).filter(
-          (item) =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            Boolean(item.track),
-        )
-      : [];
-    const rawIndex = await store.get<unknown>('queue.currentIndex');
-    const currentIndex =
-      typeof rawIndex === 'number' &&
-      Number.isInteger(rawIndex) &&
-      rawIndex >= 0 &&
-      rawIndex < items.length
-        ? rawIndex
-        : 0;
+    try {
+      const rawItems = await store.get<unknown>('queue.items');
+      const items = Array.isArray(rawItems)
+        ? rawItems
+            .map(sanitizeQueueItem)
+            .filter((item): item is QueueItem => item !== null)
+        : [];
+      const rawIndex = await store.get<unknown>('queue.currentIndex');
+      const currentIndex =
+        typeof rawIndex === 'number' &&
+        Number.isInteger(rawIndex) &&
+        rawIndex >= 0 &&
+        rawIndex < items.length
+          ? rawIndex
+          : 0;
 
-    const resetItems = items.map((item) => ({
-      ...item,
-      status: 'idle' as const,
-      error: undefined,
-      track: dropDeadBlobSources(stripResolutionState(item.track)),
-    }));
+      const resetItems = items.map((item) => ({
+        ...item,
+        status: 'idle' as const,
+        error: undefined,
+        track: dropDeadBlobSources(stripResolutionState(item.track)),
+      }));
 
-    const loadedQueue = { items: resetItems, currentIndex };
+      const loadedQueue = { items: resetItems, currentIndex };
 
-    set({
-      ...loadedQueue,
-      ...(await loadPlayOrder(loadedQueue)),
-      isReady: true,
-      isLoading: false,
-    });
+      set({
+        ...loadedQueue,
+        ...(await loadPlayOrder(loadedQueue)),
+        isReady: true,
+        isLoading: false,
+      });
 
-    Logger.queue.info(`Loaded ${resetItems.length} items from disk`);
+      Logger.queue.info(`Loaded ${resetItems.length} items from disk`);
+    } catch (error) {
+      Logger.queue.warn(
+        `Failed to load queue; starting with an empty queue: ${errorMessage(error)}`,
+      );
+      set({
+        items: [],
+        currentIndex: 0,
+        playOrder: [],
+        playCursor: 0,
+        playNextTailId: null,
+        isReady: true,
+        isLoading: false,
+      });
+    }
   },
 });

@@ -13,6 +13,7 @@ import {
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
+import { finiteNumber, isRecord } from '../utils/persistedData';
 import { haptic, initAndroidMediaBridge } from './androidMediaBridge';
 import { pickArtwork } from './artwork';
 import {
@@ -68,7 +69,7 @@ export const shuffleRemainingQueue = (): void => {
   toast.info('shuffled upcoming queue');
 };
 
-type MobileEnhancementsState = {
+export type MobileEnhancementsState = {
   nowPlayingOpen: boolean;
   nowPlayingTab: NowPlayingTab;
   desktopStreamPickerOpen: boolean;
@@ -118,6 +119,91 @@ type MobileEnhancementsState = {
   toggleFloatingLyrics: () => void;
   setCrossfadeSeconds: (sec: number) => void;
   setSilenceTrimEnabled: (enabled: boolean) => void;
+};
+
+const clampNumber = (
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number => {
+  const numeric = finiteNumber(value);
+  return numeric === undefined
+    ? fallback
+    : Math.min(max, Math.max(min, numeric));
+};
+
+export const mergePersistedMobileEnhancements = (
+  persistedState: unknown,
+  currentState: MobileEnhancementsState,
+): MobileEnhancementsState => {
+  if (!isRecord(persistedState)) {
+    return currentState;
+  }
+  const rawEqBands = persistedState.eqBands;
+  const eqBands = Array.isArray(rawEqBands)
+    ? ([0, 1, 2, 3, 4].map((index) =>
+        clampNumber(rawEqBands[index], 0, -12, 12),
+      ) as [number, number, number, number, number])
+    : currentState.eqBands;
+  return {
+    ...currentState,
+    oledBlackMode:
+      typeof persistedState.oledBlackMode === 'boolean'
+        ? persistedState.oledBlackMode
+        : currentState.oledBlackMode,
+    smartAutoCacheEnabled:
+      typeof persistedState.smartAutoCacheEnabled === 'boolean'
+        ? persistedState.smartAutoCacheEnabled
+        : currentState.smartAutoCacheEnabled,
+    playbackSpeed: clampNumber(
+      persistedState.playbackSpeed,
+      currentState.playbackSpeed,
+      0.5,
+      2,
+    ),
+    preservePitch:
+      typeof persistedState.preservePitch === 'boolean'
+        ? persistedState.preservePitch
+        : currentState.preservePitch,
+    bassBoostDb: clampNumber(
+      persistedState.bassBoostDb,
+      currentState.bassBoostDb,
+      0,
+      12,
+    ),
+    loudnessBoostDb: clampNumber(
+      persistedState.loudnessBoostDb,
+      currentState.loudnessBoostDb,
+      0,
+      12,
+    ),
+    eqBands,
+    shakeToSkipEnabled:
+      typeof persistedState.shakeToSkipEnabled === 'boolean'
+        ? persistedState.shakeToSkipEnabled
+        : currentState.shakeToSkipEnabled,
+    shakeSensitivity:
+      persistedState.shakeSensitivity === 'low' ||
+      persistedState.shakeSensitivity === 'medium' ||
+      persistedState.shakeSensitivity === 'high'
+        ? persistedState.shakeSensitivity
+        : currentState.shakeSensitivity,
+    floatingLyricsEnabled:
+      typeof persistedState.floatingLyricsEnabled === 'boolean'
+        ? persistedState.floatingLyricsEnabled
+        : currentState.floatingLyricsEnabled,
+    crossfadeSeconds: clampNumber(
+      persistedState.crossfadeSeconds,
+      currentState.crossfadeSeconds,
+      0,
+      60,
+    ),
+    silenceTrimEnabled:
+      typeof persistedState.silenceTrimEnabled === 'boolean'
+        ? persistedState.silenceTrimEnabled
+        : currentState.silenceTrimEnabled,
+  };
 };
 
 export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
@@ -268,6 +354,7 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
         crossfadeSeconds: state.crossfadeSeconds,
         silenceTrimEnabled: state.silenceTrimEnabled,
       }),
+      merge: mergePersistedMobileEnhancements,
     },
   ),
 );

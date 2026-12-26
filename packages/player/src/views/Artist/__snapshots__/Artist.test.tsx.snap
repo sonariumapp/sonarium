@@ -2137,12 +2137,6 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
         </div>
       </header>
     </div>
-    <audio
-      crossorigin=""
-      hidden=""
-      preload="auto"
-      src="http://127.0.0.1:9100/stream/aHR0cHM6Ly9leGFtcGxlLmNvbS9zdHJlYW0ubXAz"
-    />
     <div
       class="surface-muted relative grid h-full min-h-0 max-w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] overflow-x-hidden"
     >

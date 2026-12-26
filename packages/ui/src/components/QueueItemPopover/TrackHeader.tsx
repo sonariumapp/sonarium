@@ -7,7 +7,7 @@ type TrackHeaderProps = {
 };
 
 export const TrackHeader: FC<TrackHeaderProps> = ({ track }) => {
-  const primaryArtist = track.artists[0]?.name;
+  const primaryArtist = track.artists?.[0]?.name;
 
   return (
     <div

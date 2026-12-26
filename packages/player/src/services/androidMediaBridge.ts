@@ -172,7 +172,8 @@ export const initAndroidMediaBridge = () => {
       .finally(() => {
         lyricsRequests.delete(item.id);
         const current = useQueueStore.getState().getCurrentItem();
-        if (current?.id === item.id) {
+        const srcItemId = useSoundStore.getState().srcItemId;
+        if (current?.id === item.id || srcItemId === item.id) {
           pushLyrics(item.id);
         }
       });
@@ -180,9 +181,22 @@ export const initAndroidMediaBridge = () => {
   };
 
   const push = (force = false) => {
-    const queue = useQueueStore.getState();
-    const item = queue.getCurrentItem();
+    const queueState = useQueueStore.getState();
+    const currentItem = queueState.getCurrentItem();
     const sound = useSoundStore.getState();
+    const audibleItem = sound.srcItemId
+      ? queueState.items.find((entry) => entry.id === sound.srcItemId)
+      : undefined;
+    const item = audibleItem ?? currentItem;
+    const queue =
+      audibleItem && currentItem && audibleItem.id !== currentItem.id
+        ? {
+            ...queueState,
+            currentIndex: queueState.items.findIndex(
+              (entry) => entry.id === audibleItem.id,
+            ),
+          }
+        : queueState;
 
     if (!item) {
       // "Clear queue then add tracks" briefly exposes an empty queue. Stopping

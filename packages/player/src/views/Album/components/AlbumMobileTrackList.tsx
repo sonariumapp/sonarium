@@ -110,7 +110,7 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
           : null;
         return (
           <li
-            key={`${track.source.provider}:${track.source.id}`}
+            key={`${track.source?.provider ?? 'unknown'}:${track.source?.id ?? index}`}
             data-testid="track-row"
             className="border-border bg-muted flex items-center gap-3 border-b-(length:--border-width) last:border-b-0"
             style={{
@@ -132,7 +132,7 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
                 {cleanTitle(track.title)}
               </div>
               <div className="text-muted-foreground/75 truncate text-[11px] leading-tight">
-                {track.artists.map((artist) => artist.name).join(', ')}
+                {(track.artists ?? []).map((artist) => artist.name).join(', ')}
               </div>
             </button>
             {duration && (

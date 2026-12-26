@@ -25,6 +25,12 @@ import {
   setRegistryEntryEnabled,
   upsertRegistryEntry,
 } from '../services/plugins/pluginRegistry';
+import {
+  archiveAndUnregisterPluginSettings,
+  clearPluginArtifacts,
+  forgetArchivedPluginSettings,
+  restoreArchivedPluginSettings,
+} from '../services/plugins/pluginSettingsLifecycle';
 import { errorMessage } from '../utils/errorMessage';
 import { reportError } from '../utils/logging';
 
@@ -144,10 +150,12 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
 
   loadPluginFromPath: async (path: string) => {
     Logger.plugins.info(`Loading plugin from path: ${path}`);
+    let pluginId: string | undefined;
     try {
       const loader = new PluginLoader(path);
       const metadata = await loader.loadMetadata();
       const id = metadata.id;
+      pluginId = id;
 
       if (get().plugins[id]) {
         Logger.plugins.debug(`Plugin ${id} already loaded, skipping`);
@@ -213,8 +221,13 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
           `Auto-enabling plugin ${id} (was previously enabled)`,
         );
         await get().enablePlugin(id);
+      } else {
+        archiveAndUnregisterPluginSettings(id);
       }
     } catch (error) {
+      if (pluginId && !get().plugins[pluginId]) {
+        clearPluginArtifacts(pluginId);
+      }
       await reportError('plugins', {
         userMessage: 'Failed to load plugin',
         error,
@@ -230,6 +243,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
       return;
     }
     try {
+      restoreArchivedPluginSettings(id, plugin.metadata.displayName);
       if (plugin.instance!.onEnable) {
         Logger.plugins.debug(`Calling onEnable for ${id}`);
         await plugin.instance!.onEnable(plugin.api!);
@@ -240,8 +254,10 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
         }),
       );
       await setRegistryEntryEnabled(id, true);
+      forgetArchivedPluginSettings(id);
       Logger.plugins.info(`Plugin ${id} enabled`);
     } catch (error) {
+      archiveAndUnregisterPluginSettings(id);
       Logger.plugins.error(
         `Failed to enable plugin ${id}: ${errorMessage(error)}`,
       );
@@ -265,6 +281,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
         state.plugins[id].enabled = false;
       }),
     );
+    archiveAndUnregisterPluginSettings(id);
     await setRegistryEntryEnabled(id, false);
     Logger.plugins.info(`Plugin ${id} disabled`);
   },
@@ -290,6 +307,8 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
     } finally {
       await disposePluginInstance(plugin.instance);
     }
+
+    clearPluginArtifacts(id);
 
     // Plugin will be removed regardless of unload errors
     set((state) => {
@@ -322,6 +341,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
       }
     } finally {
       await disposePluginInstance(plugin.instance);
+      clearPluginArtifacts(id);
     }
   },
 
@@ -446,6 +466,7 @@ export const usePluginStore = create<PluginStore>((set, get) => ({
       }
       await removeManagedPluginInstall(managedPath);
       await removeRegistryEntry(id);
+      clearPluginArtifacts(id, true);
       Logger.plugins.info(`Plugin ${id} removed successfully`);
     } catch (error) {
       await reportError('plugins', {

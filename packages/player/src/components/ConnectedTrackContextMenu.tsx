@@ -61,7 +61,9 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
     64,
     strictOffline,
   )?.url;
-  const artistNames = track.artists.map((a) => a.name).join(', ');
+  const artistNames = (track.artists ?? [])
+    .map((artist) => artist.name)
+    .join(', ');
 
   return (
     <>

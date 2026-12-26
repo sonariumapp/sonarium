@@ -11,6 +11,7 @@ import type {
 import { useFavoritesStore } from '../stores/favoritesStore';
 import { usePlaylistStore } from '../stores/playlistStore';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { finiteNumber, isRecord, sanitizeTrack } from '../utils/persistedData';
 import { httpHost } from './httpHost';
 import { playbackManager } from './playback';
 import { commands } from './tauri/bindings';
@@ -1124,13 +1125,174 @@ export const playSimilarArtistMix = async (
   return true;
 };
 
-type PersonalizedFeedStoreState = {
+export type PersonalizedFeedStoreState = {
   feed: PersonalizedFeedData | null;
   lastSignature: string;
   loading: boolean;
   refreshNonce: number;
   refreshFeed: (force?: boolean) => Promise<void>;
   clearFeed: () => void;
+};
+
+const sanitizeFeedData = (value: unknown): PersonalizedFeedData | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const seedArtists = Array.isArray(value.seedArtists)
+    ? value.seedArtists.filter(
+        (artist): artist is string => typeof artist === 'string',
+      )
+    : [];
+  const recommendedTracks: PersonalizedTrackItem[] = Array.isArray(
+    value.recommendedTracks,
+  )
+    ? value.recommendedTracks.flatMap((item) => {
+        if (!isRecord(item)) {
+          return [];
+        }
+        const track = sanitizeTrack(item.track);
+        if (!track) {
+          return [];
+        }
+        return [
+          {
+            track,
+            reason: typeof item.reason === 'string' ? item.reason : '',
+            seedArtist:
+              typeof item.seedArtist === 'string' ? item.seedArtist : '',
+          },
+        ];
+      })
+    : [];
+  const artistShelves: ArtistSeedShelf[] = Array.isArray(value.artistShelves)
+    ? value.artistShelves.flatMap((shelf) => {
+        if (!isRecord(shelf) || typeof shelf.seedArtist !== 'string') {
+          return [];
+        }
+        const tracks = Array.isArray(shelf.tracks)
+          ? shelf.tracks
+              .map(sanitizeTrack)
+              .filter((track): track is Track => track !== null)
+          : [];
+        return [
+          {
+            seedArtist: shelf.seedArtist,
+            ...(typeof shelf.seedImageUrl === 'string'
+              ? { seedImageUrl: shelf.seedImageUrl }
+              : {}),
+            tracks,
+          },
+        ];
+      })
+    : [];
+  const similarArtists: PersonalizedArtistCard[] = Array.isArray(
+    value.similarArtists,
+  )
+    ? value.similarArtists.flatMap((artist) => {
+        if (
+          !isRecord(artist) ||
+          typeof artist.id !== 'string' ||
+          typeof artist.name !== 'string'
+        ) {
+          return [];
+        }
+        return [
+          {
+            id: artist.id,
+            name: artist.name,
+            ...(typeof artist.imageUrl === 'string'
+              ? { imageUrl: artist.imageUrl }
+              : {}),
+            reason: typeof artist.reason === 'string' ? artist.reason : '',
+          },
+        ];
+      })
+    : [];
+  const albums: PersonalizedAlbumCard[] = Array.isArray(value.albums)
+    ? value.albums.flatMap((album) => {
+        if (
+          !isRecord(album) ||
+          typeof album.id !== 'string' ||
+          typeof album.title !== 'string' ||
+          typeof album.artistName !== 'string'
+        ) {
+          return [];
+        }
+        return [
+          {
+            id: album.id,
+            title: album.title,
+            artistName: album.artistName,
+            ...(typeof album.coverUrl === 'string'
+              ? { coverUrl: album.coverUrl }
+              : {}),
+            ...(typeof album.releaseDate === 'string'
+              ? { releaseDate: album.releaseDate }
+              : {}),
+            ...(typeof album.recordType === 'string'
+              ? { recordType: album.recordType }
+              : {}),
+          },
+        ];
+      })
+    : [];
+  const mixes: PersonalizedMixCard[] = Array.isArray(value.mixes)
+    ? value.mixes.flatMap((mix) => {
+        if (
+          !isRecord(mix) ||
+          typeof mix.id !== 'string' ||
+          typeof mix.title !== 'string' ||
+          typeof mix.seedArtist !== 'string'
+        ) {
+          return [];
+        }
+        const trackCount = finiteNumber(mix.trackCount);
+        return [
+          {
+            id: mix.id,
+            title: mix.title,
+            seedArtist: mix.seedArtist,
+            trackCount: trackCount !== undefined ? Math.max(0, trackCount) : 0,
+            ...(typeof mix.pictureUrl === 'string'
+              ? { pictureUrl: mix.pictureUrl }
+              : {}),
+          },
+        ];
+      })
+    : [];
+  return {
+    seedArtists,
+    recommendedTracks,
+    artistShelves,
+    similarArtists,
+    albums,
+    mixes,
+    updatedAtMs: finiteNumber(value.updatedAtMs) ?? 0,
+  };
+};
+
+export const mergePersistedPersonalizedFeed = (
+  persistedState: unknown,
+  currentState: PersonalizedFeedStoreState,
+): PersonalizedFeedStoreState => {
+  if (!isRecord(persistedState)) {
+    return currentState;
+  }
+  const feed =
+    persistedState.feed === null ? null : sanitizeFeedData(persistedState.feed);
+  const refreshNonce = finiteNumber(persistedState.refreshNonce);
+  return {
+    ...currentState,
+    feed,
+    lastSignature:
+      typeof persistedState.lastSignature === 'string'
+        ? persistedState.lastSignature
+        : currentState.lastSignature,
+    refreshNonce:
+      refreshNonce !== undefined && refreshNonce >= 0
+        ? Math.floor(refreshNonce)
+        : currentState.refreshNonce,
+  };
 };
 
 export const usePersonalizedFeedStore = create<PersonalizedFeedStoreState>()(
@@ -1193,6 +1355,7 @@ export const usePersonalizedFeedStore = create<PersonalizedFeedStoreState>()(
         lastSignature: state.lastSignature,
         refreshNonce: state.refreshNonce,
       }),
+      merge: mergePersistedPersonalizedFeed,
     },
   ),
 );

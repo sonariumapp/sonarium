@@ -26,12 +26,18 @@ describe('pluginDir', () => {
     );
   });
 
-  it('refuses to remove a path outside app data or the app data root itself', async () => {
+  it('refuses to remove a path outside app data, the app data root or the plugins dir', async () => {
     await expect(removeManagedPluginInstall(`${BASE}-evil/x`)).rejects.toThrow(
       /managed plugins directory/,
     );
     await expect(removeManagedPluginInstall(BASE)).rejects.toThrow(
       /managed plugins directory/,
     );
+    await expect(
+      removeManagedPluginInstall(`${BASE}/other/demo`),
+    ).rejects.toThrow(/managed plugins directory/);
+    await expect(
+      removeManagedPluginInstall(`${PLUGINS}-evil/demo`),
+    ).rejects.toThrow(/managed plugins directory/);
   });
 });

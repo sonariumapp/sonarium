@@ -1,11 +1,9 @@
 //! Tauri bridge for the plugin `api.DiscordPresence` host capability.
 //!
-//! On desktop this delegates to the existing Discord IPC client in
-//! `crate::discord`. On Android it forwards to the `sonarium-discord-presence`
-//! Kotlin plugin, which is build-gated on whether the Discord Social SDK is
-//! bundled. When the native side is unavailable, `get_status` reports
-//! `available: false` and the JS host returns the inert plugin status instead
-//! of crashing.
+//! On Android it forwards to the `sonarium-discord-presence` Kotlin plugin,
+//! which binds to the installed official Discord app's local Binder RPC
+//! service. Registration failures are represented as an unavailable bridge
+//! instead of leaving state unmanaged (which would panic on every command).
 
 use serde_json::{json, Value};
 use tauri::plugin::{Builder, TauriPlugin};
@@ -15,7 +13,11 @@ use tauri::{AppHandle, Runtime};
 use tauri::plugin::PluginHandle;
 
 #[cfg(target_os = "android")]
-pub struct DiscordPresenceBridge<R: Runtime>(PluginHandle<R>);
+pub struct DiscordPresenceBridge<R: Runtime>(Option<PluginHandle<R>>);
+
+#[cfg(target_os = "android")]
+const UNAVAILABLE_REASON: &str =
+    "Discord Rich Presence native bridge is not available in this build";
 
 #[tauri::command]
 async fn get_status<R: Runtime>(
@@ -27,12 +29,15 @@ async fn get_status<R: Runtime>(
         use tauri::Manager;
 
         let bridge = app.state::<DiscordPresenceBridge<R>>();
-        bridge
-            .0
-            .run_mobile_plugin_async(
-                "getStatus",
-                json!({ "applicationId": application_id }),
-            )
+        let Some(handle) = bridge.0.as_ref() else {
+            return Ok(json!({
+                "available": false,
+                "reason": UNAVAILABLE_REASON,
+                "endpoint": "android-binder-rpc"
+            }));
+        };
+        handle
+            .run_mobile_plugin_async("getStatus", json!({ "applicationId": application_id }))
             .await
             .map_err(|error| error.to_string())
     }
@@ -58,8 +63,10 @@ async fn set_activity<R: Runtime>(
         use tauri::Manager;
 
         let bridge = app.state::<DiscordPresenceBridge<R>>();
-        bridge
-            .0
+        let Some(handle) = bridge.0.as_ref() else {
+            return Err(UNAVAILABLE_REASON.to_string());
+        };
+        handle
             .run_mobile_plugin_async(
                 "setActivity",
                 json!({
@@ -85,8 +92,10 @@ async fn clear_activity<R: Runtime>(app: AppHandle<R>) -> Result<Value, String> 
         use tauri::Manager;
 
         let bridge = app.state::<DiscordPresenceBridge<R>>();
-        bridge
-            .0
+        let Some(handle) = bridge.0.as_ref() else {
+            return Ok(json!({ "cleared": false }));
+        };
+        handle
             .run_mobile_plugin_async("clearActivity", json!({}))
             .await
             .map_err(|error| error.to_string())
@@ -107,19 +116,19 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             {
                 use tauri::Manager;
 
-                match api.register_android_plugin(
+                let registered = match api.register_android_plugin(
                     "com.sonarium.app",
                     "SonariumDiscordPresencePlugin",
                 ) {
-                    Ok(handle) => {
-                        app.manage(DiscordPresenceBridge(handle));
-                    }
+                    Ok(handle) => Some(handle),
                     Err(error) => {
                         log::error!(
                             "[DiscordPresence] Failed to register Android plugin: {error}"
                         );
+                        None
                     }
-                }
+                };
+                app.manage(DiscordPresenceBridge(registered));
             }
 
             #[cfg(not(target_os = "android"))]

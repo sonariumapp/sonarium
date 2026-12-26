@@ -65,6 +65,15 @@ describe('verifySignedRegistry', () => {
     ).rejects.toThrow('did not verify');
   });
 
+  it('fails closed when the native verifier returns no verdict', async () => {
+    inApp(true);
+    invokeMock.mockResolvedValue(undefined);
+
+    await expect(
+      verifySignedRegistry('{"version":1}', record()),
+    ).rejects.toThrow('did not verify');
+  });
+
   it('rejects an unknown signing key before touching the command', async () => {
     inApp(true);
 

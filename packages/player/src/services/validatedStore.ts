@@ -10,7 +10,13 @@ export const loadValidated = async <S extends z.ZodType>(
   schema: S,
   domain: LogScope,
 ): Promise<z.output<S> | null> => {
-  const raw = await store.get<unknown>(key);
+  let raw: unknown;
+  try {
+    raw = await store.get<unknown>(key);
+  } catch (error) {
+    console.warn(`Failed to read ${domain} data; using defaults`, error);
+    return null;
+  }
   if (raw == null) {
     return null;
   }

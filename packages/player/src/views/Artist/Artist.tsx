@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { Loader2, PackageX } from 'lucide-react';
-import { FC, useMemo } from 'react';
+import { FC } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
 import type { MetadataProvider } from '@nuclearplayer/plugin-sdk';
@@ -20,9 +20,7 @@ export const Artist: FC<ArtistProps> = () => {
   });
   const isStartingUp = useStartupStore((state) => state.isStartingUp);
 
-  const provider = useMemo(() => {
-    return providersHost.get<MetadataProvider>(providerId, 'metadata');
-  }, [providerId]);
+  const provider = providersHost.get<MetadataProvider>(providerId, 'metadata');
 
   if (!provider && isStartingUp) {
     return (

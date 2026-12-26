@@ -1,12 +1,14 @@
 import { mockIPC } from '@tauri-apps/api/mocks';
 
 import { getRegistryEntry } from '../services/plugins/pluginRegistry';
+import { widgetRegistry } from '../services/widgetRegistry';
 import { NuclearPluginBuilder } from '../test/builders/NuclearPluginBuilder';
 import { PluginStateBuilder } from '../test/builders/PluginStateBuilder';
 import { PluginFsMock } from '../test/mocks/plugin-fs';
 import { seedRegistryEntry } from '../test/utils/seedPlugins';
 import { AppData, createPluginFolder } from '../test/utils/testPluginFolder';
 import { usePluginStore } from './pluginStore';
+import { useSettingsStore } from './settingsStore';
 
 describe('usePluginStore', () => {
   beforeEach(() => {
@@ -346,6 +348,123 @@ describe('usePluginStore', () => {
         'disable failed',
       );
       expect(usePluginStore.getState().getPlugin(id)).toBeUndefined();
+    });
+  });
+
+  describe('settings and widget cleanup', () => {
+    const registerPluginSettings = (id: string) => {
+      useSettingsStore.getState().register(
+        [
+          {
+            id: 'enabled',
+            title: 'Enabled',
+            category: 'plugins',
+            kind: 'boolean',
+            default: true,
+          },
+        ],
+        { type: 'plugin', pluginId: id, pluginName: 'Test Plugin' },
+      );
+      widgetRegistry.register(id, 'widget', () => null);
+    };
+
+    beforeEach(() => {
+      useSettingsStore.setState({ definitions: {}, values: {}, loaded: true });
+    });
+
+    it('unregisters settings and widgets on disable and restores definitions on enable', async () => {
+      const id = 'lifecycle-plugin';
+      const onEnable = vi.fn();
+      const onDisable = vi.fn();
+      usePluginStore.setState({
+        plugins: {
+          [id]: new PluginStateBuilder()
+            .withId(id)
+            .withEnabled(true)
+            .withInstance(
+              new NuclearPluginBuilder()
+                .withOnEnable(onEnable)
+                .withOnDisable(onDisable)
+                .build(),
+            )
+            .build(),
+        },
+      });
+      registerPluginSettings(id);
+
+      await usePluginStore.getState().disablePlugin(id);
+
+      expect(
+        useSettingsStore.getState().definitions[
+          'plugin.lifecycle-plugin.enabled'
+        ],
+      ).toBeUndefined();
+      expect(widgetRegistry.get(id, 'widget')).toBeUndefined();
+
+      await usePluginStore.getState().enablePlugin(id);
+
+      expect(onEnable).toHaveBeenCalled();
+      expect(
+        useSettingsStore.getState().definitions[
+          'plugin.lifecycle-plugin.enabled'
+        ],
+      ).toBeDefined();
+      expect(widgetRegistry.get(id, 'widget')).toBeUndefined();
+    });
+
+    it('unregisters settings and widgets on unload', async () => {
+      const id = 'unload-settings-plugin';
+      usePluginStore.setState({
+        plugins: {
+          [id]: new PluginStateBuilder()
+            .withId(id)
+            .withInstance(new NuclearPluginBuilder().build())
+            .build(),
+        },
+      });
+      registerPluginSettings(id);
+
+      await usePluginStore.getState().unloadPlugin(id);
+
+      expect(
+        useSettingsStore.getState().definitions[
+          'plugin.unload-settings-plugin.enabled'
+        ],
+      ).toBeUndefined();
+      expect(widgetRegistry.get(id, 'widget')).toBeUndefined();
+    });
+
+    it('removes settings, widgets and values when removing a plugin', async () => {
+      createPluginFolder('/plugins/removable-settings', {
+        id: 'removable-settings',
+      });
+      await usePluginStore
+        .getState()
+        .loadPluginFromPath('/plugins/removable-settings');
+      registerPluginSettings('removable-settings');
+      await useSettingsStore
+        .getState()
+        .setValue('plugin.removable-settings.enabled', false);
+
+      PluginFsMock.setRemoveFor(
+        '/plugins/removable-settings/1.0.0',
+        '/home/user/.local/share/com.nuclearplayer',
+        true,
+      );
+
+      await usePluginStore.getState().removePlugin('removable-settings');
+
+      expect(
+        useSettingsStore.getState().definitions[
+          'plugin.removable-settings.enabled'
+        ],
+      ).toBeUndefined();
+      expect(
+        useSettingsStore.getState().values['plugin.removable-settings.enabled'],
+      ).toBeUndefined();
+      expect(
+        widgetRegistry.get('removable-settings', 'widget'),
+      ).toBeUndefined();
     });
   });
 

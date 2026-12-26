@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { Logger } from '../services/logger';
 import { COMMANDS } from '../shortcuts/commands';
 import { errorMessage } from '../utils/errorMessage';
+import { isRecord } from '../utils/persistedData';
 
 const SHORTCUTS_FILE = 'shortcuts.json';
 const store = new LazyStore(SHORTCUTS_FILE);
@@ -42,8 +43,21 @@ export const useShortcutsStore = create<ShortcutsStore>((set) => ({
   isRecording: false,
 
   loadFromDisk: async () => {
-    const overrides =
-      (await store.get<Record<string, string>>('shortcuts.overrides')) ?? {};
+    let overrides: Record<string, string> = {};
+    try {
+      const raw = await store.get<unknown>('shortcuts.overrides');
+      if (isRecord(raw)) {
+        overrides = Object.fromEntries(
+          Object.entries(raw).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+          ),
+        );
+      } else if (raw != null) {
+        console.warn('Ignoring invalid stored shortcut overrides');
+      }
+    } catch (error) {
+      console.warn('Failed to read shortcuts; using defaults', error);
+    }
     set({ overrides });
   },
 

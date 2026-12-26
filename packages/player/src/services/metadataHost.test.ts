@@ -14,13 +14,38 @@ describe('metadataHost', () => {
     providersHost.clear();
   });
 
+  const artistResult = {
+    name: 'Artist 1',
+    source: { provider: 'test-provider', id: 'artist-1' },
+  };
+  const albumResult = {
+    title: 'Album 1',
+    source: { provider: 'test-provider', id: 'album-1' },
+  };
+  const trackResult = {
+    title: 'Track 1',
+    artists: [
+      {
+        name: 'Artist 1',
+        roles: [],
+        source: { provider: 'test-provider', id: 'artist-1' },
+      },
+    ],
+    source: { provider: 'test-provider', id: 'track-1' },
+  };
+  const playlistResult = {
+    id: 'playlist-1',
+    name: 'Playlist 1',
+    source: { provider: 'test-provider', id: 'playlist-1' },
+  };
+
   describe('search', () => {
     it('calls unified search when capability present', async () => {
       const search = vi.fn().mockResolvedValue({
-        tracks: ['track 1'],
-        artists: ['artist 1'],
-        albums: ['album 1'],
-        playlists: ['playlist 1'],
+        tracks: [trackResult],
+        artists: [artistResult],
+        albums: [albumResult],
+        playlists: [playlistResult],
       });
 
       const provider = new MetadataProviderBuilder()
@@ -35,18 +60,18 @@ describe('metadataHost', () => {
       expect(search).toHaveBeenCalledTimes(1);
       expect(search).toHaveBeenCalledWith({ query: 'radiohead' });
       expect(res).toEqual({
-        tracks: ['track 1'],
-        artists: ['artist 1'],
-        albums: ['album 1'],
-        playlists: ['playlist 1'],
+        tracks: [trackResult],
+        artists: [artistResult],
+        albums: [albumResult],
+        playlists: [playlistResult],
       });
     });
 
     it('dispatches to category methods when unified is not available', async () => {
-      const searchArtists = vi.fn().mockResolvedValue(['a1']);
-      const searchAlbums = vi.fn().mockResolvedValue(['al1']);
-      const searchTracks = vi.fn().mockResolvedValue(['t1']);
-      const searchPlaylists = vi.fn().mockResolvedValue(['p1']);
+      const searchArtists = vi.fn().mockResolvedValue([artistResult]);
+      const searchAlbums = vi.fn().mockResolvedValue([albumResult]);
+      const searchTracks = vi.fn().mockResolvedValue([trackResult]);
+      const searchPlaylists = vi.fn().mockResolvedValue([playlistResult]);
 
       const provider = new MetadataProviderBuilder()
         .withId('test-provider')
@@ -79,10 +104,10 @@ describe('metadataHost', () => {
       });
 
       expect(res).toEqual({
-        tracks: ['t1'],
-        artists: ['a1'],
-        albums: ['al1'],
-        playlists: ['p1'],
+        tracks: [trackResult],
+        artists: [artistResult],
+        albums: [albumResult],
+        playlists: [playlistResult],
       });
     });
 
@@ -150,63 +175,190 @@ describe('metadataHost', () => {
     });
   });
 
+  it('normalizes malformed search entries and fills missing sources', async () => {
+    const search = vi.fn().mockResolvedValue({
+      artists: [{ name: 'No Source' }, null],
+      albums: [
+        {
+          title: 'Album',
+          artists: [{ name: 'Artist' }],
+          source: { provider: 'test-provider', id: 'album-1' },
+        },
+        { title: 'Missing source' },
+      ],
+      tracks: [
+        {
+          title: 'Track',
+          artists: [{ name: 'Artist' }],
+          source: { provider: 'test-provider', id: 'track-1' },
+        },
+        { title: 'No source' },
+      ],
+      playlists: [{ name: 'Missing id' }, null],
+    });
+    const provider = new MetadataProviderBuilder()
+      .withId('test-provider')
+      .withSearchCapabilities(['unified'])
+      .withSearch(search)
+      .build();
+    providersHost.register(provider);
+
+    const res = await metadataHost.search({ query: 'test' });
+
+    expect(res.artists?.[0]).toMatchObject({
+      name: 'No Source',
+      source: { provider: 'test-provider' },
+    });
+    expect(res.albums).toHaveLength(2);
+    expect(res.albums?.[0].artists?.[0].source?.provider).toBe('test-provider');
+    expect(res.tracks).toHaveLength(2);
+    expect(res.tracks?.[0].artists).toHaveLength(1);
+    expect(res.tracks?.[1].artists).toEqual([]);
+    expect(res.playlists).toEqual([]);
+  });
+
   describe('artist metadata', () => {
     it.each([
       {
         method: 'fetchArtistBio',
         mockMethod: 'withFetchArtistBio',
         capability: 'artistBio',
+        raw: {
+          name: 'Artist',
+          bio: 'Bio',
+          source: { provider: 'test-provider', id: 'artist-id' },
+        },
+        expected: {
+          name: 'Artist',
+          bio: 'Bio',
+          source: { provider: 'test-provider', id: 'artist-id' },
+        },
       },
       {
         method: 'fetchArtistSocialStats',
         mockMethod: 'withFetchArtistSocialStats',
         capability: 'artistSocialStats',
+        raw: {
+          name: 'Artist',
+          followersCount: 12,
+          source: { provider: 'test-provider', id: 'artist-id' },
+        },
+        expected: {
+          name: 'Artist',
+          followersCount: 12,
+          source: { provider: 'test-provider', id: 'artist-id' },
+        },
       },
       {
         method: 'fetchArtistAlbums',
         mockMethod: 'withFetchArtistAlbums',
         capability: 'artistAlbums',
+        raw: [
+          {
+            title: 'Album',
+            source: { provider: 'test-provider', id: 'album-id' },
+          },
+        ],
+        expected: [
+          {
+            title: 'Album',
+            source: { provider: 'test-provider', id: 'album-id' },
+          },
+        ],
       },
       {
         method: 'fetchArtistTopTracks',
         mockMethod: 'withFetchArtistTopTracks',
         capability: 'artistTopTracks',
+        raw: [
+          {
+            title: 'Track',
+            artists: [
+              {
+                name: 'Artist',
+                source: { provider: 'test-provider', id: 'artist-id' },
+              },
+            ],
+            source: { provider: 'test-provider', id: 'track-id' },
+          },
+        ],
+        expected: [
+          {
+            title: 'Track',
+            artists: [
+              {
+                name: 'Artist',
+                source: { provider: 'test-provider', id: 'artist-id' },
+              },
+            ],
+            source: { provider: 'test-provider', id: 'track-id' },
+          },
+        ],
       },
       {
         method: 'fetchArtistPlaylists',
         mockMethod: 'withFetchArtistPlaylists',
         capability: 'artistPlaylists',
+        raw: [
+          {
+            id: 'playlist-id',
+            name: 'Playlist',
+            source: { provider: 'test-provider', id: 'playlist-id' },
+          },
+        ],
+        expected: [
+          {
+            id: 'playlist-id',
+            name: 'Playlist',
+            source: { provider: 'test-provider', id: 'playlist-id' },
+          },
+        ],
       },
       {
         method: 'fetchArtistRelatedArtists',
         mockMethod: 'withFetchArtistRelatedArtists',
         capability: 'artistRelatedArtists',
+        raw: [
+          {
+            name: 'Related',
+            source: { provider: 'test-provider', id: 'related-id' },
+          },
+        ],
+        expected: [
+          {
+            name: 'Related',
+            source: { provider: 'test-provider', id: 'related-id' },
+          },
+        ],
       },
-    ])('fetches $capability', async ({ method, mockMethod, capability }) => {
-      const mockFn = vi.fn().mockResolvedValue('result');
-      const providerBuilder = new MetadataProviderBuilder()
-        .withId('test-provider')
-        .withArtistMetadataCapabilities([
-          capability as ArtistMetadataCapability,
-        ]);
+    ])(
+      'fetches $capability',
+      async ({ method, mockMethod, capability, raw, expected }) => {
+        const mockFn = vi.fn().mockResolvedValue(raw);
+        const providerBuilder = new MetadataProviderBuilder()
+          .withId('test-provider')
+          .withArtistMetadataCapabilities([
+            capability as ArtistMetadataCapability,
+          ]);
 
-      // Dynamic builder method call
-      providerBuilder[mockMethod as keyof MetadataProviderBuilder](
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        mockFn as any,
-      );
-      const provider = providerBuilder.build();
+        // Dynamic builder method call
+        providerBuilder[mockMethod as keyof MetadataProviderBuilder](
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          mockFn as any,
+        );
+        const provider = providerBuilder.build();
 
-      providersHost.register(provider);
+        providersHost.register(provider);
 
-      // Dynamic host method call
-      const result = await metadataHost[method as keyof typeof metadataHost](
-        'artist-id' as string & SearchParams,
-      );
+        // Dynamic host method call
+        const result = await metadataHost[method as keyof typeof metadataHost](
+          'artist-id' as string & SearchParams,
+        );
 
-      expect(mockFn).toHaveBeenCalledWith('artist-id');
-      expect(result).toBe('result');
-    });
+        expect(mockFn).toHaveBeenCalledWith('artist-id');
+        expect(result).toEqual(expected);
+      },
+    );
 
     it.each([
       { method: 'fetchArtistBio', capability: 'artistBio' },
@@ -238,7 +390,13 @@ describe('metadataHost', () => {
 
   describe('album metadata', () => {
     it('fetches album details', async () => {
-      const fetchAlbumDetails = vi.fn().mockResolvedValue('album-details');
+      const albumDetails = {
+        title: 'Album',
+        artists: [{ name: 'Artist', roles: [] }],
+        source: { provider: 'test-provider', id: 'album-id' },
+        tracks: [],
+      };
+      const fetchAlbumDetails = vi.fn().mockResolvedValue(albumDetails);
       const provider = new MetadataProviderBuilder()
         .withId('test-provider')
         .withAlbumMetadataCapabilities(['albumDetails'])
@@ -250,9 +408,48 @@ describe('metadataHost', () => {
       const result = await metadataHost.fetchAlbumDetails('album-id');
 
       expect(fetchAlbumDetails).toHaveBeenCalledWith('album-id');
-      expect(result).toBe('album-details');
+      expect(result).toEqual(albumDetails);
     });
 
+    it('rejects invalid album payloads instead of returning a malformed object', async () => {
+      const fetchAlbumDetails = vi.fn().mockResolvedValue('album-details');
+      const provider = new MetadataProviderBuilder()
+        .withId('test-provider')
+        .withAlbumMetadataCapabilities(['albumDetails'])
+        .withFetchAlbumDetails(fetchAlbumDetails)
+        .build();
+
+      providersHost.register(provider);
+
+      await expect(metadataHost.fetchAlbumDetails('album-id')).rejects.toThrow(
+        'invalid album details',
+      );
+    });
+
+    it('normalizes missing album artists and track sources', async () => {
+      const fetchAlbumDetails = vi.fn().mockResolvedValue({
+        title: 'Album',
+        tracks: [{ title: 'Track', artists: [{ name: 'Artist' }] }],
+      });
+      const provider = new MetadataProviderBuilder()
+        .withId('test-provider')
+        .withAlbumMetadataCapabilities(['albumDetails'])
+        .withFetchAlbumDetails(fetchAlbumDetails)
+        .build();
+      providersHost.register(provider);
+
+      const result = await metadataHost.fetchAlbumDetails('album-id');
+
+      expect(result.artists).toEqual([]);
+      expect(result.source).toEqual({
+        provider: 'test-provider',
+        id: 'album-id',
+      });
+      expect(result.tracks?.[0].source.provider).toBe('test-provider');
+      expect(result.tracks?.[0].artists[0].source?.provider).toBe(
+        'test-provider',
+      );
+    });
     it('throws if capability missing', async () => {
       const provider = new MetadataProviderBuilder()
         .withId('test-provider')

@@ -101,9 +101,17 @@ class SonariumMediaService : MediaSessionService() {
     val loudnessDb: Float,
   )
 
+  private data class ParsedNativeQueue(
+    val entries: List<NativeQueueEntry>,
+    val startIndex: Int,
+    val rejected: Boolean,
+  )
+
   private data class InitialPendingState(
     val source: Pair<String, Long>?,
-    val queue: Pair<String, Int>?,
+    val sourceRejected: Boolean,
+    val queue: ParsedNativeQueue?,
+    val seekMs: Long?,
     val volume: Float?,
     val replayGain: Float?,
     val limiter: Boolean?,
@@ -154,7 +162,9 @@ class SonariumMediaService : MediaSessionService() {
     @Volatile private var instance: SonariumMediaService? = null
     @Volatile private var pending: NowPlaying? = null
     @Volatile private var pendingSource: Pair<String, Long>? = null
-    @Volatile private var pendingQueue: Pair<String, Int>? = null
+    @Volatile private var pendingSourceRejected = false
+    @Volatile private var pendingQueue: ParsedNativeQueue? = null
+    @Volatile private var pendingSeekMs: Long? = null
     @Volatile private var pendingPlay = false
     @Volatile private var pendingReplayGainLinear: Float? = null
     @Volatile private var pendingLimiterEnabled: Boolean? = null
@@ -240,13 +250,24 @@ class SonariumMediaService : MediaSessionService() {
     }
 
     fun setSource(context: Context, url: String, startPositionMs: Long) {
+      val allowed = isAllowedNativePlaybackUrl(url)
       val svc = synchronized(stateLock) {
         val currentSvc = instance
-        if (currentSvc == null) pendingSource = url to startPositionMs
+        if (currentSvc == null) {
+          pendingSource = if (allowed) url to startPositionMs else null
+          pendingSourceRejected = !allowed
+          if (allowed) pendingSeekMs = null
+        }
         currentSvc
       }
       if (svc != null) {
-        svc.mainHandler.post { svc.setNativeSource(url, startPositionMs) }
+        svc.mainHandler.post {
+          if (allowed) {
+            svc.setNativeSource(url, startPositionMs)
+          } else {
+            svc.rejectNativeSource()
+          }
+        }
         return
       }
       start(context, true)
@@ -256,15 +277,22 @@ class SonariumMediaService : MediaSessionService() {
      * Hands ExoPlayer the current track plus a resolved lookahead window.
      * [itemsJson] is a JSON array of {id,url,title,artist,album,artworkUrl};
      * [startIndex] points at the item that should play now.
+     *
+     * Parsing and URL validation run on the JavaScript bridge thread so DNS
+     * checks for direct HTTPS streams never touch the main looper.
      */
     fun setQueue(context: Context, itemsJson: String, startIndex: Int) {
+      val parsed = parseNativeQueue(itemsJson, startIndex)
       val svc = synchronized(stateLock) {
         val currentSvc = instance
-        if (currentSvc == null) pendingQueue = itemsJson to startIndex
+        if (currentSvc == null) {
+          pendingQueue = parsed
+          pendingSeekMs = null
+        }
         currentSvc
       }
       if (svc != null) {
-        svc.mainHandler.post { svc.applyNativeQueue(itemsJson, startIndex) }
+        svc.mainHandler.post { svc.applyNativeQueue(parsed) }
         return
       }
       start(context, true)
@@ -276,6 +304,8 @@ class SonariumMediaService : MediaSessionService() {
         if (currentSvc == null) {
           pendingQueue = null
           pendingSource = null
+          pendingSourceRejected = false
+          pendingSeekMs = null
           pendingPlay = false
         }
         currentSvc
@@ -308,7 +338,13 @@ class SonariumMediaService : MediaSessionService() {
     }
 
     fun seekTo(context: Context, positionMs: Long) {
-      instance?.mainHandler?.post { instance?.seekNow(positionMs) }
+      val position = positionMs.coerceAtLeast(0)
+      val svc = synchronized(stateLock) {
+        val currentSvc = instance
+        if (currentSvc == null) pendingSeekMs = position
+        currentSvc
+      }
+      svc?.mainHandler?.post { svc.seekNow(position) }
     }
 
     fun stopNativePlayback(context: Context) {
@@ -316,7 +352,9 @@ class SonariumMediaService : MediaSessionService() {
         val currentSvc = instance
         if (currentSvc == null) {
           pendingSource = null
+          pendingSourceRejected = false
           pendingQueue = null
+          pendingSeekMs = null
           pendingPlay = false
           pending = pending?.copy(isPlaying = false)
         }
@@ -412,7 +450,9 @@ class SonariumMediaService : MediaSessionService() {
         pendingPlay = false
         pending = null
         pendingSource = null
+        pendingSourceRejected = false
         pendingQueue = null
+        pendingSeekMs = null
         instance
       }
       svc?.let { service -> service.mainHandler.post { service.shutdown() } }
@@ -432,6 +472,140 @@ class SonariumMediaService : MediaSessionService() {
       instance?.let { return it }
       start(context, true)
       return instance
+    }
+
+    private fun clearPendingPlaybackRequests() {
+      synchronized(stateLock) {
+        pending = null
+        pendingSource = null
+        pendingSourceRejected = false
+        pendingQueue = null
+        pendingSeekMs = null
+        pendingPlay = false
+      }
+    }
+
+    private fun parseNativeQueue(
+      itemsJson: String,
+      requestedStartIndex: Int,
+    ): ParsedNativeQueue {
+      val entries = try {
+        val array = JSONArray(itemsJson)
+        (0 until array.length()).map { i ->
+          val obj = array.optJSONObject(i) ?: return@map null
+          val url = obj.optString("url").trim()
+          if (url.isEmpty() || !isAllowedNativePlaybackUrl(url)) {
+            return@map null
+          }
+          val id = obj.optString("id").trim().ifEmpty { "$MEDIA_ID-queue-$i" }
+          NativeQueueEntry(
+            mediaId = id,
+            url = url,
+            title = obj.optString("title"),
+            artist = obj.optString("artist"),
+            album = obj.optString("album"),
+            artworkUrl = obj.optString("artworkUrl"),
+          )
+        }
+      } catch (error: Exception) {
+        Log.w("SonariumMediaService", "Ignoring malformed queue: ${error.message}")
+        return ParsedNativeQueue(emptyList(), 0, rejected = false)
+      }
+      if (requestedStartIndex !in entries.indices) {
+        return ParsedNativeQueue(emptyList(), 0, rejected = entries.isNotEmpty())
+      }
+      val startEntry = entries[requestedStartIndex]
+        ?: return ParsedNativeQueue(emptyList(), 0, rejected = true)
+      val seen = mutableSetOf<String>()
+      val prefix = mutableListOf<NativeQueueEntry>()
+      for (i in 0 until requestedStartIndex) {
+        val entry = entries[i] ?: continue
+        if (!seen.add(entry.mediaId)) continue
+        prefix.add(entry)
+      }
+      prefix.removeAll { it.mediaId == startEntry.mediaId }
+      seen.add(startEntry.mediaId)
+      val queue = (prefix + startEntry).toMutableList()
+      for (i in requestedStartIndex + 1 until entries.size) {
+        val entry = entries[i] ?: break
+        if (!seen.add(entry.mediaId)) break
+        queue.add(entry)
+      }
+      return ParsedNativeQueue(queue, prefix.size, rejected = false)
+    }
+
+    private fun isAllowedNativePlaybackUrl(raw: String): Boolean {
+      val uri = android.net.Uri.parse(raw)
+      if (uri.userInfo != null) return false
+      when (uri.scheme?.lowercase()) {
+        "http" -> {
+          val host = uri.host?.lowercase()
+          if (host != "127.0.0.1" && host != "localhost") return false
+          val port = uri.port
+          if (port !in 9100..9109) return false
+          val path = uri.path ?: return false
+          return path.startsWith("/stream/") ||
+            path.startsWith("/local/") ||
+            path.startsWith("/media/")
+        }
+        "https" -> {
+          val host = uri.host?.lowercase()?.trimEnd('.') ?: return false
+          if (host == "localhost" || host == "127.0.0.1" || host == "::1") {
+            return false
+          }
+          return try {
+            java.net.InetAddress.getAllByName(host).all { !isPrivateAddress(it) }
+          } catch (_: Exception) {
+            false
+          }
+        }
+        else -> return false
+      }
+    }
+
+    private fun isLoopbackHostname(host: String): Boolean {
+      val cleaned = host.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
+      if (cleaned == "localhost") return true
+      val ipv4Literal = Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(cleaned)
+      if (!ipv4Literal && !cleaned.contains(':')) return false
+      return runCatching { java.net.InetAddress.getByName(cleaned).isLoopbackAddress }.getOrDefault(false)
+    }
+
+    private fun isPrivateAddress(address: java.net.InetAddress): Boolean {
+      if (
+        address.isAnyLocalAddress ||
+        address.isLoopbackAddress ||
+        address.isLinkLocalAddress ||
+        address.isSiteLocalAddress ||
+        address.isMulticastAddress
+      ) {
+        return true
+      }
+      val bytes = address.address
+      if (bytes.size == 4) {
+        val a = bytes[0].toInt() and 0xff
+        val b = bytes[1].toInt() and 0xff
+        val c = bytes[2].toInt() and 0xff
+        if (a == 100 && (b and 0xc0) == 64) return true
+        if (a == 198 && (b == 18 || b == 19)) return true
+        if (a == 192 && b == 0 && c == 0) return true
+        if (a >= 224) return true
+      } else if (bytes.size == 16) {
+        val first = bytes[0].toInt() and 0xff
+        val second = bytes[1].toInt() and 0xff
+        if ((first and 0xfe) == 0xfc) return true // unique local fc00::/7
+        if (first == 0xfe && (second and 0xc0) == 0x80) return true // link local fe80::/10
+        if (first == 0xff) return true // multicast ff00::/8
+        val mappedPrefix = (0 until 10).all { bytes[it].toInt() == 0 } &&
+          (bytes[10].toInt() and 0xff) == 0xff &&
+          (bytes[11].toInt() and 0xff) == 0xff
+        if (mappedPrefix) {
+          return isPrivateAddress(
+            java.net.InetAddress.getByAddress(bytes.copyOfRange(12, 16)),
+          )
+        }
+      }
+      return false
     }
   }
 
@@ -894,7 +1068,9 @@ class SonariumMediaService : MediaSessionService() {
       instance = this
       InitialPendingState(
         source = pendingSource,
+        sourceRejected = pendingSourceRejected,
         queue = pendingQueue,
+        seekMs = pendingSeekMs,
         volume = pendingUserVolume,
         replayGain = pendingReplayGainLinear,
         limiter = pendingLimiterEnabled,
@@ -904,7 +1080,9 @@ class SonariumMediaService : MediaSessionService() {
         preampDb = pendingPreampDb,
       ).also {
         pendingSource = null
+        pendingSourceRejected = false
         pendingQueue = null
+        pendingSeekMs = null
         pendingUserVolume = null
         pendingReplayGainLinear = null
         pendingLimiterEnabled = null
@@ -1107,11 +1285,22 @@ class SonariumMediaService : MediaSessionService() {
       .build()
     setMediaNotificationProvider(notificationProvider)
 
+    var initialRejected = initialPending.queue?.rejected == true
     initialPending.source?.let { (url, position) ->
       setNativeSource(url, position)
     }
-    initialPending.queue?.let { (json, index) ->
-      applyNativeQueue(json, index)
+    initialPending.queue?.let { applyNativeQueue(it) }
+    if (initialPending.sourceRejected && initialPending.source == null && initialPending.queue == null) {
+      initialRejected = true
+      clearPendingPlaybackRequests()
+      emit(
+        "error",
+        "code" to "unsupported_source",
+        "message" to "Unsupported native playback URL",
+      )
+    }
+    if (!initialRejected) {
+      initialPending.seekMs?.let { seekNow(it) }
     }
     initialPending.volume?.let { applyNativeUserVolume(it) }
     initialPending.replayGain?.let { applyNativeReplayGain(it) }
@@ -1264,6 +1453,7 @@ class SonariumMediaService : MediaSessionService() {
   // ---- Playback source ---------------------------------------------------
 
   private fun stopPlaybackInternal() {
+    if (destroyed) return
     nativeMode = false
     nativeSourceUrl = null
     nativeMediaId = null
@@ -1283,7 +1473,11 @@ class SonariumMediaService : MediaSessionService() {
     artwork = null
     artworkUrl = null
     liveSnapshot = null
+    widgetHasNext = false
+    widgetHasPrevious = false
     setSessionExtras("", "", 0L)
+    releaseWakeLock()
+    mainHandler.removeCallbacks(detachForegroundRunnable)
     player.stop()
     player.refresh()
   }
@@ -1291,6 +1485,7 @@ class SonariumMediaService : MediaSessionService() {
   // ---- Metadata / notification mirror ------------------------------------
 
   private fun apply(state: NowPlaying) {
+    if (destroyed) return
     val exo = nativePlayer
     // In native mode the WebView snapshot is metadata/lyrics only. Transport
     // state and position come from ExoPlayer so an optimistic JS "playing"
@@ -1351,6 +1546,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun dropDecodedArtwork() {
+    if (destroyed) return
     artwork = null
     artworkUrl = null
   }
@@ -1364,6 +1560,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun applyLyrics(lrc: String, plain: String, offsetMs: Long) {
+    if (destroyed) return
     current = current?.copy(
       lyricsLrc = lrc,
       lyricsPlain = plain,
@@ -1636,6 +1833,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun applyUsbExclusiveConfig(enabled: Boolean, preferredDeviceId: Int) {
+    if (destroyed) return
     if (!::usbAudioController.isInitialized) return
     val changed = enabled != appliedUsbExclusive ||
       preferredDeviceId != appliedUsbPreferredDeviceId
@@ -1756,40 +1954,20 @@ class SonariumMediaService : MediaSessionService() {
     nativeLimiter = null
   }
 
-  private fun isAllowedNativePlaybackUrl(raw: String): Boolean {
-    val uri = android.net.Uri.parse(raw)
-    if (uri.userInfo != null) return false
-    when (uri.scheme?.lowercase()) {
-      "http" -> {
-        val host = uri.host?.lowercase()
-        if (host != "127.0.0.1" && host != "localhost") return false
-        val port = uri.port
-        if (port !in 9100..9109) return false
-        val path = uri.path ?: return false
-        return path.startsWith("/stream/") ||
-          path.startsWith("/local/") ||
-          path.startsWith("/media/")
-      }
-      "https" -> {
-        val host = uri.host?.lowercase()?.trimEnd('.') ?: return false
-        if (host == "localhost" || host == "127.0.0.1" || host == "::1") {
-          return false
-        }
-        return try {
-          java.net.InetAddress.getAllByName(host).all { !isPrivateAddress(it) }
-        } catch (_: Exception) {
-          false
-        }
-      }
-      else -> return false
-    }
+  private fun rejectNativeSource() {
+    if (destroyed) return
+    Log.w("SonariumMediaService", "Rejected unsupported native playback URL")
+    clearPendingPlaybackRequests()
+    clearNativeQueue()
+    emit(
+      "error",
+      "code" to "unsupported_source",
+      "message" to "Unsupported native playback URL",
+    )
   }
 
   private fun setNativeSource(url: String, startPositionMs: Long) {
-    if (!isAllowedNativePlaybackUrl(url)) {
-      Log.w("SonariumMediaService", "Rejected unsupported native playback URL")
-      return
-    }
+    if (destroyed) return
     val exo = nativePlayer ?: return
     nativeMode = true
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(url)
@@ -1814,16 +1992,28 @@ class SonariumMediaService : MediaSessionService() {
    * current track replaces the playlist and keeps playWhenReady, which is what
    * the JS queue expects after next/previous.
    */
-  private fun applyNativeQueue(itemsJson: String, startIndex: Int) {
+  private fun applyNativeQueue(parsed: ParsedNativeQueue) {
+    if (destroyed) return
     val exo = nativePlayer ?: return
-    val items = parseNativeQueue(itemsJson)
+    if (parsed.rejected) {
+      Log.w("SonariumMediaService", "Rejected unsupported native playback URL")
+      clearPendingPlaybackRequests()
+      clearNativeQueue()
+      emit(
+        "error",
+        "code" to "unsupported_source",
+        "message" to "Unsupported native playback URL",
+      )
+      return
+    }
+    val items = parsed.entries
     if (items.isEmpty()) {
       clearNativeQueue()
       return
     }
 
     nativeMode = true
-    val index = startIndex.coerceIn(0, items.lastIndex)
+    val index = parsed.startIndex.coerceIn(0, items.lastIndex)
     val mediaItems = items.map { it.toMediaItem() }
     val start = mediaItems[index]
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(items[index].url)
@@ -1914,34 +2104,6 @@ class SonariumMediaService : MediaSessionService() {
     left.mediaId == right.mediaId &&
       left.localConfiguration?.uri == right.localConfiguration?.uri
 
-  private fun parseNativeQueue(itemsJson: String): List<NativeQueueEntry> =
-    runCatching {
-      val array = JSONArray(itemsJson)
-      val seen = mutableSetOf<String>()
-      buildList {
-        for (i in 0 until array.length()) {
-          val obj = array.optJSONObject(i) ?: continue
-          val url = obj.optString("url").trim()
-          if (url.isEmpty() || !isAllowedNativePlaybackUrl(url)) continue
-          val id = obj.optString("id").trim().ifEmpty { "$MEDIA_ID-queue-$i" }
-          if (!seen.add(id)) continue
-          add(
-            NativeQueueEntry(
-              mediaId = id,
-              url = url,
-              title = obj.optString("title"),
-              artist = obj.optString("artist"),
-              album = obj.optString("album"),
-              artworkUrl = obj.optString("artworkUrl"),
-            ),
-          )
-        }
-      }
-    }.getOrElse { error ->
-      Log.w("SonariumMediaService", "Ignoring malformed queue: ${error.message}")
-      emptyList()
-    }
-
   private fun NativeQueueEntry.toMediaItem(): MediaItem {
     val metadata = MediaMetadata.Builder()
       .setTitle(title)
@@ -1960,6 +2122,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun clearNativeQueue() {
+    if (destroyed) return
     nativeMode = false
     confirmedNativePlaying = false
     nativeSourceUrl = null
@@ -1983,11 +2146,21 @@ class SonariumMediaService : MediaSessionService() {
     mirrorPositionSetAt = SystemClock.elapsedRealtime()
     current = null
     metadataState = null
+    artwork = null
+    artworkUrl = null
+    liveSnapshot = null
+    widgetHasNext = false
+    widgetHasPrevious = false
+    setSessionExtras("", "", 0L)
+    releaseWakeLock()
+    removeForegroundNotification()
     refreshSnapshot()
     player.refresh()
+    stopSelf()
   }
 
   private fun playNow() {
+    if (destroyed) return
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       startPlaybackWithFocus()
@@ -1997,6 +2170,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun pauseNow() {
+    if (destroyed) return
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       pausePlaybackByUser()
@@ -2020,14 +2194,16 @@ class SonariumMediaService : MediaSessionService() {
     startTicking()
   }
 
-  private fun stopPlaybackForFocus() {
+  private fun stopPlaybackForFocus(reason: String = "focus") {
     val exo = nativePlayer ?: return
-    // Internal pause: leave userPaused alone so focus gain can resume, and
-    // mark the state event so the webview does not mirror it back as a user
-    // pause (which would cancel the delayed focus request).
-    pausedForFocus = true
+    // Internal pause: leave userPaused alone for transient focus changes so
+    // focus gain can resume, and mark the state event so the webview does not
+    // mirror it back as a user pause (which would cancel delayed focus).
+    pausedForFocus = reason == "focus"
     exo.pause()
+    syncMirrorFromNative()
     stopTicking()
+    emit("state", "playing" to false, "reason" to reason)
   }
 
   private fun startPlaybackWithFocus() {
@@ -2149,7 +2325,13 @@ class SonariumMediaService : MediaSessionService() {
         focusHeld = false
         focusRequested = false
         if (isNativePlaybackWanted()) {
-          stopPlaybackForFocus()
+          userPaused = true
+          wantsPlayback = false
+          pausedForFocus = false
+          stopPlaybackForFocus(reason = "user")
+        } else {
+          pausedForFocus = false
+          wantsPlayback = false
         }
         abandonAudioFocus()
       }
@@ -2157,6 +2339,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun seekNow(positionMs: Long) {
+    if (destroyed) return
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       exo.seekTo(positionMs.coerceAtLeast(0))
@@ -2166,6 +2349,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun stopNative() {
+    if (destroyed) return
     nativeMode = false
     confirmedNativePlaying = false
     nativeSourceUrl = null
@@ -2181,8 +2365,23 @@ class SonariumMediaService : MediaSessionService() {
     nativePlayer?.stop()
     nativePlayer?.clearMediaItems()
     stopTicking()
+    mirrorPlaying = false
+    mirrorPositionMs = 0
+    mirrorDurationMs = 0
+    mirrorPositionSetAt = SystemClock.elapsedRealtime()
+    current = null
+    metadataState = null
+    artwork = null
+    artworkUrl = null
+    liveSnapshot = null
+    widgetHasNext = false
+    widgetHasPrevious = false
+    setSessionExtras("", "", 0L)
+    releaseWakeLock()
+    removeForegroundNotification()
     refreshSnapshot()
     player.refresh()
+    stopSelf()
   }
 
   private fun syncMirrorFromNative() {
@@ -2304,6 +2503,17 @@ class SonariumMediaService : MediaSessionService() {
 
   // ---- Service plumbing ---------------------------------------------------
 
+  private fun removeForegroundNotification() {
+    mainHandler.removeCallbacks(detachForegroundRunnable)
+    if (!isForeground) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+      stopForeground(STOP_FOREGROUND_REMOVE)
+    } else {
+      @Suppress("DEPRECATION") stopForeground(true)
+    }
+    isForeground = false
+  }
+
   private fun goForeground(notification: Notification): Boolean {
     try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -2368,6 +2578,7 @@ class SonariumMediaService : MediaSessionService() {
   }
 
   private fun shutdown() {
+    if (destroyed) return
     stopTicking()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       stopForeground(STOP_FOREGROUND_REMOVE)
@@ -2397,48 +2608,6 @@ class SonariumMediaService : MediaSessionService() {
 
   private fun strictOfflineEnabled(): Boolean =
     runCatching { SonariumNative.isStrictOffline() }.getOrDefault(true)
-
-  private fun isLoopbackHostname(host: String): Boolean {
-    val cleaned = host.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
-    if (cleaned == "localhost") return true
-    return runCatching { java.net.InetAddress.getByName(cleaned).isLoopbackAddress }.getOrDefault(false)
-  }
-
-  private fun isPrivateAddress(address: java.net.InetAddress): Boolean {
-    if (
-      address.isAnyLocalAddress ||
-      address.isLoopbackAddress ||
-      address.isLinkLocalAddress ||
-      address.isSiteLocalAddress ||
-      address.isMulticastAddress
-    ) {
-      return true
-    }
-    val bytes = address.address
-    if (bytes.size == 4) {
-      val a = bytes[0].toInt() and 0xff
-      val b = bytes[1].toInt() and 0xff
-      val c = bytes[2].toInt() and 0xff
-      val first = bytes[0].toInt() and 0xff
-      if ((first and 0xfe) == 0xfc) return true // unique local fc00::/7
-      if (first == 0xfe && (bytes[1].toInt() and 0xc0) == 0x80) return true
-      if (first == 0xff) return true
-      if (a == 100 && (b and 0xc0) == 64) return true
-      if (a == 198 && (b == 18 || b == 19)) return true
-      if (a == 192 && b == 0 && c == 0) return true
-      if (a >= 224) return true
-    } else if (bytes.size == 16) {
-      val mappedPrefix = (0 until 10).all { bytes[it].toInt() == 0 } &&
-        (bytes[10].toInt() and 0xff) == 0xff &&
-        (bytes[11].toInt() and 0xff) == 0xff
-      if (mappedPrefix) {
-        return isPrivateAddress(
-          java.net.InetAddress.getByAddress(bytes.copyOfRange(12, 16)),
-        )
-      }
-    }
-    return false
-  }
 
   private fun isAllowedArtworkUrl(url: URL): Boolean {
     if (url.protocol != "https" && url.protocol != "http") return false

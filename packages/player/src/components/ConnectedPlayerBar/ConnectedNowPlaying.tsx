@@ -60,8 +60,8 @@ export const ConnectedNowPlaying: FC = () => {
 
   const artwork = pickArtwork(track?.artwork, 'thumbnail', 64, strictOffline);
   const title = track?.title ?? t('noTrackPlaying');
-  const artist = track?.artists[0]?.name ?? '';
-  const artistSource = track?.artists[0]?.source;
+  const artist = track?.artists?.[0]?.name ?? '';
+  const artistSource = track?.artists?.[0]?.source;
   const album = track?.album;
 
   const handleToggleFavorite = () => {

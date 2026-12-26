@@ -19,7 +19,7 @@ export const SonariumJamSearchResultTrack: FC<
 > = ({ track, onAdd, className }) => {
   const thumbnail = pickArtwork(track.artwork, 'thumbnail', THUMBNAIL_SIZE);
   const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
-  const primaryArtist = track.artists[0]?.name;
+  const primaryArtist = track.artists?.[0]?.name;
   const duration = formatTimeMillis(track.durationMs);
 
   const handleClick = () => {

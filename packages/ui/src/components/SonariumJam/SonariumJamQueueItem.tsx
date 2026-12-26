@@ -18,7 +18,7 @@ export const SonariumJamQueueItem = forwardRef<
 >(({ item, isCurrent, onRemove }, ref) => {
   const thumbnail = pickArtwork(item.track.artwork, 'thumbnail', 48);
   const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
-  const primaryArtist = item.track.artists[0]?.name;
+  const primaryArtist = item.track.artists?.[0]?.name;
 
   return (
     <div

@@ -17,6 +17,16 @@ import {
   type MetadataProvider,
 } from '@nuclearplayer/plugin-sdk';
 
+import {
+  normalizeAlbumDetails,
+  normalizeAlbumRefs,
+  normalizeArtistBio,
+  normalizeArtistRefs,
+  normalizeArtistSocialStats,
+  normalizePlaylistRefs,
+  normalizeSearchResults,
+  normalizeTrackRefs,
+} from './metadataNormalization';
 import { providersHost } from './providersHost';
 
 const ALL_CATEGORIES: SearchCategory[] = [
@@ -109,6 +119,11 @@ export const createMetadataHost = (): MetadataHost => {
     <TResult>(
       capability: ArtistMetadataCapability,
       method: keyof MetadataProvider,
+      normalize: (
+        raw: unknown,
+        provider: MetadataProvider,
+        entityId: string,
+      ) => TResult,
     ) =>
     async (entityId: string, providerId?: string): Promise<TResult> => {
       const provider = getProvider(providerId);
@@ -123,7 +138,10 @@ export const createMetadataHost = (): MetadataHost => {
       ) {
         throw new MissingCapabilityError(capability, provider.name);
       }
-      return (provider[method] as (id: string) => Promise<TResult>)!(entityId);
+      const raw = await (provider[method] as (id: string) => Promise<unknown>)!(
+        entityId,
+      );
+      return normalize(raw, provider, entityId);
     };
 
   return {
@@ -135,32 +153,43 @@ export const createMetadataHost = (): MetadataHost => {
       if (!provider) {
         throw new Error('No metadata provider available');
       }
-      return executeMetadataSearch(provider, params);
+      return normalizeSearchResults(
+        await executeMetadataSearch(provider, params),
+        provider.id,
+      );
     },
 
     fetchArtistBio: withArtistCapability<ArtistBio>(
       'artistBio',
       'fetchArtistBio',
+      (raw, provider, entityId) =>
+        normalizeArtistBio(raw, provider.id, entityId),
     ),
     fetchArtistSocialStats: withArtistCapability<ArtistSocialStats>(
       'artistSocialStats',
       'fetchArtistSocialStats',
+      (raw, provider, entityId) =>
+        normalizeArtistSocialStats(raw, provider.id, entityId),
     ),
     fetchArtistAlbums: withArtistCapability<AlbumRef[]>(
       'artistAlbums',
       'fetchArtistAlbums',
+      (raw, provider) => normalizeAlbumRefs(raw, provider.id),
     ),
     fetchArtistTopTracks: withArtistCapability<TrackRef[]>(
       'artistTopTracks',
       'fetchArtistTopTracks',
+      (raw, provider) => normalizeTrackRefs(raw, provider.id),
     ),
     fetchArtistPlaylists: withArtistCapability<PlaylistRef[]>(
       'artistPlaylists',
       'fetchArtistPlaylists',
+      (raw, provider) => normalizePlaylistRefs(raw, provider.id),
     ),
     fetchArtistRelatedArtists: withArtistCapability<ArtistRef[]>(
       'artistRelatedArtists',
       'fetchArtistRelatedArtists',
+      (raw, provider) => normalizeArtistRefs(raw, provider.id),
     ),
 
     fetchAlbumDetails: async (
@@ -174,7 +203,11 @@ export const createMetadataHost = (): MetadataHost => {
       if (!provider.albumMetadataCapabilities?.includes('albumDetails')) {
         throw new MissingCapabilityError('albumDetails', provider.name);
       }
-      return provider.fetchAlbumDetails!(albumId)!;
+      return normalizeAlbumDetails(
+        await provider.fetchAlbumDetails!(albumId),
+        provider.id,
+        albumId,
+      );
     },
   };
 };

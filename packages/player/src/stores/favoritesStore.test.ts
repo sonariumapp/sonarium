@@ -1,3 +1,4 @@
+import { LazyStore } from '@tauri-apps/plugin-store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -322,6 +323,36 @@ describe('useFavoritesStore', () => {
 
       const state = useFavoritesStore.getState();
       expect(state.tracks).toHaveLength(0);
+    });
+
+    it('filters malformed persisted entries and keeps valid ones', async () => {
+      const store = new LazyStore('favorites.json');
+      const validTrack = createTrack('spotify', 'track-1');
+      const validArtist = createArtistRef('spotify', 'artist-1');
+      await store.set('favorites.tracks', [
+        { ref: validTrack, addedAtIso: MOCK_ISO_DATE },
+        { ref: { title: 'Missing source' }, addedAtIso: MOCK_ISO_DATE },
+        { ref: validTrack, addedAtIso: 42 },
+        null,
+      ]);
+      await store.set('favorites.albums', { not: 'an array' });
+      await store.set('favorites.artists', [
+        { ref: { name: 'No source' }, addedAtIso: MOCK_ISO_DATE },
+        { ref: validArtist, addedAtIso: MOCK_ISO_DATE },
+      ]);
+
+      await initializeFavoritesStore();
+
+      const state = useFavoritesStore.getState();
+      expect(state.loaded).toBe(true);
+      expect(state.tracks).toHaveLength(1);
+      expect(state.tracks[0].ref.title).toBe(validTrack.title);
+      expect(state.albums).toEqual([]);
+      expect(state.artists).toHaveLength(1);
+      expect(state.artists[0].ref.name).toBe(validArtist.name);
+      expect(
+        state.isTrackFavorite({ provider: 'spotify', id: 'track-1' }),
+      ).toBe(true);
     });
   });
 });

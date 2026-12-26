@@ -49,13 +49,28 @@ export const ensurePluginsDir = async (): Promise<string> => {
   return ensureDir(PLUGINS_DIR_NAME);
 };
 
+const assertSafePathSegment = (value: string, label: string): string => {
+  if (
+    !value ||
+    value.length > 128 ||
+    value === '.' ||
+    value === '..' ||
+    /[\\/\0]/.test(value)
+  ) {
+    throw new Error(`Unsafe plugin ${label} path segment`);
+  }
+  return value;
+};
+
 export const getManagedPluginPath = async (
   id: string,
   version: string,
 ): Promise<string> => {
+  const safeId = assertSafePathSegment(id, 'id');
+  const safeVersion = assertSafePathSegment(version, 'version');
   const base = await ensurePluginsDir();
-  const idDir = await join(base, id);
-  const versionDir = await join(idDir, version);
+  const idDir = await join(base, safeId);
+  const versionDir = await join(idDir, safeVersion);
 
   return versionDir;
 };
@@ -109,6 +124,17 @@ const resolveRelativeManagedPath = async (
   absolutePath: string,
 ): Promise<string | undefined> => {
   const normalizedPath = await normalize(absolutePath);
+  const normalizedPlugins = withoutTrailingSeparators(
+    await normalize(
+      await join(
+        withoutTrailingSeparators(await getCachedAppDataDir()),
+        PLUGINS_DIR_NAME,
+      ),
+    ),
+  );
+  if (!isStrictlyInside(normalizedPath, normalizedPlugins)) {
+    return undefined;
+  }
   const normalizedBase = withoutTrailingSeparators(
     await normalize(await getCachedAppDataDir()),
   );

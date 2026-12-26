@@ -124,6 +124,8 @@ const captureAndSchedule = (immediate: boolean): void => {
   }
 };
 
+export const isPlaybackPositionPersistenceStarted = (): boolean => started;
+
 export const stopPlaybackPositionPersistence = (): void => {
   if (saveTimer !== null) {
     clearTimeout(saveTimer);

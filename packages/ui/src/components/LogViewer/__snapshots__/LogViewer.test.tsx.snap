@@ -18,7 +18,7 @@ exports[`LogViewer > (Snapshot) renders empty state 1`] = `
         >
           <input
             aria-label="Search logs"
-            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
             data-headlessui-state=""
             id="input-:r2:"
             placeholder="Search logs..."
@@ -248,7 +248,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
         >
           <input
             aria-label="Search logs"
-            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
             data-headlessui-state=""
             id="input-:r0:"
             placeholder="Search logs..."

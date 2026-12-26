@@ -50,7 +50,7 @@ export const createPluginAPI = (
 
   const api: NuclearPluginAPI = new NuclearPluginAPI({
     settingsHost: createPluginSettingsHost(pluginId, displayName, capabilities),
-    queueHost,
+    queueHost: guardHost(queueHost, pluginId, capabilities, 'queue'),
     providersHost,
     streamingHost,
     metadataHost,
@@ -62,7 +62,7 @@ export const createPluginAPI = (
       capabilities,
       'favorites',
     ),
-    playbackHost,
+    playbackHost: guardHost(playbackHost, pluginId, capabilities, 'playback'),
     playlistsHost: guardHost(
       playlistsHost,
       pluginId,

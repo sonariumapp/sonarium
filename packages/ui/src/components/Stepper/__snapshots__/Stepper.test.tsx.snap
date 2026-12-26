@@ -3,11 +3,11 @@
 exports[`Stepper > (Snapshot) renders with a value 1`] = `
 <div>
   <div
-    class="border-border bg-muted text-muted-foreground flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width)"
+    class="border-border bg-muted text-muted-foreground flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width) max-md:h-11"
   >
     <button
       aria-label="Decrease"
-      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11"
       title="Decrease"
       type="button"
     >
@@ -36,7 +36,7 @@ exports[`Stepper > (Snapshot) renders with a value 1`] = `
     </span>
     <button
       aria-label="Increase"
-      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11"
       title="Increase"
       type="button"
     >
@@ -68,11 +68,11 @@ exports[`Stepper > (Snapshot) renders with a value 1`] = `
 exports[`Stepper > (Snapshot) renders without a value, with the decrement button disabled 1`] = `
 <div>
   <div
-    class="border-border bg-muted text-muted-foreground flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width)"
+    class="border-border bg-muted text-muted-foreground flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width) max-md:h-11"
   >
     <button
       aria-label="Decrease"
-      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11"
       disabled=""
       title="Decrease"
       type="button"
@@ -97,7 +97,7 @@ exports[`Stepper > (Snapshot) renders without a value, with the decrement button
     </button>
     <button
       aria-label="Increase"
-      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+      class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11"
       title="Increase"
       type="button"
     >

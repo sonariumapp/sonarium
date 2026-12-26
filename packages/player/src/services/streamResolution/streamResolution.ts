@@ -3,6 +3,7 @@ import { stripResolutionState } from '@nuclearplayer/model';
 
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
+import { useSoundStore } from '../../stores/soundStore';
 import { playbackManager } from '../playback';
 import {
   getActiveStreamingProvider,
@@ -583,6 +584,11 @@ export class StreamResolution {
       status: 'error',
       error: errorKey,
     });
+    const sound = useSoundStore.getState();
+    if (sound.src || sound.status !== 'stopped') {
+      sound.stop();
+      sound.setSrc(null);
+    }
   }
 
   /**

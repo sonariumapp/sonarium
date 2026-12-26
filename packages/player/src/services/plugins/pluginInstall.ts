@@ -2,6 +2,7 @@ import { type MarketplacePlugin } from '../../apis/pluginMarketplaceApi';
 import { usePluginStore } from '../../stores/pluginStore';
 import { providersHost } from '../providersHost';
 import { cleanupDownload, downloadAndExtractPlugin } from './pluginDownloader';
+import { PluginLoader } from './PluginLoader';
 import {
   getRegistryEntry,
   removeRegistryEntry,
@@ -30,6 +31,18 @@ export const installMarketplacePlugin = async (
 
   let wroteRegistry = false;
   try {
+    const manifest = await new PluginLoader(extractedPath).loadMetadata();
+    if (manifest.id !== plugin.id) {
+      throw new Error(
+        `plugin manifest id mismatch: expected ${plugin.id}, got ${manifest.id}`,
+      );
+    }
+    if (manifest.version !== version) {
+      throw new Error(
+        `plugin manifest version mismatch: expected ${version}, got ${manifest.version}`,
+      );
+    }
+
     // Reinstalling over a loaded plugin: unload it first, so
     // loadPluginFromPath does not early-return and leave the registry
     // pointing at the temp download path that cleanup removes below.

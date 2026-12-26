@@ -54,12 +54,12 @@ export const ArtistPlaylistsGrid: FC<ArtistPlaylistsGridProps> = ({
     <CardGrid data-testid={dataTestId} className="px-4">
       {playlists?.map((playlist) => (
         <Card
-          key={playlist.source.id}
+          key={playlist.source?.id ?? playlist.id}
           title={playlist.name}
           src={pickArtwork(playlist.artwork, 'cover', 300, strictOffline)?.url}
           onClick={
-            playlist.source.url
-              ? () => navigateToPlaylist(playlist.source.url!)
+            playlist.source?.url
+              ? () => navigateToPlaylist(playlist.source!.url!)
               : undefined
           }
         />

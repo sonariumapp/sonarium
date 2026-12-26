@@ -6,6 +6,7 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { createQueueItem } from '../test/fixtures/queue';
 import {
   fetchLyricsForTrack,
+  mergePersistedMobileEnhancements,
   useMobileEnhancementsStore,
 } from './mobileEnhancements';
 import { fetchMobileLyrics, type MobileLyricsResult } from './mobileLyrics';
@@ -128,5 +129,43 @@ describe('fetchLyricsForTrack', () => {
     expect(state.syncedLyrics).toEqual([]);
     expect(state.plainLyrics).toBeNull();
     expect(state.lyricsLoading).toBe(false);
+  });
+
+  it('mergePersistedMobileEnhancements sanitizes malformed persisted state', () => {
+    useMobileEnhancementsStore.setState({
+      playbackSpeed: 1,
+      preservePitch: true,
+      bassBoostDb: 0,
+      loudnessBoostDb: 0,
+      eqBands: [0, 0, 0, 0, 0],
+      oledBlackMode: false,
+      shakeSensitivity: 'medium',
+      crossfadeSeconds: 0,
+    });
+    const current = useMobileEnhancementsStore.getState();
+    const merged = mergePersistedMobileEnhancements(
+      {
+        playbackSpeed: 'fast',
+        preservePitch: false,
+        bassBoostDb: 999,
+        loudnessBoostDb: -5,
+        eqBands: ['bad', 3, null],
+        oledBlackMode: 'yes',
+        shakeSensitivity: 'wild',
+        crossfadeSeconds: -10,
+      },
+      current,
+    );
+
+    expect(merged.playbackSpeed).toBe(1);
+    expect(merged.preservePitch).toBe(false);
+    expect(merged.bassBoostDb).toBe(12);
+    expect(merged.loudnessBoostDb).toBe(0);
+    expect(merged.eqBands).toEqual([0, 3, 0, 0, 0]);
+    expect(merged.oledBlackMode).toBe(false);
+    expect(merged.shakeSensitivity).toBe('medium');
+    expect(merged.crossfadeSeconds).toBe(0);
+    expect(merged.setPlaybackSpeed).toBe(current.setPlaybackSpeed);
+    expect(mergePersistedMobileEnhancements('broken', current)).toBe(current);
   });
 });

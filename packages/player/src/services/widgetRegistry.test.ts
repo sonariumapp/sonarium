@@ -39,6 +39,22 @@ describe('WidgetRegistry', () => {
     expect(registry.get('listenbrainz', 'auth')).toBe(AnotherFakeWidget);
   });
 
+  it('unregisters all widgets for one plugin without touching others', () => {
+    const registry = createWidgetRegistry();
+
+    registry.register('lastfm', 'auth', FakeWidget);
+    registry.register('lastfm', 'settings', AnotherFakeWidget);
+    registry.register('listenbrainz', 'auth', FakeWidget);
+    registry.register('lastfm.extra', 'auth', FakeWidget);
+
+    registry.unregisterPlugin('lastfm');
+
+    expect(registry.get('lastfm', 'auth')).toBeUndefined();
+    expect(registry.get('lastfm', 'settings')).toBeUndefined();
+    expect(registry.get('listenbrainz', 'auth')).toBe(FakeWidget);
+    expect(registry.get('lastfm.extra', 'auth')).toBe(FakeWidget);
+  });
+
   it('isolates widgets between registry instances', () => {
     const registryA = createWidgetRegistry();
     const registryB = createWidgetRegistry();

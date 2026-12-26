@@ -7,8 +7,16 @@ import { toast } from 'sonner';
 import { useTranslation } from '@nuclearplayer/i18n';
 import { Button, Dialog } from '@nuclearplayer/ui';
 
-import { stopPlaybackPositionPersistence } from '../../services/playbackPositionPersistence';
-import { stopQueuePersistence } from '../../stores/queue/persistence';
+import {
+  isPlaybackPositionPersistenceStarted,
+  startPlaybackPositionPersistence,
+  stopPlaybackPositionPersistence,
+} from '../../services/playbackPositionPersistence';
+import {
+  isQueuePersistenceStarted,
+  startQueuePersistence,
+  stopQueuePersistence,
+} from '../../stores/queue/persistence';
 import { isAndroidRuntime } from '../../utils/runtime';
 
 type BackupInfo = { files: number; bytes: number };
@@ -137,7 +145,13 @@ export const BackupPanel: FC = () => {
     busyRef.current = true;
     setBusy(true);
     let reloading = false;
+    const queueWasPersisting = isQueuePersistenceStarted();
+    const positionWasPersisting = isPlaybackPositionPersistenceStarted();
     try {
+      // Quiesce JS persistence before restore touches the files so a debounced
+      // queue/position write cannot overwrite restored data mid-restore.
+      stopQueuePersistence();
+      stopPlaybackPositionPersistence();
       const info = await invoke<BackupInfo>('backup_restore', {
         passphrase,
         data: pendingImport,
@@ -160,14 +174,16 @@ export const BackupPanel: FC = () => {
       } catch {
         // Bridge may already be gone during teardown; the reload still runs.
       }
-      // Do not let pagehide persist the pre-restore playback position or queue
-      // over the files that the backup just restored.
-      stopQueuePersistence();
-      stopPlaybackPositionPersistence();
       // Reload immediately so in-memory stores cannot flush over the restored
-      // files. Keep busy/close locked in case reload is delayed by the host.
+      // files. Persistence stays stopped until the reload discards this session.
       window.location.reload();
     } catch (error) {
+      if (queueWasPersisting) {
+        startQueuePersistence();
+      }
+      if (positionWasPersisting) {
+        startPlaybackPositionPersistence();
+      }
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
       if (!reloading) {

@@ -182,12 +182,12 @@ exports[`SonariumJamLyricsToolbar > (Snapshot) renders with a synced source sele
       </div>
     </div>
     <div
-      class="border-border bg-muted text-muted-foreground flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width) shrink-0"
+      class="border-border bg-muted text-muted-foreground flex h-8 divide-x-(--border-width) overflow-hidden rounded-md border-(length:--border-width) max-md:h-11 shrink-0"
       data-testid="jam-lyrics-offset"
     >
       <button
         aria-label="Show lyrics earlier"
-        class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+        class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11"
         title="Show lyrics earlier"
         type="button"
       >
@@ -216,7 +216,7 @@ exports[`SonariumJamLyricsToolbar > (Snapshot) renders with a synced source sele
       </span>
       <button
         aria-label="Show lyrics later"
-        class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+        class="flex w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 max-md:w-11"
         title="Show lyrics later"
         type="button"
       >

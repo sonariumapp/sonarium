@@ -532,6 +532,29 @@ describe('useQueueStore', () => {
       expect(useQueueStore.getState().currentIndex).toBe(0);
     });
 
+    it('sanitizes malformed persisted queue entries instead of throwing', async () => {
+      const queueFile = new LazyStore('queue.json');
+      await queueFile.set('queue.items', [
+        {
+          id: 'good',
+          track: createMockTrack('Good'),
+          addedAtIso: '2026-01-01T00:00:00.000Z',
+        },
+        { id: 'no-track', track: { title: 'Broken' } },
+        { id: 42, track: createMockTrack('Bad id') },
+        null,
+      ]);
+      await queueFile.set('queue.currentIndex', 0);
+
+      await initializeQueueStore();
+
+      const state = useQueueStore.getState();
+      expect(state.isReady).toBe(true);
+      expect(state.items).toHaveLength(1);
+      expect(state.items[0].id).toBe('good');
+      expect(state.items[0].track.artists[0]?.name).toBe('Test Artist');
+    });
+
     it('persists playNextTailId with the shuffle order', async () => {
       useQueueStore
         .getState()

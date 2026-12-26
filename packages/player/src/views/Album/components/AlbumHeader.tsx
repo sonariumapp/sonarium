@@ -78,8 +78,8 @@ export const AlbumHeader: FC<AlbumHeaderProps> = ({ providerId, albumId }) => {
           </h1>
           <div className="text-card-foreground/90 block text-base md:text-lg">
             by{' '}
-            {album.artists.map((artist, index) => (
-              <span key={artist.name}>
+            {(album.artists ?? []).map((artist, index) => (
+              <span key={`${artist.name}-${index}`}>
                 {index > 0 && ', '}
                 {artist.source && (
                   <Link

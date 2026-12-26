@@ -57,7 +57,15 @@ export const usePlaylistStore = create<PlaylistStore>((set, get) => ({
   loaded: false,
 
   loadIndex: async () => {
-    const index = await playlistFileService.loadIndex();
+    let index: PlaylistIndexNode[] = [];
+    try {
+      index = await playlistFileService.loadIndex();
+    } catch (error) {
+      console.warn(
+        'Failed to load playlist index; using an empty index',
+        error,
+      );
+    }
     set({ index, loaded: true });
   },
 

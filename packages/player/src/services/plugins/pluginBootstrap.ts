@@ -14,6 +14,10 @@ import {
   listRegistryEntries,
   setRegistryEntryWarnings,
 } from './pluginRegistry';
+import {
+  archiveAndUnregisterPluginSettings,
+  clearPluginArtifacts,
+} from './pluginSettingsLifecycle';
 
 const PLUGIN_LOAD_TIMEOUT_MS = 15_000;
 
@@ -119,6 +123,8 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
         }));
         if (entry.enabled) {
           await usePluginStore.getState().enablePlugin(entry.id);
+        } else {
+          archiveAndUnregisterPluginSettings(entry.id);
         }
         // The plugin loaded cleanly this pass, so warnings persisted by an
         // earlier failed attempt are stale; clear them.
@@ -131,6 +137,9 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
           );
         }
       } catch (error) {
+        if (!usePluginStore.getState().plugins[entry.id]) {
+          clearPluginArtifacts(entry.id);
+        }
         const message = errorMessage(error);
         try {
           const current = await getRegistryEntry(entry.id);

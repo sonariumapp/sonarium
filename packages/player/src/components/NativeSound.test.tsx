@@ -403,6 +403,39 @@ describe('NativeSound', () => {
     expect(bridge.playbackPause).toHaveBeenCalledTimes(1);
   });
 
+  it('accepts a short track that reaches ready before ending', () => {
+    vi.useFakeTimers();
+    try {
+      const onEnd = vi.fn();
+      render(<Harness onEnd={onEnd} />);
+      act(() => {
+        window.__NUCLEAR_NATIVE_PLAYBACK__?.({ type: 'ready' });
+        vi.advanceTimersByTime(1_000);
+        window.__NUCLEAR_NATIVE_PLAYBACK__?.({ type: 'ended' });
+      });
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resyncs adjacent queue items that resolve to the same url', () => {
+    render(<Harness />);
+    expect(bridge.playbackSetQueue).toHaveBeenCalledTimes(1);
+    bridge.playbackSetQueue.mockClear();
+
+    act(() => {
+      useQueueStore.setState({ currentIndex: 1 });
+      useSoundStore.setState({ src: { ...currentSrc } });
+    });
+
+    expect(bridge.playbackSetQueue).toHaveBeenCalledTimes(1);
+    const items = JSON.parse(
+      bridge.playbackSetQueue.mock.calls[0][0] as string,
+    ) as Array<{ id: string }>;
+    expect(items.map((item) => item.id)).toEqual(['b']);
+  });
+
   it('ignores an immediate ended event after a native auto-advance', () => {
     vi.useFakeTimers();
     try {

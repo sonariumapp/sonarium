@@ -12,7 +12,12 @@ export const FlatpakWarningBanner: FC = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const wasDismissed = localStorage.getItem(DISMISSED_KEY) === 'true';
+    let wasDismissed = false;
+    try {
+      wasDismissed = localStorage.getItem(DISMISSED_KEY) === 'true';
+    } catch {
+      // Storage unavailable; still show the warning when Flatpak is detected.
+    }
     if (wasDismissed) {
       return;
     }
@@ -27,7 +32,11 @@ export const FlatpakWarningBanner: FC = () => {
   }, []);
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, 'true');
+    try {
+      localStorage.setItem(DISMISSED_KEY, 'true');
+    } catch {
+      // Storage unavailable; hiding the banner for this session still works.
+    }
     setVisible(false);
   };
 

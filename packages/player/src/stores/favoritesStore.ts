@@ -9,6 +9,13 @@ import type {
 } from '@nuclearplayer/model';
 import type { FavoriteEntry, FavoritesData } from '@nuclearplayer/plugin-sdk';
 
+import {
+  isRecord,
+  sanitizeAlbumRef,
+  sanitizeArtistRef,
+  sanitizeTrack,
+} from '../utils/persistedData';
+
 export type { FavoriteEntry, FavoritesData };
 
 const FAVORITES_FILE = 'favorites.json';
@@ -34,8 +41,8 @@ type FavoritesState = FavoritesData & {
   isArtistFavorite: (source: ProviderRef) => boolean;
 };
 
-const sourceKey = (source: ProviderRef): string =>
-  JSON.stringify([source.provider, source.id]);
+const sourceKey = (source: ProviderRef | undefined): string =>
+  JSON.stringify([source?.provider ?? '', source?.id ?? '']);
 
 const sourceKeysByList = new WeakMap<
   FavoriteEntry<RefWithSource>[],
@@ -47,7 +54,11 @@ const getSourceKeys = (list: FavoriteEntry<RefWithSource>[]): Set<string> => {
   if (cached) {
     return cached;
   }
-  const keys = new Set(list.map((entry) => sourceKey(entry.ref.source)));
+  const keys = new Set(
+    list.map((entry) =>
+      sourceKey(entry?.ref?.source as ProviderRef | undefined),
+    ),
+  );
   sourceKeysByList.set(list, keys);
   return keys;
 };
@@ -62,18 +73,64 @@ const saveToDisk = async (): Promise<void> => {
 
 type FavoritesKey = 'tracks' | 'albums' | 'artists';
 
-const getList = <T extends RefWithSource>(key: FavoritesKey) =>
-  useFavoritesStore.getState()[key] as unknown as FavoriteEntry<T>[];
+const getList = <T extends RefWithSource>(key: FavoritesKey) => {
+  const list = useFavoritesStore.getState()[key];
+  return Array.isArray(list)
+    ? (list as unknown as FavoriteEntry<T>[])
+    : ([] as FavoriteEntry<T>[]);
+};
+
+const sanitizeEntries = <T>(
+  raw: unknown,
+  sanitizeRef: (value: unknown) => T | null,
+): FavoriteEntry<T>[] => {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const entries: FavoriteEntry<T>[] = [];
+  for (const candidate of raw) {
+    if (
+      !isRecord(candidate) ||
+      !isRecord(candidate.ref) ||
+      typeof candidate.addedAtIso !== 'string'
+    ) {
+      continue;
+    }
+    const ref = sanitizeRef(candidate.ref);
+    if (!ref) {
+      continue;
+    }
+    entries.push({ ref, addedAtIso: candidate.addedAtIso });
+  }
+  return entries;
+};
+
+const sanitizeFavoriteRef = <T extends RefWithSource>(
+  key: FavoritesKey,
+  ref: unknown,
+): T | null => {
+  if (key === 'tracks') {
+    return sanitizeTrack(ref) as T | null;
+  }
+  if (key === 'albums') {
+    return sanitizeAlbumRef(ref) as T | null;
+  }
+  return sanitizeArtistRef(ref) as T | null;
+};
 
 const createAddFavorite =
   <T extends RefWithSource>(key: FavoritesKey) =>
   async (ref: T): Promise<void> => {
+    const sanitizedRef = sanitizeFavoriteRef<T>(key, ref);
+    if (!sanitizedRef) {
+      throw new Error('Invalid favorite entry');
+    }
     const list = getList<T>(key);
-    if (getSourceKeys(list).has(sourceKey(ref.source))) {
+    if (getSourceKeys(list).has(sourceKey(sanitizedRef.source))) {
       return;
     }
     const entry: FavoriteEntry<T> = {
-      ref,
+      ref: sanitizedRef,
       addedAtIso: new Date().toISOString(),
     };
     useFavoritesStore.setState({ [key]: [...list, entry] });
@@ -104,13 +161,36 @@ export const useFavoritesStore = create<FavoritesState>(() => ({
   loaded: false,
 
   loadFromDisk: async () => {
-    const tracks =
-      (await store.get<FavoriteEntry<Track>[]>('favorites.tracks')) ?? [];
-    const albums =
-      (await store.get<FavoriteEntry<AlbumRef>[]>('favorites.albums')) ?? [];
-    const artists =
-      (await store.get<FavoriteEntry<ArtistRef>[]>('favorites.artists')) ?? [];
-
+    let tracks: FavoriteEntry<Track>[] = [];
+    let albums: FavoriteEntry<AlbumRef>[] = [];
+    let artists: FavoriteEntry<ArtistRef>[] = [];
+    try {
+      const [rawTracks, rawAlbums, rawArtists] = await Promise.all([
+        store.get<unknown>('favorites.tracks'),
+        store.get<unknown>('favorites.albums'),
+        store.get<unknown>('favorites.artists'),
+      ]);
+      const parsedTracks = sanitizeEntries(rawTracks, sanitizeTrack);
+      const parsedAlbums = sanitizeEntries(rawAlbums, sanitizeAlbumRef);
+      const parsedArtists = sanitizeEntries(rawArtists, sanitizeArtistRef);
+      const hasDropped = (
+        raw: unknown,
+        parsed: FavoriteEntry<unknown>[],
+      ): boolean =>
+        raw != null && (!Array.isArray(raw) || raw.length !== parsed.length);
+      if (
+        hasDropped(rawTracks, parsedTracks) ||
+        hasDropped(rawAlbums, parsedAlbums) ||
+        hasDropped(rawArtists, parsedArtists)
+      ) {
+        console.warn('Ignoring invalid entries in stored favorites');
+      }
+      tracks = parsedTracks;
+      albums = parsedAlbums;
+      artists = parsedArtists;
+    } catch (error) {
+      console.warn('Failed to read favorites; using empty lists', error);
+    }
     useFavoritesStore.setState({ tracks, albums, artists, loaded: true });
   },
 

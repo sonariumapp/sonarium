@@ -28,7 +28,8 @@ import { TrackTableProps } from './types';
 import { DEFAULT_OVERSCAN, DEFAULT_ROW_HEIGHT } from './utils/constants';
 import { VirtualizedBody } from './VirtualizedBody';
 
-const defaultGetItemId = <T extends Track>(track: T) => track.source.id;
+const defaultGetItemId = <T extends Track>(track: T) =>
+  track.source?.id ?? track.title;
 
 function TrackTableBase<T extends Track = Track>({
   tracks,

@@ -18,4 +18,16 @@ describe('searchParamsSchema', () => {
       searchParamsSchema.parse({ q: 'x'.repeat(5000) }),
     ).not.toThrow();
   });
+
+  it('normalizes duplicate and non-string params instead of throwing', () => {
+    expect(searchParamsSchema.parse({ q: ['first', 'second'] })).toEqual({
+      q: 'first',
+    });
+    expect(searchParamsSchema.parse({ q: [42, 43] })).toEqual({ q: '42' });
+    expect(searchParamsSchema.parse({ q: ['x'] })).toEqual({ q: 'x' });
+    expect(searchParamsSchema.parse({ q: [''] })).toEqual({ q: '' });
+    expect(searchParamsSchema.parse({ q: 42 })).toEqual({ q: '42' });
+    expect(searchParamsSchema.parse({ q: true })).toEqual({ q: 'true' });
+    expect(searchParamsSchema.parse({ q: null })).toEqual({ q: '' });
+  });
 });

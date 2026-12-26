@@ -34,6 +34,9 @@ describe('checkAndUpdatePlugins', () => {
     FetchMock.init();
     usePluginStore.setState({ plugins: {} });
     mockIPC((cmd) => {
+      if (cmd === 'verify_registry_signature') {
+        return true;
+      }
       if (cmd === 'copy_dir_recursive') {
         return true;
       }
@@ -212,6 +215,9 @@ describe('checkAndUpdatePlugins', () => {
     });
 
     mockIPC((cmd, args) => {
+      if (cmd === 'verify_registry_signature') {
+        return true;
+      }
       if (cmd === 'copy_dir_recursive') {
         return true;
       }
@@ -381,6 +387,9 @@ describe('checkAndUpdatePlugins', () => {
 
     let downloadCalls = 0;
     mockIPC((cmd) => {
+      if (cmd === 'verify_registry_signature') {
+        return true;
+      }
       if (cmd === 'download_file') {
         downloadCalls += 1;
         return;

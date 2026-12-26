@@ -58,10 +58,13 @@ export const ArtistSimilarArtists: FC<ArtistSimilarArtistsProps> = ({
             const avatar =
               thumb ?? pickArtwork(artist.artwork, 'avatar', 64, strictOffline);
             return (
-              <li key={artist.source.id}>
+              <li key={artist.source?.id ?? artist.name}>
                 <Link
                   to="/artist/$providerId/$artistId"
-                  params={{ providerId, artistId: artist.source.id }}
+                  params={{
+                    providerId,
+                    artistId: artist.source?.id ?? artist.name,
+                  }}
                   className="flex items-center gap-3"
                 >
                   {avatar && (

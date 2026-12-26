@@ -39,6 +39,7 @@ import {
   estimateRequiredDownloadBytes,
   notEnoughSpaceMessage,
 } from '../utils/downloadSpace';
+import { finiteNumber, isRecord, sanitizeTrack } from '../utils/persistedData';
 import { getSetting } from './settingsStore';
 
 let appDataDirPromise: Promise<string> | null = null;
@@ -324,9 +325,17 @@ export const verifyDownloadedFile = async (
 // Rebuild a queue track from stored metadata so a failed check can still offer
 // the same re-download the user originally asked for.
 const trackFromDownloadedInfo = (entry: DownloadedTrackInfo): Track => {
-  const firstArtist = entry.artist.split(',')[0]?.trim() || entry.artist;
+  const artist =
+    typeof entry.artist === 'string' && entry.artist
+      ? entry.artist
+      : 'Unknown Artist';
+  const title =
+    typeof entry.title === 'string' && entry.title
+      ? entry.title
+      : 'Unknown Track';
+  const firstArtist = artist.split(',')[0]?.trim() || artist;
   return {
-    title: entry.title,
+    title,
     artists: [
       {
         name: firstArtist,
@@ -343,6 +352,114 @@ const trackFromDownloadedInfo = (entry: DownloadedTrackInfo): Track => {
       id: entry.streamId || entry.key,
     },
   };
+};
+
+const sanitizeReplayGain = (value: unknown): ReplayGainInfo | undefined => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const gain: ReplayGainInfo = {};
+  const trackGainDb = finiteNumber(value.trackGainDb);
+  const trackPeak = finiteNumber(value.trackPeak);
+  const albumGainDb = finiteNumber(value.albumGainDb);
+  const albumPeak = finiteNumber(value.albumPeak);
+  if (trackGainDb !== undefined) {
+    gain.trackGainDb = trackGainDb;
+  }
+  if (trackPeak !== undefined) {
+    gain.trackPeak = trackPeak;
+  }
+  if (albumGainDb !== undefined) {
+    gain.albumGainDb = albumGainDb;
+  }
+  if (albumPeak !== undefined) {
+    gain.albumPeak = albumPeak;
+  }
+  return Object.keys(gain).length > 0 ? gain : undefined;
+};
+
+const sanitizeDownloadedInfo = (
+  value: unknown,
+  fallbackKey: string,
+): DownloadedTrackInfo | null => {
+  if (
+    !isRecord(value) ||
+    typeof value.fileName !== 'string' ||
+    !value.fileName
+  ) {
+    return null;
+  }
+  const info: DownloadedTrackInfo = {
+    key: typeof value.key === 'string' && value.key ? value.key : fallbackKey,
+    fileName: value.fileName,
+    title:
+      typeof value.title === 'string' && value.title
+        ? value.title
+        : 'Unknown Track',
+    artist:
+      typeof value.artist === 'string' && value.artist
+        ? value.artist
+        : 'Unknown Artist',
+    downloadedAtIso:
+      typeof value.downloadedAtIso === 'string' && value.downloadedAtIso
+        ? value.downloadedAtIso
+        : new Date(0).toISOString(),
+  };
+  const durationMs = finiteNumber(value.durationMs);
+  if (durationMs !== undefined) {
+    info.durationMs = durationMs;
+  }
+  const fileSize = finiteNumber(value.fileSize);
+  if (fileSize !== undefined && fileSize >= 0) {
+    info.fileSize = fileSize;
+  }
+  for (const field of [
+    'container',
+    'codec',
+    'streamId',
+    'provider',
+    'candidateTitle',
+    'artworkUrl',
+    'lyricsFileName',
+  ] as const) {
+    const fieldValue = value[field];
+    if (typeof fieldValue === 'string') {
+      info[field] = fieldValue;
+    }
+  }
+  const replayGain = sanitizeReplayGain(value.replayGain);
+  if (replayGain) {
+    info.replayGain = replayGain;
+  }
+  return info;
+};
+
+const sanitizeFailedDownload = (
+  value: unknown,
+  nowIso: string,
+): DownloadState | null => {
+  if (!isRecord(value) || value.phase !== 'failed') {
+    return null;
+  }
+  const track = sanitizeTrack(value.track);
+  if (!track) {
+    return null;
+  }
+  const state: DownloadState = {
+    phase: 'failed',
+    track,
+    startedAtIso:
+      typeof value.startedAtIso === 'string' && value.startedAtIso
+        ? value.startedAtIso
+        : nowIso,
+  };
+  if (typeof value.error === 'string') {
+    state.error = value.error;
+  }
+  if (typeof value.finishedAtIso === 'string') {
+    state.finishedAtIso = value.finishedAtIso;
+  }
+  return state;
 };
 
 const describeIntegrityFailure = (verdict: DownloadIntegrity): string =>
@@ -591,18 +708,18 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   loadFromDisk: async () => {
     try {
       await storeWriteQueue;
-      const saved =
-        await store.get<Record<string, DownloadedTrackInfo>>('items');
+      const savedRaw = await store.get<unknown>('items');
       const migrated: Record<string, DownloadedTrackInfo> = {};
       let changed = false;
-      if (saved && typeof saved === 'object') {
-        for (const [existingKey, entry] of Object.entries(saved)) {
-          if (!entry || typeof entry !== 'object') {
+      if (isRecord(savedRaw)) {
+        for (const [existingKey, rawEntry] of Object.entries(savedRaw)) {
+          const entry = sanitizeDownloadedInfo(rawEntry, existingKey);
+          if (!entry) {
+            changed = true;
             continue;
           }
           if (/^_+_[0-9a-f]{8}$/.test(existingKey)) {
-            const firstArtist =
-              entry.artist?.split(',')[0]?.trim() || 'unknown';
+            const firstArtist = entry.artist.split(',')[0]?.trim() || 'unknown';
             const newKey = getTrackDownloadKey({
               title: entry.title,
               artists: [
@@ -623,44 +740,50 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
             };
             changed = true;
           } else {
-            migrated[existingKey] = entry;
+            migrated[existingKey] = { ...entry, key: existingKey };
           }
         }
+      } else if (savedRaw != null) {
+        changed = true;
       }
       // Preserve entries committed in memory while a disk refresh was in
       // flight (for example the local-library scanner reloading downloads).
       const mergedItems = { ...migrated, ...get().items };
-      if (saved && typeof saved === 'object') {
+      if (isRecord(savedRaw)) {
         set({ items: mergedItems });
         if (changed) {
           await persistItems(mergedItems);
         }
+      } else if (changed) {
+        set({ items: mergedItems });
+        await persistItems(mergedItems);
       } else if (Object.keys(get().items).length === 0) {
         set({ items: {} });
       }
 
-      const savedFailures =
-        await store.get<Record<string, DownloadState>>('failures');
-      if (savedFailures && typeof savedFailures === 'object') {
+      const savedFailures = await store.get<unknown>('failures');
+      if (isRecord(savedFailures)) {
+        const nowIso = new Date().toISOString();
         const items = get().items;
         const existingStates = get().downloadStates;
-        const restored = Object.fromEntries(
-          Object.entries(savedFailures).filter(
-            ([key, state]) =>
-              state?.phase === 'failed' &&
-              Boolean(state.track) &&
-              !items[key] &&
-              !existingStates[key],
-          ),
-        ) as Record<string, DownloadState>;
+        const restored: Record<string, DownloadState> = {};
+        for (const [key, rawState] of Object.entries(savedFailures)) {
+          if (items[key] || existingStates[key]) {
+            continue;
+          }
+          const state = sanitizeFailedDownload(rawState, nowIso);
+          if (state) {
+            restored[key] = state;
+          }
+        }
         if (Object.keys(restored).length > 0) {
           set({
             downloadStates: { ...existingStates, ...restored },
           });
         }
       }
-    } catch {
-      // Ignore on fresh install
+    } catch (error) {
+      console.warn('Failed to read downloads; using empty state', error);
     }
   },
 
@@ -1622,5 +1745,9 @@ const listenForDownloadProgress = () => {
 export const initializeDownloadStore = async (): Promise<void> => {
   listenForDownloadProgress();
   await useDownloadStore.getState().loadFromDisk();
-  await useDownloadStore.getState().reconcileDownloads();
+  try {
+    await useDownloadStore.getState().reconcileDownloads();
+  } catch (error) {
+    console.warn('Failed to reconcile downloads; continuing startup', error);
+  }
 };

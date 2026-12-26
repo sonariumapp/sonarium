@@ -137,6 +137,9 @@ describe('Plugin Store', () => {
     setupRegistryMock([fakeInstallableYouTubePlugin]);
 
     mockIPC((cmd) => {
+      if (cmd === 'verify_registry_signature') {
+        return true;
+      }
       if (cmd === 'download_file') {
         return undefined;
       }
@@ -200,6 +203,9 @@ describe('Plugin Store', () => {
     setupRegistryMock([fakeInstallableYouTubePlugin]);
 
     mockIPC((cmd) => {
+      if (cmd === 'verify_registry_signature') {
+        return true;
+      }
       if (cmd === 'download_file') {
         return undefined;
       }

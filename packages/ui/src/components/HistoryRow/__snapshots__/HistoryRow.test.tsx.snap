@@ -138,7 +138,7 @@ exports[`HistoryRow > (Snapshot) renders with artwork and all actions 1`] = `
         </button>
         <button
           aria-label="Add to queue"
-          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 opacity-0 transition-none group-hover:opacity-100"
+          class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11 opacity-0 transition-none group-hover:opacity-100 max-md:opacity-100"
           data-headlessui-state=""
           data-testid="history-row-add-to-queue"
           type="button"

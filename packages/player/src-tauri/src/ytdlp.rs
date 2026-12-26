@@ -15,9 +15,11 @@ use log::debug;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use log::error;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::Duration;
 use tauri::{command, AppHandle};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use tokio::io::AsyncReadExt;
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::ytdlp_setup::ensure_binary;
@@ -106,36 +108,111 @@ fn build_args<'a>(options: &[&'a str], target: &'a str) -> Vec<&'a str> {
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+const YTDLP_COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const YTDLP_MAX_STDOUT_BYTES: usize = 32 * 1024 * 1024;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const YTDLP_MAX_STDERR_BYTES: usize = 1024 * 1024;
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+async fn read_bounded<R: tokio::io::AsyncRead + Unpin>(
+    reader: &mut R,
+    max_bytes: usize,
+) -> std::io::Result<(Vec<u8>, bool)> {
+    let mut output = Vec::new();
+    let mut buffer = [0u8; 8192];
+    let mut truncated = false;
+    loop {
+        let read = reader.read(&mut buffer).await?;
+        if read == 0 {
+            break;
+        }
+        if output.len() < max_bytes {
+            let keep = (max_bytes - output.len()).min(read);
+            output.extend_from_slice(&buffer[..keep]);
+            if keep < read {
+                truncated = true;
+            }
+        } else {
+            truncated = true;
+        }
+    }
+    Ok((output, truncated))
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 async fn run_ytdlp(
     app_handle: &AppHandle,
     options: &[&str],
     target: &str,
 ) -> Result<String, String> {
     let program = ensure_binary(app_handle).await?;
-    let mut cmd = Command::new(&program);
+    let mut cmd = tokio::process::Command::new(&program);
     cmd.args(build_args(options, target))
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
 
     #[cfg(target_os = "windows")]
     {
-        use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    let output = cmd.output().map_err(|error| {
+    let mut child = cmd.spawn().map_err(|error| {
         error!("[yt-dlp] Failed to execute: {}", error);
         format!("Failed to execute yt-dlp: {}. Is yt-dlp installed?", error)
     })?;
+    let mut stdout_pipe = child
+        .stdout
+        .take()
+        .ok_or_else(|| "yt-dlp stdout was not captured".to_string())?;
+    let mut stderr_pipe = child
+        .stderr
+        .take()
+        .ok_or_else(|| "yt-dlp stderr was not captured".to_string())?;
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        error!("[yt-dlp] Command failed: {}", stderr);
-        return Err(format!("yt-dlp failed: {}", stderr));
+    let result = tokio::time::timeout(YTDLP_COMMAND_TIMEOUT, async {
+        let (status, stdout, stderr) = tokio::join!(
+            child.wait(),
+            read_bounded(&mut stdout_pipe, YTDLP_MAX_STDOUT_BYTES),
+            read_bounded(&mut stderr_pipe, YTDLP_MAX_STDERR_BYTES),
+        );
+        (status, stdout, stderr)
+    })
+    .await;
+
+    match result {
+        Ok((Ok(status), Ok((stdout, stdout_truncated)), Ok((stderr, stderr_truncated)))) => {
+            if stdout_truncated || stderr_truncated {
+                error!("[yt-dlp] Command output exceeded the configured limit");
+                return Err("yt-dlp output exceeded the configured limit".to_string());
+            }
+            if !status.success() {
+                let stderr = String::from_utf8_lossy(&stderr);
+                error!("[yt-dlp] Command failed: {}", stderr);
+                return Err(format!("yt-dlp failed: {}", stderr));
+            }
+            Ok(String::from_utf8_lossy(&stdout).into_owned())
+        }
+        Ok((Err(error), _, _)) => {
+            error!("[yt-dlp] Failed to wait for process: {}", error);
+            Err(format!("Failed to wait for yt-dlp: {}", error))
+        }
+        Ok((_, Err(error), _)) | Ok((_, _, Err(error))) => {
+            error!("[yt-dlp] Failed to read output: {}", error);
+            Err(format!("Failed to read yt-dlp output: {}", error))
+        }
+        Err(_) => {
+            let _ = child.kill().await;
+            let _ = child.wait().await;
+            error!(
+                "[yt-dlp] Command timed out after {}s",
+                YTDLP_COMMAND_TIMEOUT.as_secs()
+            );
+            Err("yt-dlp timed out".to_string())
+        }
     }
-
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -200,15 +277,22 @@ fn extract_video_id(input: &str) -> String {
             return id.to_string();
         }
     }
-    if let Some(idx) = trimmed.find("v=") {
-        let rest = &trimmed[idx + 2..];
-        let end = rest.find(['&', '#', '?']).unwrap_or(rest.len());
-        return rest[..end].to_string();
-    }
-    if let Some(idx) = trimmed.find("youtu.be/") {
-        let rest = &trimmed[idx + 9..];
-        let end = rest.find(['&', '#', '?', '/']).unwrap_or(rest.len());
-        return rest[..end].to_string();
+    for marker in [
+        "v=",
+        "youtu.be/",
+        "/shorts/",
+        "/embed/",
+        "/live/",
+        "/v/",
+    ] {
+        if let Some(idx) = trimmed.find(marker) {
+            let rest = &trimmed[idx + marker.len()..];
+            let end = rest.find(['&', '#', '?', '/']).unwrap_or(rest.len());
+            let candidate = &rest[..end];
+            if is_youtube_video_id(candidate) {
+                return candidate.to_string();
+            }
+        }
     }
     trimmed.to_string()
 }
@@ -1280,6 +1364,24 @@ not json
         }
     }
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    mod bounded_output_tests {
+        use super::*;
+
+        #[tokio::test]
+        async fn reads_at_most_the_cap_and_marks_truncation() {
+            let mut input: &[u8] = b"0123456789";
+            let (bytes, truncated) = read_bounded(&mut input, 4).await.unwrap();
+            assert_eq!(bytes, b"0123");
+            assert!(truncated);
+
+            let mut small: &[u8] = b"abc";
+            let (bytes, truncated) = read_bounded(&mut small, 4).await.unwrap();
+            assert_eq!(bytes, b"abc");
+            assert!(!truncated);
+        }
+    }
+
     mod build_args_tests {
         use super::*;
 
@@ -1319,6 +1421,19 @@ not json
             assert_eq!(normalize_stream_url("yt:"), "yt:");
             assert!(!is_youtube_video_id("short"));
             assert!(is_youtube_video_id("dQw4w9WgXcQ"));
+        }
+
+        #[test]
+        fn extracts_video_ids_from_shorts_embed_and_live_urls() {
+            for url in [
+                "https://www.youtube.com/shorts/dQw4w9WgXcQ?si=abc",
+                "https://www.youtube.com/embed/dQw4w9WgXcQ",
+                "https://www.youtube.com/live/dQw4w9WgXcQ?feature=share",
+                "https://www.youtube.com/v/dQw4w9WgXcQ",
+                "https://youtu.be/dQw4w9WgXcQ?t=10",
+            ] {
+                assert_eq!(extract_video_id(url), "dQw4w9WgXcQ", "{url}");
+            }
         }
 
         #[test]

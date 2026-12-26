@@ -13,6 +13,7 @@ import { httpHost } from './httpHost';
 import {
   collectSeedProfile,
   fetchPersonalizedFeedFromSeeds,
+  mergePersistedPersonalizedFeed,
   normTrackKey,
   playSimilarArtistMix,
   usePersonalizedFeedStore,
@@ -798,5 +799,59 @@ describe('personalizedFeed & auto-download defaults', () => {
       normalizedMixTitles.filter((t) => t === 'viktor tsoi (russia)'),
     ).toHaveLength(1);
     expect(feed?.mixes.map((m) => m.title)).toContain('Duster Deep Cuts');
+  });
+
+  it('mergePersistedPersonalizedFeed sanitizes malformed persisted feed data', () => {
+    const current = usePersonalizedFeedStore.getState();
+    const merged = mergePersistedPersonalizedFeed(
+      {
+        feed: {
+          seedArtists: 'not-an-array',
+          recommendedTracks: [
+            { track: { title: 'Missing source' }, reason: 'bad' },
+            null,
+          ],
+          artistShelves: [
+            null,
+            { seedArtist: 'Artist', tracks: [{ title: 'Broken' }] },
+          ],
+          similarArtists: 'not-an-array',
+          albums: [{ id: 1, title: 'Bad' }],
+          mixes: [
+            {
+              id: 'mix-1',
+              title: 'Mix',
+              seedArtist: 'Artist',
+              trackCount: 'many',
+            },
+          ],
+          updatedAtMs: 'bad',
+        },
+        lastSignature: 42,
+        refreshNonce: 'bad',
+      },
+      current,
+    );
+
+    expect(merged.feed).not.toBeNull();
+    expect(merged.feed?.seedArtists).toEqual([]);
+    expect(merged.feed?.recommendedTracks).toEqual([]);
+    expect(merged.feed?.artistShelves).toEqual([
+      { seedArtist: 'Artist', tracks: [] },
+    ]);
+    expect(merged.feed?.similarArtists).toEqual([]);
+    expect(merged.feed?.albums).toEqual([]);
+    expect(merged.feed?.mixes).toEqual([
+      {
+        id: 'mix-1',
+        title: 'Mix',
+        seedArtist: 'Artist',
+        trackCount: 0,
+      },
+    ]);
+    expect(merged.feed?.updatedAtMs).toBe(0);
+    expect(merged.lastSignature).toBe(current.lastSignature);
+    expect(merged.refreshNonce).toBe(current.refreshNonce);
+    expect(mergePersistedPersonalizedFeed('broken', current)).toBe(current);
   });
 });

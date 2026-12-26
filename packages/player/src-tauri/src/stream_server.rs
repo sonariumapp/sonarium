@@ -225,9 +225,45 @@ fn parse_client_range(value: &HeaderValue) -> Option<ClientRange> {
     })
 }
 
-fn content_range_total(headers: &HeaderMap) -> Option<u64> {
+fn content_range_values(headers: &HeaderMap) -> Option<(u64, u64, u64)> {
     let value = headers.get(header::CONTENT_RANGE)?.to_str().ok()?;
-    value.rsplit('/').next()?.trim().parse::<u64>().ok()
+    let spec = value.strip_prefix("bytes ")?.trim();
+    let (range, total) = spec.split_once('/')?;
+    let (start, end) = range.split_once('-')?;
+    Some((
+        start.parse::<u64>().ok()?,
+        end.parse::<u64>().ok()?,
+        total.parse::<u64>().ok()?,
+    ))
+}
+
+fn content_range_total(headers: &HeaderMap) -> Option<u64> {
+    content_range_values(headers).map(|(_, _, total)| total)
+}
+
+fn content_range_start(headers: &HeaderMap) -> Option<u64> {
+    content_range_values(headers).map(|(start, _, _)| start)
+}
+
+async fn read_body_limited(
+    response: reqwest::Response,
+    limit: usize,
+) -> Result<Bytes, String> {
+    let mut stream = response.bytes_stream();
+    let mut buffer = Vec::with_capacity(limit.min(64 * 1024));
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|error| error.without_url().to_string())?;
+        let remaining = limit.saturating_sub(buffer.len());
+        if remaining == 0 {
+            break;
+        }
+        let take = chunk.len().min(remaining);
+        buffer.extend_from_slice(&chunk[..take]);
+        if take < chunk.len() {
+            break;
+        }
+    }
+    Ok(Bytes::from(buffer))
 }
 
 fn total_size_from_url(url: &str) -> Option<u64> {
@@ -253,16 +289,14 @@ async fn fetch_upstream_chunk(
         .await
         .map_err(|error| error.without_url().to_string())?;
     let status = response.status();
-    if status != reqwest::StatusCode::PARTIAL_CONTENT
-        && status != reqwest::StatusCode::OK
-    {
+    if status != reqwest::StatusCode::PARTIAL_CONTENT {
         return Err(format!("chunk request returned {status}"));
     }
+    if content_range_start(response.headers()) != Some(start) {
+        return Err("chunk request returned an unexpected range".to_string());
+    }
     let total = content_range_total(response.headers());
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(|error| error.without_url().to_string())?;
+    let bytes = read_body_limited(response, UPSTREAM_CHUNK_BYTES as usize).await?;
     Ok((bytes, total))
 }
 
@@ -294,18 +328,30 @@ async fn chunked_range_response(
         .await
         .ok()?;
     let first_status = first_response.status();
-    if first_status != reqwest::StatusCode::PARTIAL_CONTENT
-        && first_status != reqwest::StatusCode::OK
-    {
+    let (total, content_type) = if first_status == reqwest::StatusCode::PARTIAL_CONTENT {
+        if content_range_start(first_response.headers()) != Some(start) {
+            log::debug!("[StreamServer] Chunked fallback returned an unexpected range");
+            return None;
+        }
+        let total = content_range_total(first_response.headers())?;
+        (
+            total,
+            first_response.headers().get(header::CONTENT_TYPE).cloned(),
+        )
+    } else if first_status == reqwest::StatusCode::OK && start == 0 {
+        let total = first_response
+            .content_length()
+            .or_else(|| total_size_from_url(url))?;
+        (
+            total,
+            first_response.headers().get(header::CONTENT_TYPE).cloned(),
+        )
+    } else {
         log::debug!(
             "[StreamServer] Chunked fallback rejected: {first_status}"
         );
         return None;
-    }
-    let total = content_range_total(first_response.headers())
-        .or_else(|| total_size_from_url(url))?;
-    let content_type = first_response.headers().get(header::CONTENT_TYPE).cloned();
-    let mut first_bytes = first_response.bytes().await.ok()?;
+    };
     if total == 0 || start >= total {
         return Some(error_response(
             StatusCode::RANGE_NOT_SATISFIABLE,
@@ -326,6 +372,8 @@ async fn chunked_range_response(
         ));
     }
     let wanted_len = requested_end - start + 1;
+    let first_limit = wanted_len.min(UPSTREAM_CHUNK_BYTES) as usize;
+    let mut first_bytes = read_body_limited(first_response, first_limit).await.ok()?;
     if first_bytes.len() as u64 > wanted_len {
         first_bytes.truncate(wanted_len as usize);
     }

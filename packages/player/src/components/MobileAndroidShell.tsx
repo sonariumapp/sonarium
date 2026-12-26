@@ -1460,8 +1460,12 @@ export const MobileAndroidShell: FC = () => {
                     // synthetic track must reproduce that (item.artist is the
                     // joined display string) or removeDownload computes a
                     // different key and silently does nothing.
+                    const itemArtist =
+                      typeof item.artist === 'string' && item.artist
+                        ? item.artist
+                        : 'Unknown Artist';
                     const firstArtist =
-                      item.artist.split(',')[0]?.trim() || item.artist;
+                      itemArtist.split(',')[0]?.trim() || itemArtist;
                     const itemArtworkUrl = filterArtworkUrl(
                       item.artworkUrl,
                       strictOffline,
@@ -1866,7 +1870,7 @@ export const MobileAndroidShell: FC = () => {
                           }
                         />
                       </button>
-                      {track.source.provider !== 'local' && (
+                      {track.source?.provider !== 'local' && (
                         <button
                           className="flex size-11 items-center justify-center rounded-full text-current/75 transition active:scale-90 active:bg-white/10"
                           onClick={() => {

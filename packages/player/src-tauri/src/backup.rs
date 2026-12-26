@@ -21,8 +21,6 @@ const HISTORY_DB_RELATIVE: &str = "databases/history.db";
 const MAX_ARCHIVE_ENTRIES: usize = 1024;
 const MAX_ENTRY_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
-const MAX_COMPRESSION_RATIO: u64 = 100;
-const COMPRESSION_RATIO_SLACK: u64 = 1024 * 1024;
 
 #[derive(Debug, Serialize, specta::Type)]
 pub struct BackupInfo {
@@ -110,6 +108,17 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> R
                 .map_err(|error| error.to_string())?
                 .to_string_lossy()
                 .replace('\\', "/");
+            if out.len() >= MAX_ARCHIVE_ENTRIES {
+                return Err(format!(
+                    "backup has too many files (limit {MAX_ARCHIVE_ENTRIES})"
+                ));
+            }
+            let metadata = entry.metadata().map_err(|error| error.to_string())?;
+            let size = metadata.len();
+            let total: u64 = out.iter().map(|(_, bytes)| bytes.len() as u64).sum();
+            if size > MAX_ENTRY_BYTES || total.saturating_add(size) > MAX_ARCHIVE_BYTES {
+                return Err("backup is too large to create (limit 64 MiB)".to_string());
+            }
             let bytes =
                 fs::read(&path).map_err(|error| format!("read {}: {error}", path.display()))?;
             out.push((relative, bytes));
@@ -125,7 +134,10 @@ fn create_archive_with_snapshot(
     let mut files = Vec::new();
     collect_files(root, root, &mut files)?;
     if let Some(bytes) = snapshot {
-        let relative = "databases/history.db".to_string();
+        if bytes.len() as u64 > MAX_ENTRY_BYTES {
+            return Err("history database is too large to back up".to_string());
+        }
+        let relative = HISTORY_DB_RELATIVE.to_string();
         if let Some(entry) = files.iter_mut().find(|(path, _)| *path == relative) {
             entry.1 = bytes;
         } else {
@@ -133,6 +145,15 @@ fn create_archive_with_snapshot(
         }
     }
     files.sort_by(|a, b| a.0.cmp(&b.0));
+    if files.len() > MAX_ARCHIVE_ENTRIES {
+        return Err(format!(
+            "backup has too many files (limit {MAX_ARCHIVE_ENTRIES})"
+        ));
+    }
+    let total_bytes: u64 = files.iter().map(|(_, bytes)| bytes.len() as u64).sum();
+    if total_bytes > MAX_ARCHIVE_BYTES {
+        return Err("backup is too large to create (limit 64 MiB)".to_string());
+    }
 
     let mut buffer = std::io::Cursor::new(Vec::new());
     {
@@ -215,16 +236,6 @@ fn parse_archive(zip_bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
         let declared_size = entry.size();
         if declared_size > MAX_ENTRY_BYTES || declared_size > MAX_ARCHIVE_BYTES {
             return Err(format!("backup entry is too large: {name}"));
-        }
-        let compressed_size = entry.compressed_size().max(1);
-        if declared_size
-            > compressed_size
-                .saturating_mul(MAX_COMPRESSION_RATIO)
-                .saturating_add(COMPRESSION_RATIO_SLACK)
-        {
-            return Err(format!(
-                "backup entry compression ratio is too high: {name}"
-            ));
         }
         let remaining = MAX_ARCHIVE_BYTES.saturating_sub(total_bytes);
         let limit = remaining.min(MAX_ENTRY_BYTES);

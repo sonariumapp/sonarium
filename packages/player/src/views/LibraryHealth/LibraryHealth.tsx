@@ -27,7 +27,7 @@ type HealthIssue = {
 };
 
 const trackKey = (track: Track): string =>
-  `${track.source.provider}:${track.source.id}:${track.title.toLowerCase()}`;
+  `${track.source?.provider ?? 'unknown'}:${track.source?.id ?? 'unknown'}:${(track.title ?? '').toLowerCase()}`;
 
 const collectTracks = (
   favorites: { ref: Track }[],
@@ -98,7 +98,7 @@ export const LibraryHealth: FC = () => {
       const hasArtwork = Boolean(
         pickArtwork(track.artwork, 'thumbnail', 64, strictOffline)?.url,
       );
-      const hasArtist = track.artists.some((a) => a.name?.trim());
+      const hasArtist = (track.artists ?? []).some((a) => a.name?.trim());
       const hasAlbum = Boolean(track.album?.title?.trim());
       const hasDuration =
         typeof track.durationMs === 'number' && track.durationMs > 0;
@@ -208,7 +208,9 @@ export const LibraryHealth: FC = () => {
                         })}
                     </div>
                     <div className="text-foreground-secondary text-sm">
-                      {issue.track.artists.map((a) => a.name).join(', ') ||
+                      {(issue.track.artists ?? [])
+                        .map((a) => a.name)
+                        .join(', ') ||
                         t('libraryHealth.unknownArtist', {
                           defaultValue: 'Unknown artist',
                         })}
