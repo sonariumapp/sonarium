@@ -445,10 +445,6 @@
       "permissionNote": "לתוספים יש את אותן הרשאות גישה כמו לאפליקציה. התקן רק מהקטלוג המאומץ."
     }
   },
-  "flatpak": {
-    "sandboxWarning": "Sonarium פועל בתוך סביבה מבודדת של Flatpak. חלק מהתכונות עשויות לא לעבוד כראוי. אם נתקלת בבעיות, נסה את גרסת ה-.deb או ה-AppImage במקום.",
-    "dismiss": "הבנתי"
-  },
   "preferences": {
     "title": "העדפות",
     "navigation": {

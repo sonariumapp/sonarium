@@ -166,7 +166,11 @@ compare the certificate digest with `signerCertificateSha256` in
 `release-manifest.json`; from 1.0.0 that value is part of the signed release
 metadata. beta.10 has no manifest. a match means the apk came from this
 repository's workflow and the recorded commit, not just from someone with a
-copy of the file.
+copy of the file. `release-android.yml` and `verify-release.yml` also fail
+when `apksigner`'s signer certificate SHA-256 is not the pinned Sonarium
+release key
+`c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6`,
+not only when it is the debug key.
 
 ## limits
 

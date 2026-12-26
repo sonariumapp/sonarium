@@ -157,7 +157,10 @@ export const NativeSound: React.FC<SoundProps> = ({
           window.startIndex,
         );
         const startMs = (src.startPositionSeconds ?? 0) * 1000;
-        if (startMs > 0) {
+        // Only apply the initial position when the source itself changed.
+        // Queue/window resyncs keep the same source and must not jump a
+        // resumed track back to its saved start position.
+        if (currentSourceChanged && startMs > 0) {
           android.playbackSeek?.(startMs);
         }
         // A source swap can arrive while the service is paused by the old

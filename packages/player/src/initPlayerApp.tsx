@@ -7,7 +7,6 @@ import { initBridgeHandler } from './services/bridge/bridgeHandler';
 import { initCacheControl } from './services/cacheControl';
 import { registerBuiltInCoreSettings } from './services/coreSettings';
 import { initDiagnostics } from './services/diagnostics';
-import { initDiscordHandler } from './services/discordHandler';
 import { initDiscoveryService } from './services/discoveryService';
 import { installDynamicStyleAdoption } from './services/dynamicStyles';
 import { initHistoryService } from './services/history';
@@ -20,7 +19,6 @@ import {
 import { loadMarketplaceThemes } from './services/marketplaceThemeDirService';
 import { initMobileEnhancements } from './services/mobileEnhancements';
 import { registerBuiltInMonochromeProvider } from './services/monochromeProvider';
-import { initMpdHandler } from './services/mpd';
 import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { restoreNativePlaybackState } from './services/nativePlaybackRestore';
 import { initPerformanceMode } from './services/performanceMode';
@@ -119,18 +117,11 @@ const initializeStores = async (): Promise<void> => {
 };
 
 const initRemoteControl = () => {
-  if (isAndroidRuntime()) {
-    // Sonarium Jam is opt-in and only starts its local server when the user
-    // turns it on. MPD and Discord stay desktop-only. The bridge must be ready
-    // before the server starts because it loads paired device tokens through
-    // the bridge during startup.
-    return initBridgeHandler()
-      .catch(() => {})
-      .then(() => initHttpApiHandler().catch(() => {}));
-  }
-  return initMpdHandler()
+  // Sonarium Jam is opt-in and only starts its local server when the user
+  // turns it on. The bridge must be ready before the server starts because it
+  // loads paired device tokens through the bridge during startup.
+  return initBridgeHandler()
     .catch(() => {})
-    .then(() => initBridgeHandler().catch(() => {}))
     .then(() => initHttpApiHandler().catch(() => {}));
 };
 
@@ -186,7 +177,6 @@ export const initPlayerApp = async (
     initHistoryRetention(),
     initLanguage(),
     initThemes(marketplaceThemes),
-    ...(isAndroidRuntime() ? [] : [initDiscordHandler()]),
   ]);
 
   // Apply the persisted mode before the first React paint so explicit light

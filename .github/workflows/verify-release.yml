@@ -46,7 +46,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          APK="$(ls *.apk | head -n 1)"
+          shopt -s nullglob
+          apks=(*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one APK asset, found ${#apks[@]}."
+            exit 1
+          fi
+          APK="${apks[0]}"
           gh attestation verify "$APK" \
             --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-android.yml" \
@@ -58,7 +64,18 @@ jobs:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           set -euo pipefail
-          APK="$(ls *.apk | head -n 1)"
+          shopt -s nullglob
+          apks=(*.apk)
+          checksums=(*.apk.sha256)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one APK asset, found ${#apks[@]}."
+            exit 1
+          fi
+          APK="${apks[0]}"
+          if [ "${#checksums[@]}" -ne 1 ] || [ "${checksums[0]}" != "${APK}.sha256" ]; then
+            echo "::error::Expected only ${APK}.sha256, found ${checksums[*]:-none}."
+            exit 1
+          fi
           export APK
           sha256sum -c "${APK}.sha256"
 
@@ -73,9 +90,14 @@ jobs:
             echo "::error::release APK is signed with the debug key"
             exit 1
           fi
-          SIGNER_SHA256="$(printf '%s\n' "$CERT_INFO" | sed -n -E 's/^(V[0-9]+ Signer:?|Signer #1) certificate SHA-256 digest: //p' | head -n 1)"
+          SIGNER_SHA256="$(printf '%s\n' "$CERT_INFO" | sed -n -E 's/^(V[0-9]+ Signer:?|Signer #1) certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')"
           if [ -z "$SIGNER_SHA256" ]; then
             echo "::error::Could not read the signer certificate digest."
+            exit 1
+          fi
+          EXPECTED_SIGNER_SHA256="c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6"
+          if [ "$SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "::error::release APK signer certificate digest ${SIGNER_SHA256} does not match the release key ${EXPECTED_SIGNER_SHA256}."
             exit 1
           fi
 

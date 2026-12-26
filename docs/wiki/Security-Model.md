@@ -14,8 +14,10 @@ permission table and the apk verification steps are in [[trust]].
 
 - telemetry. there is none here. no analytics or crash reporting
   libraries in the deps at all
-- desktop servers. mpd and discord rich presence are never initialized
-  on android
+- desktop services and desktop-only code. mpd, desktop discord ipc,
+  windows mixer, desktop media controls and desktop window management are
+  removed from this repository. the optional mobile discord rich presence host
+  only binds to the official android discord app
 - p2p sync and spotify account sync. the lan sync server, its pairing
   flow and the spotify handoff are gone
 - stream verification. no artist, title or generated author id is sent
@@ -51,7 +53,7 @@ builds stay offline and reproducible.
 strict offline mode blocks non-loopback network destinations at the app api,
 plugin `api.Http`, native `http_fetch`, desktop yt-dlp, the monochrome native bridge,
 the stream proxy, download commands and the native service artwork loader.
-loopback stays available so local files, downloads, jam and mpd keep working.
+loopback stays available so local files, downloads and jam keep working.
 remote artwork is filtered across the ui, player bar and media session paths.
 
 it is not a complete firewall: raw webview fetch paths and direct/HLS audio
@@ -118,6 +120,12 @@ compile on the host and run in a dedicated web worker with a hardened global
 scope and typed JSON-only RPC; the CSP has no `unsafe-eval`. native bridge,
 file, DOM, storage and raw network globals are locked down before plugin code
 runs. worker-hosted logic plugins cannot register custom views/widgets yet.
+the worker is same-origin, not a process sandbox: own-property shadowing does
+not remove `Object.getPrototypeOf(globalThis)` WebIDL methods and dynamic
+`import()` of `blob:`/`data:` modules still runs in the worker realm, so a
+hostile logic plugin can reach unshadowed worker primitives (documented in
+`docs/plugin-isolation.md`). install only plugins you trust until a stronger
+cross-origin/worker isolation host moves the worker boundary out of the realm.
 custom view sources/plugins still run in the app page realm and can reach the
 app DOM/bridge; that is the main remaining plugin isolation gap until phase 3
 iframe isolation.

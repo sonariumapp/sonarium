@@ -439,10 +439,6 @@
       "permissionNote": "Plugins run with the same access as the app. Install only from the curated registry."
     }
   },
-  "flatpak": {
-    "sandboxWarning": "You're running Sonarium in a Flatpak sandbox. Some features may not work correctly. If you experience issues, try the .deb or AppImage instead.",
-    "dismiss": "Got it"
-  },
   "preferences": {
     "title": "Preferences",
     "navigation": {

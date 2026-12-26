@@ -1,20 +1,24 @@
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 
-fn decode_hex(input: &str) -> Result<Vec<u8>, String> {
+fn decode_hex_exact<const N: usize>(input: &str, label: &str) -> Result<[u8; N], String> {
     let trimmed = input.trim();
-    if trimmed.len() % 2 != 0 {
-        return Err("hex input has an odd length".to_string());
+    if trimmed.len() != N * 2 {
+        return Err(format!(
+            "{label} must be {} hex characters ({} bytes)",
+            N * 2,
+            N
+        ));
     }
-    let mut out = Vec::with_capacity(trimmed.len() / 2);
+    let mut out = [0u8; N];
     let bytes = trimmed.as_bytes();
-    for pair in bytes.chunks_exact(2) {
+    for (index, pair) in bytes.chunks_exact(2).enumerate() {
         let hi = (pair[0] as char)
             .to_digit(16)
             .ok_or_else(|| "hex input contains a non-hex character".to_string())?;
         let lo = (pair[1] as char)
             .to_digit(16)
             .ok_or_else(|| "hex input contains a non-hex character".to_string())?;
-        out.push((hi * 16 + lo) as u8);
+        out[index] = (hi * 16 + lo) as u8;
     }
     Ok(out)
 }
@@ -32,21 +36,17 @@ pub fn verify_registry_signature(
     signature: String,
     public_key: String,
 ) -> Result<bool, String> {
-    let key_bytes = decode_hex(&public_key)?;
-    let key_array: [u8; 32] = key_bytes
-        .try_into()
-        .map_err(|_| "registry public key must be 32 bytes".to_string())?;
-    let verifying_key = VerifyingKey::from_bytes(&key_array)
+    let key_bytes = decode_hex_exact::<32>(&public_key, "registry public key")?;
+    let verifying_key = VerifyingKey::from_bytes(&key_bytes)
         .map_err(|_| "registry public key is not a valid ed25519 key".to_string())?;
 
-    let signature_bytes = decode_hex(&signature)?;
-    let signature_array: [u8; 64] = signature_bytes
-        .try_into()
-        .map_err(|_| "registry signature must be 64 bytes".to_string())?;
-    let signature = Signature::from_bytes(&signature_array);
+    let signature_bytes = decode_hex_exact::<64>(&signature, "registry signature")?;
+    let signature = Signature::from_bytes(&signature_bytes);
 
+    // verify_strict also rejects small-order/weak keys and non-canonical
+    // signature encodings, not just signatures with the wrong message/key.
     Ok(verifying_key
-        .verify(payload.as_bytes(), &signature)
+        .verify_strict(payload.as_bytes(), &signature)
         .is_ok())
 }
 
@@ -122,5 +122,33 @@ mod tests {
             "00".repeat(31)
         )
         .is_err());
+        // Oversized inputs are rejected before allocating/decoding them.
+        assert!(verify_registry_signature(
+            "{}".to_string(),
+            "00".repeat(65),
+            "00".repeat(32)
+        )
+        .is_err());
+        assert!(verify_registry_signature(
+            "{}".to_string(),
+            "00".repeat(64),
+            "00".repeat(33)
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn rejects_weak_public_keys() {
+        let payload = r#"{"version":1,"plugins":[]}"#;
+        let (signature, _) = sign(payload);
+        // The identity point is a low-order (weak) ed25519 public key.
+        let mut identity = [0u8; 32];
+        identity[0] = 1;
+        assert!(!verify_registry_signature(
+            payload.to_string(),
+            signature,
+            hex(&identity)
+        )
+        .unwrap());
     }
 }

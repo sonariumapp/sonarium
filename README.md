@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/sonarium-logo-256.png" width="128" alt="Sonarium logo" />
   <h1>sonarium</h1>
-  <p>a private, android and desktop first music player with native Media3 playback and lossless FLAC streaming.</p>
+  <p>a private, Android music player with native Media3 playback and lossless FLAC streaming.</p>
 </div>
 
 [Website](https://sonariumapp.github.io) · [Docs](https://sonariumapp.github.io/docs/) · [Changelog](https://sonariumapp.github.io/changelog/) · [Releases](https://github.com/sonariumapp/sonarium/releases) · [Contributing](https://sonariumapp.github.io/docs/contributing/)
@@ -10,7 +10,7 @@ built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosys
 
 ## what it is
 
-sonarium is a private, android and desktop first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
+sonarium is a private, Android-first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
 
 ## features
 

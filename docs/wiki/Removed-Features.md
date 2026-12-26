@@ -54,9 +54,12 @@ maintained and secured.
 
 ## desktop services
 
-mpd, discord rich presence, the windows mixer and desktop media controls are
-still in the inherited tree, but they are compiled for desktop and never
-initialized on android. they are not hidden mobile dependencies.
+mpd, desktop discord ipc, the windows mixer, desktop media controls, desktop
+window management and desktop yt-dlp setup are removed from this tree. android
+does not carry desktop cfg branches or desktop-only dependencies. the optional
+mobile discord rich presence host is separate: it talks to the installed
+official discord android app over its local binder rpc and cannot run without
+that app.
 
 ## what this is not
 

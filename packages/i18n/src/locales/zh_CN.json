@@ -416,10 +416,6 @@
     },
     "viewCrashed": "The view \"{{title}}\" from {{pluginName}} crashed and was removed."
   },
-  "flatpak": {
-    "sandboxWarning": "你正在 Flatpak 沙盒中运行 Sonarium。部分功能可能无法正常工作。如果遇到问题，请改用 .deb 或 AppImage 版本。",
-    "dismiss": "知道了"
-  },
   "preferences": {
     "title": "偏好设置",
     "navigation": {

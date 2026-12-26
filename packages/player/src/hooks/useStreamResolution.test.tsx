@@ -135,6 +135,27 @@ describe('useStreamResolution restored position', () => {
     }
   });
 
+  it('skips resolving the current item when its source is already loaded', async () => {
+    const items = useQueueStore.getState().items;
+    useSoundStore.setState({
+      src: { url: '/loaded.mp3', protocol: 'http' },
+      srcItemId: items[0].id,
+      seek: 12.5,
+      status: 'paused',
+    });
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolve')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamResolution());
+    try {
+      await vi.advanceTimersByTimeAsync(200);
+      expect(resolveSpy).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+    }
+  });
+
   it('does not pass a restored position when a source is already loaded', async () => {
     const items = useQueueStore.getState().items;
     useSoundStore.setState({

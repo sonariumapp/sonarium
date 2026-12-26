@@ -416,10 +416,6 @@
     },
     "viewCrashed": "The view \"{{title}}\" from {{pluginName}} crashed and was removed."
   },
-  "flatpak": {
-    "sandboxWarning": "Sonarium は Flatpak サンドボックス内で実行されています。一部の機能が正常に動作しない可能性があります。問題が発生した場合は、.deb または AppImage を試してください。",
-    "dismiss": "了解"
-  },
   "preferences": {
     "title": "環境設定",
     "navigation": {

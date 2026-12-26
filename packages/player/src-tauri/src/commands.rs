@@ -8,12 +8,6 @@ use tauri::{command, AppHandle, Emitter, Manager, State};
 use tokio_util::sync::CancellationToken;
 use zip::ZipArchive;
 
-#[command]
-#[specta::specta]
-pub fn is_flatpak() -> bool {
-    std::env::var("FLATPAK_ID").is_ok()
-}
-
 fn confine_to_app_data(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
     let root = app
         .path()

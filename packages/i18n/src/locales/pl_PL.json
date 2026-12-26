@@ -422,10 +422,6 @@
     },
     "viewCrashed": "The view \"{{title}}\" from {{pluginName}} crashed and was removed."
   },
-  "flatpak": {
-    "sandboxWarning": "Sonarium działa w piaskownicy Flatpak. Niektóre funkcje mogą nie działać poprawnie. Jeśli występują problemy, spróbuj wersji .deb lub AppImage.",
-    "dismiss": "Rozumiem"
-  },
   "preferences": {
     "title": "Ustawienia",
     "navigation": {

@@ -107,8 +107,23 @@ fn is_restore_validate_name(name: &str) -> bool {
 }
 
 fn remove_entry(path: &Path) -> SweepSummary {
-    let (bytes, files) = dir_stats(path);
-    let removed = if path.is_dir() {
+    let Ok(metadata) = fs::symlink_metadata(path) else {
+        return SweepSummary::default();
+    };
+    if metadata.file_type().is_symlink() {
+        // Remove the link itself; never follow it into user data.
+        let removed = fs::remove_file(path).is_ok();
+        return SweepSummary {
+            removed_bytes: 0,
+            removed_files: usize::from(removed),
+        };
+    }
+    let (bytes, files) = if metadata.is_dir() {
+        dir_stats(path)
+    } else {
+        (metadata.len(), 1)
+    };
+    let removed = if metadata.is_dir() {
         fs::remove_dir_all(path).is_ok()
     } else {
         fs::remove_file(path).is_ok()
@@ -211,14 +226,39 @@ pub fn sweep_stale_temp_files(root: &Path) -> SweepSummary {
 }
 
 fn is_safe_cache_dir(cache_dir: &Path, root: &Path) -> bool {
-    if !cache_dir.is_absolute() || cache_dir.as_os_str().is_empty() {
+    if !cache_dir.is_absolute() || !root.is_absolute() || cache_dir.as_os_str().is_empty() {
         return false;
     }
-    cache_dir != root
-        && !root.starts_with(cache_dir)
-        && !cache_dir.starts_with(root.join("downloads"))
-        && !cache_dir.starts_with(root.join("plugins"))
-        && !cache_dir.starts_with(root.join("databases"))
+    let protected = ["downloads", "plugins", "databases"];
+    if cache_dir == root
+        || root.starts_with(cache_dir)
+        || protected
+            .iter()
+            .any(|name| cache_dir.starts_with(root.join(name)))
+    {
+        return false;
+    }
+    match fs::symlink_metadata(cache_dir) {
+        Ok(metadata) => {
+            if metadata.file_type().is_symlink() || !metadata.is_dir() {
+                return false;
+            }
+        }
+        // A missing cache directory has nothing to remove; let the caller
+        // continue with the stale temp sweep.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return true,
+        Err(_) => return false,
+    }
+    let Ok(cache_canon) = fs::canonicalize(cache_dir) else {
+        return false;
+    };
+    let root_canon = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    if cache_canon == root_canon || root_canon.starts_with(&cache_canon) {
+        return false;
+    }
+    !protected
+        .iter()
+        .any(|name| cache_canon.starts_with(root_canon.join(name)))
 }
 
 pub fn clear_cache_dir(cache_dir: &Path, root: &Path) -> StorageClearResult {
@@ -397,5 +437,47 @@ mod tests {
         let result = clear_cache_dir(&root.path().join("downloads"), root.path());
         assert_eq!(result.removed_files, 0);
         assert!(root.path().join("downloads/track.m4a").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clear_cache_removes_symlinks_without_touching_their_targets() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let cache = root.path().join("cache");
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(cache.join("cover.jpg"), b"1234").unwrap();
+        fs::write(outside.path().join("keep.txt"), b"user data").unwrap();
+        symlink(outside.path(), cache.join("outside-dir")).unwrap();
+        symlink(outside.path().join("keep.txt"), cache.join("outside-file")).unwrap();
+
+        let result = clear_cache_dir(&cache, root.path());
+        assert_eq!(result.removed_bytes, 4);
+        assert_eq!(result.removed_files, 3);
+        assert!(outside.path().join("keep.txt").exists());
+        assert!(fs::symlink_metadata(cache.join("outside-dir")).is_err());
+        assert!(fs::symlink_metadata(cache.join("outside-file")).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clear_cache_refuses_a_symlinked_cache_path() {
+        use std::os::unix::fs::symlink;
+
+        let base = tempfile::tempdir().unwrap();
+        let root = base.path().join("data");
+        fs::create_dir_all(&root).unwrap();
+        let outside = base.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("keep.txt"), b"user data").unwrap();
+        let cache = root.join("cache");
+        symlink(&outside, &cache).unwrap();
+
+        let result = clear_cache_dir(&cache, &root);
+        assert_eq!(result.removed_bytes, 0);
+        assert_eq!(result.removed_files, 0);
+        assert!(outside.join("keep.txt").exists());
     }
 }

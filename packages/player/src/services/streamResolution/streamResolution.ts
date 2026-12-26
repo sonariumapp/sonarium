@@ -4,6 +4,8 @@ import { stripResolutionState } from '@nuclearplayer/model';
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
+import { errorMessage } from '../../utils/errorMessage';
+import { Logger } from '../logger';
 import { playbackManager } from '../playback';
 import {
   getActiveStreamingProvider,
@@ -23,6 +25,11 @@ import { candidateMatchesTrack } from './candidateMatch';
 import { candidatesForTrack } from './candidateSource';
 import { isOfflineBypassed } from './offlineBypass';
 import { prefetchUpcomingStreams } from './streamPrefetcher';
+
+// The active provider can block behind a Cloudflare challenge or a stalled
+// network call for a minute. Wait only long enough for a healthy provider,
+// then fall back to the remaining installed streaming sources.
+export const PRIMARY_PROVIDER_TIMEOUT_MS = 15_000;
 
 const isPlayableLocalUrl = (url: string): boolean =>
   url.startsWith('blob:') ||
@@ -309,7 +316,11 @@ export class StreamResolution {
           5_000,
           options.excludeProviders,
         )
-      : await candidatesForTrack(current.track, options.providerId);
+      : await this.candidatesWithTimeout(
+          current.track,
+          options.providerId,
+          PRIMARY_PROVIDER_TIMEOUT_MS,
+        );
     if (signal.aborted || !this.hasQueuedItem(item.id)) {
       return;
     }
@@ -349,6 +360,42 @@ export class StreamResolution {
       signal,
       options,
     );
+  }
+
+  /**
+   * Bound the active provider's candidate lookup. A stalled provider must not
+   * keep the queue on a spinner: after the timeout the existing fallback chain
+   * queries the other installed providers.
+   */
+  private async candidatesWithTimeout(
+    track: QueueItem['track'],
+    providerId: string | undefined,
+    timeoutMs: number,
+  ): Promise<StreamCandidate[] | undefined> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => {
+        Logger.streaming.warn(
+          `Active streaming provider did not answer within ${timeoutMs}ms; trying other providers`,
+        );
+        resolve(undefined);
+      }, timeoutMs);
+    });
+    try {
+      return await Promise.race([
+        candidatesForTrack(track, providerId),
+        timeout,
+      ]);
+    } catch (error) {
+      Logger.streaming.warn(
+        `Provider candidate lookup failed: ${errorMessage(error)}`,
+      );
+      return undefined;
+    } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+    }
   }
 
   async resolveWithFreshStreams(

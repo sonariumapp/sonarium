@@ -37,7 +37,6 @@ import { ConnectedTitleBar } from '../components/ConnectedTitleBar';
 import { ConnectedTopBar } from '../components/ConnectedTopBar';
 import { CustomViewSidebarEntries } from '../components/CustomViewSidebarEntries';
 import { DevTools } from '../components/DevTools';
-import { FlatpakWarningBanner } from '../components/FlatpakWarningBanner';
 import { KeypadNavigation } from '../components/KeypadNavigation';
 import { MobileAndroidShell } from '../components/MobileAndroidShell';
 import { SoundProvider } from '../components/SoundProvider';
@@ -186,7 +185,6 @@ const RootComponent = () => {
       <SplashIntro />
       <div data-strict-offline={strictOffline ? 'true' : undefined}>
         <ConnectedTitleBar />
-        <FlatpakWarningBanner />
         <ConnectedTopBar />
       </div>
       <StreamResolver />

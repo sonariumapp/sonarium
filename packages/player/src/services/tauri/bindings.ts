@@ -4,7 +4,6 @@ import { invoke as __TAURI_INVOKE } from '@tauri-apps/api/core';
 
 /** Commands */
 export const commands = {
-  isFlatpak: () => __TAURI_INVOKE<boolean>('is_flatpak'),
   copyDirRecursive: (from: string, to: string) =>
     __TAURI_INVOKE<null>('copy_dir_recursive', { from, to }),
   extractZip: (zipPath: string, destPath: string) =>
@@ -33,16 +32,9 @@ export const commands = {
   httpApiStart: (lan: boolean) =>
     __TAURI_INVOKE<HttpApiStartResult_Serialize>('http_api_start', { lan }),
   httpApiStop: () => __TAURI_INVOKE<null>('http_api_stop'),
-  mpdStart: () => __TAURI_INVOKE<number>('mpd_start'),
-  mpdStop: () => __TAURI_INVOKE<null>('mpd_stop'),
   streamServerPort: () => __TAURI_INVOKE<number>('stream_server_port'),
   streamServerToken: () => __TAURI_INVOKE<string>('stream_server_token'),
   ytdlpEnsureInstalled: () => __TAURI_INVOKE<boolean>('ytdlp_ensure_installed'),
-  discordConnect: () => __TAURI_INVOKE<null>('discord_connect'),
-  discordDisconnect: () => __TAURI_INVOKE<null>('discord_disconnect'),
-  discordSetActivity: (track: TrackPresence_Deserialize) =>
-    __TAURI_INVOKE<boolean>('discord_set_activity', { track }),
-  discordClearActivity: () => __TAURI_INVOKE<boolean>('discord_clear_activity'),
   bridgeRespond: (response: BridgeResponse) =>
     __TAURI_INVOKE<null>('bridge_respond', { response }),
   bridgeNotify: (notification: BridgeNotification) =>
@@ -283,26 +275,6 @@ export type TopTrack_Serialize = {
   artworkUrl: string | null;
   msPlayed: number;
   plays: number;
-};
-
-export type TrackPresence = TrackPresence_Serialize | TrackPresence_Deserialize;
-
-export type TrackPresence_Deserialize = {
-  title: string;
-  artist: string;
-  album?: string | null;
-  artworkUrl?: string | null;
-  startTimestamp?: number | null;
-  endTimestamp?: number | null;
-};
-
-export type TrackPresence_Serialize = {
-  title: string;
-  artist: string;
-  album: string | null;
-  artworkUrl: string | null;
-  startTimestamp: number | null;
-  endTimestamp: number | null;
 };
 
 export type TrackSnapshot = TrackSnapshot_Serialize | TrackSnapshot_Deserialize;

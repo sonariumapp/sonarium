@@ -15,8 +15,6 @@ export const defaultInvokeResult = async (cmd: string): Promise<unknown> => {
     case 'stream_server_token':
       // Empty token keeps historical test URL snapshots unchanged.
       return '';
-    case 'is_flatpak':
-      return false;
     case 'free_space':
       return null;
     case 'ytdlp_ensure_installed':
@@ -55,15 +53,10 @@ export const defaultInvokeResult = async (cmd: string): Promise<unknown> => {
           'copy_dir_recursive',
           'extract_zip',
           'http_api_stop',
-          'mpd_stop',
-          'discord_disconnect',
-          'discord_clear_activity',
           'bridge_respond',
           'bridge_notify',
           'history_record_event',
           'history_delete_range',
-          'discord_connect',
-          'discord_set_activity',
         ].includes(cmd)
       ) {
         return null;

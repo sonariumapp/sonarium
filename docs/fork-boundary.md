@@ -17,7 +17,6 @@ the backend packages keep their nuclear names and contracts. that is the stable 
 | audio engine | web audio graph, dsp, eq, crossfade | `@nuclearplayer/hifi` ([package.json:2](../packages/hifi/package.json#L2)) |
 | translations | i18n runtime and locale files | `@nuclearplayer/i18n` ([package.json:2](../packages/i18n/package.json#L2)) |
 | player shell | queue, playback, plugin loader, routing, jam http api | `@nuclearplayer/player` ([package.json:2](../packages/player/package.json#L2)) |
-| desktop services | mpd, discord rich presence, desktop media controls | compiled for desktop only, see below |
 
 the mobile shell descends from nuclear-mobile and upstream nuclear. the readme credits nuclear and its contributors, and the faq credits ivan for nuclear-mobile ([README.md:7](../README.md#L7), [FAQ.md:52-58](./wiki/FAQ.md#L52-L58)).
 
@@ -92,14 +91,14 @@ the issue is step one. the manual port rule is step two. a closed issue with no 
 
 ## patches deliberately not carried forward
 
-this table records the upstream-facing surfaces that are not part of the android product. some are deleted from the tree. some remain as inherited desktop code behind cfg gates and are never initialized on android. the difference matters when reading the source.
+this table records the upstream-facing surfaces that are not part of the android product. desktop-only servers, window management and platform integration code have been removed from this tree rather than carried behind desktop cfg gates.
 
 | surface | status in this fork | evidence |
 | --- | --- | --- |
 | mcp | not present in this tree. no client, server, dependency, setting, route, or source reference. if upstream carries an mcp patch, it was not ported. | `grep -rniE '\bmcp\b' packages/*/src` returns nothing |
 | lsp | not present in this tree. no language server client, dependency, setting, route, or source reference. | `grep -rniE '\blsp\b' packages/*/src` returns nothing |
-| windows api | windows mixer and windows media-control platform code remain in the inherited tree, but compile only for windows or desktop. the android build never initializes them. | [lib.rs:20-21](../packages/player/src-tauri/src/lib.rs#L20-L21), [lib.rs:227-228](../packages/player/src-tauri/src/lib.rs#L227-L228), [platform/mod.rs:11-14](../packages/player/src-tauri/src/media_controls/platform/mod.rs#L11-L14) |
-| desktop servers | mpd and discord rich presence remain in the inherited desktop code. they are gated to non-mobile builds and are never initialized on android. | [lib.rs:215-224](../packages/player/src-tauri/src/lib.rs#L215-L224), [CHANGELOG.md](../CHANGELOG.md) beta.6 |
+| windows api | windows mixer and windows media-control platform code were removed from this tree. android media controls live in the kotlin media session service. | [lib.rs](../packages/player/src-tauri/src/lib.rs), [CHANGELOG.md](../CHANGELOG.md) beta.6 |
+| desktop servers | mpd, desktop discord ipc, desktop media controls and desktop window state were removed from this tree. mobile discord rich presence is a separate android binder host plugin that only talks to the installed official discord app. | [lib.rs](../packages/player/src-tauri/src/lib.rs), [DiscordPresenceHost.kt](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/DiscordPresenceHost.kt) |
 | peer sync and p2p | removed with the lan sync server and its pairing flow. the remaining `streamingPairingSync` pairs a metadata provider with its streaming provider, not two devices. | [CHANGELOG.md](../CHANGELOG.md) beta.6, [Security-Model.md:12-13](./wiki/Security-Model.md#L12-L13), [streamingPairingSync.ts:8-34](../packages/player/src/services/streamingPairingSync.ts#L8-L34) |
 | spotify account sync | removed. the only remaining spotify reference is a share url builder for a track id, not an account handoff. | [CHANGELOG.md](../CHANGELOG.md) beta.6, [shareService.ts:38-39](../packages/player/src/services/shareService.ts#L38-L39) |
 | stream verification | removed, including the third-party mapping service. no artist, title, or generated author id is sent to it. | [CHANGELOG.md](../CHANGELOG.md) beta.6, [Security-Model.md:14-15](./wiki/Security-Model.md#L14-L15) |
@@ -108,9 +107,7 @@ this table records the upstream-facing surfaces that are not part of the android
 | vibe cards | removed. | [CHANGELOG.md](../CHANGELOG.md) beta.6 |
 | self-updater | removed. there is no updater plugin, no updater artifact, and no apk installer bridge. android updates through the store or the release page. | [tauri.conf.json:33](../packages/player/src-tauri/tauri.conf.json#L33), [CHANGELOG.md](../CHANGELOG.md) beta.6 |
 
-the desktop rows are the easiest to misread. mpd and discord are not deleted from the source. they are inherited desktop services that are never started on android. the product boundary is the mobile runtime, not the file list.
-
-the same applies to the windows mixer. it is real code, but only for windows builds. it is not a hidden android dependency.
+desktop-only code is not kept in this repository. if an upstream change touches mpd, desktop discord ipc, window management, desktop media controls, desktop yt-dlp setup or linux packaging, it is skipped rather than ported into a mobile runtime.
 
 ## package names stay `@nuclearplayer/*`
 

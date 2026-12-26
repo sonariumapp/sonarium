@@ -121,7 +121,6 @@ void i18n
       'themes',
       'dashboard',
       'plugins',
-      'flatpak',
       'preferences',
       'queue',
       'track',

@@ -62,6 +62,20 @@ in the app page. this note is the threat model and the current implementation.
 
 ### view plugins and remaining risk (phase 3 not done)
 
+- **known logic-worker escape surface:** the worker lockdown shadows own
+  properties on `globalThis` (`fetch`, `postMessage`, `indexedDB`, ...), but
+  it does not remove WebIDL prototype methods reachable through
+  `Object.getPrototypeOf(globalThis)` and it still permits dynamic `import()`
+  of `blob:`/`data:` module sources inside the same worker realm. a hostile
+  plugin can use prototype access and/or an imported module to reach the
+  unshadowed worker primitives, so phase-2 worker isolation is not a
+  same-origin boundary against a determined plugin. do not ship untrusted
+  third-party plugins without a stronger sandbox (cross-origin iframe/worker
+  with `blob:` removed from `script-src`, a separate process, or an
+  interpreter) and never treat plugin execution as safe for secrets. keep
+  only trusted plugins installed until that host lands; strict offline and
+  the native network gates do not protect a WebView script that has already
+  escaped to raw worker globals.
 - custom view sources (`hydrateView` for `RawViewDefinition`) and view
   components still run in the app page and render React into the app DOM.
   `hydrateView` no longer uses `new Function`/eval (it imports transformed

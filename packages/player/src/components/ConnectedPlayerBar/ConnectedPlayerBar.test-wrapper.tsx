@@ -164,6 +164,7 @@ export const ConnectedPlayerBarWrapper = {
         url: '/track.mp3',
         protocol: 'http',
       },
+      srcItemId: useQueueStore.getState().getCurrentItem()?.id ?? null,
     });
   },
 

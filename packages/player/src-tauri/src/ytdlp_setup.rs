@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{command, AppHandle, Emitter, Manager};
 use tokio::sync::Mutex;
 
-use crate::profile::DefaultIdentifier;
+use crate::DefaultIdentifier;
 use crate::ytdlp_verify::{verify_hash, verify_sums, VerifyError, YTDLP_PUBLIC_KEY};
 
 const RELEASE_BASE_URL: &str =

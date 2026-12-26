@@ -14,7 +14,10 @@ import { providersHost } from '../providersHost';
 import { clearStreamingHostCaches, streamingHost } from '../streamingHost';
 import { resetStreamServerInfoForTests } from '../streamServer';
 import { clearAllOfflineBypass } from './offlineBypass';
-import { streamResolution } from './streamResolution';
+import {
+  PRIMARY_PROVIDER_TIMEOUT_MS,
+  streamResolution,
+} from './streamResolution';
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn().mockResolvedValue(9100),
@@ -290,6 +293,57 @@ describe('StreamResolution', () => {
       'working',
     ]);
     expect(useSoundStore.getState().src?.url).toContain('/stream/');
+  });
+
+  it('falls back to other providers when the active provider search stalls', async () => {
+    vi.useFakeTimers();
+    try {
+      const item = putSingleItem(createQueueItem('Stalled Provider Song'));
+      useSoundStore.setState({ seek: 42 });
+      const stalledSearch = vi.fn(
+        () => new Promise<StreamCandidate[]>(() => {}),
+      );
+      providersHost.register({
+        id: 'sonarium-monochrome',
+        kind: 'streaming',
+        name: 'Monochrome',
+        searchForTrack: stalledSearch,
+        getStreamUrl: vi.fn(),
+      });
+      const fallbackSearch = vi.fn(async (_artist, title: string) => [
+        candidate('fallback-1', 'youtube', title),
+      ]);
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: fallbackSearch,
+        getStreamUrl: vi.fn(async (candidateId: string) => ({
+          url: `https://cdn.example/${candidateId}.mp3`,
+          protocol: 'https' as const,
+          source: { provider: 'youtube', id: candidateId },
+        })),
+      });
+
+      const pending = streamResolution.resolve(item, {
+        autoPlay: true,
+        startPositionSeconds: 42,
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(stalledSearch).toHaveBeenCalledTimes(1);
+      expect(fallbackSearch).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(PRIMARY_PROVIDER_TIMEOUT_MS);
+      await pending;
+
+      expect(fallbackSearch).toHaveBeenCalled();
+      expect(useQueueStore.getState().getItemById(item.id)?.status).toBe(
+        'success',
+      );
+      expect(useSoundStore.getState().src?.startPositionSeconds).toBe(42);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('retries the excluded provider with fresh candidates as a last resort', async () => {

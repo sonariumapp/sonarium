@@ -69,6 +69,9 @@ export const useStreamResolution = (): void => {
       const offlineBypassed = isOfflineBypassed(currentItem.id);
       const prevItemId = lastItemIdRef.current;
       const prevHeadCandidateId = lastHeadCandidateIdRef.current;
+      const candidateChanged =
+        prevItemId === currentItem.id &&
+        prevHeadCandidateId !== headCandidateId;
       resolutionKeyRef.current = resolutionKey;
       lastItemIdRef.current = currentItem.id;
       lastHeadCandidateIdRef.current = headCandidateId;
@@ -120,6 +123,12 @@ export const useStreamResolution = (): void => {
           return;
         }
         const sound = useSoundStore.getState();
+        // A source already loaded for this exact item (native restore or a
+        // directly mounted stream) is authoritative. Do not resolve over it
+        // just because the queue re-rendered; candidate switches still resolve.
+        if (!candidateChanged && sound.src && sound.srcItemId === itemId) {
+          return;
+        }
         const resumePosition = !sound.src
           ? playbackManager.takePendingResumePosition(itemId)
           : undefined;

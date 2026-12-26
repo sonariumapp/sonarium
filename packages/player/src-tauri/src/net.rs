@@ -80,11 +80,13 @@ fn is_private_ipv6(ip: std::net::Ipv6Addr) -> bool {
         || ip.to_ipv4_mapped().is_some_and(is_private_ipv4)
         || (segments[0..6] == [0, 0, 0, 0, 0, 0]
             && is_private_ipv4(embedded_ipv4(segments[6], segments[7])))
-        // NAT64 well-known and local-use prefixes (64:ff9b::/96, 64:ff9b:1::/48).
+        // NAT64 well-known (64:ff9b::/96) and local-use (64:ff9b:1::/48)
+        // prefixes. The whole local-use /48 is blocked because any address
+        // in it can reach an IPv4 destination after NAT64 translation.
         || ((segments[0] == 0x0064 && segments[1] == 0xff9b)
-            && ((segments[2..6] == [0, 0, 0, 0]
-                && is_private_ipv4(embedded_ipv4(segments[6], segments[7])))
-                || (segments[2] == 1 && segments[3] == 0 && segments[4] == 0 && segments[5] == 0)))
+            && (segments[2] == 1
+                || (segments[2..6] == [0, 0, 0, 0]
+                    && is_private_ipv4(embedded_ipv4(segments[6], segments[7])))))
         // 6to4 2002::/16 embeds the IPv4 destination in segments 1 and 2.
         || (segments[0] == 0x2002
             && is_private_ipv4(embedded_ipv4(segments[1], segments[2])))
@@ -307,6 +309,8 @@ mod tests {
             "::7f00:1",
             "64:ff9b::7f00:1",
             "64:ff9b:1::a00:1",
+            "64:ff9b:1:1::a00:1",
+            "64:ff9b:1:ffff::7f00:1",
             "2002:7f00:1::",
             "2002:c0a8:0101::",
             "2001:0:4136:e378:8000:63bf:80ff:fffe",
@@ -316,6 +320,7 @@ mod tests {
         }
         assert!(!is_private_target("2606:4700:4700::1111"));
         assert!(!is_private_target("2002:0808:0808::"));
+        assert!(!is_private_target("64:ff9b::808:808"));
     }
 
     #[test]
@@ -371,6 +376,8 @@ mod tests {
             "https://[::ffff:192.168.1.1]/",
             "https://[::ffff:c0a8:0101]/",
             "https://[64:ff9b::192.168.1.1]/",
+            "https://[64:ff9b:1::10.0.0.1]/",
+            "https://[64:ff9b:1:1::192.168.1.1]/",
             "https://[2002:7f00:1::]/",
             "https://[fec0::1]/",
             "http://192.168.1.1/",
@@ -383,6 +390,7 @@ mod tests {
         }
         assert!(validate_http_url(&url("https://8.8.8.8/"), true).is_ok());
         assert!(validate_http_url(&url("https://[2606:4700:4700::1111]/"), true).is_ok());
+        assert!(validate_http_url(&url("https://[64:ff9b::8.8.8.8]/"), true).is_ok());
     }
 
     #[test]

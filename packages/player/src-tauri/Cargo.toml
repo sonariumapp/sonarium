@@ -39,7 +39,6 @@ http = "1.0"
 url = "2.5"
 percent-encoding = "2.3"
 tauri-plugin-opener = "2"
-fix-path-env = { git = "https://github.com/tauri-apps/fix-path-env-rs" }
 async-stream = "0.3"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query"] }
 rust-embed = "8"
@@ -56,18 +55,6 @@ sha2 = "0.11"
 ed25519-dalek = "2"
 rand = "0.8"
 pgp = { version = "0.21", default-features = false }
-
-[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
-tauri-plugin-window-state = "2.4.1"
-discord-rich-presence = "1.1.0"
-souvlaki = { git = "https://github.com/Sinono3/souvlaki", rev = "76b345b1e4cbd0b32de954a955f5b90c2af2f590", default-features = false, features = ["mpris_zbus"] }
-
-[target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Diagnostics_ToolHelp"] }
-windows-core = "0.62"
-
-[target.'cfg(target_os = "linux")'.dependencies]
-glib = "0.22"
 
 [dev-dependencies]
 tempfile = "3.10"

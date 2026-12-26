@@ -436,6 +436,33 @@ describe('NativeSound', () => {
     expect(items.map((item) => item.id)).toEqual(['b']);
   });
 
+  it('does not reapply the saved start position on queue window resyncs', () => {
+    useSoundStore.setState({
+      src: { ...currentSrc, startPositionSeconds: 42 },
+      seek: 42,
+    });
+    render(<Harness />);
+    expect(bridge.playbackSeek).toHaveBeenLastCalledWith(42_000);
+    bridge.playbackSetQueue.mockClear();
+    bridge.playbackSeek.mockClear();
+
+    act(() => {
+      useQueueStore.setState((state) => ({
+        items: state.items.map((item, index) =>
+          index === 1
+            ? {
+                ...item,
+                track: { ...item.track, streamCandidates: undefined },
+              }
+            : item,
+        ),
+      }));
+    });
+
+    expect(bridge.playbackSetQueue).toHaveBeenCalledTimes(1);
+    expect(bridge.playbackSeek).not.toHaveBeenCalled();
+  });
+
   it('ignores an immediate ended event after a native auto-advance', () => {
     vi.useFakeTimers();
     try {
