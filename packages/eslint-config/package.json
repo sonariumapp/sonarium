@@ -30,11 +30,11 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-storybook": "10.6.10",
-    "globals": "^17.15.0",
+    "eslint-plugin-storybook": "10.6.11",
+    "globals": "^17.15.1",
     "jiti": "^2.5.1",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "tailwind-csstree": "^0.4.4",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   }
 }
