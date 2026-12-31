@@ -1,7 +1,9 @@
 # plugin isolation
 
-logic plugin code executes in a dedicated Web Worker; view plugins still render
-in the app page. this note is the threat model and the current implementation.
+logic plugin code executes in a dedicated Web Worker; raw view plugin code
+executes in a sandboxed iframe with an opaque origin. legacy page-realm
+component views remain for internal/test callers only. this note is the threat
+model and the current implementation.
 
 ## today
 
@@ -83,8 +85,102 @@ in the app page. this note is the threat model and the current implementation.
   APIs, views/widgets and non-JSON results. unit tests also cover
   prototype-chain shadowing and the dynamic import source rewrite.
 
-### view plugins and remaining risk (phase 3 not done)
+### view plugins (phase 3 iframe host)
 
+- `hydrateView` for `RawViewDefinition` validates the definition and compiles
+  the TSX with esbuild transform to CommonJS on the host. it does not import,
+  evaluate or render the module in the app page. the compiled source is stored
+  in `CustomViewDefinition.sandbox.code`; `ViewOutlet` renders a
+  `SandboxedViewFrame` instead of a page React component.
+- the frame is `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">`
+  with `srcDoc`. there is no `allow-same-origin`, so the document has an opaque
+  origin: it has no access to app localStorage/cookies, parent DOM, Tauri
+  internals or `window.SonariumAndroid`. the parent CSP keeps `frame-src 'self'`
+  for the srcdoc frame; the frame document adds its own meta CSP:
+  `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';
+  img-src data: blob:; font-src 'none'; connect-src 'none'; media-src 'none';
+  frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`.
+  no `unsafe-eval` is allowed in either policy. dynamic `import()` is rewritten
+  by esbuild's transform (`supported: { 'dynamic-import': false }`), and
+  `new Function`/`eval` fail under CSP.
+- plugin source runs through a strict wrapper (`"use strict"`) with parameters
+  that shadow `window`, `self`, `globalThis`, `parent`, `top`, `frames`,
+  `document`, `navigator`, `location`, storage, network, messaging,
+  WebAssembly and bridge names (`SonariumAndroid`, `SonariumChallenge`, `ipc`,
+  `__TAURI__`, `__TAURI_INTERNALS__`). allowed window primitives are timers,
+  `URL`, text encoding, `AbortController`, `console`, base64, `structuredClone`,
+  `crypto.getRandomValues`/`randomUUID` and `performance.now`; everything else
+  throws `ViewSandboxIsolationError`. top-level `this` is undefined.
+- React 18 and ReactDOM production UMD are inlined into the frame as base64
+  assets and run inside the frame; the module `require` shim provides `react`,
+  `react/jsx-runtime`, `@nuclearplayer/plugin-sdk` types/stubs and a minimal
+  `@nuclearplayer/ui` shim (`Button`, `Card`, `Input`, `Badge`). full
+  `@nuclearplayer/ui` components and Tailwind class compilation are not
+  available inside the frame yet; views should use inline styles or theme CSS
+  variables (`var(--background)`, `var(--foreground)`, ...).
+- the postMessage protocol (`services/plugins/viewSandboxProtocol.ts`,
+  `viewSandboxHost.ts`) uses a channel name plus a per-mount nonce. the parent
+  accepts only `event.source === iframe.contentWindow` and
+  `event.origin === 'null'`; the frame accepts only `event.source ===
+  window.parent` and the matching nonce. malformed envelopes, wrong nonce/view
+  ids, unknown methods and invalid arguments are dropped.
+- the frame API is a narrow proxy over postMessage with an allowlist:
+  `Navigation` (`navigate`, `back`, `forward`, `current`) and `Playback`
+  (`getState`, transport actions, seek, volume, mute, shuffle, repeat).
+  settings, HTTP, views, providers, shell and every other host domain are
+  throwing proxies; `Settings.getGlobal`/`setGlobal` and secrets are not
+  reachable. host-side capability checks still run before the allowed host
+  method is called. arguments are copied to plain JSON with depth/node/size
+  limits; navigation only accepts app paths starting with `/` (not `//` or
+  backslashes); playback setters validate finite numbers/booleans/repeat mode.
+- parent-to-frame state carries theme token snapshots (`VIEW_SANDBOX_THEME_TOKENS`
+  read from the app's computed CSS variables) and playback snapshots
+  (`{ status, seek, duration }`). the frame applies tokens as CSS variables and
+  notifies local `Playback.subscribe` listeners. updates come from the
+  `soundStore` subscription and document theme attribute mutations.
+- lifecycle and cleanup: each route/export gets a fresh nonce and iframe;
+  unmount or navigation destroys the iframe, posts a `dispose` message, removes
+  the parent message listener, disconnects theme/playback subscriptions and
+  rejects pending API calls in the frame. view load has an 8 second timeout
+  with an inline error + retry state; plugin/thrown errors still go through
+  `handleCustomViewCrash` (unregister + toast). plugin unload/reload clears
+  views via `clearPluginArtifacts` and unmounts the frame.
+- tests: `viewSandbox.test.ts` covers document/CSP generation, hydration
+  validation, protocol validation and host call/cleanup;
+  `viewSandboxIsolation.test.ts` runs a hostile plugin in a `node:vm` realm
+  with string code generation disabled and probes parent DOM, top/parent,
+  localStorage/sessionStorage, document, fetch/XHR, Android/Tauri/ipc bridges,
+  `window.eval`/`new Function`, clipboard and `api.Settings`, then boots the
+  generated runtime to verify `Navigation.navigate` round-trips over
+  postMessage and theme/playback state updates apply. `mcp-views.test.tsx`
+  covers raw view registration and iframe attributes; `pluginCsp.test.ts`
+  enforces the parent CSP directives. these are jsdom/vm tests, not a device
+  WebView run.
+
+### view plugins and remaining risk
+
+- **worker-hosted component views remain blocked:** `api.Views.register` from
+  the logic worker is still rejected with `plugin-view-host-unavailable`.
+  existing community plugins that pass a React component created inside the
+  worker cannot be moved into the iframe yet: the component closes over the
+  worker's API object and cannot cross the JSON postMessage boundary. they need
+  either a source-based `RawViewDefinition` registration path or a view
+  component bridge inside the worker. until then their views do not execute at
+  all (safer than running in the page) and the manifest view capability only
+  gates the bridge/page host path.
+- **legacy page-realm component views:** `CustomViewDefinition.routes[].component`
+  without `sandbox` still renders in a page React tree. today only tests and
+  internal/trusted callers register those; no worker-hosted plugin code can
+  reach that path. keep it that way; do not expose page component registration
+  to third-party plugins.
+- **view iframe residual risk:** the sandboxed iframe is an opaque origin and
+  has a strict CSP, but it still shares the Android WebView process with the
+  app (not a separate process), has no CPU/memory quota, and depends on the
+  WebView enforcing sandbox/CSP correctly. a browser-engine exploit or a future
+  CSP regression could escape containment. third-party raw views are safer than
+  page-realm views, but are still not a substitute for process isolation for
+  untrusted code; keep the curated registry and treat plugin code as untrusted
+  input.
 - **logic-worker residual risk:** the prototype-chain and dynamic-import routes
   above are blocked, but the worker is still same-origin and not a separate
   process or origin. a plugin can still spin the worker or allocate memory
@@ -94,28 +190,19 @@ in the app page. this note is the threat model and the current implementation.
   boundary against a determined plugin. do not ship untrusted third-party
   plugins without a stronger sandbox (cross-origin iframe/worker with
   `blob:` removed from `script-src`, a separate process, or an interpreter)
-  and never treat plugin execution as safe for secrets. keep only trusted
-  plugins installed until that host lands; strict offline and the native
-  network gates do not protect a WebView script that has already escaped to
-  raw worker globals.
-- **exact phase-3 blocker for view plugins:** custom view sources
-  (`hydrateView` for `RawViewDefinition`) and view components still run in the
-  app page and render React into the app DOM. `hydrateView` no longer uses
-  `new Function`/eval (it imports transformed source as a `blob:` module), but
-  it has no iframe sandbox yet: view plugin code has the page realm's
-  `document`, `window`, storage, network and bridge access
-  (`window.SonariumAndroid`, Tauri internals). it is not isolated. phase 3
-  requires a sandboxed iframe host with no `allow-same-origin`, a postMessage
-  contract for theme tokens, playback state, settings and API calls, a React
-  rendering entry inside the iframe, routing/slot ownership in the parent,
-  and a strict CSP for the iframe document. until that exists,
-  `api.Views.register` from a worker-hosted logic plugin is rejected so
-  existing plugins that ship custom views need phase 3, and page-hosted view
-  code must stay trusted.
+  and never treat plugin execution as safe for secrets. strict offline and the
+  native network gates do not protect a WebView script that has already escaped
+  to raw worker globals.
 - **tooling residual risk:** `script-src blob:` is broader than no blob
-  origin; it is needed to load compiled plugin/view modules without `eval`.
-  main-page script injection could also create blob modules; the app has no
-  untrusted HTML injection path today.
+  origin; it is needed to load compiled logic plugin modules without `eval`.
+  the view iframe no longer uses blob modules in the page, but main-page script
+  injection could still create blob modules; the app has no untrusted HTML
+  injection path today.
+- **raw view UI compatibility:** the iframe runtime only ships a minimal UI
+  shim, no full `@nuclearplayer/ui`, no Tailwind class compiler, no settings/
+  HTTP/provider APIs and async-only Navigation/Playback proxies. existing
+  raw/MCP views using `Button` and `Navigation.navigate` work; richer views
+  need migration to theme CSS variables/inline styles and the narrow API.
 - registry entries are curated and hash-pinned (ed25519 signature + sha-256),
   and the store asks before installing, but logic plugins still run with the
   capability set the host grants them.
@@ -137,7 +224,8 @@ a plugin must not be able to, without an explicit capability:
    typed message channel; results are plain JSON. **done**
 2. **view plugins run in a sandboxed iframe** with a strict CSP, no
    `allow-same-origin`, and a postMessage contract for theme tokens and
-   playback state. their DOM never touches the app DOM. **open**
+   playback state. their DOM never touches the app DOM. **done for raw/MCP
+   views; worker-hosted component views still blocked (see above).**
 3. **capabilities are enforced by the host**, not by the plugin. declared
    permissions become grants: `network:<hosts>`, `library:read`,
    `history:read`, `favorites:read`, `playlists:read`, `downloads:read`,
@@ -149,8 +237,8 @@ a plugin must not be able to, without an explicit capability:
    the signature before install and before auto-update, and refuses rollback
    to an older version.
 5. **malicious fixture** in the test suite proves file, bridge, network and
-   view escapes fail. logic worker fixture is in place; view fixture waits for
-   the iframe host.
+   view escapes fail. logic worker fixture and view sandbox fixture are in
+   place (vm/jsdom tests; no device WebView run recorded yet).
 
 ## phases
 
@@ -161,7 +249,8 @@ a plugin must not be able to, without an explicit capability:
   `Function` shadow/`new Function` evaluator deleted; prototype-chain
   lockdown, dynamic-import rewrite, host domain grants and load/hook timeouts
   added. done (containment, not process/origin isolation).
-- phase 3: move view plugins to a sandboxed iframe. open.
+- phase 3: move view plugins to a sandboxed iframe. raw/MCP view source
+  sandbox done; worker-hosted component view registration still blocked.
 - phase 4: signed registry. done: `sonarium-plugins` signs `plugins.json`
   into `plugins.json.sig`, and the app verifies the ed25519 signature against a
   pinned key before it trusts any `downloadUrl` or `sha256`. the registry

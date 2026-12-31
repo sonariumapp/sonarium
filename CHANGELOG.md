@@ -19,6 +19,7 @@ work in progress for the next release: Android 13-17 support, MIUI, library pres
 - strict-offline hardening: provider lookup, retries, recovery, cached HTTP, downloads, yt-dlp probes, direct native/HLS audio and native handoff fail closed offline; loopback/download/cache symlink confinement, stream-proxy header timeout and expanded URL/token/header log redaction.
 - accessibility and UI polish: accessible names/roles, 44px touch targets, contrast fixes, text wrapping/font scaling, focus-visible/reduced-motion handling, mobile-visible hover actions and localized labels across player/queue/dialogs/settings/plugins/themes/Jam/history.
 - docs cleanup: removed stale 1.0.0/1.0.5-era design notes and duplicate PonyDroidOS/Xiaomi docs, moved historical release notes/checklists to `docs/releases/`, added docs index and Android 14-17/Auto docs; F-Droid metadata updated to re-released 1.0.9.
+- plugin view isolation (phase 3): raw/MCP view plugins now run inside an opaque-origin sandboxed iframe (`sandbox="allow-scripts"`, no same-origin) with strict meta CSP, no eval, shadowed parent/bridge/storage/network globals, source/origin/nonce-validated postMessage API limited to Navigation and Playback, theme/playback sync, 8s timeout/retry and cleanup; worker component views remain blocked and legacy trusted page views remain for tests/internal callers.
 
 ## [1.0.9] - 2026-12-31
 

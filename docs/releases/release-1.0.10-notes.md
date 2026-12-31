@@ -90,7 +90,12 @@ The current published release is 1.0.9 (released and re-released on
   Auto/car head unit, PonyDroidOS/KYF42, S26 device pass, Android 8.1/9,
   USB DAC exclusive/bit-perfect/DSD, release-build performance/PSS on Nord and
   S26, low-end/armv7 hardware checks
-- phase-3 plugin view iframe isolation and raw WebView fetch limitation remain
-  open
+- phase-3 plugin view isolation: raw/MCP view plugins now render in a
+  sandboxed opaque-origin iframe with a strict CSP and a narrow postMessage
+  API (Navigation/Playback only, theme/playback data); worker-hosted component
+  `Views.register` is still rejected until a source/component bridge lands, and
+  the iframe still shares the WebView process (containment, not process
+  isolation). no device WebView run of the view sandbox is recorded yet.
+- raw WebView fetch limitation remains open
 - F-Droid recipe metadata is updated to 1.0.9; no F-Droid build published and
   1.0.10 recipe entry is pending its tag

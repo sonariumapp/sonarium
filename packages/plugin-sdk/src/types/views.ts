@@ -4,7 +4,13 @@ import type { NuclearPluginAPI } from '../api';
 
 export type CustomViewRoute = {
   path: string;
-  component: CustomViewComponent;
+  component?: CustomViewComponent;
+  export?: string;
+};
+
+export type CustomViewSandbox = {
+  /** transpiled CommonJS module source executed inside the sandboxed iframe */
+  code: string;
 };
 
 export type CustomViewDefinition = {
@@ -12,6 +18,7 @@ export type CustomViewDefinition = {
   title: string;
   icon: string;
   routes: CustomViewRoute[];
+  sandbox?: CustomViewSandbox;
 };
 
 export type CustomViewProps = {

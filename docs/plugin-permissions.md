@@ -59,6 +59,17 @@ layer. load and hook requests have a timeout that terminates the worker, and
 failed loads/unloads/reloads clear settings, widgets and custom views and
 release providers/subscriptions.
 
+raw/MCP view plugins run in a sandboxed iframe with an opaque origin (no
+`allow-same-origin`), a strict frame CSP without `unsafe-eval` or network
+connects, and a narrow postMessage API allowlist (Navigation and Playback only;
+settings, HTTP, views and other domains throw). messages are authenticated by
+source/origin plus a per-mount nonce and validated before the host calls the
+guarded API, so declared capabilities still apply. the view iframe is same-
+WebView-process containment, not process isolation. worker-hosted plugins still
+cannot call `api.Views.register` (`plugin-view-host-unavailable`); component
+views created inside the worker need a source-based bridge before they can run
+in the sandbox.
+
 ## tests
 
 `pluginPermissions.test.ts` covers legacy access, explicit domains, scoped
@@ -69,7 +80,11 @@ fixture (bridge/network/storage/DOM/dynamic-import/view attempts, prototype
 chain lockdown and non-JSON results); `pluginWorkerHost.test.ts` covers
 lifecycle/provider/event RPC and timeouts; `PluginLoader.test.ts` covers load
 timeout cleanup; `pluginSettingsLifecycle.test.ts` covers settings/widget/view
-cleanup. the installed plugin card shows the declared permissions.
+cleanup. `viewSandbox.test.ts` and `viewSandboxIsolation.test.ts` cover the
+view iframe CSP, message validation, hostile DOM/bridge/storage/settings
+probes and legitimate Navigation/Playback actions; `mcp-views.test.tsx` covers
+raw view registration as a sandboxed iframe. the installed plugin card shows
+the declared permissions.
 
 ## still open
 
@@ -78,7 +93,10 @@ cleanup. the installed plugin card shows the declared permissions.
   missing and empty lists still mean legacy full access for compatibility
 - per-plugin download/storage quotas
 - signed permission changes (a permission must not silently expand on update)
-- phase 3 view plugin iframe isolation (view plugins still run in the page
-  realm and can reach the app DOM/bridge); logic worker is still same-origin,
-  not a separate process/origin boundary, so the worker remains containment
-  only and untrusted third-party plugins are not safe yet
+- phase 3 follow-up: raw/MCP view plugins are now sandboxed in an opaque-origin
+  iframe with a narrow postMessage API; worker-hosted component views still
+  cannot register (`api.Views.register` rejected) and need a source/component
+  bridge. the iframe and the logic worker still share the WebView process, not
+  a separate process/origin boundary, so both remain containment only and
+  untrusted third-party plugins are not safe yet. no device WebView run of the
+  view sandbox has been recorded; tests are vm/jsdom only

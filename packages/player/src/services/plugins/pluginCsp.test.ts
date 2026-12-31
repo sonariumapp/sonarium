@@ -25,9 +25,13 @@ describe('plugin CSP guard', () => {
     const scriptSrc = scriptSrcOf(csp);
     const scriptTokens = scriptSrc.split(/\s+/);
 
-    // Logic plugins execute in a worker imported as a blob module; view
-    // plugin source is hydrated the same way. Neither needs eval in the page
-    // or worker, and the worker also hardens its own global scope.
+    // View plugins execute in a sandboxed srcdoc iframe (opaque origin, own
+    // stricter meta CSP). frame-src only allows that document to start; it
+    // must not allow arbitrary external frames.
+    expect(directiveOf(csp, 'frame-src').split(/\s+/)).toEqual([
+      'frame-src',
+      "'self'",
+    ]);
     expect(scriptTokens).not.toContain("'unsafe-eval'");
     expect(scriptTokens).toContain('blob:');
     expect(directiveOf(csp, 'worker-src').split(/\s+/)).toContain("'self'");
@@ -38,6 +42,8 @@ describe('plugin CSP guard', () => {
       './pluginWorkerRuntime.ts',
       './pluginWorkerModule.ts',
       '../../services/bridge/hydrateView.ts',
+      '../../services/plugins/viewSandboxRuntime.ts',
+      '../../services/plugins/viewSandboxShadow.ts',
     ];
     for (const file of evaluatorSources) {
       const source = read(file);

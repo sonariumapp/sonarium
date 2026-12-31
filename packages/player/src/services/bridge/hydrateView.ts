@@ -1,15 +1,6 @@
-import React from 'react';
-import * as jsxRuntime from 'react/jsx-runtime';
-
-import * as pluginSdk from '@nuclearplayer/plugin-sdk';
-import type {
-  CustomViewComponent,
-  CustomViewDefinition,
-} from '@nuclearplayer/plugin-sdk';
-import * as nuclearUI from '@nuclearplayer/ui';
+import type { CustomViewDefinition } from '@nuclearplayer/plugin-sdk';
 
 import { getEsbuild } from '../plugins/pluginCompiler';
-import { importModuleSource } from '../plugins/pluginWorkerModule';
 
 export type RawViewRoute = {
   path: string;
@@ -24,75 +15,64 @@ export type RawViewDefinition = {
   routes: RawViewRoute[];
 };
 
-const VIEW_MODULES: Record<string, unknown> = {
-  '@nuclearplayer/plugin-sdk': pluginSdk,
-  '@nuclearplayer/ui': nuclearUI,
-  react: React,
-  'react/jsx-runtime': jsxRuntime,
+const MAX_VIEW_SOURCE_LENGTH = 262_144;
+
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0;
+
+export const validateRawViewDefinition = (rawView: RawViewDefinition): void => {
+  if (!rawView || typeof rawView !== 'object') {
+    throw new Error('View definition must be an object');
+  }
+  if (
+    !isNonEmptyString(rawView.id) ||
+    !isNonEmptyString(rawView.title) ||
+    !isNonEmptyString(rawView.icon) ||
+    !isNonEmptyString(rawView.source) ||
+    !Array.isArray(rawView.routes)
+  ) {
+    throw new Error('View definition needs id, title, icon, source and routes');
+  }
+  if (rawView.source.length > MAX_VIEW_SOURCE_LENGTH) {
+    throw new Error('View source exceeds maximum size');
+  }
+  for (const route of rawView.routes) {
+    if (
+      !route ||
+      typeof route !== 'object' ||
+      !isNonEmptyString(route.path) ||
+      !route.path.startsWith('/') ||
+      (route.export !== undefined && !isNonEmptyString(route.export))
+    ) {
+      throw new Error('View route needs a path starting with /');
+    }
+  }
 };
 
-let nextModulesKey = 1;
-
 /**
- * Raw view definitions still render in the app page until phase 3 moves view
- * plugins to a sandboxed iframe. They no longer need eval/new Function: the
- * transformed CommonJS source is imported as a short-lived blob module (the
- * CSP allows blob: modules and never unsafe-eval).
+ * Raw view source is compiled to CommonJS on the host and executed only inside
+ * the sandboxed iframe renderer. No plugin source is imported or evaluated in
+ * the app page realm.
  */
 export const hydrateView = async (
   rawView: RawViewDefinition,
 ): Promise<CustomViewDefinition> => {
+  validateRawViewDefinition(rawView);
   const esbuild = await getEsbuild();
   const { code } = await esbuild.transform(rawView.source, {
     loader: 'tsx',
     format: 'cjs',
     jsx: 'automatic',
+    supported: { 'dynamic-import': false },
   });
-
-  const modulesKey = `__SONARIUM_VIEW_MODULES_${nextModulesKey++}__`;
-  const globalRecord = globalThis as unknown as Record<string, unknown>;
-  const source = `
-const __modules = globalThis[${JSON.stringify(modulesKey)}];
-const require = (id) => {
-  if (!__modules || !Object.prototype.hasOwnProperty.call(__modules, id)) {
-    throw new Error('Module ' + id + ' not found');
-  }
-  return __modules[id];
-};
-const module = { exports: {} };
-const exports = module.exports;
-${code}
-;export default module.exports;
-`;
-  globalRecord[modulesKey] = VIEW_MODULES;
-  try {
-    const namespace = await importModuleSource(source);
-    const resolveComponent = (
-      exportName: string,
-    ): CustomViewComponent | undefined => {
-      const direct = namespace[exportName];
-      if (typeof direct === 'function') {
-        return direct as CustomViewComponent;
-      }
-      const exported = namespace.default;
-      if (exported && typeof exported === 'object') {
-        const entry = (exported as Record<string, unknown>)[exportName];
-        if (typeof entry === 'function') {
-          return entry as CustomViewComponent;
-        }
-      }
-      return undefined;
-    };
-    return {
-      id: rawView.id,
-      title: rawView.title,
-      icon: rawView.icon,
-      routes: rawView.routes.map((route) => ({
-        path: route.path,
-        component: resolveComponent(route.export ?? 'default')!,
-      })),
-    };
-  } finally {
-    delete globalRecord[modulesKey];
-  }
+  return {
+    id: rawView.id,
+    title: rawView.title,
+    icon: rawView.icon,
+    routes: rawView.routes.map((route) => ({
+      path: route.path,
+      export: route.export,
+    })),
+    sandbox: { code },
+  };
 };

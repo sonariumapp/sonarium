@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-31",
+    "description": "Plugin view sandbox phase 3: raw/MCP view plugins run in opaque-origin sandboxed iframes with strict CSP, no eval, blocked parent/bridge/storage/network globals and a validated Navigation/Playback postMessage bridge with timeout/retry cleanup.",
+    "type": "security",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Plugins",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "Android 14-17 support: 16 KB ELF/zip alignment checks, pinned NDK 28, edge-to-edge/cutout handling, API 27-37 permission policy and support docs.",
     "type": "feature",
     "tags": [

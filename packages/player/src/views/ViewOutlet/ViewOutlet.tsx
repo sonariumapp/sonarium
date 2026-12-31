@@ -6,6 +6,7 @@ import {
   useCustomViewsStore,
 } from '../../stores/customViewsStore';
 import { RuntimeTailwind } from './RuntimeTailwind';
+import { SandboxedViewFrame } from './SandboxedViewFrame';
 import { ViewRouteTable } from './ViewRouteTable';
 
 export const ViewOutlet: FC = () => {
@@ -30,7 +31,25 @@ export const ViewOutlet: FC = () => {
     throw new Error(`The view has no route for "${path}"`);
   }
 
+  if (registered.view.sandbox) {
+    const exportName = match.route.export ?? 'default';
+    return (
+      <SandboxedViewFrame
+        key={`${customViewKey(pluginId, viewId)}:${path}:${exportName}`}
+        pluginId={pluginId}
+        pluginName={registered.pluginName}
+        view={registered.view}
+        exportName={exportName}
+        params={match.params}
+        api={registered.api}
+      />
+    );
+  }
+
   const Page = match.route.component;
+  if (!Page) {
+    throw new Error(`The view route "${match.route.path}" has no component`);
+  }
   return (
     <>
       <RuntimeTailwind />

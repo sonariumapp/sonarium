@@ -73,8 +73,11 @@ Some local gates have passed on the working tree; release gates remain pending.
 
 ## open non-hardware items
 
-- [ ] phase-3 plugin view iframe isolation (views still render in the app page
-      realm; logic worker remains same-origin containment)
+- [ ] phase-3 plugin view isolation follow-up: raw/MCP views render in a
+      sandboxed opaque-origin iframe (CSP + Navigation/Playback postMessage
+      API); worker-hosted component `Views.register` is still blocked and both
+      view iframe and logic worker share the WebView process (containment, not
+      process isolation). no device WebView run recorded yet.
 - [x] full state restore across process death (current item/queue/order/
       position/repeat/shuffle/paused + legacy migration)
 - [x] strict-offline provider/recovery/direct native+HLS/download/proxy coverage
