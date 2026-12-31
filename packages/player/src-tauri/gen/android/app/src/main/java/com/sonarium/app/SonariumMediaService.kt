@@ -1116,7 +1116,12 @@ class SonariumMediaService : MediaLibraryService() {
           mirrorPositionMs = positionMs.coerceAtLeast(0)
           mirrorPositionSetAt = SystemClock.elapsedRealtime()
           invalidateState()
-          if (nativeMode) nativePlayer?.seekTo(positionMs) else dispatch("seek", positionMs)
+          if (nativeMode) {
+            nativePlayer?.seekTo(positionMs.coerceAtLeast(0))
+            refreshSnapshot()
+          } else {
+            dispatch("seek", positionMs)
+          }
         }
       }
       return Futures.immediateFuture(null)
@@ -3397,7 +3402,11 @@ class SonariumMediaService : MediaLibraryService() {
     if (destroyed) return
     val exo = nativePlayer
     if (nativeMode && exo != null) {
-      exo.seekTo(positionMs.coerceAtLeast(0))
+      val target = positionMs.coerceAtLeast(0)
+      exo.seekTo(target)
+      mirrorPositionMs = target
+      mirrorPositionSetAt = SystemClock.elapsedRealtime()
+      refreshSnapshot()
     } else {
       dispatch("seek", positionMs)
     }
@@ -3550,8 +3559,12 @@ class SonariumMediaService : MediaLibraryService() {
       if (!nativeMode || !exo.isPlaying) return
       val position = exo.currentPosition.coerceAtLeast(0)
       val duration = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs
-      // Position is extrapolated by the mirror; do not invalidate the media
+      // Keep the bridge snapshot current without invalidating the media
       // session every tick (that churned controllers and the notification).
+      mirrorPositionMs = position
+      mirrorPositionSetAt = SystemClock.elapsedRealtime()
+      mirrorDurationMs = duration
+      refreshSnapshot()
       emit("position", "positionMs" to position, "durationMs" to duration)
       mainHandler.postDelayed(this, 500)
     }
