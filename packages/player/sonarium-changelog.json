@@ -1,6 +1,96 @@
 [
   {
     "date": "2026-12-31",
+    "description": "Android 14-17 support: 16 KB ELF/zip alignment checks, pinned NDK 28, edge-to-edge/cutout handling, API 27-37 permission policy and support docs.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Devices",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Android Auto/car completion: native MediaLibraryService browse/search for queue, favorites, playlists and library plus JS library push and auto-play handling.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Integrations",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Full process-death restore: playback snapshot preserves current item, queue order, position, repeat/shuffle, active provider and paused state with legacy migration.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Playback",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Strict-offline hardening: provider/recovery/native handoff/cached HTTP/download/yt-dlp/proxy gates, symlink confinement, proxy header timeout and expanded log redaction.",
+    "type": "security",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Security",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Accessibility and UI polish: accessible labels, 44px touch targets, contrast, wrapping/font scaling and reduced-motion fixes across player, queue, dialogs, settings, plugins, themes, Jam and history.",
+    "type": "improvement",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "orange"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Docs cleanup: stale notes removed, duplicate PonyDroidOS/Xiaomi docs merged, historical releases moved under docs/releases, docs index added, F-Droid 1.0.9 metadata updated.",
+    "type": "docs",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Docs",
+        "color": "gray"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "MIUI 14 and Android 13 support: separate notification and local-audio runtime permission flows, MIUI/HyperOS detection, autostart and battery settings shortcuts, and offline Xiaomi battery guide.",
     "type": "feature",
     "tags": [

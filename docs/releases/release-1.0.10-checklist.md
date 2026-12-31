@@ -15,21 +15,20 @@ pending before a `v1.0.10` tag.
 - [x] `CHANGELOG.md` and `packages/player/sonarium-changelog.json` contain
       1.0.10 entries.
 - [x] `docs/releases/release-1.0.10-notes.md` and this checklist added.
-- [ ] `fastlane/metadata/android/en-US/changelogs/1000100.txt` not added yet.
-- [ ] F-Droid 1.0.10 recipe entry not updated (metadata still at 1.0.8;
+- [x] `fastlane/metadata/android/en-US/changelogs/1000100.txt` added (WIP copy).
+- [ ] F-Droid 1.0.10 recipe entry not updated (metadata updated to 1.0.9;
       separate signing lineage; no F-Droid build published).
 - [ ] website `sonarium-site` not refreshed for 1.0.10.
 
 ## verification gates (pending)
 
-None of the 1.0.10 release gates are recorded as complete yet.
+Some local gates have passed on the working tree; release gates remain pending.
 
-- [ ] `node scripts/check-changelog.mjs` passes on the final release tree.
-- [ ] local lint, type-check and workspace tests pass on the final release tree.
+- [x] `node scripts/check-changelog.mjs` passes on the current dev tree.
+- [ ] local full lint/type-check/tests pass on the final release tree (focused checks and lint passed on current tree).
 - [ ] Rust tests pass on the final release tree.
-- [ ] Kotlin JVM unit tests pass on the final release tree (including MIUI
-      support helper tests).
-- [ ] Android debug build compiled and installed on a test device.
+- [x] Kotlin JVM unit tests pass on the current tree (`:app:testUniversalGithubDebugUnitTest`).
+- [x] Android debug build compiled on the current tree (not installed on a device yet).
 - [ ] device route audit, provider/plugin audit, light suite and heavy suite
       recorded on the release tree (use `scripts/sonarium-light.py` and
       `scripts/sonarium-heavy.py`; see [device-testing.md](../device-testing.md)).
@@ -76,9 +75,10 @@ None of the 1.0.10 release gates are recorded as complete yet.
 
 - [ ] phase-3 plugin view iframe isolation (views still render in the app page
       realm; logic worker remains same-origin containment)
-- [ ] full state restore across process death (current item/queue/order/
-      position/repeat/shuffle/paused + native service snapshot)
-- [ ] strict-offline raw WebView fetch path and direct HLS URL coverage
+- [x] full state restore across process death (current item/queue/order/
+      position/repeat/shuffle/paused + legacy migration)
+- [x] strict-offline provider/recovery/direct native+HLS/download/proxy coverage
+      (raw page-realm fetch remains documented limitation)
 
 ## release steps (pending)
 

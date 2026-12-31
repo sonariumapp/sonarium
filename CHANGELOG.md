@@ -4,16 +4,21 @@ all notable changes to sonarium. format follows keep a changelog.
 
 ## [1.0.10] - 2026-12-31
 
-work in progress for the next release: MIUI 14 / Android 13 support and library preservation.
+work in progress for the next release: Android 13-17 support, MIUI, library preservation, Android Auto, offline hardening and session restore.
 
 ### features
 
-- MIUI 14 and Android 13 support: separate runtime notification and local-audio permission flows, MIUI/HyperOS detection, safe autostart/battery/notification/app-details settings shortcuts, and offline Xiaomi battery guide fallback.
-- favorites and library preservation: legacy favorites, playlist and queue format migration; rolling automatic local snapshots with validated restore when live data is missing or corrupt; portable plain-zip library export/import (favorites, playlists, queue, downloads metadata, settings, themes, plugin metadata, history DB) with secret-shaped settings redacted; existing encrypted SNRB1 backups remain compatible.
+- MIUI 14 and Android 13 support: separate runtime notification and local-audio permission flows, MIUI/HyperOS detection, safe autostart/battery/notification/app-details settings shortcuts, Xiaomi offline battery guide fallback, and translated permission/guide strings.
+- favorites and library preservation: legacy favorites, playlist and queue format migration; rolling automatic local snapshots with validated restore when live data is missing or corrupt; portable plain-zip library export/import (favorites, playlists, queue, downloads metadata, settings, themes, plugin metadata, history DB) with secret-shaped settings redacted; existing encrypted SNRB1 backups remain compatible; backup panel actions for restoring the last snapshot and saving/importing portable copies.
+- Android 14-17 support: Android 14/15/16/17 compatibility audit and docs, 16 KB ELF/zip alignment validation in `check-apk.mjs` with pinned NDK 28 and uncompressed aligned jniLibs, edge-to-edge/cutout theme handling, and API 27-37 permission policy helper.
+- Android Auto/car completion: native MediaLibraryService browse tree for queue/favorites/playlists/library with paging, cross-section search, playlist contexts, headless playback fallback and metadata/artwork/albumArtist; JS library snapshot push (`playbackSetLibrary`) and `auto-play` event handling.
+- full process-death session restore: persisted playback snapshot (current item, queue/order, position, repeat/shuffle, active provider, paused/playing state), legacy migration, and restore without auto-playing paused sessions.
+
 ### fixes
 
-- Android 13 notification permission no longer requested blindly at startup; local audio permission is checked and requested when scanning the library.
-- new backup panel actions for restoring the last snapshot and saving/importing portable library copies.
+- strict-offline hardening: provider lookup, retries, recovery, cached HTTP, downloads, yt-dlp probes, direct native/HLS audio and native handoff fail closed offline; loopback/download/cache symlink confinement, stream-proxy header timeout and expanded URL/token/header log redaction.
+- accessibility and UI polish: accessible names/roles, 44px touch targets, contrast fixes, text wrapping/font scaling, focus-visible/reduced-motion handling, mobile-visible hover actions and localized labels across player/queue/dialogs/settings/plugins/themes/Jam/history.
+- docs cleanup: removed stale 1.0.0/1.0.5-era design notes and duplicate PonyDroidOS/Xiaomi docs, moved historical release notes/checklists to `docs/releases/`, added docs index and Android 14-17/Auto docs; F-Droid metadata updated to re-released 1.0.9.
 
 ## [1.0.9] - 2026-12-31
 

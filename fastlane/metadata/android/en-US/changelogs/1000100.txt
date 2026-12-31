@@ -1,0 +1,7 @@
+work in progress for the next release.
+
+- android 14-17 support and 16 KB alignment checks
+- MIUI 14 / Android 13 permission and settings support
+- favorites, playlist and queue migration with automatic local snapshots and portable library backup
+- Android Auto browse/search and JS library/auto-play integration
+- strict-offline hardening, full process-death session restore and accessibility polish

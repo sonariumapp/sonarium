@@ -51,9 +51,17 @@ The current published release is 1.0.9 (released and re-released on
   local audio permission is checked and requested when scanning the library
 - new backup panel actions: `Save portable copy`, `Restore last snapshot`, and
   restore auto-detection for portable zip vs encrypted SNRB1 archives
-- validation hardening: backup/portable zip entry counts, entry sizes, total
-  size, traversal and skipped directories remain bounded; restored JSON and
-  SQLite history are validated before live files change
+- Android 14-17 support: 16 KB ELF/zip alignment validation, NDK 28 pin,
+  edge-to-edge/cutout handling, API 27-37 permission policy, and support docs
+- Android Auto/car completion: native library browse/search plus JS library
+  push and `auto-play` handling
+- full process-death session restore with legacy migration and paused-session
+  restore
+- strict-offline hardening across provider lookup, retries, recovery, cached
+  HTTP, downloads, yt-dlp probes, direct native/HLS and native handoff, with
+  symlink confinement and expanded redaction
+- accessibility/UI polish and localized MIUI/backup strings; docs cleanup and
+  F-Droid 1.0.9 metadata
 
 ## android build
 
@@ -82,6 +90,7 @@ The current published release is 1.0.9 (released and re-released on
   Auto/car head unit, PonyDroidOS/KYF42, S26 device pass, Android 8.1/9,
   USB DAC exclusive/bit-perfect/DSD, release-build performance/PSS on Nord and
   S26, low-end/armv7 hardware checks
-- phase-3 plugin view iframe isolation, full state restore across process
-  death, and strict-offline raw WebView/direct HLS coverage remain open
-- F-Droid recipe metadata is still at 1.0.8; no F-Droid build published
+- phase-3 plugin view iframe isolation and raw WebView fetch limitation remain
+  open
+- F-Droid recipe metadata is updated to 1.0.9; no F-Droid build published and
+  1.0.10 recipe entry is pending its tag
