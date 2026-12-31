@@ -11,7 +11,7 @@ export const LyricsSectionLabel: FC<LyricsSectionLabelProps> = ({
   <div
     data-testid="lyrics-section-label"
     className={cn(
-      'text-foreground/60 py-1 text-xs font-bold tracking-widest uppercase',
+      'text-muted-foreground py-1 text-xs font-bold tracking-widest uppercase',
       className,
     )}
     {...props}

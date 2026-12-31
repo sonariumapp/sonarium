@@ -58,7 +58,7 @@ export const CandidateRow: FC<CandidateRowProps> = ({
         <div data-testid="candidate-row-title" className="truncate text-xs">
           {candidate.title}
         </div>
-        <div className="text-foreground/50 text-xs">
+        <div className="text-muted-foreground text-xs">
           {formatTimeMillis(candidate.durationMs)}
           {candidate.failed && (
             <span className="text-accent-red ms-2">{labels?.failed}</span>

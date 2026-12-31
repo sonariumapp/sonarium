@@ -1,12 +1,14 @@
 import { FC } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useTranslation } from '@nuclearplayer/i18n';
 import { PlayerBar } from '@nuclearplayer/ui';
 
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
 
 export const ConnectedSeekBar: FC = () => {
+  const { t } = useTranslation('mobile');
   const currentItem = useQueueStore((s) => s.getCurrentItem());
   const { seek, duration, seekTo } = useSoundStore(
     useShallow((s) => ({
@@ -29,6 +31,7 @@ export const ConnectedSeekBar: FC = () => {
 
   return (
     <PlayerBar.SeekBar
+      label={t('player.seek')}
       progress={progress}
       elapsedSeconds={safePosition}
       remainingSeconds={remaining}

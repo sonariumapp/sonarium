@@ -124,7 +124,7 @@ class SonariumMediaService : MediaLibraryService() {
     val speed: Float,
     val preservePitch: Boolean,
     val preampDb: Float,
-    val autoLibrary: List<AutoBrowseItem>?,
+    val autoLibrary: AutoLibrary?,
   )
 
   private data class LiveSnapshot(
@@ -153,6 +153,9 @@ class SonariumMediaService : MediaLibraryService() {
     // ReplayGain is normally within a few dB; cap the linear gain so a broken
     // tag cannot ask for an absurd level (the final volume is still 0..1).
     private const val MAX_NATIVE_GAIN = 4f
+    private const val MAX_AUTO_ITEMS = 500
+    private const val MAX_AUTO_PLAYLISTS = 100
+    private const val AUTO_CONTEXT_KEY = "sonarium.auto.context"
     const val ACTION_PLAY = "com.sonarium.app.media.PLAY"
     const val ACTION_PAUSE = "com.sonarium.app.media.PAUSE"
     const val ACTION_NEXT = "com.sonarium.app.media.NEXT"
@@ -180,7 +183,10 @@ class SonariumMediaService : MediaLibraryService() {
     @Volatile private var pendingSpeed = 1f
     @Volatile private var pendingPreservePitch = true
     @Volatile private var pendingPreampDb = 0f
-    @Volatile private var pendingAutoLibrary: List<AutoBrowseItem>? = null
+    @Volatile private var pendingAutoLibrary: AutoLibrary? = null
+    // Last pushed library survives a service stop/restart inside the same
+    // process so Android Auto can still browse when the WebView is gone.
+    @Volatile private var cachedAutoLibrary: AutoLibrary? = null
     @Volatile private var lastUsbExclusive = false
     @Volatile private var lastUsbPreferredDeviceId = 0
     @Volatile var usbExclusiveStatus: UsbExclusiveStatus? = null
@@ -278,6 +284,7 @@ class SonariumMediaService : MediaLibraryService() {
     fun setLibrary(itemsJson: String) {
       val parsed = parseAutoLibrary(itemsJson)
       val svc = synchronized(stateLock) {
+        cachedAutoLibrary = parsed
         val currentSvc = instance
         if (currentSvc == null) {
           pendingAutoLibrary = parsed
@@ -289,16 +296,61 @@ class SonariumMediaService : MediaLibraryService() {
       }
     }
 
-    private fun parseAutoLibrary(itemsJson: String): List<AutoBrowseItem> {
-      return try {
-        val array = JSONArray(itemsJson)
-        val limit = minOf(array.length(), 500)
-        (0 until limit).mapNotNull { index ->
-          val obj = array.optJSONObject(index) ?: return@mapNotNull null
-          val id = obj.optString("id").trim()
-          if (id.isEmpty() || id.length > 512) return@mapNotNull null
-          val url = obj.optString("url").trim().takeIf { it.isNotEmpty() }
-          if (url != null && !isAllowedNativePlaybackUrl(url)) return@mapNotNull null
+    private fun parseAutoLibrary(itemsJson: String): AutoLibrary =
+      try {
+        val trimmed = itemsJson.trim()
+        if (trimmed.startsWith("[")) {
+          AutoLibrary(library = parseAutoItems(JSONArray(trimmed), intArrayOf(MAX_AUTO_ITEMS)))
+        } else if (trimmed.startsWith("{")) {
+          val root = JSONObject(trimmed)
+          val budget = intArrayOf(MAX_AUTO_ITEMS)
+          val queue = parseAutoItems(root.optJSONArray("queue"), budget)
+          val favorites = parseAutoItems(root.optJSONArray("favorites"), budget)
+          val library = parseAutoItems(root.optJSONArray("library"), budget)
+          val playlistsJson = root.optJSONArray("playlists")
+          val playlists = mutableListOf<AutoPlaylist>()
+          if (playlistsJson != null) {
+            val limit = minOf(playlistsJson.length(), MAX_AUTO_PLAYLISTS)
+            for (index in 0 until limit) {
+              val obj = playlistsJson.optJSONObject(index) ?: continue
+              val id = obj.optString("id").trim()
+              if (id.isEmpty() || id.length > 512) continue
+              val title = obj.optString("title").trim().take(512).ifEmpty { "Playlist" }
+              val items = parseAutoItems(obj.optJSONArray("items"), budget)
+              if (items.isNotEmpty()) {
+                playlists.add(AutoPlaylist(id = id, title = title, items = items))
+              }
+            }
+          }
+          AutoLibrary(
+            queue = queue,
+            favorites = favorites,
+            playlists = playlists,
+            library = library,
+          )
+        } else {
+          AutoLibrary()
+        }
+      } catch (error: Exception) {
+        Log.w("SonariumMediaService", "Ignoring malformed auto library: ${error.message}")
+        AutoLibrary()
+      }
+
+    private fun parseAutoItems(
+      array: JSONArray?,
+      budget: IntArray = intArrayOf(MAX_AUTO_ITEMS),
+    ): List<AutoBrowseItem> {
+      if (array == null) return emptyList()
+      val result = mutableListOf<AutoBrowseItem>()
+      val length = minOf(array.length(), budget[0])
+      for (index in 0 until length) {
+        if (budget[0] <= 0) break
+        val obj = array.optJSONObject(index) ?: continue
+        val id = obj.optString("id").trim()
+        if (id.isEmpty() || id.length > 512) continue
+        val url = obj.optString("url").trim().takeIf { it.isNotEmpty() }
+        if (url != null && !isAllowedNativePlaybackUrl(url)) continue
+        result.add(
           AutoBrowseItem(
             id = id,
             title = obj.optString("title").take(512),
@@ -307,12 +359,11 @@ class SonariumMediaService : MediaLibraryService() {
             albumArtist = obj.optString("albumArtist").take(512),
             artworkUrl = obj.optString("artworkUrl").take(2048),
             url = url?.take(8192),
-          )
-        }
-      } catch (error: Exception) {
-        Log.w("SonariumMediaService", "Ignoring malformed auto library: ${error.message}")
-        emptyList()
+          ),
+        )
+        budget[0] -= 1
       }
+      return result
     }
 
     fun setSource(context: Context, url: String, startPositionMs: Long) {
@@ -831,7 +882,7 @@ class SonariumMediaService : MediaLibraryService() {
   private var lastAppliedSpeed = Float.NaN
   private var lastAppliedPitch = Float.NaN
   private var lastAppliedPlayerVolume = Float.NaN
-  private var autoItems: List<AutoBrowseItem> = emptyList()
+  private var autoLibrary: AutoLibrary = AutoLibrary()
   private var sessionExtrasKey: String? = null
   private var lastPublishedUsbStatus: UsbExclusiveStatus? = null
   private var dspBandsJson = "[0,0,0,0,0]"
@@ -1208,14 +1259,10 @@ class SonariumMediaService : MediaLibraryService() {
       controller: MediaSession.ControllerInfo,
       command: Int,
     ): Int = when (command) {
-      Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> {
-        dispatch("next")
-        SessionResult.RESULT_SUCCESS
-      }
-      Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> {
-        dispatch("previous")
-        SessionResult.RESULT_SUCCESS
-      }
+      Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM ->
+        requestNextCommand()
+      Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM ->
+        requestPreviousCommand()
       else -> SessionResult.RESULT_SUCCESS
     }
 
@@ -1223,7 +1270,17 @@ class SonariumMediaService : MediaLibraryService() {
       session: MediaSession,
       controller: MediaSession.ControllerInfo,
       mediaItems: MutableList<MediaItem>,
-    ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(mediaItems)
+    ): ListenableFuture<MutableList<MediaItem>> {
+      val resolved = mediaItems.map { item ->
+        val autoId = SonariumAutoBrowse.itemIdFromMediaId(item.mediaId)
+        if (autoId == null) {
+          item
+        } else {
+          findAutoItem(autoId)?.let { autoItemToMediaItem(it, autoContextFrom(item)) } ?: item
+        }
+      }.toMutableList()
+      return Futures.immediateFuture(resolved)
+    }
 
     override fun onSetMediaItems(
       session: MediaSession,
@@ -1259,11 +1316,47 @@ class SonariumMediaService : MediaLibraryService() {
       pageSize: Int,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-      val children: List<MediaItem> = when (parentId) {
-        SonariumAutoBrowse.ROOT_ID -> listOf(autoQueueFolderItem())
+      val children: List<MediaItem>? = when (parentId) {
+        SonariumAutoBrowse.ROOT_ID -> autoRootChildren()
         SonariumAutoBrowse.QUEUE_ID ->
-          SonariumAutoBrowse.page(autoLibraryItems(), page, pageSize).map { autoItemToMediaItem(it) }
-        else -> emptyList()
+          SonariumAutoBrowse.page(queueItemsForBrowse(), page, pageSize).map {
+            autoItemToMediaItem(it, SonariumAutoBrowse.CONTEXT_QUEUE)
+          }
+        SonariumAutoBrowse.FAVORITES_ID ->
+          SonariumAutoBrowse.page(autoLibrary.favorites, page, pageSize).map {
+            autoItemToMediaItem(it, SonariumAutoBrowse.CONTEXT_FAVORITES)
+          }
+        SonariumAutoBrowse.LIBRARY_ID ->
+          SonariumAutoBrowse.page(autoLibrary.library, page, pageSize).map {
+            autoItemToMediaItem(it, SonariumAutoBrowse.CONTEXT_LIBRARY)
+          }
+        SonariumAutoBrowse.PLAYLISTS_ID ->
+          SonariumAutoBrowse.pageOf(
+            SonariumAutoBrowse.activePlaylists(autoLibrary),
+            page,
+            pageSize,
+          ).map { autoPlaylistFolderItem(it) }
+        else -> {
+          val playlistId = SonariumAutoBrowse.playlistIdFromFolderId(parentId)
+          if (playlistId == null) {
+            null
+          } else {
+            val playlist = autoLibrary.playlists.firstOrNull { it.id == playlistId }
+            if (playlist == null) {
+              null
+            } else {
+              SonariumAutoBrowse.page(playlist.items, page, pageSize).map {
+                autoItemToMediaItem(
+                  it,
+                  SonariumAutoBrowse.playlistContext(playlistId),
+                )
+              }
+            }
+          }
+        }
+      }
+      if (children == null) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
       }
       return Futures.immediateFuture(
         LibraryResult.ofItemList(ImmutableList.copyOf(children), params),
@@ -1277,10 +1370,23 @@ class SonariumMediaService : MediaLibraryService() {
     ): ListenableFuture<LibraryResult<MediaItem>> {
       val item = when (mediaId) {
         SonariumAutoBrowse.ROOT_ID -> autoRootItem()
-        SonariumAutoBrowse.QUEUE_ID -> autoQueueFolderItem()
+        SonariumAutoBrowse.QUEUE_ID ->
+          autoFolderItem(SonariumAutoBrowse.QUEUE_ID, SonariumAutoBrowse.QUEUE_TITLE)
+        SonariumAutoBrowse.FAVORITES_ID ->
+          autoFolderItem(SonariumAutoBrowse.FAVORITES_ID, SonariumAutoBrowse.FAVORITES_TITLE)
+        SonariumAutoBrowse.PLAYLISTS_ID ->
+          autoFolderItem(SonariumAutoBrowse.PLAYLISTS_ID, SonariumAutoBrowse.PLAYLISTS_TITLE)
+        SonariumAutoBrowse.LIBRARY_ID ->
+          autoFolderItem(SonariumAutoBrowse.LIBRARY_ID, SonariumAutoBrowse.LIBRARY_TITLE)
         else -> {
-          val id = SonariumAutoBrowse.itemIdFromMediaId(mediaId)
-          autoLibraryItems().firstOrNull { it.id == id }?.let { autoItemToMediaItem(it) }
+          val playlistId = SonariumAutoBrowse.playlistIdFromFolderId(mediaId)
+          if (playlistId != null) {
+            autoLibrary.playlists.firstOrNull { it.id == playlistId }
+              ?.let { autoPlaylistFolderItem(it) }
+          } else {
+            val id = SonariumAutoBrowse.itemIdFromMediaId(mediaId)
+            id?.let { findAutoItem(it) }?.let { autoItemToMediaItem(it) }
+          }
         }
       }
       return if (item != null) {
@@ -1296,7 +1402,11 @@ class SonariumMediaService : MediaLibraryService() {
       query: String,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> {
-      val count = SonariumAutoBrowse.search(autoLibraryItems(), query).size
+      val count = SonariumAutoBrowse.searchAll(
+        autoLibrary,
+        queueItemsForBrowse(),
+        query,
+      ).size
       runCatching { session.notifySearchResultChanged(browser, query, count, params) }
       return Futures.immediateFuture(LibraryResult.ofVoid(params))
     }
@@ -1309,12 +1419,13 @@ class SonariumMediaService : MediaLibraryService() {
       pageSize: Int,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-      val results = SonariumAutoBrowse.search(
-        autoLibraryItems(),
+      val results = SonariumAutoBrowse.searchAll(
+        autoLibrary,
+        queueItemsForBrowse(),
         query,
         page,
         pageSize,
-      ).map { autoItemToMediaItem(it) }
+      ).map { autoItemToMediaItem(it, SonariumAutoBrowse.CONTEXT_ALL) }
       return Futures.immediateFuture(
         LibraryResult.ofItemList(ImmutableList.copyOf(results), params),
       )
@@ -1325,8 +1436,12 @@ class SonariumMediaService : MediaLibraryService() {
       browser: MediaSession.ControllerInfo,
       parentId: String,
       params: MediaLibraryService.LibraryParams?,
-    ): ListenableFuture<LibraryResult<Void>> =
-      Futures.immediateFuture(LibraryResult.ofVoid(params))
+    ): ListenableFuture<LibraryResult<Void>> {
+      if (!isKnownAutoParent(parentId)) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
+      }
+      return Futures.immediateFuture(LibraryResult.ofVoid(params))
+    }
 
     override fun onUnsubscribe(
       session: MediaLibraryService.MediaLibrarySession,
@@ -1351,12 +1466,78 @@ class SonariumMediaService : MediaLibraryService() {
           ),
         )
       }
-      val playable = autoLibraryItems().filter { !it.url.isNullOrBlank() }
-      val items = playable.map { autoItemToMediaItem(it) }
+      val queuePlayable = queueItemsForBrowse().filter { !it.url.isNullOrBlank() }
+      val playable = if (queuePlayable.isNotEmpty()) {
+        queuePlayable
+      } else {
+        SonariumAutoBrowse.searchSources(autoLibrary, queueItemsForBrowse())
+          .filter { !it.url.isNullOrBlank() }
+      }
+      if (playable.isEmpty()) {
+        return Futures.immediateFailedFuture<MediaSession.MediaItemsWithStartPosition>(
+          IllegalStateException("No playback to resume"),
+        )
+      }
+      val items = playable.mapNotNull { item ->
+        val url = item.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        MediaItem.Builder()
+          .setMediaId(item.id)
+          .setUri(url)
+          .setMediaMetadata(autoMetadata(item))
+          .build()
+      }
       return Futures.immediateFuture(
         MediaSession.MediaItemsWithStartPosition(items, 0, 0L),
       )
     }
+  }
+
+  private fun isKnownAutoParent(parentId: String): Boolean =
+    when (parentId) {
+      SonariumAutoBrowse.ROOT_ID,
+      SonariumAutoBrowse.QUEUE_ID,
+      SonariumAutoBrowse.FAVORITES_ID,
+      SonariumAutoBrowse.PLAYLISTS_ID,
+      SonariumAutoBrowse.LIBRARY_ID -> true
+      else -> {
+        val playlistId = SonariumAutoBrowse.playlistIdFromFolderId(parentId)
+        playlistId != null && autoLibrary.playlists.any { it.id == playlistId }
+      }
+    }
+
+  /**
+   * Native queue fallback for headless car controllers. When the WebView is
+   * attached it owns next/previous (shuffle, repeat, resolution); without it
+   * ExoPlayer's resolved queue advances directly.
+   */
+  private fun requestNextCommand(): Int {
+    if (actionListener == null && nativeMode) {
+      val exo = nativePlayer
+      if (exo != null && exo.hasNextMediaItem()) {
+        exo.seekToNextMediaItem()
+        syncMirrorFromNative()
+      }
+      return SessionResult.RESULT_SUCCESS
+    }
+    dispatch("next")
+    return SessionResult.RESULT_SUCCESS
+  }
+
+  private fun requestPreviousCommand(): Int {
+    if (actionListener == null && nativeMode) {
+      val exo = nativePlayer
+      if (exo != null) {
+        if (exo.hasPreviousMediaItem()) {
+          exo.seekToPreviousMediaItem()
+        } else {
+          exo.seekTo(0)
+        }
+        syncMirrorFromNative()
+      }
+      return SessionResult.RESULT_SUCCESS
+    }
+    dispatch("previous")
+    return SessionResult.RESULT_SUCCESS
   }
 
   private val notificationProvider = object : MediaNotification.Provider {
@@ -1399,7 +1580,7 @@ class SonariumMediaService : MediaLibraryService() {
         speed = pendingSpeed,
         preservePitch = pendingPreservePitch,
         preampDb = pendingPreampDb,
-        autoLibrary = pendingAutoLibrary,
+        autoLibrary = pendingAutoLibrary ?: cachedAutoLibrary,
       ).also {
         pendingSource = null
         pendingSourceRejected = false
@@ -1796,35 +1977,98 @@ class SonariumMediaService : MediaLibraryService() {
 
   // ---- Android Auto / MediaLibraryService --------------------------------
 
-  private fun applyAutoLibrary(items: List<AutoBrowseItem>) {
+  private fun applyAutoLibrary(library: AutoLibrary) {
     if (destroyed) return
-    autoItems = items
+    autoLibrary = library
+    notifyAutoLibraryChanged()
   }
 
-  private fun autoLibraryItems(): List<AutoBrowseItem> {
-    if (autoItems.isNotEmpty()) return autoItems
-    val exo = nativePlayer ?: return emptyList()
-    return (0 until exo.mediaItemCount).map { index ->
-      val item = exo.getMediaItemAt(index)
-      val md = item.mediaMetadata
-      AutoBrowseItem(
-        id = item.mediaId,
-        title = md.title?.toString() ?: "",
-        artist = md.artist?.toString() ?: "",
-        album = md.albumTitle?.toString() ?: "",
-        albumArtist = md.albumArtist?.toString() ?: "",
-        artworkUrl = md.artworkUri?.toString() ?: "",
-        url = item.localConfiguration?.uri?.toString(),
-      )
+  private fun notifyAutoLibraryChanged() {
+    if (destroyed || !::session.isInitialized) return
+    val playlists = SonariumAutoBrowse.activePlaylists(autoLibrary)
+    notifyAutoChildrenChanged(SonariumAutoBrowse.ROOT_ID, autoRootCount())
+    notifyAutoChildrenChanged(SonariumAutoBrowse.QUEUE_ID, queueItemsForBrowse().size)
+    if (autoLibrary.favorites.isNotEmpty()) {
+      notifyAutoChildrenChanged(SonariumAutoBrowse.FAVORITES_ID, autoLibrary.favorites.size)
+    }
+    if (playlists.isNotEmpty()) {
+      notifyAutoChildrenChanged(SonariumAutoBrowse.PLAYLISTS_ID, playlists.size)
+      for (playlist in playlists) {
+        notifyAutoChildrenChanged(
+          SonariumAutoBrowse.playlistFolderId(playlist.id),
+          playlist.items.size,
+        )
+      }
+    }
+    if (autoLibrary.library.isNotEmpty()) {
+      notifyAutoChildrenChanged(SonariumAutoBrowse.LIBRARY_ID, autoLibrary.library.size)
     }
   }
 
-  private fun autoRootItem(): MediaItem =
+  private fun notifyAutoQueueChanged() {
+    if (destroyed || !::session.isInitialized) return
+    if (autoLibrary.queue.isNotEmpty()) return
+    notifyAutoChildrenChanged(SonariumAutoBrowse.QUEUE_ID, queueItemsForBrowse().size)
+  }
+
+  private fun notifyAutoChildrenChanged(parentId: String, itemCount: Int) {
+    runCatching { session.notifyChildrenChanged(parentId, itemCount, null) }
+  }
+
+  private fun autoRootCount(): Int {
+    var count = 1 // queue
+    if (autoLibrary.favorites.isNotEmpty()) count += 1
+    if (SonariumAutoBrowse.activePlaylists(autoLibrary).isNotEmpty()) count += 1
+    if (autoLibrary.library.isNotEmpty()) count += 1
+    return count
+  }
+
+  private fun queueItemsForBrowse(): List<AutoBrowseItem> {
+    if (autoLibrary.queue.isNotEmpty()) return autoLibrary.queue
+    val exo = nativePlayer
+    if (exo != null && exo.mediaItemCount > 0) {
+      return (0 until exo.mediaItemCount).map { index ->
+        val item = exo.getMediaItemAt(index)
+        val md = item.mediaMetadata
+        AutoBrowseItem(
+          id = item.mediaId,
+          title = md.title?.toString() ?: "",
+          artist = md.artist?.toString() ?: "",
+          album = md.albumTitle?.toString() ?: "",
+          albumArtist = md.albumArtist?.toString() ?: "",
+          artworkUrl = md.artworkUri?.toString() ?: "",
+          url = item.localConfiguration?.uri?.toString(),
+        )
+      }
+    }
+    val state = current ?: return emptyList()
+    return listOf(
+      AutoBrowseItem(
+        id = SonariumAutoBrowse.CURRENT_ID,
+        title = state.title,
+        artist = state.artist,
+        album = state.album,
+        albumArtist = state.albumArtist,
+        artworkUrl = state.artworkUrl,
+        url = nativeSourceUrl,
+      ),
+    )
+  }
+
+  private fun findAutoItem(id: String): AutoBrowseItem? =
+    SonariumAutoBrowse.findItem(autoLibrary, queueItemsForBrowse(), id)
+
+  private fun autoRootItem(): MediaItem = autoFolderItem(
+    SonariumAutoBrowse.ROOT_ID,
+    SonariumAutoBrowse.ROOT_TITLE,
+  )
+
+  private fun autoFolderItem(id: String, title: String): MediaItem =
     MediaItem.Builder()
-      .setMediaId(SonariumAutoBrowse.ROOT_ID)
+      .setMediaId(id)
       .setMediaMetadata(
         MediaMetadata.Builder()
-          .setTitle(SonariumAutoBrowse.ROOT_TITLE)
+          .setTitle(title)
           .setIsBrowsable(true)
           .setIsPlayable(false)
           .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -1832,20 +2076,34 @@ class SonariumMediaService : MediaLibraryService() {
       )
       .build()
 
-  private fun autoQueueFolderItem(): MediaItem =
-    MediaItem.Builder()
-      .setMediaId(SonariumAutoBrowse.QUEUE_ID)
-      .setMediaMetadata(
-        MediaMetadata.Builder()
-          .setTitle(SonariumAutoBrowse.QUEUE_TITLE)
-          .setIsBrowsable(true)
-          .setIsPlayable(false)
-          .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-          .build(),
+  private fun autoRootChildren(): List<MediaItem> {
+    val children = mutableListOf(
+      autoFolderItem(SonariumAutoBrowse.QUEUE_ID, SonariumAutoBrowse.QUEUE_TITLE),
+    )
+    if (autoLibrary.favorites.isNotEmpty()) {
+      children.add(
+        autoFolderItem(SonariumAutoBrowse.FAVORITES_ID, SonariumAutoBrowse.FAVORITES_TITLE),
       )
-      .build()
+    }
+    if (SonariumAutoBrowse.activePlaylists(autoLibrary).isNotEmpty()) {
+      children.add(
+        autoFolderItem(SonariumAutoBrowse.PLAYLISTS_ID, SonariumAutoBrowse.PLAYLISTS_TITLE),
+      )
+    }
+    if (autoLibrary.library.isNotEmpty()) {
+      children.add(
+        autoFolderItem(SonariumAutoBrowse.LIBRARY_ID, SonariumAutoBrowse.LIBRARY_TITLE),
+      )
+    }
+    return children
+  }
 
-  private fun autoMetadata(item: AutoBrowseItem): MediaMetadata =
+  private fun autoPlaylistFolderItem(playlist: AutoPlaylist): MediaItem = autoFolderItem(
+    SonariumAutoBrowse.playlistFolderId(playlist.id),
+    playlist.title.ifBlank { "Playlist" },
+  )
+
+  private fun autoMetadata(item: AutoBrowseItem, context: String? = null): MediaMetadata =
     MediaMetadata.Builder()
       .setTitle(item.title.ifBlank { "Unknown track" })
       .setArtist(item.artist)
@@ -1854,14 +2112,24 @@ class SonariumMediaService : MediaLibraryService() {
       .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
       .setIsBrowsable(false)
       .setIsPlayable(true)
-      .apply { safeArtworkUri(item.artworkUrl)?.let { setArtworkUri(it) } }
+      .apply {
+        safeArtworkUri(item.artworkUrl)?.let { setArtworkUri(it) }
+        if (context != null) {
+          val extras = Bundle()
+          extras.putString(AUTO_CONTEXT_KEY, context)
+          setExtras(extras)
+        }
+      }
       .build()
 
-  private fun autoItemToMediaItem(item: AutoBrowseItem): MediaItem {
+  private fun autoContextFrom(item: MediaItem): String? =
+    item.mediaMetadata.extras?.getString(AUTO_CONTEXT_KEY)?.takeIf { it.isNotBlank() }
+
+  private fun autoItemToMediaItem(item: AutoBrowseItem, context: String? = null): MediaItem {
     val builder =
       MediaItem.Builder()
         .setMediaId(SonariumAutoBrowse.itemMediaId(item.id))
-        .setMediaMetadata(autoMetadata(item))
+        .setMediaMetadata(autoMetadata(item, context))
     item.url?.takeIf { it.isNotBlank() }?.let { builder.setUri(it) }
     return builder.build()
   }
@@ -1876,38 +2144,75 @@ class SonariumMediaService : MediaLibraryService() {
     val selected = mediaItems[index]
     val autoId = SonariumAutoBrowse.itemIdFromMediaId(selected.mediaId)
     if (autoId != null) {
-      val library = autoLibraryItems()
-      val libraryIndex = SonariumAutoBrowse.indexOfId(library, autoId)
-      if (actionListener != null && libraryIndex >= 0) {
-        // The WebView resolves the highest-quality stream and owns the queue.
-        dispatch("play-index", libraryIndex.toLong())
-        return
-      }
-      val playable = library.drop(libraryIndex.coerceAtLeast(0)).mapNotNull { item ->
-        val url = item.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        MediaItem.Builder()
-          .setMediaId(item.id)
-          .setUri(url)
-          .setMediaMetadata(autoMetadata(item))
-          .build()
-      }
-      if (playable.isNotEmpty()) {
-        val start = if (libraryIndex <= 0) {
-          0
-        } else {
-          SonariumAutoBrowse.startIndexFor(library.map { it.url }, autoId, library)
-            .coerceIn(0, playable.lastIndex)
-        }
-        startNativeMediaItems(playable, start, 0L)
-      }
+      playAutoItem(autoId, selected, startPositionMs)
       return
     }
     val resolved = mediaItems.filter { it.localConfiguration?.uri != null }
-    if (resolved.isEmpty()) return
+    if (resolved.isEmpty()) {
+      emit(
+        "error",
+        "code" to "unsupported_source",
+        "message" to "No playable source for selection",
+      )
+      return
+    }
     val start = mediaItems.subList(0, index + 1)
       .count { it.localConfiguration?.uri != null }
       .coerceAtLeast(1) - 1
     startNativeMediaItems(resolved, start.coerceIn(0, resolved.lastIndex), startPositionMs)
+  }
+
+  private fun playAutoItem(
+    autoId: String,
+    selected: MediaItem,
+    startPositionMs: Long,
+  ) {
+    val queue = queueItemsForBrowse()
+    val item = SonariumAutoBrowse.findItem(autoLibrary, queue, autoId)
+    if (item == null) {
+      emit(
+        "error",
+        "code" to "not_found",
+        "message" to "Track is no longer in the library",
+      )
+      return
+    }
+    if (item.id == SonariumAutoBrowse.CURRENT_ID) {
+      playNow()
+      return
+    }
+    val context = autoContextFrom(selected)
+    if (actionListener != null) {
+      // The WebView owns the JS queue and resolves the highest-quality stream.
+      // It answers with a normal queue/source push; native mode follows.
+      emit(
+        "auto-play",
+        "itemId" to item.id,
+        "context" to (context ?: SonariumAutoBrowse.CONTEXT_ALL),
+        "playlistId" to (SonariumAutoBrowse.playlistIdFromContext(context) ?: ""),
+        "positionMs" to startPositionMs.coerceAtLeast(0),
+      )
+      return
+    }
+    val sourceItems = SonariumAutoBrowse.itemsForContext(autoLibrary, queue, context)
+    val window = SonariumAutoBrowse.playableWindow(sourceItems, item.id)
+    if (window == null) {
+      emit(
+        "error",
+        "code" to "unsupported_source",
+        "message" to "Track has no resolved stream",
+      )
+      return
+    }
+    val media = window.items.mapNotNull { entry ->
+      val url = entry.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+      MediaItem.Builder()
+        .setMediaId(entry.id)
+        .setUri(url)
+        .setMediaMetadata(autoMetadata(entry))
+        .build()
+    }
+    startNativeMediaItems(media, window.startIndex, startPositionMs.coerceAtLeast(0))
   }
 
   private fun startNativeMediaItems(
@@ -1922,10 +2227,16 @@ class SonariumMediaService : MediaLibraryService() {
     nativeMode = true
     nativeSourceUrl = start.localConfiguration?.uri?.toString()
     nativeMediaId = start.mediaId
+    widgetHasNext = index < items.lastIndex
+    widgetHasPrevious = index > 0
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(nativeSourceUrl)
     suppressPlayerErrorUntil = SystemClock.elapsedRealtime() + 1_500
     suppressStateUntil = SystemClock.elapsedRealtime() + 1_200
     exo.setMediaItems(items, index, startPositionMs.coerceAtLeast(0))
+    // Apply the selected item's metadata right away: a headless car start has
+    // no WebView push coming, and onMediaItemTransition(PLAYLIST_CHANGED) is
+    // intentionally ignored so JS queue tail updates never wipe metadata.
+    applyNativeItemMetadata(exo, start)
     exo.prepare()
     startPlaybackWithFocus()
     refreshSnapshot()
@@ -1962,6 +2273,7 @@ class SonariumMediaService : MediaLibraryService() {
     mainHandler.removeCallbacks(detachForegroundRunnable)
     player.stop()
     player.refresh()
+    notifyAutoQueueChanged()
   }
 
   // ---- Metadata / notification mirror ------------------------------------
@@ -2043,6 +2355,9 @@ class SonariumMediaService : MediaLibraryService() {
     val playing = isTransportPlaying(exo)
     val position = exo.currentPosition.coerceAtLeast(0)
     val duration = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs
+    val headless = actionListener == null
+    val hasPrevious = if (headless) exo.hasPreviousMediaItem() else widgetHasPrevious
+    val hasNext = if (headless) exo.hasNextMediaItem() else widgetHasNext
     val next = (base ?: NowPlaying(
       title = title,
       artist = artist,
@@ -2051,8 +2366,8 @@ class SonariumMediaService : MediaLibraryService() {
       isPlaying = playing,
       positionMs = position,
       durationMs = duration,
-      hasPrevious = widgetHasPrevious,
-      hasNext = widgetHasNext,
+      hasPrevious = hasPrevious,
+      hasNext = hasNext,
     )).copy(
       title = title,
       artist = artist,
@@ -2061,15 +2376,20 @@ class SonariumMediaService : MediaLibraryService() {
       isPlaying = playing,
       positionMs = position,
       durationMs = duration,
+      hasPrevious = hasPrevious,
+      hasNext = hasNext,
       lyricsLrc = "",
       lyricsPlain = "",
       lyricsOffsetMs = 0L,
       albumArtist = md.albumArtist?.toString() ?: "",
     )
     current = next
+    widgetHasNext = hasNext
+    widgetHasPrevious = hasPrevious
     updateArtwork(artworkUri)
     metadataState = mediaMetadataFrom(next)
     setSessionExtras("", "", 0L)
+    notifyAutoQueueChanged()
     try {
       SonariumWidgetProvider.updateAll(this, next.title, next.artist, playing, artwork)
     } catch (_: Exception) {}
@@ -2637,6 +2957,7 @@ class SonariumMediaService : MediaLibraryService() {
     }
     exo.seekTo(startPositionMs.coerceAtLeast(0))
     refreshSnapshot()
+    notifyAutoQueueChanged()
   }
 
   /**
@@ -2683,6 +3004,7 @@ class SonariumMediaService : MediaLibraryService() {
       exo.setMediaItems(mediaItems, index, 0L)
       exo.prepare()
       refreshSnapshot()
+      notifyAutoQueueChanged()
       return
     }
 
@@ -2702,6 +3024,7 @@ class SonariumMediaService : MediaLibraryService() {
     }
     reconcileQueueTail(exo, currentIndex, mediaItems.drop(index + 1))
     refreshSnapshot()
+    notifyAutoQueueChanged()
   }
 
   private fun reconcileQueueTail(
@@ -2765,6 +3088,7 @@ class SonariumMediaService : MediaLibraryService() {
       .setTitle(title)
       .setArtist(artist)
       .setAlbumTitle(album)
+      .setAlbumArtist(albumArtist)
       .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
       .apply {
         safeArtworkUri(artworkUrl)?.let { setArtworkUri(it) }
@@ -2812,6 +3136,7 @@ class SonariumMediaService : MediaLibraryService() {
     removeForegroundNotification()
     refreshSnapshot()
     player.refresh()
+    notifyAutoQueueChanged()
     stopSelf()
   }
 
@@ -3111,6 +3436,7 @@ class SonariumMediaService : MediaLibraryService() {
     removeForegroundNotification()
     refreshSnapshot()
     player.refresh()
+    notifyAutoQueueChanged()
     stopSelf()
   }
 
@@ -3121,6 +3447,12 @@ class SonariumMediaService : MediaLibraryService() {
     confirmedNativePlaying = nativeMode && !userPaused && playing
     val position = exo.currentPosition.coerceAtLeast(0)
     val duration = exo.duration.takeIf { it > 0 } ?: mirrorDurationMs
+    if (nativeMode && actionListener == null) {
+      // Headless car playback has no WebView state pushes; keep transport
+      // command availability tied to the real native queue.
+      widgetHasNext = exo.hasNextMediaItem()
+      widgetHasPrevious = exo.hasPreviousMediaItem()
+    }
     if (nativeMode) {
       val base = current
       if (base != null && base.isPlaying != playing) {

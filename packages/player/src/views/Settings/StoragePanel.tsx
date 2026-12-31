@@ -101,12 +101,12 @@ export const StoragePanel = () => {
       data-testid="storage-panel"
     >
       <div className="mb-1 font-bold">{t('storage.title')}</div>
-      <p className="text-foreground/60 mb-4 text-xs">
+      <p className="text-muted-foreground mb-4 text-xs">
         {t('storage.description')}
       </p>
 
       {loading && !breakdown ? (
-        <p className="text-foreground/60 text-xs">{t('storage.loading')}</p>
+        <p className="text-muted-foreground text-xs">{t('storage.loading')}</p>
       ) : failed ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-destructive text-xs">{t('storage.error')}</p>
@@ -119,7 +119,7 @@ export const StoragePanel = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="font-semibold">{t('storage.cache')}</div>
-              <div className="text-foreground/60 text-xs">
+              <div className="text-muted-foreground text-xs">
                 {t('storage.cacheHint')}
               </div>
             </div>
@@ -141,7 +141,7 @@ export const StoragePanel = () => {
           <hr className="border-border my-4" />
 
           <div className="font-semibold">{t('storage.userFilesTitle')}</div>
-          <p className="text-foreground/60 mt-1 text-xs">
+          <p className="text-muted-foreground mt-1 text-xs">
             {t('storage.userFilesHint')}
           </p>
           <ul className="mt-3 flex flex-col gap-1.5">
@@ -151,7 +151,7 @@ export const StoragePanel = () => {
                 className="flex items-center justify-between gap-2 text-xs"
               >
                 <span className="font-medium">{row.label}</span>
-                <span className="text-foreground/60 font-mono">
+                <span className="text-muted-foreground font-mono">
                   {row.value}
                 </span>
               </li>

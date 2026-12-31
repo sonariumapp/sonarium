@@ -18,7 +18,7 @@ export const LogScopeFilter: FC = () => {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-foreground/60 text-sm">{labels.scopeLabel}</span>
+      <span className="text-muted-foreground text-sm">{labels.scopeLabel}</span>
       <FilterChips
         multiple
         items={items}

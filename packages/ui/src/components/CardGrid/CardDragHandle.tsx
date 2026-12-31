@@ -6,12 +6,13 @@ import { cn } from '../../utils';
 type CardDragHandleProps = ComponentProps<'div'>;
 
 export const CardDragHandle = forwardRef<HTMLDivElement, CardDragHandleProps>(
-  ({ className, ...props }, ref) => (
+  ({ className, 'aria-label': ariaLabel, ...props }, ref) => (
     <div
       data-testid="card-drag-handle"
+      aria-label={ariaLabel ?? 'Reorder'}
       ref={ref}
       className={cn(
-        'surface-card border-border absolute -start-3.5 top-1/2 flex h-12 w-3.5 -translate-y-1/2 cursor-grab items-center justify-center rounded-s-md border-(length:--border-width) border-e-0 bg-clip-padding transition-all active:cursor-grabbing',
+        'surface-card border-border absolute -start-3.5 top-1/2 flex h-12 w-3.5 -translate-y-1/2 cursor-grab items-center justify-center rounded-s-md border-(length:--border-width) border-e-0 bg-clip-padding transition-all before:absolute before:-inset-x-4 before:content-[""] active:cursor-grabbing',
         className,
       )}
       {...props}

@@ -30,7 +30,7 @@ const LogViewerVirtualizedListImpl: FC = () => {
       {filteredLogs.length === 0 ? (
         <div
           role="status"
-          className="text-foreground/40 flex h-full items-center justify-center p-8 text-center"
+          className="text-muted-foreground flex h-full items-center justify-center p-8 text-center"
         >
           {searchResult.isValid
             ? labels.noLogsMessage

@@ -96,13 +96,13 @@ export const PluginItem: FC<PluginItemProps> = ({
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <h3
-                className="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
+                className="text-foreground line-clamp-2 text-base leading-tight font-bold break-words select-none md:text-lg"
                 data-testid="plugin-name"
               >
                 {name}
               </h3>
-              <div className="mt-0.5 flex min-w-0 items-center gap-2">
-                <span className="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]">
+              <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-2">
+                <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs select-none">
                   <span className="shrink-0">{labels.by ?? 'by'}</span>
                   <span
                     className="min-w-0 truncate"
@@ -139,7 +139,7 @@ export const PluginItem: FC<PluginItemProps> = ({
                     data-testid="plugin-update-available"
                     variant="pill"
                     color="green"
-                    className="shrink-0 gap-1 px-1.5 py-0 text-xs sm:text-[10px]"
+                    className="shrink-0 gap-1 px-1.5 py-0 text-[11px]"
                   >
                     <ArrowUpCircle size={10} />
                     {labels.updateAvailable ?? 'Update available'}
@@ -148,9 +148,9 @@ export const PluginItem: FC<PluginItemProps> = ({
                 {disabled && (
                   <span
                     data-testid="plugin-disabled-badge"
-                    className="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-xs leading-none font-bold tracking-wide uppercase select-none sm:text-[10px]"
+                    className="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 text-[11px] leading-none font-bold select-none"
                   >
-                    {labels.off ?? 'OFF'}
+                    {labels.off ?? 'Off'}
                   </span>
                 )}
               </div>
@@ -235,7 +235,7 @@ export const PluginItem: FC<PluginItemProps> = ({
           {permissions && permissions.length > 0 && (
             <p
               data-testid="plugin-permissions"
-              className="text-muted-foreground mt-1 font-mono text-xs leading-tight break-words select-none sm:text-[10px]"
+              className="text-muted-foreground mt-1 text-[11px] leading-tight break-words select-none"
             >
               {labels.permissions ?? 'permissions'}: {permissions.join(', ')}
             </p>

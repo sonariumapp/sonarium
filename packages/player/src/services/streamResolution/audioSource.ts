@@ -21,20 +21,23 @@ export class AudioSourceFactory {
   async fromCandidate(candidate: StreamCandidate): Promise<AudioSource> {
     const { stream } = candidate;
     if (!stream) {
-      return { url: candidate.id, protocol: 'http' };
-    }
-
-    if (stream.protocol === 'hls') {
-      // HLS is handed straight to the audio element, outside the loopback
-      // proxy, so enforce strict offline here instead of leaking a request.
-      if (isRequestBlocked(stream.url)) {
-        throw new StrictOfflineError(describeRequestUrl(stream.url).host);
+      if (isRequestBlocked(candidate.id)) {
+        throw new StrictOfflineError(describeRequestUrl(candidate.id).host);
       }
-      return { url: stream.url, protocol: 'hls' };
+      return { url: candidate.id, protocol: 'http' };
     }
 
     const isLocalUrl = this.isLocalUrl(stream.url);
     const isLoopbackServerUrl = isLoopbackStreamServerUrl(stream.url);
+    if (!isLocalUrl && !isLoopbackServerUrl && isRequestBlocked(stream.url)) {
+      // Direct native playback and HLS bypass the loopback proxy, so reject
+      // remote stream URLs here before they can reach the audio engine.
+      throw new StrictOfflineError(describeRequestUrl(stream.url).host);
+    }
+
+    if (stream.protocol === 'hls') {
+      return { url: stream.url, protocol: 'hls' };
+    }
 
     // ExoPlayer has no CORS restrictions and handles redirects/range requests
     // itself. Feeding it the provider URL directly removes the extra local

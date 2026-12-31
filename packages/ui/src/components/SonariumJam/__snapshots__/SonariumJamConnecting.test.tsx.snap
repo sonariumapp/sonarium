@@ -16,7 +16,7 @@ exports[`SonariumJamConnecting > (Snapshot) renders with labels 1`] = `
       Connecting to Sonarium...
     </h1>
     <h2
-      class="text-foreground/60 text-xl"
+      class="text-muted-foreground text-xl"
     >
       Make sure Sonarium is running
     </h2>

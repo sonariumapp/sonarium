@@ -45,7 +45,7 @@ export const EmptyState: FC<EmptyStateProps> = ({
     <div className="flex flex-col gap-1">
       <h3 className="text-foreground text-lg font-bold">{title}</h3>
       {description && (
-        <p className="text-foreground text-sm opacity-60">{description}</p>
+        <p className="text-muted-foreground text-sm">{description}</p>
       )}
     </div>
     {action && <div>{action}</div>}

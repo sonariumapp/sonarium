@@ -22,7 +22,10 @@ export const SonariumJamSearchDrawer: FC<SonariumJamSearchDrawerProps> = ({
       data-testid="jam-search-drawer"
     >
       <TransitionChild>
-        <div
+        <button
+          type="button"
+          aria-label="Close search"
+          tabIndex={-1}
           className="bg-overlay absolute inset-0 transition duration-200 data-closed:opacity-0"
           onClick={onBackdropClick}
           data-testid="jam-search-backdrop"

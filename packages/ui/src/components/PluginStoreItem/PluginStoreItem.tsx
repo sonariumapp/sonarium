@@ -79,7 +79,7 @@ const PluginStoreItemBase: FC<PluginStoreItemProps> = ({
               {name}
             </span>
             <p className="text-muted-foreground min-w-0 text-sm font-normal break-words select-none">
-              <span className="me-1 opacity-60">{by}</span>
+              <span className="me-1">{by}</span>
               <span data-testid="plugin-store-item-author">{author}</span>
             </p>
           </h3>

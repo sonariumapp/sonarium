@@ -18,7 +18,8 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              aria-label="Filter tracks"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r0:"
               placeholder="Filter tracks"
@@ -68,11 +69,14 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
               role="row"
             >
               <th
-                class="w-10 text-center cursor-pointer"
+                aria-sort="none"
+                class="w-10 text-center"
                 role="columnheader"
               >
-                <span
-                  class="flex w-full items-center justify-center"
+                <button
+                  aria-label="Position"
+                  class="flex min-h-11 w-full cursor-pointer items-center justify-center md:min-h-0"
+                  type="button"
                 >
                   <svg
                     aria-hidden="true"
@@ -112,7 +116,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       y2="21"
                     />
                   </svg>
-                </span>
+                </button>
               </th>
               <th
                 class="w-10 text-center"
@@ -154,44 +158,52 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start w-[40%] cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-[40%]"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Title
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Artist
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Album
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start w-24 cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-24"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Duration
-                </span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -218,6 +230,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -233,6 +246,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -240,7 +254,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       Track 1
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -297,6 +311,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -312,6 +327,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -319,7 +335,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       Track 2
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -376,6 +392,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -391,6 +408,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -398,7 +416,7 @@ exports[`TrackTable > (Snapshot) Basic 1`] = `
                       Track 3
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -459,7 +477,8 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              aria-label="Filter tracks"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r2:"
               placeholder="Filter tracks"
@@ -509,11 +528,14 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
               role="row"
             >
               <th
-                class="w-10 text-center cursor-pointer"
+                aria-sort="none"
+                class="w-10 text-center"
                 role="columnheader"
               >
-                <span
-                  class="flex w-full items-center justify-center"
+                <button
+                  aria-label="Position"
+                  class="flex min-h-11 w-full cursor-pointer items-center justify-center md:min-h-0"
+                  type="button"
                 >
                   <svg
                     aria-hidden="true"
@@ -553,7 +575,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       y2="21"
                     />
                   </svg>
-                </span>
+                </button>
               </th>
               <th
                 class="w-10 text-center"
@@ -595,44 +617,52 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start w-[40%] cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-[40%]"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Title
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Artist
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Album
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start w-24 cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-24"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Duration
-                </span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -659,6 +689,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -674,6 +705,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -681,7 +713,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Track 1
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -738,6 +770,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -753,6 +786,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -760,7 +794,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Track 2
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -817,6 +851,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -832,6 +867,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -839,7 +875,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Track 3
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -896,6 +932,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -911,6 +948,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -918,7 +956,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Track 4
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -975,6 +1013,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -990,6 +1029,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -997,7 +1037,7 @@ exports[`TrackTable > (Snapshot) DragAndDrop 1`] = `
                       Track 5
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -1075,7 +1115,8 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              aria-label="Filter tracks"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r4:"
               placeholder="Filter tracks"
@@ -1125,11 +1166,14 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
               role="row"
             >
               <th
-                class="w-10 text-center cursor-pointer"
+                aria-sort="none"
+                class="w-10 text-center"
                 role="columnheader"
               >
-                <span
-                  class="flex w-full items-center justify-center"
+                <button
+                  aria-label="Position"
+                  class="flex min-h-11 w-full cursor-pointer items-center justify-center md:min-h-0"
+                  type="button"
                 >
                   <svg
                     aria-hidden="true"
@@ -1169,7 +1213,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       y2="21"
                     />
                   </svg>
-                </span>
+                </button>
               </th>
               <th
                 class="w-10 text-center"
@@ -1211,44 +1255,52 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start w-[40%] cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-[40%]"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Title
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Artist
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Album
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start w-24 cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-24"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Duration
-                </span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -1275,6 +1327,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -1290,6 +1343,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1297,7 +1351,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Track 1
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -1354,6 +1408,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -1369,6 +1424,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1376,7 +1432,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Track 2
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -1433,6 +1489,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -1448,6 +1505,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1455,7 +1513,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Track 3
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -1512,6 +1570,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -1527,6 +1586,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1534,7 +1594,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Track 4
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -1591,6 +1651,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -1606,6 +1667,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1613,7 +1675,7 @@ exports[`TrackTable > (Snapshot) Filtering 1`] = `
                       Track 5
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -1677,7 +1739,8 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
               class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
             >
               <input
-                class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                aria-label="Filter tracks"
+                class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 data-headlessui-state=""
                 id="input-:r6:"
                 placeholder="Filter tracks"
@@ -1727,11 +1790,14 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                 role="row"
               >
                 <th
-                  class="w-10 text-center cursor-pointer"
+                  aria-sort="none"
+                  class="w-10 text-center"
                   role="columnheader"
                 >
-                  <span
-                    class="flex w-full items-center justify-center"
+                  <button
+                    aria-label="Position"
+                    class="flex min-h-11 w-full cursor-pointer items-center justify-center md:min-h-0"
+                    type="button"
                   >
                     <svg
                       aria-hidden="true"
@@ -1771,7 +1837,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         y2="21"
                       />
                     </svg>
-                  </span>
+                  </button>
                 </th>
                 <th
                   class="w-10 text-center"
@@ -1813,44 +1879,52 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   </span>
                 </th>
                 <th
-                  class="px-2 text-start w-[40%] cursor-pointer"
+                  aria-sort="none"
+                  class="px-2 text-start w-[40%]"
                   role="columnheader"
                 >
-                  <span
-                    class="flex items-center"
+                  <button
+                    class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                    type="button"
                   >
                     Title
-                  </span>
+                  </button>
                 </th>
                 <th
-                  class="px-2 text-start cursor-pointer"
+                  aria-sort="none"
+                  class="px-2 text-start"
                   role="columnheader"
                 >
-                  <span
-                    class="flex items-center"
+                  <button
+                    class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                    type="button"
                   >
                     Artist
-                  </span>
+                  </button>
                 </th>
                 <th
-                  class="px-2 text-start cursor-pointer"
+                  aria-sort="none"
+                  class="px-2 text-start"
                   role="columnheader"
                 >
-                  <span
-                    class="flex items-center"
+                  <button
+                    class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                    type="button"
                   >
                     Album
-                  </span>
+                  </button>
                 </th>
                 <th
-                  class="px-2 text-start w-24 cursor-pointer"
+                  aria-sort="none"
+                  class="px-2 text-start w-24"
                   role="columnheader"
                 >
-                  <span
-                    class="flex items-center"
+                  <button
+                    class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                    type="button"
                   >
                     Duration
-                  </span>
+                  </button>
                 </th>
               </tr>
             </thead>
@@ -1877,6 +1951,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -1892,6 +1967,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1899,7 +1975,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 1
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -1956,6 +2032,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -1971,6 +2048,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -1978,7 +2056,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 2
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2035,6 +2113,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2050,6 +2129,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2057,7 +2137,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 3
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2114,6 +2194,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2129,6 +2210,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2136,7 +2218,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 4
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2193,6 +2275,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2208,6 +2291,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2215,7 +2299,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 5
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2272,6 +2356,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2287,6 +2372,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2294,7 +2380,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 6
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2351,6 +2437,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2366,6 +2453,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2373,7 +2461,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 7
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2430,6 +2518,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2445,6 +2534,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2452,7 +2542,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 8
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2509,6 +2599,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2524,6 +2615,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2531,7 +2623,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 9
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2588,6 +2680,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2603,6 +2696,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2610,7 +2704,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 10
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2667,6 +2761,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2682,6 +2777,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2689,7 +2785,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 11
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2746,6 +2842,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2761,6 +2858,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2768,7 +2866,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 12
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2825,6 +2923,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2840,6 +2939,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2847,7 +2947,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 13
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2904,6 +3004,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2919,6 +3020,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -2926,7 +3028,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 14
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -2983,6 +3085,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -2998,6 +3101,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3005,7 +3109,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 15
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -3062,6 +3166,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -3077,6 +3182,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3084,7 +3190,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 16
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -3141,6 +3247,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -3156,6 +3263,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3163,7 +3271,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 17
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -3220,6 +3328,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -3235,6 +3344,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3242,7 +3352,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 18
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -3299,6 +3409,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -3314,6 +3425,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3321,7 +3433,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 19
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -3378,6 +3490,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                     class="flex w-full justify-center py-1"
                   >
                     <img
+                      alt=""
                       class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                       decoding="async"
                       loading="lazy"
@@ -3393,6 +3506,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                   >
                     <button
                       class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                      type="button"
                     >
                       <div
                         class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3400,7 +3514,7 @@ exports[`TrackTable > (Snapshot) LargeDataset 1`] = `
                         Track 20
                       </div>
                       <div
-                        class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                        class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                       >
                         Frank Zappa
                       </div>
@@ -3462,6 +3576,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
     >
       <div>
         <button
+          aria-label="Play all"
           class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
           data-headlessui-state=""
           data-testid="play-all-button"
@@ -3488,6 +3603,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
       </div>
       <div>
         <button
+          aria-label="Add all to queue"
           class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
           data-headlessui-state=""
           data-testid="add-all-to-queue-button"
@@ -3525,7 +3641,8 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
             class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
           >
             <input
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              aria-label="Filter tracks"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               data-headlessui-state=""
               id="input-:r8:"
               placeholder="Filter tracks"
@@ -3575,11 +3692,14 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
               role="row"
             >
               <th
-                class="w-10 text-center cursor-pointer"
+                aria-sort="none"
+                class="w-10 text-center"
                 role="columnheader"
               >
-                <span
-                  class="flex w-full items-center justify-center"
+                <button
+                  aria-label="Position"
+                  class="flex min-h-11 w-full cursor-pointer items-center justify-center md:min-h-0"
+                  type="button"
                 >
                   <svg
                     aria-hidden="true"
@@ -3619,7 +3739,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       y2="21"
                     />
                   </svg>
-                </span>
+                </button>
               </th>
               <th
                 class="w-10 text-center"
@@ -3661,44 +3781,52 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 </span>
               </th>
               <th
-                class="px-2 text-start w-[40%] cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-[40%]"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Title
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Artist
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Album
-                </span>
+                </button>
               </th>
               <th
-                class="px-2 text-start w-24 cursor-pointer"
+                aria-sort="none"
+                class="px-2 text-start w-24"
                 role="columnheader"
               >
-                <span
-                  class="flex items-center"
+                <button
+                  class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                  type="button"
                 >
                   Duration
-                </span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -3725,6 +3853,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -3740,6 +3869,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3747,7 +3877,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       Track 1
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -3804,6 +3934,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -3819,6 +3950,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3826,7 +3958,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       Track 2
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>
@@ -3883,6 +4015,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                   class="flex w-full justify-center py-1"
                 >
                   <img
+                    alt=""
                     class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                     decoding="async"
                     loading="lazy"
@@ -3898,6 +4031,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                 >
                   <button
                     class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                    type="button"
                   >
                     <div
                       class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -3905,7 +4039,7 @@ exports[`TrackTable > (Snapshot) Toolbar 1`] = `
                       Track 3
                     </div>
                     <div
-                      class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                      class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                     >
                       Frank Zappa
                     </div>

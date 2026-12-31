@@ -34,6 +34,9 @@ if (hasReleaseSigning) {
 
 android {
     compileSdk = 36
+    // NDK r28+ builds 64-bit libs with 16 KB ELF alignment by default.
+    // Pin the same r28c used by CI and docs/reproducible-builds.md.
+    ndkVersion = "28.2.13676358"
     namespace = "com.sonarium.app"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
@@ -112,6 +115,14 @@ android {
     }
     buildFeatures {
         buildConfig = true
+    }
+    packaging {
+        jniLibs {
+            // Android 15+ 16 KB page-size devices require uncompressed shared
+            // libraries aligned on a 16 KB zip boundary. AGP 8.5.1+ handles
+            // the alignment when native libs are stored uncompressed.
+            useLegacyPackaging = false
+        }
     }
 }
 

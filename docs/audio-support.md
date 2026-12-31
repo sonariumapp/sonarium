@@ -1,27 +1,26 @@
 # audio support
 
-what sonarium actually supports on android today, with code evidence and honest
-limits. this is a support matrix, not a roadmap.
-
-baseline: `packages/player` at 1.0.5-dev. line numbers refer to the current tree.
+what sonarium actually supports on android today, with honest limits. this is
+a support matrix, not a roadmap. current published release is 1.0.9; 1.0.10 is
+work in progress on dev.
 
 status meanings:
 
-- **working**: the path exists and is covered by automated tests for the claim
-  being made.
-- **partial**: the path exists, but it depends on tags, a device, a route, or it
-  has no end-to-end test.
+- **working**: the path exists and is the default/primary path, with unit or
+  integration tests in the repo for the core behavior.
+- **partial**: the path exists, but it depends on tags, a device, a route, or
+  it has no end-to-end hardware test.
 - **not supported**: no code path exists.
 
 ## summary
 
 | area | status | what works today |
 | --- | --- | --- |
-| replaygain | partial | tag reading for local files and finished downloads, track/album gain, peak clamp, applied through web audio |
-| dsp | partial | preamp, five-band eq, bass, loudness, limiter, speed/pitch and clip light; native Media3 and WebView fallback paths |
-| usb dac | partial | detection, opt-in Android 14+ exclusive AudioTrack with BIT_PERFECT mixer attributes where the DAC advertises a matching format, automatic mixer fallback; no DSD |
-| media3 / exoplayer | working | the default Android audio engine, with a gapless queue window and native DSP/focus; the WebView fallback remains behind `playback.nativeAudio` |
-| bluetooth / headset controls | partial | notification, lock-screen and headset play/pause, seek and next/previous reach the webview player; A2DP/SCO/LE Audio routes are detected and reported with device-supported sample rates (LDAC is negotiated by Android, not Sonarium); no android instrumentation test |
+| replaygain | partial | tag reading for local files and finished downloads, track/album gain, peak clamp; applied on the native Media3 path and the webview fallback |
+| dsp | partial | preamp, five-band eq, bass, loudness, limiter, speed/pitch and clip light; native Media3 default and webview fallback; crossfade stays in the webview path |
+| usb dac | partial | detection, opt-in Android 14+ exclusive AudioTrack with BIT_PERFECT mixer attributes where the DAC advertises a matching format, automatic mixer fallback; no DSD, no DAC hardware verification |
+| media3 / exoplayer | working | the default Android audio engine, built in with no playback toggle, with a gapless queue window, native DSP/focus and Android Auto/car MediaLibraryService |
+| bluetooth / headset controls | partial | notification, lock-screen, headset and Android Auto transport reach the native player or webview fallback; A2DP/SCO/LE Audio/hearing aid routes are detected and reported with device-supported sample rates; no hardware matrix yet |
 | dsd | not supported | no dsd, dsf or dff decode path |
 
 ## replaygain
@@ -29,13 +28,9 @@ status meanings:
 ### modes
 
 `core.playback.replayGain` is an enum with `off`, `track` and `album`, default
-`off`
-([coreSettings.ts:156](../packages/player/src/services/coreSettings.ts#L156)).
-the dsp panel exposes the same three values
-([AudioDspPanel.tsx:132](../packages/player/src/components/AudioDspPanel.tsx#L132)).
+`off`. the dsp panel exposes the same three values.
 
-the gain math is in `replayGainLinearFor`
-([mobileEnhancements.ts:452](../packages/player/src/services/mobileEnhancements.ts#L452)):
+the gain math in `replayGainLinearFor`:
 
 - album mode uses `albumGainDb`, falling back to `trackGainDb`.
 - track mode uses `trackGainDb`.
@@ -43,9 +38,6 @@ the gain math is in `replayGainLinearFor`
 - gain is converted with `10^(dB/20)`.
 - if a positive peak is known, the result is clamped to `min(linear, 1 / peak)`.
   a zero or missing peak does not clamp.
-
-the clamp is the important part: it stops a positive gain from pushing a known
-peak past full scale before the limiter sees it.
 
 ### where tags come from
 
@@ -55,30 +47,18 @@ peak past full scale before the limiter sees it.
 | finished download | `readReplayGain(filePath)` once after the download completes, then merged into `downloads.json` and the downloaded track | working code path, depends on tags |
 | streamed track | only if the provider or plugin puts `replayGain` on the `Track`; the app does not fetch gain tags for a stream | partial |
 
-local import evidence:
-[MobileAndroidShell.tsx:474](../packages/player/src/components/MobileAndroidShell.tsx#L474).
-the file picker accepts `audio/*,.mp3,.flac,.m4a,.wav,.ogg`
-([MobileAndroidShell.tsx:642](../packages/player/src/components/MobileAndroidShell.tsx#L642)).
-
-finished download evidence:
-[downloadStore.ts:453](../packages/player/src/stores/downloadStore.ts#L453).
-the parser reads `replaygain_track_gain`, `replaygain_album_gain`,
-`replaygain_track_peak` and `replaygain_album_peak`
-([downloadStore.ts:199](../packages/player/src/stores/downloadStore.ts#L199)).
-files larger than 16 MiB are skipped to avoid loading a whole track into memory
-([downloadStore.ts:186](../packages/player/src/stores/downloadStore.ts#L186)).
+the file picker accepts `audio/*,.mp3,.flac,.m4a,.wav,.ogg`. the parser reads
+`replaygain_track_gain`, `replaygain_album_gain`, `replaygain_track_peak` and
+`replaygain_album_peak`. files larger than 16 MiB are skipped to avoid loading
+a whole track into memory.
 
 when a downloaded track plays, its stored gain is merged into the track only if
-the track does not already carry gain
-([streamResolution.ts:62](../packages/player/src/services/streamResolution/streamResolution.ts#L62)).
+the track does not already carry gain.
 
 ### formats
 
-the tag parser is `music-metadata` `11.16.1`
-([package.json:49](../packages/player/package.json#L49)).
-the app does not branch on containers; support follows the parser. the
-documented set is mp3, flac, ogg, opus and mp4
-([CHANGELOG.md:21](../CHANGELOG.md#L21)).
+the tag parser is `music-metadata`; the app does not branch on containers, so
+support follows the parser. the documented set is mp3, flac, ogg, opus and mp4.
 
 | format | local import | finished download | honest note |
 | --- | --- | --- | --- |
@@ -88,36 +68,21 @@ documented set is mp3, flac, ogg, opus and mp4
 | opus | yes | yes, when the webm/opus file carries tags | the download pipeline keeps webm as webm |
 | mp4 / m4a | yes | yes, when the m4a file carries tags | m4a is the default download container |
 
-download containers are chosen here:
-`ext = stream.container === 'webm' ? 'webm' : 'm4a'`
-([downloadStore.ts:334](../packages/player/src/stores/downloadStore.ts#L334)).
-so the "finished downloads" replaygain path exists, but it only ever sees m4a or
-webm/opus files. it does not produce mp3, flac or ogg downloads.
-
 ### limits
 
-- replaygain is applied by a web audio gain node, so it only affects the
-  webview `<audio>` path
-  ([mobileEnhancements.ts:739](../packages/player/src/services/mobileEnhancements.ts#L739)).
-- the graph is not built when every effect is neutral and bit-perfect bypass is
-  off, so replaygain alone is enough to attach it
-  ([mobileEnhancements.ts:563](../packages/player/src/services/mobileEnhancements.ts#L563)).
-- bit-perfect bypass resets the replaygain node to 1 along with the rest of the
-  chain
-  ([mobileEnhancements.ts:586](../packages/player/src/services/mobileEnhancements.ts#L586)).
+- replaygain is applied in the native Media3 chain on the default path and in
+  the web audio graph on the fallback path. dsp bypass neutralises it.
 - no replaygain tag is fetched from a stream url. if the provider does not put
   the values on the track object, streamed playback has no gain.
-- if a downloaded file has no gain tags, `readReplayGain` returns `undefined`
-  and nothing is stored. this is the normal case for many provider downloads.
+- if a downloaded file has no gain tags, nothing is stored. this is the normal
+  case for many provider downloads.
 
 ## dsp
 
 ### chain
 
-the graph is created lazily, only when at least one effect is active and
-bit-perfect bypass is off
-([mobileEnhancements.ts:556](../packages/player/src/services/mobileEnhancements.ts#L556)).
-the signal order is:
+the webview fallback graph is created lazily, only when at least one effect is
+active and dsp bypass is off. the signal order is:
 
 ```
 media element source
@@ -132,29 +97,25 @@ media element source
   -> destination
 ```
 
-evidence: [mobileEnhancements.ts:668](../packages/player/src/services/mobileEnhancements.ts#L668).
-the eq uses a low shelf at 60 Hz, peaking filters in the middle, and a high
-shelf at 14 kHz, all with `Q = 1.0`
-([mobileEnhancements.ts:617](../packages/player/src/services/mobileEnhancements.ts#L617)).
+the eq uses a low shelf at 60 Hz, peaking filters in the middle and a high
+shelf at 14 kHz, all with `Q = 1.0`.
+
+on the native Media3 path, preamp, speed/pitch, five-band eq, bass, loudness,
+replaygain and limiter are applied natively and non-finite gain values are
+rejected. the native eq maps onto the device Equalizer bands where available.
+crossfade and silence trim remain webview-path effects.
 
 ### controls
 
-- preamp: `-12` to `+12` dB, stored under `core.dsp.preampDb`, applied as a
-  linear gain
-  ([mobileEnhancements.ts:433](../packages/player/src/services/mobileEnhancements.ts#L433),
-  [mobileEnhancements.ts:744](../packages/player/src/services/mobileEnhancements.ts#L744)).
-- five-band eq: `-12` to `+12` dB per band
-  ([AudioDspPanel.tsx:268](../packages/player/src/components/AudioDspPanel.tsx#L268)).
-- bass boost: `0` to `12` dB, low shelf at 85 Hz
-  ([AudioDspPanel.tsx:291](../packages/player/src/components/AudioDspPanel.tsx#L291)).
-- loudness: `0` to `12` dB, converted from dB to linear gain
-  ([mobileEnhancements.ts:746](../packages/player/src/services/mobileEnhancements.ts#L746)).
-- presets: flat, bass boost, vocal, acoustic, rock, electronic
-  ([mobileEnhancements.ts:44](../packages/player/src/services/mobileEnhancements.ts#L44)).
+- preamp: `-12` to `+12` dB, stored under `core.dsp.preampDb`.
+- five-band eq: `-12` to `+12` dB per band.
+- bass boost: `0` to `12` dB, low shelf at 85 Hz.
+- loudness: `0` to `12` dB, converted from dB to linear gain.
+- presets: flat, bass boost, vocal, acoustic, rock, electronic.
 
 ### limiter and clip light
 
-the limiter is a `DynamicsCompressorNode` at the tail:
+the limiter is a `DynamicsCompressorNode` at the tail in the webview graph:
 
 - threshold `-1` dBFS
 - knee `0`
@@ -162,107 +123,57 @@ the limiter is a `DynamicsCompressorNode` at the tail:
 - attack `0.003` s
 - release `0.25` s
 
-evidence: [mobileEnhancements.ts:638](../packages/player/src/services/mobileEnhancements.ts#L638).
 the analyser taps the post-limiter signal and the clip light latches when a
-sample is at or above `0.995`
-([mobileEnhancements.ts:691](../packages/player/src/services/mobileEnhancements.ts#L691),
-[AudioDspPanel.tsx:41](../packages/player/src/components/AudioDspPanel.tsx#L41)).
+sample is at or above `0.995`. the native limiter also applies on the default
+path.
 
 ### android volume handling
 
 on android, `HTMLAudioElement.volume` already scales output before web audio.
 the graph forces `masterVolumeGain` to 1 on android so volume is not applied
-twice and squared
-([mobileEnhancements.ts:649](../packages/player/src/services/mobileEnhancements.ts#L649),
-[mobileEnhancements.ts:747](../packages/player/src/services/mobileEnhancements.ts#L747)).
+twice and squared.
 
 ### bit-perfect / external eq mode
 
-the setting is `core.playback.bitPerfect`, default `false`
-([coreSettings.ts:170](../packages/player/src/services/coreSettings.ts#L170)).
-the ui labels it `DSP bypass / external EQ`
-([AudioDspPanel.tsx:146](../packages/player/src/components/AudioDspPanel.tsx#L146)).
+the setting is `core.playback.bitPerfect`, default `false`; the ui labels it
+`DSP bypass / external EQ`.
 
 what it does:
 
 - bypasses sonarium's dsp chain.
 - resets playback rate to 1.
-- neutralises an already-built graph instead of disconnecting it. once a
-  `MediaElementAudioSourceNode` exists it cannot be detached without silencing
-  the element.
-
-evidence: [mobileEnhancements.ts:574](../packages/player/src/services/mobileEnhancements.ts#L574).
+- neutralises an already-built webview graph instead of disconnecting it, and
+  neutralises the native Media3 dsp chain too.
 
 what it does **not** do:
 
 - it does not guarantee bit-perfect output by itself.
 - it does not switch the output sample rate or bit depth.
-- it does not bypass the webview decoder or the android mixer.
-- on Android it neutralises the native Media3 DSP chain too; exclusive USB
-  output is the separate opt-in path that requests bit-perfect mixer
-  attributes on Android 14+.
+- it does not bypass the webview decoder or the android mixer on the mixer
+  path. exclusive USB output is the separate opt-in path that requests
+  bit-perfect mixer attributes on Android 14+.
 
-the ui says this directly: sonarium dsp is bypassed so a dac or system eq such
-as wavelet handles the stream, but webview audio is still decoded and mixed by
-android
-([AudioDspPanel.tsx:157](../packages/player/src/components/AudioDspPanel.tsx#L157)).
 treat the toggle as a dsp bypass, not a bit-perfect claim.
-
-### adjacent playback effects
-
-the same service also implements speed and pitch preservation, crossfade and
-silence trimming:
-
-- speed and `preservesPitch` are applied directly to the audio element
-  ([mobileEnhancements.ts:532](../packages/player/src/services/mobileEnhancements.ts#L532)).
-- crossfade lowers `audio.volume` near the end of the current item and advances
-  at 0.65 seconds remaining
-  ([mobileEnhancements.ts:951](../packages/player/src/services/mobileEnhancements.ts#L951)).
-- silence trim uses the analyser rms and skips a silent intro or outro
-  ([mobileEnhancements.ts:1000](../packages/player/src/services/mobileEnhancements.ts#L1000)).
-
-these are webview-only for the same reason as dsp.
 
 ## usb dac
 
 ### detection
 
 `getAudioOutputInfo` in the android bridge reads output devices from
-`AudioManager.getDevices(GET_DEVICES_OUTPUTS)`
-([SonariumAndroidBridge.kt:38](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L38)).
-line numbers cite the github flavor; the foss flavor contains the same method.
-
-it picks:
-
-- the first usb device or usb headset if one is present, otherwise
-- the first device in the output list.
-
-the code calls that choice `active`, but it is a selection from the connected
-output list, not an `AudioManager` routing query. `isUsbDac` is true when any usb
-output is present
-([SonariumAndroidBridge.kt:56](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L56)).
+`AudioManager.getDevices(GET_DEVICES_OUTPUTS)`. it picks the first usb device
+or usb headset if one is present, otherwise the first device in the output
+list. `isUsbDac` is true when any usb output is present.
 
 returned fields:
 
-| field | meaning | evidence |
-| --- | --- | --- |
-| `deviceName` | product name of the selected output, or `System output` | [SonariumAndroidBridge.kt:54](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L54) |
-| `deviceType` | `usb`, `bluetooth`, `wired`, `speaker` or `system` | [SonariumAndroidBridge.kt:46](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L46) |
-| `isUsbDac` | any usb output present | [SonariumAndroidBridge.kt:56](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L56) |
-| `sampleRate` | `PROPERTY_OUTPUT_SAMPLE_RATE` for the system output, or 0 | [SonariumAndroidBridge.kt:57](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L57) |
-| `framesPerBuffer` | `PROPERTY_OUTPUT_FRAMES_PER_BUFFER`, or 0 | [SonariumAndroidBridge.kt:58](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L58) |
-| `supportedSampleRates` | comma-joined `sampleRates` of the selected device | [SonariumAndroidBridge.kt:59](../packages/player/src-tauri/gen/android/app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt#L59) |
-
-### what the ui shows
-
-the dsp panel reads the bridge once on mount
-([AudioDspPanel.tsx:106](../packages/player/src/components/AudioDspPanel.tsx#L106)).
-it shows the device name, `(USB DAC)` when the flag is set, and the reported
-sample rate rounded to khz
-([AudioDspPanel.tsx:112](../packages/player/src/components/AudioDspPanel.tsx#L112)).
-the diagnostics section shows codec/container, bitrate, output name and device
-rate
-([AudioDspPanel.tsx:166](../packages/player/src/components/AudioDspPanel.tsx#L166)).
+| field | meaning |
+| --- | --- |
+| `deviceName` | product name of the selected output, or `System output` |
+| `deviceType` | `usb`, `bluetooth`, `wired`, `speaker` or `system` |
+| `isUsbDac` | any usb output present |
+| `sampleRate` | `PROPERTY_OUTPUT_SAMPLE_RATE` for the system output, or 0 |
+| `framesPerBuffer` | `PROPERTY_OUTPUT_FRAMES_PER_BUFFER`, or 0 |
+| `supportedSampleRates` | comma-joined `sampleRates` of the selected device |
 
 ### exclusive usb output (opt-in, Android 14+)
 
@@ -292,7 +203,8 @@ DAC is present) and `core.playback.usbPreferredDevice` configure
   `false` and the UI/diagnostics state that DSD is not supported.
 
 No DAC hardware was attached for verification; this is code plus JVM policy
-tests only. It is not a custom UAPP-style USB host driver.
+tests only. It is not a custom UAPP-style USB host driver. see
+[bit-perfect-usb.md](bit-perfect-usb.md).
 
 ### bluetooth and LDAC diagnostics
 
@@ -304,17 +216,19 @@ bit-perfect Bluetooth output, and uses the Android mixer path. the noisy-route
 check also uses the routed AudioTrack so a connected-but-inactive Bluetooth
 device does not mask a move back to the speaker.
 
+1.0.9 also disables system audio effects on remote routes (Bluetooth, LE,
+HDMI) to avoid earbud interference. neutral DSP never creates or rebinds
+effects, and route changes release stale effects.
+
 ### limits
 
 - `sampleRate` is the system output property, not necessarily the active
-  stream rate. Exclusive diagnostics report the actual `AudioTrack` rate and
+  stream rate. exclusive diagnostics report the actual `AudioTrack` rate and
   whether it matched the requested decoded rate.
-- `supportedSampleRates` is the device's declared list. The exclusive path only
+- `supportedSampleRates` is the device's declared list. the exclusive path only
   uses the decoded PCM rate, not arbitrary rate switching beyond that.
 - Bluetooth codec and LDAC mode remain owned by Android/Bluetooth settings;
   Sonarium reports supported rates, not the negotiated codec bitrate.
-- the panel refreshes on open, after changing the exclusive setting/device,
-  after a short delay, and every 2 seconds while open to pick up route changes.
 - the exclusive path still goes through Android `AudioTrack`/AudioFlinger. It
   relies on Android 14's public bit-perfect mixer attributes and cannot
   bypass an OS/HAL that ignores them.
@@ -325,98 +239,66 @@ device does not mask a move back to the speaker.
 
 current role:
 
-- `SonariumMediaService` is a `MediaSessionService` with a custom notification
-  provider and a `MediaSession`
-  ([SonariumMediaService.kt:49](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L49)).
-- the session is built on an inner `MirrorPlayer` that extends
-  `SimpleBasePlayer` and has no audio source. it exposes one media item from the
-  last js snapshot, extrapolates position for lock-screen progress, and forwards
-  play, pause, seek, next, previous and stop to the webview
-  ([SonariumMediaService.kt:199](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L199),
-  [SonariumMediaService.kt:255](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L255)).
-- the service has no audio output and never requests audio focus. audible audio
-  is still the webview `<audio>` element
-  ([SoundProvider.tsx:111](../packages/player/src/components/SoundProvider.tsx#L111)).
-- `NativeSound` is the only caller of `playbackSetSource`, and no module imports
-  `NativeSound`
-  ([NativeSound.tsx:37](../packages/player/src/components/NativeSound.tsx#L37)).
+- `SonariumMediaService` is a Media3 `MediaLibraryService` with a custom
+  notification provider and a `MediaLibrarySession`; the same service owns the
+  notification, lock screen, widget, Bluetooth/headset transport and Android
+  Auto/car browse tree.
+- the native Media3/ExoPlayer path is the default and built in:
+  `core.playback.nativeAudio` defaults on, is hidden, and has no user-facing
+  playback toggle. the service plays the resolved url and a native queue window
+  (current plus up to two resolved lookahead items) for gapless advance, with
+  native audio focus and native DSP. the webview keeps the queue and ui.
+- an inner mirror player exposes session state when the webview owns audio or
+  during transitions; in native mode ExoPlayer transport state and position
+  are authoritative and JS `isPlaying` claims are ignored.
+- if native playback is unavailable or the hidden setting is off, the webview
+  `<audio>` path remains a fallback with its web audio DSP.
+- Android Auto/car uses the same service session to browse/search the pushed
+  queue and library snapshot and hands playback back to the webview queue when
+  attached. no physical head-unit test has been run yet; see
+  [android-auto.md](android-auto.md).
 
-target role: media3/exoplayer authoritative, as described in
-[playback-design.md](playback-design.md). that is a target, not current
-behavior.
-
-support implication: replaygain and dsp do not currently apply to a native
-player. moving playback to exoplayer without porting the audio chain would
-silently drop both.
+support implication: replaygain and dsp apply on both the native path and the
+fallback, but crossfade and silence trim are webview-only.
 
 ## bluetooth and headset controls
 
 ### notification actions
 
-the notification has previous, play/pause and next actions. when the custom
-provider supplies a media session and action factory, the actions are media
-session commands
-([SonariumMediaService.kt:681](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L681)).
-without them, the service builds `ACTION_PREVIOUS`, `ACTION_PLAY` / `ACTION_PAUSE`
-and `ACTION_NEXT` intents
-([SonariumMediaService.kt:692](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L692)).
+the notification has previous, play/pause and next actions backed by Media3
+media session commands. media buttons are handled on all start paths, media
+session release order is ordered, available commands and next/previous flags
+stay accurate, and the foreground notification is kept alive while paused for
+audio focus.
 
-### what reaches js
+### what reaches the player
 
-- next and previous are intercepted in the session callback and dispatched to js
-  ([SonariumMediaService.kt:317](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L317)).
-- play/pause goes through `MirrorPlayer.handleSetPlayWhenReady`, which dispatches
-  `"play"` or `"pause"` to js
-  ([SonariumMediaService.kt:255](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L255)).
-- seek goes through `MirrorPlayer.handleSeek`, which dispatches `"seek"` with
-  the requested position
-  ([SonariumMediaService.kt:264](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L264)).
-- stop dispatches `"pause"` from both the session callback and `handleStop`
-  ([SonariumMediaService.kt:330](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L330),
-  [SonariumMediaService.kt:286](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L286)).
-- `MainActivity` forwards those actions to
-  `window.__NUCLEAR_MEDIA_ACTION__`
-  ([MainActivity.kt:176](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/MainActivity.kt#L176)).
+- next/previous are intercepted in the session callback and dispatched to the
+  js queue when the webview owns order, or advance the native queue in headless
+  Android Auto mode.
+- play/pause/seek go to native ExoPlayer in native mode, or dispatch to js on
+  the fallback path.
+- `MainActivity` forwards hardware key events and media keys to the WebView or
+  native transport bridge; PonyDroidOS keypad handling lives in the same path.
+- hardware media keys arrive as media session commands for Bluetooth AVRCP and
+  as keydown events for hardware keypads/keyboards.
 
-### physical keys
+### audio focus and noisy routes
 
-on android, `KeypadNavigation` handles hardware `keydown` events for media keys:
-
-- `MediaPlayPause`, `Play`, `Pause` -> `playbackManager.toggle()`
-- `MediaTrackNext` -> `goToNext()`
-- `MediaTrackPrevious` -> `goToPrevious()`
-- volume up/down/mute -> playback settings
-
-evidence: [KeypadNavigation.tsx:65](../packages/player/src/components/KeypadNavigation.tsx#L65).
-this is for keypads and hardware keyboards that deliver key events. bluetooth
-avrcp buttons arrive as media session commands, not necessarily as webview
-keydown events.
-
-### web media session
-
-`navigator.mediaSession` handlers are installed only when the native android
-bridge is absent
-([mobileEnhancements.ts:768](../packages/player/src/services/mobileEnhancements.ts#L768)).
-on android the native session is the one that matters, so these handlers are a
-fallback for non-native runtimes.
-
-### noisy routes
-
-the service registers a manual `ACTION_AUDIO_BECOMING_NOISY` receiver once in
-`onCreate` and keeps it for the service lifetime
-([SonariumMediaService.kt:366](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L366),
-[SonariumMediaService.kt:562](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L562),
-[SonariumMediaService.kt:184](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L184)).
-on a noisy event it calls `pauseFromSystem()`, which forwards `pause` through
-`actionListener` to the webview player
-([SonariumMediaService.kt:310](../packages/player/src-tauri/gen/android/app/src/main/java/com/sonarium/app/SonariumMediaService.kt#L310)).
-there is no native player and no exoplayer becoming-noisy config. focus loss is
-still webview-owned, so this receiver covers route disconnects, not calls or
-other focus interruptions.
-
-status: partial. play/pause, seek, next/previous and hardware media keys are
-wired to the webview player. there are no android instrumentation tests, and
-bluetooth/car mapping and noisy-route behavior are unverified on a device.
+- the native service owns audio focus manually: `ExoPlayer` is built with
+  `handleAudioFocus=false` and the service requests `AUDIOFOCUS_GAIN` with
+  delayed focus gain and `setWillPauseWhenDucked(false)`.
+- calls, videos and other apps pause playback. transient and can-duck loss
+  pause with call/SCO-aware resume polling that waits out calls and backs off on
+  refused requests; stale focus callbacks are ignored; permanent focus loss
+  does not auto-resume; focus is released on pause/stop/teardown.
+- the service registers a manual `ACTION_AUDIO_BECOMING_NOISY` receiver and an
+  `AudioDeviceCallback`. a shared route policy keeps playing on remote routes
+  (A2DP, SCO, LE Audio, hearing aids, USB, HDMI) and pauses for local speakers
+  and unplugged wired headphones. `ExoPlayer` uses
+  `handleAudioBecomingNoisy(false)` so the service is the single owner.
+- focus and noisy-route behavior has automated policy tests and some device
+  coverage, but the Bluetooth/call/hardware matrix remains open.
 
 ## dsd
 
@@ -424,88 +306,53 @@ not supported.
 
 there is no dsd, dsf or dff handling in the player source, no dsd decoder
 dependency in the android build, and no dsd extension in the media3 dependency
-list
-([app/build.gradle.kts:120](../packages/player/src-tauri/gen/android/app/build.gradle.kts#L120)).
-the current audible path is a webview `<audio>` element and the target path is
-media3/exoplayer with the dependencies listed above. neither gives sonarium a
-dsd playback path today.
+list. exclusive USB mode falls back and never claims DSD support.
 
 do not list dsd, dsf or dff as supported in store copy, settings or release
 notes.
 
-## test matrix
+## sources and ceilings
 
-### code-tested
+| source | codec / bitrate | lossless | notes |
+| --- | --- | --- | --- |
+| monochrome | flac 16/24-bit, reported up to 96 khz | yes | built-in provider; depth and rate come from the picker response, no separate header probe |
+| local files | flac, wav, alac, mp3, aac, ogg | yes for flac/wav/alac | replaygain tags read at import |
+| subsonic / navidrome | whatever the server serves, often flac | yes | plugin from the registry; depends on the server |
+| archive.org | flac or the uploaded format | yes when flac | community plugin; flac preferred |
+| youtube | opus ~160 kbps, aac fallback | no | android newpipe path prefers opus; innertube/piped fallback |
+| soundcloud | aac 128/256 kbps | no | source quality varies per upload |
+| bandcamp | mp3 128 / v0 | no | streaming is lossy |
+| deezer (curated plugin) | metadata only | n/a | no stream provider in the curated plugin |
+| khinsider | mp3/flac downloads | sometimes | download path, not a live stream |
 
-| behavior | test | evidence |
-| --- | --- | --- |
-| replaygain track/album selection and peak clamp | unit | [mobileEnhancements.dsp.test.ts:193](../packages/player/src/services/mobileEnhancements.dsp.test.ts#L193) |
-| dsp graph order, limiter values, eq count | unit | [mobileEnhancements.dsp.test.ts:134](../packages/player/src/services/mobileEnhancements.dsp.test.ts#L134) |
-| preamp default and persisted linear gain | unit | [mobileEnhancements.dsp.test.ts:167](../packages/player/src/services/mobileEnhancements.dsp.test.ts#L167) |
-| graph only attaches when an effect is active | unit | [mobileEnhancements.dsp.test.ts:221](../packages/player/src/services/mobileEnhancements.dsp.test.ts#L221) |
-| post-limiter clip detection | unit | [mobileEnhancements.dsp.test.ts:227](../packages/player/src/services/mobileEnhancements.dsp.test.ts#L227) |
-| failed head candidate removal and fallback | unit | [playbackManager.test.ts:211](../packages/player/src/services/playback/playbackManager.test.ts#L211) |
-| no fallback candidate marks the item as error | unit | [playbackManager.test.ts:183](../packages/player/src/services/playback/playbackManager.test.ts#L183) |
-| expired stream re-resolution | unit | [streamingHost.test.ts:585](../packages/player/src/services/streamingHost.test.ts#L585) |
-| restored queue is stopped and does not auto-start | unit | [queueStore.test.ts:441](../packages/player/src/stores/queue/queueStore.test.ts#L441) |
+the honest summary:
 
-### manual or device-dependent
+- lossless playback can be local files, a subsonic/navidrome server, or a
+  downloaded lossless file. monochrome streams lossless flac up to 24-bit/96
+  khz as reported by the provider. other streaming plugins are lossy.
+- the default Android output is the non-exclusive mixer, with no sample-rate
+  guarantee and no bit-perfect claim. Bluetooth is never claimed bit-perfect
+  and LDAC/codec mode stays owned by Android.
+- the opt-in Android 14+ exclusive USB path requests bit-perfect mixer
+  attributes when the DAC supports the decoded format and reports fallback
+  reasons otherwise. DSD/DSF/DFF is not supported and no DAC hardware run is
+  recorded.
 
-these have no automated coverage in the tree:
+## test coverage and limits
 
-- replaygain tag parsing from real mp3, flac, ogg, opus and mp4 files.
-- replaygain on a downloaded m4a or webm/opus file, including the no-tag case.
-- audible eq, bass, loudness, preamp and limiter behavior, including clipping.
-- bit-perfect bypass actually restoring an unprocessed path to an external dac
-  or system eq.
-- usb dac detection, hotplug, sample-rate reporting and supported-rate list.
-- exclusive USB output and Android 14 bit-perfect mixer attributes on real
-  DACs (JVM policy tests cover eligibility/format/fallback only).
-- notification rendering, lock-screen controls, play/pause, previous and next.
-- bluetooth avrcp and wired headset buttons.
-- audio focus loss and gain, phone calls, and headphone unplug.
-- background playback with the screen off and the app backgrounded.
-- process death, service recreation and restored-queue behavior.
-- real 403 or expired-url recovery with a live provider.
-- dsd, dsf and dff files should fail cleanly. test that they do not appear to
-  play or silently mis-decode.
-
-### ci coverage
-
-ci runs lint and js tests with coverage
-([ci.yml:27](../.github/workflows/ci.yml#L27),
-[ci.yml:40](../.github/workflows/ci.yml#L40)). the build job builds the frontend
-([ci.yml:62](../.github/workflows/ci.yml#L62)).
-the release workflow builds an android apk
-([release-android.yml:70](../.github/workflows/release-android.yml#L70)).
-there are no android unit or instrumentation test sources under
-`packages/player/src-tauri/gen/android/app/src/test` or `.../androidTest` in
-this tree, and ci does not run an android test task.
-
-## unverified claims
-
-these are code-derived but not proven on a device in this tree:
-
-- notification and lock-screen play/pause and seek control the audible stream.
-  the code dispatches them to js, but this has not been verified on a device.
-- webview audio focus behavior during calls and other focus losses.
-- headphone unplug pausing the audible webview stream. the receiver forwards
-  pause, but route behavior varies by device and OEM, and is not verified here.
-- whether `music-metadata` finds replaygain tags in every container variant on
-  android. no fixture tests exist.
-- whether Android 14 `AudioMixerAttributes` bit-perfect mode is accepted and
-  audible on real DACs. the policy/format logic is unit tested; no hardware
-  verification was run.
-- whether downloaded provider files ever carry replaygain tags in practice.
-- usb dac routing. detection reads connected outputs; it does not prove that
-  audio is routed to the dac.
-- actual bit-perfect output on hardware. the default and fallback path is
-  Android's non-exclusive mixer; the opt-in exclusive USB path requests
-  bit-perfect mixer attributes and reports what Android accepted, but has not
-  been verified with a DAC.
-- bluetooth avrcp mapping for every headset and car unit.
-- android auto, watches and other external media controllers.
-- dsd failure mode on real files.
-
-if any of these become a release claim, test it on a device first and add the
-result here.
+- automated tests cover the webview DSP graph/replaygain math, platform route,
+  focus and USB exclusive policy helpers, native queue/lookahead and session
+  behavior, plugin permissions/isolation, backup/snapshot helpers, and MIUI
+  vendor/permission helpers. running the full suites is a release gate, not a
+  claim on this page.
+- no full Android instrumentation suite exists for service, notification,
+  media session, USB DAC or Android Auto head-unit behavior.
+- hardware-only items still open: Bluetooth/call matrix (A2DP/LDAC/AVRCP/LE/
+  hearing aid/car head unit, calls, duck/pause/resume, noisy route, earbud
+  interference confirmation), Android Auto/car head unit, PonyDroidOS/KYF42,
+  S26 device pass, Android 8.1/9 hardware/emulator, USB DAC exclusive/
+  bit-perfect/DSD, release-build performance/PSS on Nord and S26, and low-end/
+  armv7 hardware checks.
+- `music-metadata` replaygain tag coverage in every container variant on
+  android is not fixture-tested, and many provider downloads carry no gain
+  tags.

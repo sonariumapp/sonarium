@@ -8,6 +8,7 @@ export type TrackTableLabels = {
     title: string;
     album: string;
     duration: string;
+    position?: string;
   };
   favorite: string;
   unfavorite: string;

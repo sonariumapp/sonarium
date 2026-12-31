@@ -13,6 +13,8 @@ import { useRemoteState } from './useRemoteState';
 
 const RemoteControl: FC = () => {
   const { t } = useTranslation('remote');
+  const { t: tMobile } = useTranslation('mobile');
+  const { t: tQueue } = useTranslation('queue');
   const state = useRemoteState();
   const actions = useRemoteActions();
   const search = useRemoteSearch();
@@ -58,6 +60,15 @@ const RemoteControl: FC = () => {
             progress={state.progress}
             elapsedSeconds={state.elapsedSeconds}
             remainingSeconds={state.remainingSeconds}
+            labels={{
+              shuffle: tMobile('common.shuffle'),
+              previous: tMobile('common.previous'),
+              play: tMobile('common.playPause'),
+              pause: tMobile('common.playPause'),
+              next: tMobile('common.nextTrack'),
+              repeat: tMobile('common.repeat'),
+              seek: tMobile('player.seek'),
+            }}
             {...actions}
           />
         )}
@@ -69,6 +80,7 @@ const RemoteControl: FC = () => {
             upNext: t('queue.upNext'),
             title: t('queue.emptyTitle'),
             subtitle: t('queue.emptySubtitle'),
+            remove: tQueue('actions.remove'),
           }}
         />
         <SonariumJam.SearchDrawer

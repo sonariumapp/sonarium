@@ -9,7 +9,10 @@ type CardMenuProps = {
   label?: string;
 };
 
-export const CardMenu: FC<CardMenuProps> = ({ children, label }) => (
+export const CardMenu: FC<CardMenuProps> = ({
+  children,
+  label = 'More actions',
+}) => (
   <Popover
     className="relative"
     panelClassName="surface-background px-0 py-0"

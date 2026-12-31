@@ -18,6 +18,8 @@ import {
   nativeQueueWindowSignature,
 } from '../services/nativeQueue';
 import { playbackSettings } from '../services/playbackSettings';
+import { isRequestBlocked, StrictOfflineError } from '../services/privacyGuard';
+import { describeRequestUrl } from '../services/privacyLog';
 import {
   configureNativeUsbExclusive,
   readUsbExclusiveSettings,
@@ -74,6 +76,8 @@ export const NativeSound: React.FC<SoundProps> = ({
   // Set when ExoPlayer ends a source that the JS side restarts in place
   // (repeat-one / repeat-all single item). The next seek restarts playback.
   const restartAfterEndRef = useRef(false);
+  // Last source URL rejected by strict offline, so the error is reported once.
+  const blockedUrlRef = useRef<string | null>(null);
 
   const clearPlayConfirmTimer = useCallback(() => {
     if (playConfirmTimerRef.current !== null) {
@@ -137,6 +141,31 @@ export const NativeSound: React.FC<SoundProps> = ({
       if (!item || !src.url?.trim()) {
         return;
       }
+
+      if (isRequestBlocked(src.url)) {
+        if (blockedUrlRef.current !== src.url) {
+          blockedUrlRef.current = src.url;
+          syncedUrlRef.current = null;
+          syncedItemIdRef.current = null;
+          lastWindowSignatureRef.current = null;
+          clearPlayConfirmTimer();
+          nativeStatusRef.current = 'paused';
+          try {
+            if (android.playbackClearQueue) {
+              android.playbackClearQueue();
+            } else {
+              android.playbackStop?.();
+            }
+          } catch {
+            // bridge may be gone during reload
+          }
+          eventsRef.current.onError?.(
+            new StrictOfflineError(describeRequestUrl(src.url).host),
+          );
+        }
+        return;
+      }
+      blockedUrlRef.current = null;
 
       const srcChanged = syncedUrlRef.current !== src.url;
       const currentSourceChanged =
@@ -237,7 +266,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       unsubscribe();
       unsubscribeSettings();
     };
-  }, [src, requestNativePlay]);
+  }, [src, requestNativePlay, clearPlayConfirmTimer]);
 
   // Only tear the native queue down when the native engine itself unmounts
   // (engine switch or app teardown). Doing this on every src.url change

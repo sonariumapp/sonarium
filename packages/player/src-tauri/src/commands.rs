@@ -744,6 +744,8 @@ pub async fn download_file(
                         let mut last_err: Option<String> = None;
 
                         for _attempt in 0..3 {
+                            check_download_url(url, crate::offline::is_strict_offline())
+                                .map_err(|message| std::io::Error::new(std::io::ErrorKind::PermissionDenied, message))?;
                             match client.get(url).header(RANGE, &range_hdr).send().await {
                                 Ok(resp) => {
                                     let st = resp.status();
@@ -849,6 +851,8 @@ pub async fn download_file(
             } else if status.is_success() {
                 // Non-range server (200 OK): stream with a client that has no total timeout
                 drop(first_resp);
+                check_download_url(url, crate::offline::is_strict_offline())
+                    .map_err(|message| std::io::Error::new(std::io::ErrorKind::PermissionDenied, message))?;
                 let resp = stream_client
                     .get(url)
                     .send()
@@ -869,6 +873,8 @@ pub async fn download_file(
                 )
                 .await?;
             } else if status == StatusCode::RANGE_NOT_SATISFIABLE {
+                check_download_url(url, crate::offline::is_strict_offline())
+                    .map_err(|message| std::io::Error::new(std::io::ErrorKind::PermissionDenied, message))?;
                 let resp = stream_client
                     .get(url)
                     .send()

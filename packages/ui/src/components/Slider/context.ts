@@ -14,6 +14,7 @@ export type SliderContextValue = {
   emit: (v: number) => void;
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
   labelText?: string;
+  ariaLabel?: string;
 };
 
 const SliderContext = createContext<SliderContextValue | null>(null);

@@ -119,24 +119,25 @@ export const AlbumMobileTrackList: FC<AlbumMobileTrackListProps> = ({
             }}
           >
             <span
-              className="text-foreground/50 w-6 shrink-0 text-center font-mono text-xs"
+              className="text-muted-foreground w-6 shrink-0 text-center font-mono text-xs"
               aria-hidden="true"
             >
               {index + 1}
             </span>
             <button
+              type="button"
               className="min-w-0 flex-1 cursor-pointer py-2.5 text-start"
               onClick={() => playFromTrack(track)}
             >
-              <div className="truncate text-sm font-semibold">
+              <div className="line-clamp-2 text-sm leading-tight font-semibold break-words">
                 {cleanTitle(track.title)}
               </div>
-              <div className="text-muted-foreground/75 truncate text-[11px] leading-tight">
+              <div className="text-muted-foreground truncate text-[11px] leading-tight">
                 {(track.artists ?? []).map((artist) => artist.name).join(', ')}
               </div>
             </button>
             {duration && (
-              <span className="text-foreground/60 shrink-0 font-mono text-xs">
+              <span className="text-muted-foreground shrink-0 font-mono text-xs">
                 {duration}
               </span>
             )}

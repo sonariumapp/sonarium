@@ -6,7 +6,7 @@ export const LogEntryCount: FC = () => {
   const { filteredLogs, labels } = useLogViewerContext();
 
   return (
-    <span className="text-foreground/60 ms-auto text-sm">
+    <span className="text-muted-foreground ms-auto text-sm">
       {labels.entryCount(filteredLogs.length)}
     </span>
   );

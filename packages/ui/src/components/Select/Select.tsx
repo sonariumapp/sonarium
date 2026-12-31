@@ -18,8 +18,8 @@ export const selectVariants = cva(
         muted: 'surface-muted shadow-shadow',
       },
       size: {
-        default: 'px-3 py-2 text-sm',
-        sm: 'h-8 ps-1 pe-2 text-sm font-bold',
+        default: 'px-3 py-2 text-sm max-md:min-h-11',
+        sm: 'h-8 ps-1 pe-2 text-sm font-bold max-md:h-11',
       },
       state: {
         normal: '',
@@ -40,6 +40,7 @@ export type SelectProps = VariantProps<typeof selectVariants> & {
   id?: string;
   disabled?: boolean;
   label?: string;
+  ariaLabel?: string;
   description?: string;
   error?: string;
   placeholder?: string;
@@ -63,6 +64,7 @@ type SelectComponent = FC<SelectProps> & {
 const SelectImpl: FC<SelectProps> = ({
   id,
   label,
+  ariaLabel,
   description,
   error,
   placeholder,
@@ -80,6 +82,7 @@ const SelectImpl: FC<SelectProps> = ({
       <SelectRoot
         id={id}
         label={label}
+        ariaLabel={ariaLabel}
         description={description}
         error={error}
         placeholder={placeholder}

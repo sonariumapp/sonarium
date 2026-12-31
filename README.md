@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/sonarium-logo-256.png" width="128" alt="Sonarium logo" />
   <h1>sonarium</h1>
-  <p>a private, Android music player with native Media3 playback and lossless FLAC streaming.</p>
+  <p>a private, Android-only music player with native Media3 playback and lossless FLAC streaming.</p>
 </div>
 
 [Website](https://sonariumapp.github.io) · [Docs](https://sonariumapp.github.io/docs/) · [Changelog](https://sonariumapp.github.io/changelog/) · [Releases](https://github.com/sonariumapp/sonarium/releases) · [Contributing](https://sonariumapp.github.io/docs/contributing/)
@@ -10,15 +10,22 @@ built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosys
 
 ## what it is
 
-sonarium is a private, Android-first music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, lyrics and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
+sonarium is a private, Android-only music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, favorites, lyrics, backups and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
+
+the current published release is 1.0.9 (2026-12-31, re-released with the Discord RPC frame fix). 1.0.10 is in progress on `dev` and has not been tagged or released; it adds MIUI 14 / Android 13 permission handling and library preservation (legacy migrations, rolling local snapshots and portable backups).
 
 ## features
 
-- **native playback:** Media3/ExoPlayer engine with gapless queues, audio focus, lock screen and notification controls, Bluetooth/headset buttons and a home-screen widget, plus native DSP and ReplayGain.
+- **native playback:** Media3/ExoPlayer engine, built in as the default with no playback toggle, with gapless queues, audio focus and call handling, lock screen and notification controls, Bluetooth/headset buttons and a home-screen widget, plus native DSP and ReplayGain.
+- **Android Auto and car:** a `MediaLibraryService` session browses and searches the current queue and hands playback to Sonarium's queue and stream resolver, with automotive metadata, artwork and queue fallback. Head-unit hardware verification is still pending.
+- **low-end and keypad phones:** automatic low-end device tier with performance mode, reduced work, smaller artwork and widget bitmaps and lower cache budgets. PonyDroidOS R / Kyocera GRATINA KYF42 adds keypad navigation, a compact 320dp layout and outer-screen MediaSession metadata. No KYF42 hardware run is claimed yet.
 - **lossless streaming:** Monochrome FLAC up to 24-bit/96 kHz, with YouTube, SoundCloud and archive.org as additional sources.
-- **your music:** local files, offline downloads, playlists, favorites, history, synced lyrics and plugins.
-- **plugins and themes:** Sonarium plugin and theme registries, logic plugins in a dedicated Web Worker, and the Sonarium brand theme by default.
-- **private and localized:** no telemetry, tracking, accounts or microtransactions; redacted local logs, generated ad/tracker blocking, VPN/proxy support and 11 locales including Hebrew/RTL.
+- **your music:** local files, offline downloads, playlists, favorites, history, synced lyrics and Smart Shuffle.
+- **library preservation and backups (1.0.10 WIP):** legacy favorites, playlist and queue format migration; rolling local snapshots with validated automatic or manual restore; portable plain-zip export/import with secret-shaped settings redacted; existing encrypted SNRB1 backups keep restoring with their passphrase.
+- **plugins and themes:** Sonarium plugin and theme registries, logic plugins in a dedicated Web Worker with host-enforced permissions, and the Sonarium brand theme by default. View plugins still run in the app page until phase-3 iframe isolation, so install only plugins you trust.
+- **Discord Rich Presence:** optional presence through the installed official Discord Android app's local Binder RPC service and the `sonarium-mobile-rpc` 0.2.1 plugin. It needs the explicit `discord-presence` permission and uses no Discord login, token or bundled SDK.
+- **Android 13 and MIUI (1.0.10 WIP):** notification permission is requested from the UI instead of at startup, local audio permission is requested only when scanning local music, and Xiaomi/MIUI/HyperOS devices get autostart/battery settings shortcuts plus an offline Xiaomi guide fallback. No MIUI hardware run is claimed yet.
+- **private and localized:** no telemetry, tracking, accounts or microtransactions; redacted local logs, generated ad/tracker blocking, VPN/proxy support and 11 locales including Hebrew/RTL. Strict offline mode blocks non-loopback requests at the app, plugin and native HTTP boundaries; raw WebView fetch and direct/HLS audio URLs are not covered yet.
 - **honest audio limits:** ReplayGain, DSP and USB DAC info; opt-in exclusive USB output on Android 14+ where the DAC supports it, still Android-mixed by default, with no DSD support and no DAC hardware verification yet.
 
 ## screenshots
@@ -40,6 +47,7 @@ sonarium is a private, Android-first music player with native Media3 playback, l
 
 get the apk from [GitCafe releases](https://git.cafe/sonariumapp/sonarium/releases),
 mirrored on [GitHub](https://github.com/sonariumapp/sonarium/releases).
+1.0.9 is the current published release; 1.0.10 is not released yet.
 
 or add `https://github.com/sonariumapp/sonarium` in
 [obtainium](https://obtainium.imranr.dev/). obtainium tracks the GitHub

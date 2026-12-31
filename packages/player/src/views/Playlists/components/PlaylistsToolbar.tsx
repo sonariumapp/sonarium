@@ -55,14 +55,14 @@ export const PlaylistsToolbar: FC<PlaylistsToolbarProps> = ({
         </>
       )}
       {hasEntries && (
-        <div className="ms-auto flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 md:ms-auto md:w-auto">
           <PlaylistSortSelect
             sortBy={sortBy}
             onSortByChange={onSortByChange}
             sortDirection={sortDirection}
             onToggleSortDirection={onToggleSortDirection}
           />
-          <div className="inline-flex w-full max-w-sm items-stretch">
+          <div className="inline-flex min-w-40 flex-1 items-stretch md:max-w-sm">
             <Input
               size="sm"
               value={filter}

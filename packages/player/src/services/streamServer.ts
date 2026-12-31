@@ -61,6 +61,8 @@ export const isLoopbackStreamServerUrl = (raw: string): boolean => {
     const url = new URL(raw);
     if (
       url.protocol !== 'http:' ||
+      url.username !== '' ||
+      url.password !== '' ||
       (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost')
     ) {
       return false;

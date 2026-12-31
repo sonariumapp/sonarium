@@ -49,6 +49,9 @@ describe('streamServer helpers', () => {
     expect(isLoopbackStreamServerUrl('http://127.0.0.1.evil/stream/abc')).toBe(
       false,
     );
+    expect(
+      isLoopbackStreamServerUrl('http://user:pass@127.0.0.1:9100/stream/abc'),
+    ).toBe(false);
     expect(isLoopbackStreamServerUrl('not a url')).toBe(false);
   });
 

@@ -196,6 +196,9 @@ fn validate_stream_target(target_url: &reqwest::Url) -> Result<(), String> {
 // cutting the number of round trips on high-latency mobile links by 4x.
 const UPSTREAM_CHUNK_BYTES: u64 = 1024 * 1024;
 const UPSTREAM_CHUNK_TIMEOUT: Duration = Duration::from_secs(45);
+// Cap only the wait for upstream response headers; the body can stream for
+// minutes on long tracks and is governed by the client read timeout.
+const UPSTREAM_HEADERS_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ClientRange {
@@ -545,18 +548,27 @@ async fn proxy_stream(
             upstream_request.header(header::RANGE, range_value.clone());
     }
 
-    let upstream_response = match upstream_request.send().await {
-        Ok(response) => response,
-        Err(err) => {
-            // Never include the signed upstream URL in logs or responses.
-            log::error!("[StreamServer] Request failed: {}", err.without_url());
-            return error_response(
-                StatusCode::BAD_GATEWAY,
-                "Failed to fetch stream".to_string(),
-                &headers,
-            );
-        }
-    };
+    let upstream_response =
+        match tokio::time::timeout(UPSTREAM_HEADERS_TIMEOUT, upstream_request.send()).await {
+            Ok(Ok(response)) => response,
+            Ok(Err(err)) => {
+                // Never include the signed upstream URL in logs or responses.
+                log::error!("[StreamServer] Request failed: {}", err.without_url());
+                return error_response(
+                    StatusCode::BAD_GATEWAY,
+                    "Failed to fetch stream".to_string(),
+                    &headers,
+                );
+            }
+            Err(_) => {
+                log::error!("[StreamServer] Upstream response headers timed out");
+                return error_response(
+                    StatusCode::GATEWAY_TIMEOUT,
+                    "Streaming service timed out".to_string(),
+                    &headers,
+                );
+            }
+        };
 
     let client = &ctx.client;
     let upstream_status = upstream_response.status();
@@ -708,8 +720,27 @@ async fn serve_dir_file(
         );
     }
 
+    let base_canon = match tokio::fs::canonicalize(base_dir).await {
+        Ok(path) => path,
+        Err(_) => {
+            return error_response(StatusCode::NOT_FOUND, "File not found".to_string(), headers)
+        }
+    };
     let file_path = base_dir.join(safe_name);
-    let file = match tokio::fs::File::open(&file_path).await {
+    let canonical = match tokio::fs::canonicalize(&file_path).await {
+        Ok(path) => path,
+        Err(_) => {
+            return error_response(StatusCode::NOT_FOUND, "File not found".to_string(), headers)
+        }
+    };
+    if !canonical.starts_with(&base_canon) {
+        return error_response(
+            StatusCode::FORBIDDEN,
+            "File is outside the downloads directory".to_string(),
+            headers,
+        );
+    }
+    let file = match tokio::fs::File::open(&canonical).await {
         Ok(f) => f,
         Err(_) => {
             return error_response(StatusCode::NOT_FOUND, "File not found".to_string(), headers)
@@ -1288,6 +1319,24 @@ mod tests {
 
             let resp = serve_dir_file(temp.path(), "folder.mp3", &HeaderMap::new()).await;
             assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+        }
+
+        #[cfg(unix)]
+        #[tokio::test]
+        async fn rejects_symlinks_that_escape_the_downloads_directory() {
+            use std::os::unix::fs::symlink;
+
+            let temp = tempdir().unwrap();
+            let outside = tempdir().unwrap();
+            std::fs::write(outside.path().join("secret.mp3"), b"secret").unwrap();
+            symlink(
+                outside.path().join("secret.mp3"),
+                temp.path().join("link.mp3"),
+            )
+            .unwrap();
+
+            let resp = serve_dir_file(temp.path(), "link.mp3", &HeaderMap::new()).await;
+            assert_eq!(resp.status(), StatusCode::FORBIDDEN);
         }
     }
 }

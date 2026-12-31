@@ -102,7 +102,7 @@ export const AlbumMobileHeader: FC<AlbumMobileHeaderProps> = ({
         </div>
         {/* One quiet metadata line instead of three StatChips: buys artwork
             height on phones and keeps the uppercase mono accent. */}
-        <div className="text-foreground/60 font-mono text-xs tracking-wide uppercase">
+        <div className="text-muted-foreground text-xs">
           {releaseYear ? `${releaseYear} · ` : ''}
           {trackCount} {t('tracks')}
         </div>

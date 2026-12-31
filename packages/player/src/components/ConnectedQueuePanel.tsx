@@ -65,6 +65,7 @@ export const ConnectedQueuePanel: FC<ConnectedQueuePanelProps> = ({
 
 export const QueueHeaderActions: FC = () => {
   const { t } = useTranslation('queue');
+  const { t: tCommon } = useTranslation('common');
   const { t: tPlaylists } = useTranslation('playlists');
   const navigate = useNavigate();
   const queue = useQueue();
@@ -115,7 +116,11 @@ export const QueueHeaderActions: FC = () => {
       <Popover
         className="relative"
         trigger={
-          <Button size="icon" data-testid="queue-more-button">
+          <Button
+            size="icon"
+            data-testid="queue-more-button"
+            aria-label={tCommon('actions.moreActions')}
+          >
             <EllipsisIcon />
           </Button>
         }

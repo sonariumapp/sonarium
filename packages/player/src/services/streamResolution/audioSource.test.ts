@@ -80,4 +80,39 @@ describe('AudioSourceFactory stream-server auth', () => {
       await setSetting(STRICT_OFFLINE_SETTING_ID, false);
     }
   });
+
+  it('blocks direct remote native streams in strict offline mode', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    try {
+      const factory = new AudioSourceFactory();
+      const direct: StreamCandidate = {
+        ...candidate('https://apiv2.monochrome.st/stream/track:secret'),
+        source: { provider: 'sonarium-monochrome', id: 'cand-1' },
+      };
+
+      await expect(factory.fromCandidate(direct)).rejects.toBeInstanceOf(
+        StrictOfflineError,
+      );
+    } finally {
+      await setSetting(STRICT_OFFLINE_SETTING_ID, false);
+    }
+  });
+
+  it('still allows loopback stream-server urls in strict offline mode', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    try {
+      const factory = new AudioSourceFactory();
+      const source = await factory.fromCandidate(
+        candidate(
+          'http://127.0.0.1:9100/media/L3N0b3JhZ2UvYS5mbGFj?token=stale',
+        ),
+      );
+
+      expect(source.url).toBe(
+        'http://127.0.0.1:9200/media/L3N0b3JhZ2UvYS5mbGFj?token=secret-token',
+      );
+    } finally {
+      await setSetting(STRICT_OFFLINE_SETTING_ID, false);
+    }
+  });
 });

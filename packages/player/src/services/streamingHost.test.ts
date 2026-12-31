@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Stream, StreamCandidate, Track } from '@nuclearplayer/model';
 import type { StreamingProvider } from '@nuclearplayer/plugin-sdk';
 
-import { useSettingsStore } from '../stores/settingsStore';
+import { setSetting, useSettingsStore } from '../stores/settingsStore';
+import { STRICT_OFFLINE_SETTING_ID } from './privacyGuard';
 import { providersHost } from './providersHost';
 import {
   ChallengeRequiredError,
@@ -24,8 +25,9 @@ describe('streamingHost', () => {
     vi.setSystemTime(new Date(2025, 0, 1, 0, 0, 0, 0));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     providersHost.clear();
+    await setSetting(STRICT_OFFLINE_SETTING_ID, false);
     vi.useRealTimers();
   });
 
@@ -117,6 +119,45 @@ describe('streamingHost', () => {
           'full',
         ]);
       }
+    });
+
+    it('skips provider search and stream resolution in strict offline mode', async () => {
+      await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+      const searchForTrack = vi.fn().mockResolvedValue([
+        {
+          id: 'cand-1',
+          title: 'Offline Track',
+          source: { provider: 'youtube', id: 'cand-1' },
+          failed: false,
+        },
+      ]);
+      const getStreamUrl = vi.fn();
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack,
+        getStreamUrl,
+      });
+      providersHost.setActive('streaming', 'youtube');
+      const track: Track = {
+        title: 'Offline Track',
+        artists: [{ name: 'Test Artist', roles: [] }],
+        source: { provider: 'test', id: 'track-1' },
+      };
+
+      const result = await streamingHost.resolveCandidatesForTrack(track);
+      expect(result.success).toBe(false);
+
+      const resolved = await streamingHost.resolveStreamForCandidate({
+        id: 'cand-1',
+        title: 'Offline Track',
+        failed: false,
+        source: { provider: 'youtube', id: 'cand-1' },
+      });
+      expect(resolved?.failed).toBe(true);
+      expect(searchForTrack).not.toHaveBeenCalled();
+      expect(getStreamUrl).not.toHaveBeenCalled();
     });
 
     it('searches for track and filters out live version candidates', async () => {

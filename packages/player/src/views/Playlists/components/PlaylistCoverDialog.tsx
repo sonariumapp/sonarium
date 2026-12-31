@@ -63,7 +63,7 @@ export const PlaylistCoverDialog: FC<PlaylistCoverDialogProps> = ({
       <Dialog.Description>{t('cover.description')}</Dialog.Description>
 
       {options.length === 0 ? (
-        <div className="text-foreground/60 mt-4 flex items-center gap-2 text-sm">
+        <div className="text-muted-foreground mt-4 flex items-center gap-2 text-sm">
           <MusicIcon size={16} />
           {t('cover.empty')}
         </div>
@@ -104,7 +104,7 @@ export const PlaylistCoverDialog: FC<PlaylistCoverDialogProps> = ({
             type="button"
             onClick={reset}
             data-testid="reset-playlist-cover"
-            className="text-foreground/70 me-auto text-sm font-semibold underline-offset-4 hover:underline"
+            className="text-foreground me-auto min-h-11 px-2 text-sm font-semibold underline-offset-4 hover:underline max-md:min-h-11"
           >
             {t('cover.reset')}
           </button>

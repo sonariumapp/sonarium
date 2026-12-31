@@ -225,6 +225,23 @@ pub fn sweep_stale_temp_files(root: &Path) -> SweepSummary {
     summary
 }
 
+fn has_symlink_between(root: &Path, path: &Path) -> bool {
+    let Ok(relative) = path.strip_prefix(root) else {
+        return false;
+    };
+    let mut current = root.to_path_buf();
+    for component in relative.components() {
+        current.push(component.as_os_str());
+        if fs::symlink_metadata(&current)
+            .map(|metadata| metadata.file_type().is_symlink())
+            .unwrap_or(false)
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn is_safe_cache_dir(cache_dir: &Path, root: &Path) -> bool {
     if !cache_dir.is_absolute() || !root.is_absolute() || cache_dir.as_os_str().is_empty() {
         return false;
@@ -232,6 +249,7 @@ fn is_safe_cache_dir(cache_dir: &Path, root: &Path) -> bool {
     let protected = ["downloads", "plugins", "databases"];
     if cache_dir == root
         || root.starts_with(cache_dir)
+        || has_symlink_between(root, cache_dir)
         || protected
             .iter()
             .any(|name| cache_dir.starts_with(root.join(name)))
@@ -476,6 +494,25 @@ mod tests {
         symlink(&outside, &cache).unwrap();
 
         let result = clear_cache_dir(&cache, &root);
+        assert_eq!(result.removed_bytes, 0);
+        assert_eq!(result.removed_files, 0);
+        assert!(outside.join("keep.txt").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clear_cache_refuses_symlinked_parent_inside_root() {
+        use std::os::unix::fs::symlink;
+
+        let base = tempfile::tempdir().unwrap();
+        let root = base.path().join("data");
+        fs::create_dir_all(&root).unwrap();
+        let outside = base.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("keep.txt"), b"user data").unwrap();
+        symlink(&outside, root.join("cache")).unwrap();
+
+        let result = clear_cache_dir(&root.join("cache/sub"), &root);
         assert_eq!(result.removed_bytes, 0);
         assert_eq!(result.removed_files, 0);
         assert!(outside.join("keep.txt").exists());

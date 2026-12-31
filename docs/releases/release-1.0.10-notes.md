@@ -1,0 +1,87 @@
+# sonarium 1.0.10 (work in progress)
+
+**status: work in progress in the dev tree, not tagged and not released.**
+The current published release is 1.0.9 (released and re-released on
+2026-12-31). No 1.0.10 APK, tag or release asset exists yet.
+
+## highlights
+
+- MIUI 14 and Android 13 support:
+  - notification permission (`POST_NOTIFICATIONS`) is requested from the UI
+    when needed instead of at activity start; the Downloads drawer shows a
+    persistent "allow notifications" or "notifications are blocked" row and
+    opens app notification settings after denial
+  - local audio permission (`READ_MEDIA_AUDIO` on Android 13+) is requested
+    only when scanning local music, with an app settings shortcut after denial;
+    `READ_EXTERNAL_STORAGE` stays capped at API 32
+  - Xiaomi/Redmi/POCO detection from manufacturer/brand and MIUI/HyperOS
+    properties, with safe autostart, battery, notification and app-details
+    settings shortcuts checked with `resolveActivity` and falling back to app
+    details when a vendor activity is missing
+  - the Downloads drawer adds a Xiaomi guide row with the detected MIUI/HyperOS
+    label, dontkillmyapp battery guide and built-in offline steps for
+    autostart, battery saver and recent-app locking when strict offline is on
+    or the fetch fails
+  - HyperOS island notification remains planned, not implemented
+- favorites and library preservation:
+  - legacy favorites keys/bundles, legacy playlist files/index entries and
+    legacy queue formats migrate to the current shapes on load, with invalid or
+    duplicate entries dropped safely
+  - rolling automatic local snapshots (up to five in `backups/auto/` inside app
+    data) are created after favorites/library/playlist/queue/download/settings
+    changes and on backgrounding. on startup a missing, empty or corrupt
+    favorites/playlist/queue/downloads/history state is restored from the newest
+    snapshot that passes zip, JSON and SQLite history validation; first
+    installs and good live data are left alone
+  - `Restore last snapshot` in Preferences restores the newest valid snapshot
+    by hand and refreshes the snapshot after restore so an empty archive cannot
+    be undone by an older snapshot
+  - `Save portable copy` creates an unencrypted plain zip with a versioned
+    `sonarium-backup.json` manifest for moving data between phones. it includes
+    settings, favorites, playlists, queue, downloads metadata, themes and
+    history, leaves audio files, plugin code and installed plugins out, and
+    drops setting keys whose names look like secrets (API keys, tokens,
+    passwords, passphrases, credentials, authorization, remote URL)
+  - portable restore validates the manifest version, archive limits, paths and
+    history database before replacing live files; existing encrypted SNRB1
+    backups (argon2id + aes-256-gcm) continue to restore with their passphrase
+  - after a successful restore the app stops native playback and position
+    persistence, reloads, and refreshes the automatic snapshot
+- Android 13 notification permission no longer requested blindly at startup;
+  local audio permission is checked and requested when scanning the library
+- new backup panel actions: `Save portable copy`, `Restore last snapshot`, and
+  restore auto-detection for portable zip vs encrypted SNRB1 archives
+- validation hardening: backup/portable zip entry counts, entry sizes, total
+  size, traversal and skipped directories remain bounded; restored JSON and
+  SQLite history are validated before live files change
+
+## android build
+
+- tree version `1.0.10`, versionCode `1000100` (not released)
+- one universal APK with `arm64-v8a` and `armeabi-v7a`
+- `minSdk 27` (Android 8.1), `targetSdk 36`, `compileSdk 36`
+- signed with the Sonarium release key when released (certificate SHA-256
+  `c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6`)
+
+## verification status
+
+- **not verified for release yet.** no 1.0.10 debug/release device pass,
+  release workflow run, published asset or website refresh is recorded.
+- MIUI/Android 13 changes were verified by code review, vitest helpers and JVM
+  unit tests only according to [miui14.md](../miui14.md); a Redmi Note 10S /
+  MIUI 14 hardware run is still required (steps are in that file).
+- repository tests exist for auto snapshots, favorites/playlist migration,
+  MIUI/permission helpers, backup panel and Rust backup/portable/snapshot
+  behavior, but they have not been recorded as part of a 1.0.10 release pass
+  here. see [release-1.0.10-checklist.md](release-1.0.10-checklist.md).
+
+## known limits
+
+- no MIUI 14 / Android 13 hardware verification yet
+- existing hardware-only items remain open: Bluetooth/call matrix, Android
+  Auto/car head unit, PonyDroidOS/KYF42, S26 device pass, Android 8.1/9,
+  USB DAC exclusive/bit-perfect/DSD, release-build performance/PSS on Nord and
+  S26, low-end/armv7 hardware checks
+- phase-3 plugin view iframe isolation, full state restore across process
+  death, and strict-offline raw WebView/direct HLS coverage remain open
+- F-Droid recipe metadata is still at 1.0.8; no F-Droid build published

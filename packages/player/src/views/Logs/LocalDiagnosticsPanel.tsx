@@ -38,7 +38,7 @@ export const LocalDiagnosticsPanel = ({
           {t('shareButton')}
         </Button>
       </div>
-      <p className="mt-1 opacity-70">{t('diagnostics.localOnly')}</p>
+      <p className="text-muted-foreground mt-1">{t('diagnostics.localOnly')}</p>
 
       {crashMarkerAvailable && (
         <>
@@ -50,7 +50,7 @@ export const LocalDiagnosticsPanel = ({
             />
             {t('diagnostics.crashMarkerLabel')}
           </label>
-          <p className="mt-1 opacity-70">
+          <p className="text-muted-foreground mt-1">
             {t('diagnostics.crashMarkerDescription')}
           </p>
         </>
@@ -67,7 +67,7 @@ export const LocalDiagnosticsPanel = ({
               : t('diagnostics.markerCrash')}
           </p>
           {crashMarker.atIso && (
-            <p className="mt-1 font-mono text-[11px] opacity-70">
+            <p className="text-muted-foreground mt-1 font-mono text-[11px]">
               {crashMarker.atIso}
             </p>
           )}
@@ -105,7 +105,7 @@ export const LocalDiagnosticsPanel = ({
           <ul className="mt-1 flex flex-col gap-1">
             {nativeFailures.map((failure) => (
               <li key={failure.id}>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] opacity-70">
+                <div className="text-muted-foreground flex flex-wrap items-center gap-2 font-mono text-[11px]">
                   <span>
                     {failure.kind === 'service'
                       ? t('diagnostics.nativeService')

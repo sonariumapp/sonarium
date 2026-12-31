@@ -26,6 +26,6 @@ export const SonariumJamConnecting: FC<SonariumJamConnectingProps> = ({
   >
     <Loader size="xl" />
     <h1 className="text-foreground text-3xl">{labels.title}</h1>
-    <h2 className="text-foreground/60 text-xl">{labels.subtitle}</h2>
+    <h2 className="text-muted-foreground text-xl">{labels.subtitle}</h2>
   </div>
 );

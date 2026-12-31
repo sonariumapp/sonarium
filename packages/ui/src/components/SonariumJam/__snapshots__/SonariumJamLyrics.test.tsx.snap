@@ -63,7 +63,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders synced lyrics 1`] = `
             class="h-2/10 shrink-0"
           />
           <button
-            class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-foreground/40"
+            class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-muted-foreground"
             data-active="false"
             data-testid="lyrics-line"
             type="button"
@@ -97,7 +97,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders synced lyrics 1`] = `
             </span>
           </button>
           <button
-            class="text-foreground/60 hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
+            class="text-muted-foreground hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
             data-active="false"
             data-testid="lyrics-line"
             type="button"
@@ -143,7 +143,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders synced lyrics with the largest t
             class="h-2/10 shrink-0"
           />
           <button
-            class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-foreground/40"
+            class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-muted-foreground"
             data-active="false"
             data-testid="lyrics-line"
             type="button"
@@ -177,7 +177,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders synced lyrics with the largest t
             </span>
           </button>
           <button
-            class="text-foreground/60 hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
+            class="text-muted-foreground hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
             data-active="false"
             data-testid="lyrics-line"
             type="button"
@@ -256,7 +256,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders the error state 1`] = `
               Could not load lyrics
             </h3>
             <p
-              class="text-foreground text-sm opacity-60"
+              class="text-muted-foreground text-sm"
             >
               Check the connection to Nuclear and try again
             </p>
@@ -330,7 +330,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders the instrumental state 1`] = `
               Instrumental
             </h3>
             <p
-              class="text-foreground text-sm opacity-60"
+              class="text-muted-foreground text-sm"
             >
               This track has no lyrics
             </p>
@@ -476,7 +476,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders the not found state 1`] = `
               No lyrics found
             </h3>
             <p
-              class="text-foreground text-sm opacity-60"
+              class="text-muted-foreground text-sm"
             >
               No lyrics provider has lyrics for this track
             </p>
@@ -543,7 +543,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders the nothing playing state 1`] = 
               Nothing playing
             </h3>
             <p
-              class="text-foreground text-sm opacity-60"
+              class="text-muted-foreground text-sm"
             >
               Play a track to see its lyrics
             </p>

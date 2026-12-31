@@ -175,14 +175,14 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
         <div className="rounded-xl bg-black/25 p-3">
           <div className="flex items-center justify-between text-xs font-bold">
             <span>{t('output')}</span>
-            <span className="font-mono text-[11px] opacity-75">
+            <span className="font-mono text-[11px] opacity-85">
               {typeof outputInfo.sampleRate === 'number' &&
               outputInfo.sampleRate > 0
                 ? `${Math.round(outputInfo.sampleRate / 1000)} kHz`
                 : t('deviceRate')}
             </span>
           </div>
-          <div className="mt-1 truncate text-[11px] opacity-75">
+          <div className="mt-1 truncate text-[11px] opacity-85">
             {outputInfo.deviceName ?? t('systemOutput')}
             {outputLabel ? ` (${outputLabel})` : ''}
           </div>
@@ -200,7 +200,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
                 />
               </label>
               {toggleDisabled && (
-                <p className="text-[10px] leading-snug opacity-70">
+                <p className="text-[11px] leading-snug opacity-85">
                   {t(`usbUnavailable.${availability.reason}`)}
                 </p>
               )}
@@ -232,7 +232,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
                   </select>
                 </label>
               )}
-              <p className="text-[10px] leading-snug opacity-60">
+              <p className="text-[11px] leading-snug opacity-85">
                 {t('usbExclusiveNote')}
               </p>
             </div>
@@ -268,7 +268,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           />
         </label>
         {bitPerfect && (
-          <p className="text-[11px] leading-snug opacity-70">
+          <p className="text-[11px] leading-snug opacity-85">
             {t('dspBypassNote')}
           </p>
         )}
@@ -280,15 +280,15 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
         </summary>
         <dl className="mt-2 space-y-1.5 font-mono text-[11px]">
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('source')}</dt>
+            <dt className="opacity-85">{t('source')}</dt>
             <dd className="truncate text-end">{sourceLabel}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('bitrate')}</dt>
+            <dt className="opacity-85">{t('bitrate')}</dt>
             <dd>{bitrateKbps ? `${bitrateKbps} kbps` : t('unknown')}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('output')}</dt>
+            <dt className="opacity-85">{t('output')}</dt>
             <dd className="truncate text-end">
               {outputInfo?.deviceName ?? t('system')}
               {outputLabel ? ` (${outputLabel})` : ''}
@@ -297,19 +297,19 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           {outputInfo?.isBluetoothOutput && (
             <>
               <div className="flex justify-between gap-3">
-                <dt className="opacity-60">{t('bluetoothProfile')}</dt>
+                <dt className="opacity-85">{t('bluetoothProfile')}</dt>
                 <dd className="text-end">
                   {outputInfo.bluetoothProfile || t('unknown')}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="opacity-60">{t('bluetoothMaxRate')}</dt>
+                <dt className="opacity-85">{t('bluetoothMaxRate')}</dt>
                 <dd className="text-end">{bluetoothMaxRate}</dd>
               </div>
             </>
           )}
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('deviceRateLabel')}</dt>
+            <dt className="opacity-85">{t('deviceRateLabel')}</dt>
             <dd>
               {outputInfo?.sampleRate
                 ? `${Math.round(outputInfo.sampleRate / 1000)} kHz`
@@ -317,7 +317,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('outputPath')}</dt>
+            <dt className="opacity-85">{t('outputPath')}</dt>
             <dd className="text-end">
               {exclusiveActive
                 ? t('outputPathExclusive')
@@ -328,7 +328,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           </div>
           {outputInfo?.exclusiveRequested && (
             <div className="flex justify-between gap-3">
-              <dt className="opacity-60">{t('bitPerfectMixer')}</dt>
+              <dt className="opacity-85">{t('bitPerfectMixer')}</dt>
               <dd className="text-end">
                 {exclusiveActive
                   ? t('bitPerfectMixerActive')
@@ -338,7 +338,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           )}
           {exclusiveActive && (
             <div className="flex justify-between gap-3">
-              <dt className="opacity-60">{t('exclusiveFormat')}</dt>
+              <dt className="opacity-85">{t('exclusiveFormat')}</dt>
               <dd className="text-end">
                 {[
                   outputInfo?.exclusiveSampleRate
@@ -359,7 +359,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
           )}
           {showExclusiveFallback && (
             <div className="flex justify-between gap-3">
-              <dt className="opacity-60">{t('usbFallback')}</dt>
+              <dt className="opacity-85">{t('usbFallback')}</dt>
               <dd className="text-end">
                 {t(
                   `usbFallbackReasons.${usbFallbackReasonKey(exclusiveFallbackReason)}`,
@@ -368,11 +368,11 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             </div>
           )}
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('dsdSupport')}</dt>
+            <dt className="opacity-85">{t('dsdSupport')}</dt>
             <dd className="text-end">{t('dsdUnsupported')}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('replayGain')}</dt>
+            <dt className="opacity-85">{t('replayGain')}</dt>
             <dd>
               {gainDb != null && gainMode !== 'off'
                 ? `${gainMode} ${gainDb > 0 ? '+' : ''}${gainDb.toFixed(1)} dB`
@@ -380,16 +380,16 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="opacity-60">{t('dspState')}</dt>
+            <dt className="opacity-85">{t('dspState')}</dt>
             <dd>{dspBypassed ? t('dspBypassed') : t('dspActive')}</dd>
           </div>
         </dl>
         {outputInfo?.isBluetoothOutput && (
-          <p className="mt-2 text-[10px] leading-snug opacity-60">
+          <p className="mt-2 text-[11px] leading-snug opacity-85">
             {t('bluetoothNote')}
           </p>
         )}
-        <p className="mt-2 text-[10px] leading-snug opacity-60">
+        <p className="mt-2 text-[11px] leading-snug opacity-85">
           {t('streamedReplayGainNote')}
         </p>
       </details>
@@ -477,6 +477,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
                 max={12}
                 step={1}
                 value={eqBands[idx]}
+                aria-label={label}
                 onChange={(e) => setEqBand(idx, Number(e.target.value))}
                 className="accent-primary flex-1"
               />
@@ -500,6 +501,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             max={12}
             step={1}
             value={bassBoostDb}
+            aria-label={t('bassBoost')}
             onChange={(e) => setBassBoostDb(Number(e.target.value))}
             className="accent-primary w-full"
           />
@@ -515,6 +517,7 @@ export const AudioDspPanel: FC<AudioDspPanelProps> = () => {
             max={12}
             step={1}
             value={loudnessBoostDb}
+            aria-label={t('loudness')}
             onChange={(e) => setLoudnessBoostDb(Number(e.target.value))}
             className="accent-primary w-full"
           />

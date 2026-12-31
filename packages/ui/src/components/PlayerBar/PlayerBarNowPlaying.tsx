@@ -27,6 +27,20 @@ export const PlayerBarNowPlaying: FC<PlayerBarNowPlayingProps> = ({
   onArtistClick,
 }) => {
   const visibleCoverUrl = applyArtworkUrlFilter(coverUrl);
+  const titleNode = (
+    <MarqueeText
+      as="span"
+      className="text-sm font-bold"
+      data-testid="now-playing-title"
+    >
+      {title}
+    </MarqueeText>
+  );
+  const artistNode = (
+    <span className="text-muted-foreground block truncate text-xs">
+      {artist}
+    </span>
+  );
   return (
     <div className={cn('flex min-w-0 items-center gap-3', className)}>
       <div className="border-border size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width) bg-[var(--artwork-placeholder-bg)]">
@@ -42,6 +56,7 @@ export const PlayerBarNowPlaying: FC<PlayerBarNowPlayingProps> = ({
         ) : (
           <div
             className="flex size-full items-center justify-center text-[var(--artwork-placeholder-icon)]"
+            aria-hidden="true"
             data-testid="player-now-playing-placeholder"
           >
             <Music2 size={20} />
@@ -49,24 +64,29 @@ export const PlayerBarNowPlaying: FC<PlayerBarNowPlayingProps> = ({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <MarqueeText
-          className={cn('text-sm font-bold', {
-            'cursor-pointer hover:underline': onTitleClick,
-          })}
-          data-testid="now-playing-title"
-          onClick={onTitleClick}
-        >
-          {title}
-        </MarqueeText>
-        <div
-          className={cn('truncate text-xs opacity-70', {
-            'cursor-pointer hover:underline': onArtistClick,
-          })}
-          data-testid="player-now-playing-artist"
-          onClick={onArtistClick}
-        >
-          {artist}
-        </div>
+        {onTitleClick ? (
+          <button
+            type="button"
+            className="block max-w-full min-w-0 cursor-pointer text-start hover:underline"
+            onClick={onTitleClick}
+          >
+            {titleNode}
+          </button>
+        ) : (
+          titleNode
+        )}
+        {onArtistClick ? (
+          <button
+            type="button"
+            className="block max-w-full min-w-0 cursor-pointer text-start hover:underline"
+            data-testid="player-now-playing-artist"
+            onClick={onArtistClick}
+          >
+            {artistNode}
+          </button>
+        ) : (
+          <div data-testid="player-now-playing-artist">{artistNode}</div>
+        )}
         {status ? (
           <div
             className="min-w-0 text-[11px] leading-tight"

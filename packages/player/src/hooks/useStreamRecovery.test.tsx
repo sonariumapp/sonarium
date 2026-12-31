@@ -2,9 +2,10 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { eventBus } from '../services/eventBus';
+import { STRICT_OFFLINE_SETTING_ID } from '../services/privacyGuard';
 import { streamResolution } from '../services/streamResolution';
 import { useQueueStore } from '../stores/queue/queueStore';
-import { useSettingsStore } from '../stores/settingsStore';
+import { setSetting, useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
 import { createQueueItem } from '../test/fixtures/queue';
 import { resetInMemoryTauriStore } from '../test/utils/inMemoryTauriStore';
@@ -36,7 +37,8 @@ describe('useStreamRecovery', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, false);
     vi.restoreAllMocks();
   });
 
@@ -71,6 +73,35 @@ describe('useStreamRecovery', () => {
       // A user play tap emits another invalid event while the item is errored.
       eventBus.emit('streamSourceInvalid', current.track);
       await vi.waitFor(() => expect(resolveSpy).toHaveBeenCalledTimes(3));
+    } finally {
+      unmount();
+    }
+  });
+
+  it('does not retry network recovery in strict offline mode', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    const seed = createQueueItem('Offline Track');
+    useQueueStore.getState().addToQueue([seed.track]);
+    const item = useQueueStore.getState().getCurrentItem()!;
+    useQueueStore.getState().updateItemState(item.id, { status: 'success' });
+    const current = useQueueStore.getState().getCurrentItem()!;
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolveWithFreshStreams')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamRecovery(2));
+    try {
+      eventBus.emit('streamSourceInvalid', current.track);
+      await vi.waitFor(() =>
+        expect(useQueueStore.getState().getItemById(item.id)?.status).toBe(
+          'error',
+        ),
+      );
+      expect(resolveSpy).not.toHaveBeenCalled();
+      expect(useQueueStore.getState().getItemById(item.id)?.error).toBe(
+        'streaming:errors.streamRecoveryFailed',
+      );
+      expect(useSoundStore.getState().src).toBeNull();
     } finally {
       unmount();
     }

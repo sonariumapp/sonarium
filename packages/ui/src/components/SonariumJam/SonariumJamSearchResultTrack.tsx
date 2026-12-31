@@ -59,14 +59,14 @@ export const SonariumJamSearchResultTrack: FC<
           {track.title}
         </div>
         {primaryArtist && (
-          <div className="text-foreground/60 truncate text-xs">
+          <div className="text-muted-foreground truncate text-xs">
             {primaryArtist}
           </div>
         )}
       </div>
 
       {duration && (
-        <div className="text-foreground/60 shrink-0 text-xs tabular-nums">
+        <div className="text-muted-foreground shrink-0 text-xs tabular-nums">
           {duration}
         </div>
       )}

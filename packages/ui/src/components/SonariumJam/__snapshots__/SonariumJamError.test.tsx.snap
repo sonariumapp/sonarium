@@ -54,7 +54,7 @@ exports[`SonariumJamError > (Snapshot) renders with labels 1`] = `
         Could not connect
       </h3>
       <p
-        class="text-foreground text-sm opacity-60"
+        class="text-muted-foreground text-sm"
       >
         Make sure Nuclear is running
       </p>

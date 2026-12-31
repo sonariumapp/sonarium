@@ -94,6 +94,7 @@ export const RemotePairing: FC<{ onPaired: (token: string) => void }> = ({
         </p>
         <form className="mt-2 flex flex-col gap-2" onSubmit={handleSubmit}>
           <Input
+            label="Pairing code"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}

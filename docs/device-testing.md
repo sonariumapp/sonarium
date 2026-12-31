@@ -2,8 +2,9 @@
 
 release-testing suite for the Android debug build of Sonarium. It drives the
 installed app through `adb` and the debug WebView DevTools protocol, and writes
-a JSON report per device. It is separate from the older
-`scripts/heavy-test.py` navigation/soak harness.
+a JSON report per device. The older `scripts/heavy-test.py` navigation/soak
+harness is also in the repo, but the light/heavy profiles below are the
+current release checks.
 
 ## requirements
 
@@ -82,6 +83,19 @@ adb shell dumpsys webviewupdate | head -12
 
 The raw stock-image failures and full run notes are kept with the maintainer's
 release testing reports.
+
+## 1.0.10 work in progress checks
+
+not run yet for 1.0.10; add these to the device pass before release:
+
+- Android 13+ notification permission row in Downloads, denial-to-settings
+  flow, and local audio permission on Scan
+- MIUI/HyperOS Xiaomi guide row, Autostart/Battery settings shortcuts and
+  offline fallback (full steps in [miui14.md](miui14.md))
+- legacy favorites/playlist/queue migration, automatic snapshot restore after
+  missing/corrupt live data, manual Restore last snapshot, portable zip
+  export/import with secret-shaped settings redacted, and encrypted SNRB1
+  backup restore
 
 ## low-end and older Android checks
 

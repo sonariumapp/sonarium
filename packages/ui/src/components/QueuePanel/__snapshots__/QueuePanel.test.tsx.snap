@@ -57,7 +57,7 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
   >
     <div
       class="scrollbar-hide flex h-full w-full flex-col overflow-auto supports-[font:-apple-system-body]:scroll-smooth"
-      data-test-resize-observer-block-size="480"
+      data-test-resize-observer-block-size="528"
       style="scrollbar-width: none;"
     >
       <div
@@ -65,7 +65,7 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
         style="padding-top: 0px; padding-bottom: 0px;"
       >
         <div
-          style="height: 40px;"
+          style="height: 44px;"
         >
           <div
             aria-describedby="DndDescribedBy-1"
@@ -92,20 +92,22 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
                     data-testid="queue-item"
                   >
                     <div
-                      class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all surface-primary"
+                      class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all md:h-11 md:w-11 surface-primary"
                     />
-                    <div
-                      class="border-border rounded-md border-(length:--border-width) shadow-none group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all surface-primary h-9 w-9 justify-center p-0"
-                      role="button"
+                    <button
+                      aria-current="true"
+                      aria-label="Bohemian Rhapsody"
+                      class="cursor-pointer border-border rounded-md border-(length:--border-width) group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all surface-primary h-10 w-10 justify-center p-0 max-md:h-11 max-md:w-11"
+                      type="button"
                     >
                       <img
-                        alt="Bohemian Rhapsody"
+                        alt=""
                         class="h-full w-full object-cover"
                         decoding="async"
                         loading="lazy"
                         src="https://picsum.photos/seed/1/300"
                       />
-                    </div>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -113,7 +115,7 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
           </div>
         </div>
         <div
-          style="height: 40px;"
+          style="height: 44px;"
         >
           <div
             aria-describedby="DndDescribedBy-1"
@@ -140,20 +142,21 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
                     data-testid="queue-item"
                   >
                     <div
-                      class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all"
+                      class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all md:h-11 md:w-11"
                     />
-                    <div
-                      class="border-border rounded-md border-(length:--border-width) surface-muted shadow-none group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all h-9 w-9 justify-center p-0"
-                      role="button"
+                    <button
+                      aria-label="Stairway to Heaven"
+                      class="cursor-pointer border-border surface-muted rounded-md border-(length:--border-width) group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all h-10 w-10 justify-center p-0 max-md:h-11 max-md:w-11"
+                      type="button"
                     >
                       <img
-                        alt="Stairway to Heaven"
+                        alt=""
                         class="h-full w-full object-cover"
                         decoding="async"
                         loading="lazy"
                         src="https://picsum.photos/seed/2/300"
                       />
-                    </div>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -161,7 +164,7 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
           </div>
         </div>
         <div
-          style="height: 40px;"
+          style="height: 44px;"
         >
           <div
             aria-describedby="DndDescribedBy-1"
@@ -188,14 +191,15 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
                     data-testid="queue-item"
                   >
                     <div
-                      class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all"
+                      class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all md:h-11 md:w-11"
                     />
-                    <div
-                      class="border-border rounded-md border-(length:--border-width) surface-muted shadow-none group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all opacity-70 h-9 w-9 justify-center p-0"
-                      role="button"
+                    <button
+                      aria-label="Hotel California"
+                      class="cursor-pointer border-border surface-muted rounded-md border-(length:--border-width) group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all opacity-70 h-10 w-10 justify-center p-0 max-md:h-11 max-md:w-11"
+                      type="button"
                     >
                       <img
-                        alt="Hotel California"
+                        alt=""
                         class="h-full w-full object-cover"
                         decoding="async"
                         loading="lazy"
@@ -205,7 +209,7 @@ exports[`QueuePanel > (Snapshot) renders collapsed state 1`] = `
                         class="bg-stripes-diagonal absolute inset-x-0 bottom-0 h-1"
                         data-testid="queue-item-loading"
                       />
-                    </div>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -279,36 +283,41 @@ exports[`QueuePanel > (Snapshot) renders default state 1`] = `
                     class="border-border h-full rounded-md border-(length:--border-width) shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all surface-primary w-full p-0"
                     data-is-current="true"
                     data-testid="queue-item"
-                    role="button"
                   >
-                    <div
-                      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-                      data-testid="queue-item-thumbnail"
-                    >
-                      <img
-                        alt="Bohemian Rhapsody"
-                        class="h-full w-full object-cover"
-                        decoding="async"
-                        loading="lazy"
-                        src="https://picsum.photos/seed/1/300"
-                      />
-                    </div>
-                    <div
-                      class="min-w-0 flex-1"
+                    <button
+                      aria-current="true"
+                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+                      type="button"
                     >
                       <div
-                        class="truncate text-sm font-bold"
-                        data-testid="queue-item-title"
+                        class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+                        data-testid="queue-item-thumbnail"
                       >
-                        Bohemian Rhapsody
+                        <img
+                          alt=""
+                          class="h-full w-full object-cover"
+                          decoding="async"
+                          loading="lazy"
+                          src="https://picsum.photos/seed/1/300"
+                        />
                       </div>
                       <div
-                        class="truncate text-xs"
-                        data-testid="queue-item-artist"
+                        class="min-w-0 flex-1"
                       >
-                        Queen
+                        <div
+                          class="line-clamp-2 text-sm leading-tight font-bold break-words"
+                          data-testid="queue-item-title"
+                        >
+                          Bohemian Rhapsody
+                        </div>
+                        <div
+                          class="text-muted-foreground truncate text-xs"
+                          data-testid="queue-item-artist"
+                        >
+                          Queen
+                        </div>
                       </div>
-                    </div>
+                    </button>
                     <div
                       class="relative flex shrink-0 items-center justify-start"
                     >
@@ -380,36 +389,40 @@ exports[`QueuePanel > (Snapshot) renders default state 1`] = `
                     class="border-border h-full rounded-md border-(length:--border-width) surface-muted shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all w-full p-0"
                     data-is-current="false"
                     data-testid="queue-item"
-                    role="button"
                   >
-                    <div
-                      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-                      data-testid="queue-item-thumbnail"
-                    >
-                      <img
-                        alt="Stairway to Heaven"
-                        class="h-full w-full object-cover"
-                        decoding="async"
-                        loading="lazy"
-                        src="https://picsum.photos/seed/2/300"
-                      />
-                    </div>
-                    <div
-                      class="min-w-0 flex-1"
+                    <button
+                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+                      type="button"
                     >
                       <div
-                        class="truncate text-sm font-bold"
-                        data-testid="queue-item-title"
+                        class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+                        data-testid="queue-item-thumbnail"
                       >
-                        Stairway to Heaven
+                        <img
+                          alt=""
+                          class="h-full w-full object-cover"
+                          decoding="async"
+                          loading="lazy"
+                          src="https://picsum.photos/seed/2/300"
+                        />
                       </div>
                       <div
-                        class="truncate text-xs"
-                        data-testid="queue-item-artist"
+                        class="min-w-0 flex-1"
                       >
-                        Led Zeppelin
+                        <div
+                          class="line-clamp-2 text-sm leading-tight font-bold break-words"
+                          data-testid="queue-item-title"
+                        >
+                          Stairway to Heaven
+                        </div>
+                        <div
+                          class="text-muted-foreground truncate text-xs"
+                          data-testid="queue-item-artist"
+                        >
+                          Led Zeppelin
+                        </div>
                       </div>
-                    </div>
+                    </button>
                     <div
                       class="relative flex shrink-0 items-center justify-start"
                     >
@@ -481,36 +494,40 @@ exports[`QueuePanel > (Snapshot) renders default state 1`] = `
                     class="border-border h-full rounded-md border-(length:--border-width) surface-muted shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all opacity-70 w-full p-0"
                     data-is-current="false"
                     data-testid="queue-item"
-                    role="button"
                   >
-                    <div
-                      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-                      data-testid="queue-item-thumbnail"
-                    >
-                      <img
-                        alt="Hotel California"
-                        class="h-full w-full object-cover"
-                        decoding="async"
-                        loading="lazy"
-                        src="https://picsum.photos/seed/3/300"
-                      />
-                    </div>
-                    <div
-                      class="min-w-0 flex-1"
+                    <button
+                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+                      type="button"
                     >
                       <div
-                        class="truncate text-sm font-bold"
-                        data-testid="queue-item-title"
+                        class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+                        data-testid="queue-item-thumbnail"
                       >
-                        Hotel California
+                        <img
+                          alt=""
+                          class="h-full w-full object-cover"
+                          decoding="async"
+                          loading="lazy"
+                          src="https://picsum.photos/seed/3/300"
+                        />
                       </div>
                       <div
-                        class="truncate text-xs"
-                        data-testid="queue-item-artist"
+                        class="min-w-0 flex-1"
                       >
-                        Eagles
+                        <div
+                          class="line-clamp-2 text-sm leading-tight font-bold break-words"
+                          data-testid="queue-item-title"
+                        >
+                          Hotel California
+                        </div>
+                        <div
+                          class="text-muted-foreground truncate text-xs"
+                          data-testid="queue-item-artist"
+                        >
+                          Eagles
+                        </div>
                       </div>
-                    </div>
+                    </button>
                     <div
                       class="relative flex shrink-0 items-center justify-start"
                     >

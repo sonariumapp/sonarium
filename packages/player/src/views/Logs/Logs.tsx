@@ -70,7 +70,9 @@ export const Logs = () => {
           />
           {t('publicLogsLabel')}
         </label>
-        <p className="mt-1 opacity-70">{t('publicLogsDescription')}</p>
+        <p className="text-muted-foreground mt-1">
+          {t('publicLogsDescription')}
+        </p>
         <div className="mt-2 flex gap-2">
           <Button
             size="sm"

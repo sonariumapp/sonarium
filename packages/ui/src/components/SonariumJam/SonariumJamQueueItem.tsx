@@ -9,13 +9,14 @@ import { Button } from '../Button';
 type SonariumJamQueueItemProps = {
   item: QueueItem;
   isCurrent: boolean;
+  removeLabel?: string;
   onRemove?: () => void;
 };
 
 export const SonariumJamQueueItem = forwardRef<
   HTMLDivElement,
   SonariumJamQueueItemProps
->(({ item, isCurrent, onRemove }, ref) => {
+>(({ item, isCurrent, removeLabel = 'Remove from queue', onRemove }, ref) => {
   const thumbnail = pickArtwork(item.track.artwork, 'thumbnail', 48);
   const thumbnailUrl = applyArtworkUrlFilter(thumbnail?.url);
   const primaryArtist = item.track.artists?.[0]?.name;
@@ -51,7 +52,9 @@ export const SonariumJamQueueItem = forwardRef<
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-bold">{item.track.title}</div>
         {primaryArtist && (
-          <div className="truncate text-xs opacity-60">{primaryArtist}</div>
+          <div className="text-muted-foreground truncate text-xs">
+            {primaryArtist}
+          </div>
         )}
       </div>
 
@@ -60,6 +63,7 @@ export const SonariumJamQueueItem = forwardRef<
           data-testid="jam-queue-item-remove-button"
           size="icon-sm"
           variant="noShadow"
+          aria-label={removeLabel}
           onClick={(event) => {
             event.stopPropagation();
             event.preventDefault();

@@ -52,16 +52,16 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
             class="min-w-0 flex-1"
           >
             <h3
-              class="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
+              class="text-foreground line-clamp-2 text-base leading-tight font-bold break-words select-none md:text-lg"
               data-testid="plugin-name"
             >
               Disabled Plugin
             </h3>
             <div
-              class="mt-0.5 flex min-w-0 items-center gap-2"
+              class="mt-0.5 flex min-w-0 flex-wrap items-center gap-2"
             >
               <span
-                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 text-xs select-none"
               >
                 <span
                   class="shrink-0"
@@ -76,10 +76,10 @@ exports[`PluginItem > (Snapshot) renders disabled state 1`] = `
                 </span>
               </span>
               <span
-                class="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 font-mono text-xs leading-none font-bold tracking-wide uppercase select-none sm:text-[10px]"
+                class="border-border bg-background text-foreground inline-flex shrink-0 items-center rounded-sm border-(length:--border-width) px-1.5 py-0.5 text-[11px] leading-none font-bold select-none"
                 data-testid="plugin-disabled-badge"
               >
-                OFF
+                Off
               </span>
             </div>
           </div>
@@ -119,16 +119,16 @@ exports[`PluginItem > (Snapshot) renders rightAccessory content 1`] = `
             class="min-w-0 flex-1"
           >
             <h3
-              class="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
+              class="text-foreground line-clamp-2 text-base leading-tight font-bold break-words select-none md:text-lg"
               data-testid="plugin-name"
             >
               Accessory Plugin
             </h3>
             <div
-              class="mt-0.5 flex min-w-0 items-center gap-2"
+              class="mt-0.5 flex min-w-0 flex-wrap items-center gap-2"
             >
               <span
-                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 text-xs select-none"
               >
                 <span
                   class="shrink-0"
@@ -219,16 +219,16 @@ exports[`PluginItem > (Snapshot) renders with all props 1`] = `
             class="min-w-0 flex-1"
           >
             <h3
-              class="text-foreground truncate text-base leading-tight font-bold select-none md:text-lg"
+              class="text-foreground line-clamp-2 text-base leading-tight font-bold break-words select-none md:text-lg"
               data-testid="plugin-name"
             >
               YouTube Music
             </h3>
             <div
-              class="mt-0.5 flex min-w-0 items-center gap-2"
+              class="mt-0.5 flex min-w-0 flex-wrap items-center gap-2"
             >
               <span
-                class="text-muted-foreground flex min-w-0 items-center gap-1 font-mono text-xs opacity-60 select-none sm:text-[11px]"
+                class="text-muted-foreground flex min-w-0 items-center gap-1 text-xs select-none"
               >
                 <span
                   class="shrink-0"

@@ -6,20 +6,21 @@ exports[`QueueItem > (Snapshot) renders collapsed state 1`] = `
   data-testid="queue-item"
 >
   <div
-    class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all"
+    class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all md:h-11 md:w-11"
   />
-  <div
-    class="border-border rounded-md border-(length:--border-width) surface-muted shadow-none group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all h-9 w-9 justify-center p-0"
-    role="button"
+  <button
+    aria-label="Bohemian Rhapsody"
+    class="cursor-pointer border-border surface-muted rounded-md border-(length:--border-width) group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all h-10 w-10 justify-center p-0 max-md:h-11 max-md:w-11"
+    type="button"
   >
     <img
-      alt="Bohemian Rhapsody"
+      alt=""
       class="h-full w-full object-cover"
       decoding="async"
       loading="lazy"
       src="https://picsum.photos/seed/queen/300"
     />
-  </div>
+  </button>
 </div>
 `;
 
@@ -29,13 +30,13 @@ exports[`QueueItem > (Snapshot) renders collapsed state without onSelect 1`] = `
   data-testid="queue-item"
 >
   <div
-    class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all"
+    class="pointer-events-none absolute -start-0.5 -top-0.5 h-10 w-10 rounded-md transition-all md:h-11 md:w-11"
   />
   <div
-    class="border-border rounded-md border-(length:--border-width) surface-muted shadow-none group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all h-9 w-9 justify-center p-0"
+    class="border-border surface-muted rounded-md border-(length:--border-width) group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all h-10 w-10 justify-center p-0 max-md:h-11 max-md:w-11"
   >
     <img
-      alt="Bohemian Rhapsody"
+      alt=""
       class="h-full w-full object-cover"
       decoding="async"
       loading="lazy"
@@ -50,36 +51,41 @@ exports[`QueueItem > (Snapshot) renders current state 1`] = `
   class="border-border h-full rounded-md border-(length:--border-width) shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all surface-primary w-full p-0"
   data-is-current="true"
   data-testid="queue-item"
-  role="button"
 >
-  <div
-    class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-    data-testid="queue-item-thumbnail"
-  >
-    <img
-      alt="Bohemian Rhapsody"
-      class="h-full w-full object-cover"
-      decoding="async"
-      loading="lazy"
-      src="https://picsum.photos/seed/queen/300"
-    />
-  </div>
-  <div
-    class="min-w-0 flex-1"
+  <button
+    aria-current="true"
+    class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+    type="button"
   >
     <div
-      class="truncate text-sm font-bold"
-      data-testid="queue-item-title"
+      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+      data-testid="queue-item-thumbnail"
     >
-      Bohemian Rhapsody
+      <img
+        alt=""
+        class="h-full w-full object-cover"
+        decoding="async"
+        loading="lazy"
+        src="https://picsum.photos/seed/queen/300"
+      />
     </div>
     <div
-      class="truncate text-xs"
-      data-testid="queue-item-artist"
+      class="min-w-0 flex-1"
     >
-      Queen
+      <div
+        class="line-clamp-2 text-sm leading-tight font-bold break-words"
+        data-testid="queue-item-title"
+      >
+        Bohemian Rhapsody
+      </div>
+      <div
+        class="text-muted-foreground truncate text-xs"
+        data-testid="queue-item-artist"
+      >
+        Queen
+      </div>
     </div>
-  </div>
+  </button>
   <div
     class="relative flex shrink-0 items-center justify-start"
   >
@@ -126,36 +132,40 @@ exports[`QueueItem > (Snapshot) renders default state 1`] = `
   class="border-border h-full rounded-md border-(length:--border-width) surface-muted shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all w-full p-0"
   data-is-current="false"
   data-testid="queue-item"
-  role="button"
 >
-  <div
-    class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-    data-testid="queue-item-thumbnail"
-  >
-    <img
-      alt="Bohemian Rhapsody"
-      class="h-full w-full object-cover"
-      decoding="async"
-      loading="lazy"
-      src="https://picsum.photos/seed/queen/300"
-    />
-  </div>
-  <div
-    class="min-w-0 flex-1"
+  <button
+    class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+    type="button"
   >
     <div
-      class="truncate text-sm font-bold"
-      data-testid="queue-item-title"
+      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+      data-testid="queue-item-thumbnail"
     >
-      Bohemian Rhapsody
+      <img
+        alt=""
+        class="h-full w-full object-cover"
+        decoding="async"
+        loading="lazy"
+        src="https://picsum.photos/seed/queen/300"
+      />
     </div>
     <div
-      class="truncate text-xs"
-      data-testid="queue-item-artist"
+      class="min-w-0 flex-1"
     >
-      Queen
+      <div
+        class="line-clamp-2 text-sm leading-tight font-bold break-words"
+        data-testid="queue-item-title"
+      >
+        Bohemian Rhapsody
+      </div>
+      <div
+        class="text-muted-foreground truncate text-xs"
+        data-testid="queue-item-artist"
+      >
+        Queen
+      </div>
     </div>
-  </div>
+  </button>
   <div
     class="relative flex shrink-0 items-center justify-start"
   >
@@ -202,80 +212,84 @@ exports[`QueueItem > (Snapshot) renders error state 1`] = `
   class="border-border h-full rounded-md border-(length:--border-width) surface-muted shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all w-full p-0"
   data-is-current="false"
   data-testid="queue-item"
-  role="button"
 >
-  <div
-    class="surface-accent-red absolute start-0 end-0 top-0 bottom-0 w-2 border-0"
-  />
-  <div
-    class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-    data-testid="queue-item-thumbnail"
+  <button
+    class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+    type="button"
   >
-    <img
-      alt="Bohemian Rhapsody"
-      class="h-full w-full object-cover"
-      decoding="async"
-      loading="lazy"
-      src="https://picsum.photos/seed/queen/300"
+    <div
+      class="surface-accent-red pointer-events-none absolute start-0 end-0 top-0 bottom-0 w-2 border-0"
     />
-  </div>
-  <div
-    class="min-w-0 flex-1"
-  >
     <div
-      class="truncate text-sm font-bold"
-      data-testid="queue-item-title"
+      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+      data-testid="queue-item-thumbnail"
     >
-      Bohemian Rhapsody
+      <img
+        alt=""
+        class="h-full w-full object-cover"
+        decoding="async"
+        loading="lazy"
+        src="https://picsum.photos/seed/queen/300"
+      />
     </div>
     <div
-      class="truncate text-xs"
-      data-testid="queue-item-artist"
+      class="min-w-0 flex-1"
     >
-      Queen
-    </div>
-    <div
-      class="surface-accent-red border-border mt-1 inline-flex max-w-full items-center gap-1 rounded-sm border px-1 py-0.5 text-xs"
-      data-testid="queue-item-error"
-    >
-      <svg
-        aria-hidden="true"
-        class="lucide lucide-circle-alert"
-        fill="none"
-        height="12"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-        width="12"
-        xmlns="http://www.w3.org/2000/svg"
+      <div
+        class="line-clamp-2 text-sm leading-tight font-bold break-words"
+        data-testid="queue-item-title"
       >
-        <circle
-          cx="12"
-          cy="12"
-          r="10"
-        />
-        <line
-          x1="12"
-          x2="12"
-          y1="8"
-          y2="12"
-        />
-        <line
-          x1="12"
-          x2="12.01"
-          y1="16"
-          y2="16"
-        />
-      </svg>
-      <span
-        class="truncate"
+        Bohemian Rhapsody
+      </div>
+      <div
+        class="text-muted-foreground truncate text-xs"
+        data-testid="queue-item-artist"
       >
-        Playback error
-      </span>
+        Queen
+      </div>
+      <div
+        class="surface-accent-red border-border mt-1 inline-flex max-w-full items-center gap-1 rounded-sm border px-1 py-0.5 text-xs"
+        data-testid="queue-item-error"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-circle-alert"
+          fill="none"
+          height="12"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="12"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <circle
+            cx="12"
+            cy="12"
+            r="10"
+          />
+          <line
+            x1="12"
+            x2="12"
+            y1="8"
+            y2="12"
+          />
+          <line
+            x1="12"
+            x2="12.01"
+            y1="16"
+            y2="16"
+          />
+        </svg>
+        <span
+          class="truncate"
+        >
+          Playback error
+        </span>
+      </div>
     </div>
-  </div>
+  </button>
   <div
     class="relative flex shrink-0 items-center justify-start"
   >
@@ -322,36 +336,40 @@ exports[`QueueItem > (Snapshot) renders loading state 1`] = `
   class="border-border h-full rounded-md border-(length:--border-width) surface-muted shadow-none group group relative flex items-center gap-2 overflow-hidden ring-offset-white transition-all opacity-70 w-full p-0"
   data-is-current="false"
   data-testid="queue-item"
-  role="button"
 >
-  <div
-    class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-    data-testid="queue-item-thumbnail"
-  >
-    <img
-      alt="Bohemian Rhapsody"
-      class="h-full w-full object-cover"
-      decoding="async"
-      loading="lazy"
-      src="https://picsum.photos/seed/queen/300"
-    />
-  </div>
-  <div
-    class="min-w-0 flex-1"
+  <button
+    class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+    type="button"
   >
     <div
-      class="truncate text-sm font-bold"
-      data-testid="queue-item-title"
+      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+      data-testid="queue-item-thumbnail"
     >
-      Bohemian Rhapsody
+      <img
+        alt=""
+        class="h-full w-full object-cover"
+        decoding="async"
+        loading="lazy"
+        src="https://picsum.photos/seed/queen/300"
+      />
     </div>
     <div
-      class="truncate text-xs"
-      data-testid="queue-item-artist"
+      class="min-w-0 flex-1"
     >
-      Queen
+      <div
+        class="line-clamp-2 text-sm leading-tight font-bold break-words"
+        data-testid="queue-item-title"
+      >
+        Bohemian Rhapsody
+      </div>
+      <div
+        class="text-muted-foreground truncate text-xs"
+        data-testid="queue-item-artist"
+      >
+        Queen
+      </div>
     </div>
-  </div>
+  </button>
   <div
     class="relative flex shrink-0 items-center justify-start"
   >
@@ -404,31 +422,35 @@ exports[`QueueItem > renders without callbacks 1`] = `
   data-testid="queue-item"
 >
   <div
-    class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
-    data-testid="queue-item-thumbnail"
-  >
-    <img
-      alt="Bohemian Rhapsody"
-      class="h-full w-full object-cover"
-      decoding="async"
-      loading="lazy"
-      src="https://picsum.photos/seed/queen/300"
-    />
-  </div>
-  <div
-    class="min-w-0 flex-1"
+    class="flex min-w-0 flex-1 items-center gap-2"
   >
     <div
-      class="truncate text-sm font-bold"
-      data-testid="queue-item-title"
+      class="bg-background flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm"
+      data-testid="queue-item-thumbnail"
     >
-      Bohemian Rhapsody
+      <img
+        alt=""
+        class="h-full w-full object-cover"
+        decoding="async"
+        loading="lazy"
+        src="https://picsum.photos/seed/queen/300"
+      />
     </div>
     <div
-      class="truncate text-xs"
-      data-testid="queue-item-artist"
+      class="min-w-0 flex-1"
     >
-      Queen
+      <div
+        class="line-clamp-2 text-sm leading-tight font-bold break-words"
+        data-testid="queue-item-title"
+      >
+        Bohemian Rhapsody
+      </div>
+      <div
+        class="text-muted-foreground truncate text-xs"
+        data-testid="queue-item-artist"
+      >
+        Queen
+      </div>
     </div>
   </div>
   <div

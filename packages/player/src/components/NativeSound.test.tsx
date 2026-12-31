@@ -9,8 +9,9 @@ import {
 } from '../services/diagnostics';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import { restoreNativePlaybackState } from '../services/nativePlaybackRestore';
+import { STRICT_OFFLINE_SETTING_ID } from '../services/privacyGuard';
 import { useQueueStore } from '../stores/queue/queueStore';
-import { useSettingsStore } from '../stores/settingsStore';
+import { setSetting, useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
 import { createQueueItem } from '../test/fixtures/queue';
 import { NativeSound } from './NativeSound';
@@ -133,9 +134,10 @@ describe('NativeSound', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     delete window.SonariumAndroid;
     resetDiagnosticsForTesting();
+    await setSetting(STRICT_OFFLINE_SETTING_ID, false);
   });
 
   it('rebuilds the native queue window when shuffle or repeat changes', () => {
@@ -174,6 +176,21 @@ describe('NativeSound', () => {
 
     expect(useSoundStore.getState().status).toBe('paused');
     expect(bridge.playbackPause).not.toHaveBeenCalled();
+  });
+
+  it('refuses to hand remote source urls to native playback in strict offline mode', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    const onError = vi.fn();
+    useSoundStore.setState({
+      src: { url: 'https://cdn.example/track.mp3', protocol: 'https' },
+    });
+
+    render(<Harness onError={onError} />);
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(bridge.playbackSetQueue).not.toHaveBeenCalled();
+    expect(bridge.playbackSetSource).not.toHaveBeenCalled();
+    expect(bridge.playbackClearQueue).toHaveBeenCalled();
   });
 
   it('mirrors user pause and play actions to the native service', () => {

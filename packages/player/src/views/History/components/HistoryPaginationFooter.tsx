@@ -38,6 +38,7 @@ export const HistoryPaginationFooter: FC<HistoryPaginationFooterProps> = ({
       <div className="flex justify-end pe-1">
         <div data-testid="history-page-size" className="w-24">
           <Select
+            ariaLabel="Items per page"
             options={sizes.map((size) => ({
               id: String(size),
               label: String(size),

@@ -35,6 +35,7 @@ export const ImportFromUrlDialog: FC = () => {
         <Dialog.Title>{t('importUrlTitle')}</Dialog.Title>
         <div className="mt-4">
           <Input
+            label={t('importUrl')}
             placeholder={t('importUrlPlaceholder')}
             value={url}
             onChange={(event) => setUrl(event.target.value)}

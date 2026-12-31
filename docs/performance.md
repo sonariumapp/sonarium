@@ -110,9 +110,12 @@ release APK size:
 | --- | --- | --- |
 | 1.0.5 | 95,948,314 | published GitHub release asset metadata (`sonarium-1.0.5.apk`, sha256 `ef69fcdd763bcd003c2c94377d63c4b43b77b731c9e10c93ba0624c87aa06b11`) |
 | 1.0.6 | 95,814,066 | published GitHub release asset metadata (`sonarium-1.0.6.apk`, sha256 `4ef96ef5e64983768d2bf8b81a77d3eb4d4cb6805a93caa4a90fa1d1f5923aba`) |
+| 1.0.8 | 95,958,338 | published GitHub release asset metadata (`sonarium-1.0.8.apk`, sha256 `2b1d67127f2b49b8094f8a091340a0f2b21fdc04e393ec7add009d69c9a4daee`) |
+| 1.0.9 | 93,345,126 | published GitHub release asset metadata (`sonarium-1.0.9.apk`, sha256 `0e162b97d6446bd35679547b2bbfd75211f26232a26d4395a22dbdc1501106f5`) |
 
-startup/PSS on hardware for 1.0.5/1.0.6 release builds: not measured yet. the
-recorded debug numbers are:
+startup/PSS on hardware for release builds: not measured yet. debug numbers are
+labelled below; release builds should be measured again before publishing
+numbers. the recorded debug numbers are:
 
 - 1.0.0-beta.6 debug on the Nord: cold start 749 ms, app process PSS about
   237 MB, WebView sandbox PSS 261-295 MB (`docs/resource-measurements.md`).
@@ -122,6 +125,11 @@ recorded debug numbers are:
   56 ms, content-ready median 2804 ms, idle PSS median 232,008 KiB
   (227,272-232,516). report:
   `/tmp/opencode/sonarium-perf/3b9e5721-nord-after-1.0.6.json`.
+- 1.0.9 debug build on the Nord (3 rounds, 1.0.8 baseline vs 1.0.9 final,
+  recorded in the 1.0.9 release report): cold start 722 -> 730 ms (+1.1%),
+  warm 72 -> 80 ms (+2.6%), content-ready 2915 -> 2837 ms (-3.3%), idle PSS
+  232,838 -> 241,303 kB (+3.6%). debug numbers only; release measurements
+  were not run.
 - S26 numbers are not measured yet.
 
 do not treat debug numbers as release benchmarks.
@@ -175,9 +183,10 @@ numbers):
   artwork is downscaled to 192 px on low-RAM (512 px otherwise), and
   `SonariumApplication` releases caches on `onTrimMemory` and `onLowMemory`
 - the JS bridge does not yet expose `getDeviceCapabilities` (SDK, total RAM,
-  cores, 32-bit ABI, WebView major); wire `DeviceTierPolicy.detect` into a
-  bridge method returning that JSON when main-activity work allows. until then
-  the frontend uses the user agent, navigator hints and `isLowRamDevice`
+  cores, 32-bit ABI, WebView major); `deviceTier.ts` already parses that JSON
+  when present. wire `DeviceTierPolicy.detect` into a bridge method returning
+  it when main-activity work allows. until then the frontend uses the user
+  agent, navigator hints and `isLowRamDevice`
 
 ## release APK size and trimming checks
 
@@ -200,7 +209,7 @@ run it locally:
 
 ```sh
 node scripts/check-apk.mjs \
-  path/to/Sonarium-1.0.6-universalGithub-release.apk \
+  path/to/Sonarium-1.0.9-universalGithub-release.apk \
   --report /tmp/opencode/apk-report.json
 ```
 
@@ -224,8 +233,8 @@ node scripts/check-apk.mjs \
 - hard cap: 100 MiB (`104,857,600` bytes)
 - growth warning: more than 2 MiB over the last recorded release baseline
 - growth failure: more than 6 MiB over the last recorded release baseline
-- current baseline: 1.0.6 at 95,814,066 bytes (1.0.5 at 95,948,314 bytes is
-  kept as history)
+- current baseline: 1.0.9 at 93,345,126 bytes (previous releases are kept as
+  history in `scripts/apk-budget.json`)
 
 after a release is published and verified, append its exact APK size and
 sha256 as a new entry at the end of `releases` in

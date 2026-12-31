@@ -16,6 +16,7 @@ type SliderProps = {
   disabled?: boolean;
   className?: string;
   label?: string;
+  ariaLabel?: string;
   description?: string;
   showValue?: boolean;
   showFooter?: boolean;
@@ -30,6 +31,7 @@ const DEFAULT_STEP = 1;
 const SliderRoot: FC<
   PropsWithChildren<Omit<SliderProps, 'label' | 'showValue' | 'showFooter'>>
 > = ({
+  ariaLabel,
   value: valueProp,
   defaultValue,
   min = DEFAULT_MIN,
@@ -105,6 +107,7 @@ const SliderRoot: FC<
       value={{
         inputId,
         labelId,
+        ariaLabel,
         min,
         max,
         step,
@@ -132,16 +135,16 @@ export const SliderHeader: FC<{ label?: string; showValue?: boolean }> = ({
 }) => {
   const { inputId, labelId, unit, value } = useSliderContext();
   return (
-    <div className="flex w-full items-center justify-between text-sm">
+    <div className="flex w-full items-center justify-between gap-2 text-sm">
       <label
         id={labelId}
-        className="text-foreground font-semibold"
+        className="text-foreground min-w-0 font-semibold break-words"
         htmlFor={inputId}
       >
         {label}
       </label>
       {showValue && (
-        <span className="text-foreground/60">
+        <span className="text-muted-foreground shrink-0">
           {value}
           {unit ? ` ${unit}` : ''}
         </span>
@@ -172,6 +175,7 @@ export const SliderRangeInput: FC = () => {
   const {
     inputId,
     labelId,
+    ariaLabel,
     min,
     max,
     step,
@@ -192,21 +196,24 @@ export const SliderRangeInput: FC = () => {
       onChange={(e) => emit(Number(e.target.value))}
       onKeyDown={onKeyDown}
       disabled={disabled}
-      aria-labelledby={labelId}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : labelId}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={value}
       aria-valuetext={unit ? `${value} ${unit}` : String(value)}
       className={cn(
-        'absolute inset-0 z-[1] h-6 w-full appearance-none opacity-0',
-        'cursor-pointer',
+        'absolute inset-0 z-[1] h-full w-full appearance-none opacity-0',
+        'cursor-pointer disabled:cursor-not-allowed',
       )}
     />
   );
 };
 
 export const SliderSurface: FC<PropsWithChildren> = ({ children }) => (
-  <div className="relative h-6 w-full overscroll-contain">{children}</div>
+  <div className="relative h-6 w-full overscroll-contain max-md:h-11">
+    {children}
+  </div>
 );
 
 export const SliderFooter: FC<{
@@ -215,9 +222,13 @@ export const SliderFooter: FC<{
 }> = ({ startLabel, endLabel }) => {
   const { min, max, unit } = useSliderContext();
   return (
-    <div className="text-foreground/60 flex w-full justify-between text-xs">
-      <span>{startLabel ?? `${min}${unit ? ` ${unit}` : ''}`}</span>
-      <span>{endLabel ?? `${max}${unit ? ` ${unit}` : ''}`}</span>
+    <div className="text-muted-foreground flex w-full flex-wrap justify-between gap-x-3 text-xs">
+      <span className="min-w-0 break-words">
+        {startLabel ?? `${min}${unit ? ` ${unit}` : ''}`}
+      </span>
+      <span className="min-w-0 break-words">
+        {endLabel ?? `${max}${unit ? ` ${unit}` : ''}`}
+      </span>
     </div>
   );
 };
@@ -232,6 +243,7 @@ type SliderComponent = FC<PropsWithChildren<SliderProps>> & {
 
 const SliderImpl: FC<PropsWithChildren<SliderProps>> = ({
   label,
+  ariaLabel,
   description,
   showValue = true,
   showFooter = true,
@@ -243,7 +255,7 @@ const SliderImpl: FC<PropsWithChildren<SliderProps>> = ({
 }) => {
   const hasCustomChildren = !!children;
   return (
-    <SliderRoot className={className} {...rest}>
+    <SliderRoot className={className} ariaLabel={ariaLabel} {...rest}>
       {hasCustomChildren ? (
         children
       ) : (
@@ -252,7 +264,7 @@ const SliderImpl: FC<PropsWithChildren<SliderProps>> = ({
             <SliderHeader label={label} showValue={showValue} />
           )}
           {description && (
-            <p className="text-foreground/60 text-xs">{description}</p>
+            <p className="text-muted-foreground text-xs">{description}</p>
           )}
           <SliderSurface>
             <SliderTrack />

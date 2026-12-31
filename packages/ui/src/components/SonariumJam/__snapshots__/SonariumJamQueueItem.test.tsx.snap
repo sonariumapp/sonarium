@@ -27,7 +27,7 @@ exports[`SonariumJamQueueItem > (Snapshot) renders a current item with cover art
         Placeholder Song
       </div>
       <div
-        class="truncate text-xs opacity-60"
+        class="text-muted-foreground truncate text-xs"
       >
         Test Artist
       </div>
@@ -93,7 +93,7 @@ exports[`SonariumJamQueueItem > (Snapshot) renders a non-current item without ar
         Placeholder Song
       </div>
       <div
-        class="truncate text-xs opacity-60"
+        class="text-muted-foreground truncate text-xs"
       >
         Test Artist
       </div>
@@ -129,12 +129,13 @@ exports[`SonariumJamQueueItem > (Snapshot) renders a remove button 1`] = `
         Placeholder Song
       </div>
       <div
-        class="truncate text-xs opacity-60"
+        class="text-muted-foreground truncate text-xs"
       >
         Test Artist
       </div>
     </div>
     <button
+      aria-label="Remove from queue"
       class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border border-(length:--border-width) size-8 justify-center max-md:size-11 shrink-0"
       data-headlessui-state=""
       data-testid="jam-queue-item-remove-button"

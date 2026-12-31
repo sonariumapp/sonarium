@@ -41,19 +41,19 @@ export const PrivacyDashboard = () => {
           />
           <span className="font-semibold">{t('privacy.dashboard.title')}</span>
         </div>
-        <span className="text-foreground/60 text-xs">
+        <span className="text-muted-foreground text-xs">
           {strictOffline
             ? t('privacy.dashboard.strictOfflineOn')
             : t('privacy.dashboard.strictOfflineOff')}
         </span>
       </div>
 
-      <p className="text-foreground/60 mt-1 text-xs">
+      <p className="text-muted-foreground mt-1 text-xs">
         {t('privacy.dashboard.localOnly')}
       </p>
 
       {hosts.length === 0 ? (
-        <p className="text-foreground/60 mt-3 text-xs">
+        <p className="text-muted-foreground mt-3 text-xs">
           {t('privacy.dashboard.empty')}
         </p>
       ) : (
@@ -66,7 +66,7 @@ export const PrivacyDashboard = () => {
               <span className="font-mono text-xs break-all">
                 {summary.host}
               </span>
-              <span className="text-foreground/60 flex gap-2 text-xs">
+              <span className="text-muted-foreground flex gap-2 text-xs">
                 <span>
                   {t('privacy.dashboard.requestCount', {
                     count: summary.count,
@@ -86,7 +86,7 @@ export const PrivacyDashboard = () => {
       )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-foreground/60 text-xs">
+        <span className="text-muted-foreground text-xs">
           {t('privacy.dashboard.requestCount', { count: entries.length })}
           {blockedCount > 0
             ? ` · ${t('privacy.dashboard.blockedCount', { count: blockedCount })}`

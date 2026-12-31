@@ -55,7 +55,7 @@ export const QueueItemPopover: FC<QueueItemPopoverProps> = ({
         {candidates.length === 0 ? (
           <div
             data-testid="queue-item-popover-empty"
-            className="text-foreground/50 px-3 py-3 text-center text-xs"
+            className="text-muted-foreground px-3 py-3 text-center text-xs"
           >
             {labels?.noCandidates}
           </div>

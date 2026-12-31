@@ -48,6 +48,18 @@ describe('httpHost', () => {
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
+  it('fails closed in strict offline mode even when a response is cached', async () => {
+    invoke.mockResolvedValue({ status: 200, headers: {}, body: '{}' });
+    const url = 'https://apiv2.monochrome.st/default/search?q=cached';
+    await httpHost.fetch(url);
+
+    await setStrictOffline(true);
+    await expect(httpHost.fetch(url)).rejects.toBeInstanceOf(
+      StrictOfflineError,
+    );
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
   it('coalesces concurrent identical metadata GET requests', async () => {
     let resolveInvoke: ((value: unknown) => void) | undefined;
     invoke.mockImplementation(

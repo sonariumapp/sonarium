@@ -14,6 +14,7 @@ import { SonariumJamQueueItem } from './SonariumJamQueueItem';
 
 export type SonariumJamQueueLabels = SonariumJamEmptyQueueLabels & {
   upNext: string;
+  remove?: string;
 };
 
 export type SonariumJamQueueProps = {
@@ -75,6 +76,7 @@ export const SonariumJamQueue: FC<SonariumJamQueueProps> = ({
               ref={isCurrent ? currentRef : undefined}
               item={item}
               isCurrent={isCurrent}
+              removeLabel={labels.remove}
               onRemove={onRemove ? () => onRemove(item.id) : undefined}
             />
           );

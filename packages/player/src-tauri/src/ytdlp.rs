@@ -147,6 +147,17 @@ fn extract_video_id(input: &str) -> String {
     trimmed.to_string()
 }
 
+fn log_target(url: &str) -> String {
+    reqwest::Url::parse(url)
+        .ok()
+        .and_then(|parsed| {
+            parsed
+                .host_str()
+                .map(|host| format!("{}://{}", parsed.scheme(), host))
+        })
+        .unwrap_or_else(|| "<invalid url>".to_string())
+}
+
 fn normalize_stream_url(input: &str) -> String {
     let trimmed = input.trim();
     if let Some(id) = trimmed.strip_prefix("yt:") {
@@ -248,12 +259,12 @@ async fn innertube_search(query: &str, limit: u32) -> Result<Vec<YtdlpSearchResu
         .json(&body)
         .send()
         .await
-        .map_err(|e| format!("InnerTube search failed: {e}"))?;
+        .map_err(|e| format!("InnerTube search failed: {}", e.without_url()))?;
 
     let json: serde_json::Value = resp
         .json()
         .await
-        .map_err(|e| format!("InnerTube search JSON error: {e}"))?;
+        .map_err(|e| format!("InnerTube search JSON error: {}", e.without_url()))?;
 
     let mut renderers = Vec::new();
     collect_renderers(&json, "videoRenderer", &mut renderers);
@@ -472,6 +483,11 @@ fn is_accepted_stream_status(status: reqwest::StatusCode) -> bool {
 // offset is past EOF, not that the URL is capped.
 const STREAM_PROBE_RANGE: &str = "bytes=1048576-1048577";
 
+fn validate_probe_url(parsed: &reqwest::Url) -> Result<(), String> {
+    crate::offline::check_url(parsed)?;
+    crate::net::validate_http_url(parsed, false)
+}
+
 // The stream proxy replays the URL with the client-specific User-Agent, so the
 // only useful check is one that uses the same UA. A 401/403/3xx here means the
 // URL is already dead for playback and the caller should move on to the next
@@ -481,7 +497,7 @@ async fn is_playable_stream_url(url: &str) -> bool {
         Ok(parsed) => parsed,
         Err(_) => return false,
     };
-    if crate::net::validate_http_url(&parsed, false).is_err() {
+    if validate_probe_url(&parsed).is_err() {
         debug!("[yt-dlp] Refusing private or unsafe stream URL");
         return false;
     }
@@ -757,12 +773,12 @@ async fn innertube_get_playlist(url: &str) -> Result<YtdlpPlaylistInfo, String> 
         .json(&body)
         .send()
         .await
-        .map_err(|e| format!("InnerTube playlist request failed: {e}"))?;
+        .map_err(|e| format!("InnerTube playlist request failed: {}", e.without_url()))?;
 
     let json: serde_json::Value = resp
         .json()
         .await
-        .map_err(|e| format!("InnerTube playlist JSON error: {e}"))?;
+        .map_err(|e| format!("InnerTube playlist JSON error: {}", e.without_url()))?;
 
     let title = json
         .pointer("/metadata/playlistMetadataRenderer/title")
@@ -857,7 +873,7 @@ pub async fn ytdlp_get_stream(
         (None, None) => return Err("Either url or video_id must be provided".to_string()),
     };
 
-    debug!("[yt-dlp] Getting stream for: {}", resolved_url);
+    debug!("[yt-dlp] Getting stream for: {}", log_target(&resolved_url));
     crate::offline::check_network()?;
     innertube_get_stream(&resolved_url).await
 }
@@ -866,7 +882,7 @@ pub async fn ytdlp_get_stream(
 #[specta::specta]
 pub async fn ytdlp_get_playlist(url: String) -> Result<YtdlpPlaylistInfo, String> {
     crate::offline::check_network()?;
-    debug!("[yt-dlp] Getting playlist: {}", url);
+    debug!("[yt-dlp] Getting playlist: {}", log_target(&url));
     innertube_get_playlist(&url).await
 }
 
@@ -1191,6 +1207,35 @@ mod tests {
 
     mod stream_probe_tests {
         use super::*;
+
+        #[test]
+        fn logs_only_the_provider_origin() {
+            assert_eq!(
+                log_target(
+                    "https://rr1---sn.googlevideo.com/videoplayback?expire=1&sig=secret&ip=1.2.3.4"
+                ),
+                "https://rr1---sn.googlevideo.com"
+            );
+            assert_eq!(
+                log_target("https://user:pass@cdn.example/a:secret.mp3"),
+                "https://cdn.example"
+            );
+            assert_eq!(log_target("not a url"), "<invalid url>");
+        }
+
+        #[test]
+        fn blocks_remote_probe_urls_in_strict_offline_mode() {
+            let _guard = crate::offline::OFFLINE_TEST_LOCK.lock().unwrap();
+            crate::offline::set_strict_offline_enabled(true);
+            let public =
+                reqwest::Url::parse("https://rr1---sn.googlevideo.com/videoplayback").unwrap();
+            let error = validate_probe_url(&public).unwrap_err();
+            assert!(error.contains("strict offline mode"), "{error}");
+            crate::offline::set_strict_offline_enabled(false);
+
+            let loopback = reqwest::Url::parse("http://127.0.0.1:9100/stream/x").unwrap();
+            assert!(validate_probe_url(&loopback).is_err());
+        }
 
         #[test]
         fn accepts_ok_and_partial_content() {

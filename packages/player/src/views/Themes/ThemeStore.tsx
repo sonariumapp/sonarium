@@ -26,7 +26,7 @@ export const ThemeStore: FC = () => {
     return (
       <p
         data-testid="theme-store-error"
-        className="text-foreground/60 p-4 text-sm"
+        className="text-muted-foreground p-4 text-sm"
       >
         {t('store.loadError')}
       </p>
@@ -36,6 +36,7 @@ export const ThemeStore: FC = () => {
   return (
     <div data-testid="theme-store" className="flex flex-col gap-4 p-1">
       <Input
+        aria-label={t('store.searchPlaceholder')}
         placeholder={t('store.searchPlaceholder')}
         value={search}
         onChange={(event) => setSearch(event.target.value)}

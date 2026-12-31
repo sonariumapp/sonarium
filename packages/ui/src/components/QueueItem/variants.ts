@@ -15,7 +15,7 @@ export const queueItemVariants = cva(
         false: '',
       },
       isCollapsed: {
-        true: 'h-9 w-9 justify-center p-0',
+        true: 'h-10 w-10 justify-center p-0 max-md:h-11 max-md:w-11',
         false: 'w-full p-0',
       },
     },

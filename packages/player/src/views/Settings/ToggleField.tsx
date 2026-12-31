@@ -21,7 +21,7 @@ export const ToggleField: FC<Props> = ({
       <span className="text-foreground text-sm font-semibold">{label}</span>
     </div>
     {description && (
-      <p className="text-foreground/60 text-sm select-none">{description}</p>
+      <p className="text-muted-foreground text-sm select-none">{description}</p>
     )}
   </div>
 );

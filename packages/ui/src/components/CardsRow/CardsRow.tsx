@@ -21,6 +21,9 @@ export type CardsRowItem = {
 export type CardsRowLabels = {
   filterPlaceholder: string;
   nothingFound: string;
+  clearFilter?: string;
+  scrollLeft?: string;
+  scrollRight?: string;
 };
 
 export type CardsRowProps = {
@@ -68,13 +71,15 @@ const CardsRowBase: FC<CardsRowProps> = ({
             size="sm"
             tone="secondary"
             placeholder={labels.filterPlaceholder}
+            aria-label={labels.filterPlaceholder}
             value={filterText}
             onChange={(event) => setFilterText(event.target.value)}
             endAddon={
               <button
                 data-testid="cards-row-clear-filter"
                 type="button"
-                className="cursor-pointer"
+                aria-label={labels.clearFilter ?? 'Clear filter'}
+                className="flex h-full w-8 cursor-pointer items-center justify-center max-md:w-11"
                 onClick={clearFilter}
               >
                 <Filter size={14} />
@@ -87,6 +92,7 @@ const CardsRowBase: FC<CardsRowProps> = ({
               size="icon"
               onClick={scrollLeft}
               variant="noShadow"
+              aria-label={labels.scrollLeft ?? 'Scroll left'}
             >
               <ChevronLeft size={16} />
             </Button>
@@ -95,6 +101,7 @@ const CardsRowBase: FC<CardsRowProps> = ({
               size="icon"
               onClick={scrollRight}
               variant="noShadow"
+              aria-label={labels.scrollRight ?? 'Scroll right'}
             >
               <ChevronRight size={16} />
             </Button>
@@ -113,7 +120,7 @@ const CardsRowBase: FC<CardsRowProps> = ({
         {isEmpty(filteredItems) ? (
           <div
             data-testid="cards-row-nothing-found"
-            className="text-foreground/60 py-8 text-sm"
+            className="text-muted-foreground py-8 text-sm"
           >
             {labels.nothingFound}
           </div>

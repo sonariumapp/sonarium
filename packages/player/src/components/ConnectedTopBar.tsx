@@ -2,6 +2,7 @@ import { useCanGoBack, useRouter } from '@tanstack/react-router';
 import { ArrowLeft, ListMusic, Menu } from 'lucide-react';
 import { FC } from 'react';
 
+import { useTranslation } from '@nuclearplayer/i18n';
 import {
   Button,
   Tooltip,
@@ -22,6 +23,8 @@ import { JamQrCodeButton } from './JamQrCodeButton';
 import { SearchBox } from './SearchBox';
 
 export const ConnectedTopBar: FC = () => {
+  const { t: tCommon } = useTranslation('common');
+  const { t: tQueue } = useTranslation('queue');
   const router = useRouter();
   const { version } = useAppVersion();
   const canGoBack = useCanGoBack();
@@ -80,7 +83,7 @@ export const ConnectedTopBar: FC = () => {
             haptic('light');
             handleMobileBack();
           }}
-          aria-label="Back"
+          aria-label={tCommon('actions.back')}
         >
           <ArrowLeft size={16} />
         </Button>
@@ -122,11 +125,15 @@ export const ConnectedTopBar: FC = () => {
             haptic('light');
             openQueue();
           }}
-          aria-label="Queue"
+          aria-label={
+            queueCount > 0
+              ? `${tQueue('title')} (${queueCount})`
+              : tQueue('title')
+          }
         >
           <ListMusic size={16} />
           {queueCount > 0 && (
-            <span className="bg-primary text-primary-foreground border-border absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border px-0.5 text-[9px] font-bold">
+            <span className="bg-primary text-primary-foreground border-border absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border px-0.5 text-[11px] font-bold">
               {queueCount}
             </span>
           )}

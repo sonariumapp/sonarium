@@ -24,23 +24,10 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
   const duration = formatTimeMillis(track.durationMs);
   const primaryArtist = track.artists?.[0]?.name;
 
-  return (
-    <Box
-      data-testid="queue-item"
-      data-is-current={isCurrent}
-      variant="tertiary"
-      shadow="none"
-      className={cn(
-        'group',
-        queueItemVariants({ status, isCurrent, isCollapsed: false }),
-        classes?.root,
-      )}
-      onClick={onSelect}
-      onDoubleClick={onSelect}
-      role={onSelect ? 'button' : undefined}
-    >
+  const content = (
+    <>
       {status === 'error' && (
-        <div className="surface-accent-red absolute start-0 end-0 top-0 bottom-0 w-2 border-0" />
+        <div className="surface-accent-red pointer-events-none absolute start-0 end-0 top-0 bottom-0 w-2 border-0" />
       )}
       <div
         data-testid="queue-item-thumbnail"
@@ -52,7 +39,7 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
         {thumbnailUrl ? (
           <img
             src={thumbnailUrl}
-            alt={track.title}
+            alt=""
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover"
@@ -65,13 +52,19 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
       <div className={cn('min-w-0 flex-1', classes?.content)}>
         <div
           data-testid="queue-item-title"
-          className={cn('truncate text-sm font-bold', classes?.title)}
+          className={cn(
+            'line-clamp-2 text-sm leading-tight font-bold break-words',
+            classes?.title,
+          )}
         >
           {track.title}
         </div>
         <div
           data-testid="queue-item-artist"
-          className={cn('truncate text-xs', classes?.artist)}
+          className={cn(
+            'text-muted-foreground truncate text-xs',
+            classes?.artist,
+          )}
         >
           {primaryArtist}
         </div>
@@ -83,11 +76,38 @@ export const QueueItemExpanded: FC<QueueItemProps> = ({
               classes?.error,
             )}
           >
-            <AlertCircle size={12} />
+            <AlertCircle size={12} aria-hidden="true" />
             <span className="truncate">{labels.playbackError}</span>
           </div>
         )}
       </div>
+    </>
+  );
+
+  return (
+    <Box
+      data-testid="queue-item"
+      data-is-current={isCurrent}
+      variant="tertiary"
+      shadow="none"
+      className={cn(
+        'group',
+        queueItemVariants({ status, isCurrent, isCollapsed: false }),
+        classes?.root,
+      )}
+    >
+      {onSelect ? (
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-start"
+          onClick={onSelect}
+          aria-current={isCurrent ? 'true' : undefined}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-2">{content}</div>
+      )}
 
       <div className="relative flex shrink-0 items-center justify-start">
         {duration && (

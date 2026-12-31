@@ -50,7 +50,7 @@ export const SonariumJamLyricsTopBar: FC<SonariumJamLyricsTopBarProps> = ({
       )}
       {artist && (
         <div
-          className="text-foreground/60 truncate text-xs"
+          className="text-muted-foreground truncate text-xs"
           data-testid="jam-lyrics-top-bar-artist"
         >
           {artist}

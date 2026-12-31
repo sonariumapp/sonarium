@@ -62,6 +62,11 @@ When the device is a KYF42 or reports low RAM:
   keeps 44px touch targets.
 - Backdrop blur is disabled on KYF42/low-RAM and performance mode already
   removes shadows, gradients, and non-essential animation.
+- Artwork caps on low-end tiers are 300 px for covers and 128 px for
+  thumbnails, with widget artwork downscaled to 192 px and a 32 MiB low-RAM
+  cache budget.
+- `android.hardware.touchscreen` is declared not required, so no-touch device
+  filters accept the app.
 
 ## Outer screen (Outer Lab)
 
@@ -72,48 +77,18 @@ album, album artist, duration, playback state, and the session extras:
 - `lyrics.plain`
 - `lyrics.offset_ms`
 
-Sonarium already publishes the lyric extras and the legacy 12-argument
-MediaSession metadata. The frontend now also computes accurate `albumArtist`
-(album artists, falling back to track artists) and a `durationMs` with a track
-duration fallback, and calls the optional bridge method
-`updateMediaSessionWithAlbumArtist` when native provides it. Until the native
-service patch below lands, Outer Lab still gets title/artist/album/playback
-state and lyrics from Sonarium, but album artist and metadata duration may be
-empty/0.
+The frontend computes `albumArtist` (album artists, falling back to track
+artists) and a `durationMs` with a track duration fallback, and calls the
+bridge method `updateMediaSessionWithAlbumArtist` when native provides it.
+`SonariumMediaService` publishes title, artist, album, album artist, duration,
+artwork URI and playback state through the Media3 session, keeps the legacy
+12-argument MediaSession metadata, and preserves the lyric extras. Paused
+playback keeps the last track metadata so the outer panel keeps showing it.
 
-## Native integration checklist
-
-The frontend changes are complete and backward compatible. These native files
-are owned separately and still need the matching integration:
-
-1. `app/src/main/java/com/sonarium/app/SonariumMediaService.kt`
-   - Add `albumArtist: String = ""` to `NowPlaying`.
-   - In `mediaMetadataFrom()`, call `.setAlbumArtist(state.albumArtist)` and
-     `.setDurationMs(state.durationMs)`.
-   - Preserve `albumArtist` and duration in `applyNativeItemMetadata()` and
-     `nowPlayingFromPlayer()`.
-   - Keep `setSessionExtras()` writing `lyrics.lrc`, `lyrics.plain`,
-     `lyrics.offset_ms` (already implemented).
-2. `app/src/foss/java/com/sonarium/app/SonariumAndroidBridge.kt` and
-   `app/src/github/java/com/sonarium/app/SonariumAndroidBridge.kt`
-   - Add `@JavascriptInterface fun updateMediaSessionWithAlbumArtist(title,
-     artist, album, albumArtist, artworkUrl, isPlaying, positionMs, durationMs,
-     hasPrevious, hasNext, lyricsLrc, lyricsPlain, lyricsOffsetMs)` and pass
-     all fields into `SonariumMediaService.update(...)`.
-   - Add `@JavascriptInterface fun getDeviceModel(): String = Build.MODEL ?: ""`
-     (the frontend already reads it optionally; the user agent is the
-     fallback).
-3. `PonyDroidSupport.kt` is a standalone pure helper in
-   `app/src/main/java/com/sonarium/app/PonyDroidSupport.kt` for device
-   detection, Linux/Android key classification, and JS key names. `MainActivity`
-   can use `isKyf42(Build.MANUFACTURER, Build.MODEL, Build.DEVICE,
-   Build.PRODUCT)` and `actionForKeyCode()` in `onKeyDown` if it needs to route
-   keys the WebView does not map itself. Existing media key handling in
-   `MainActivity.onKeyDown` already works with the WebView handler.
-4. `AndroidManifest.xml`
-   - Add `<uses-feature android:name="android.hardware.touchscreen"
-     android:required="false" />` so no-touch device filters accept the app.
-   - No new permissions are required for keypad or Outer Lab support.
+Native integration is in place for the bridge methods (`updateMediaSessionWithAlbumArtist`,
+`getDeviceModel`), key forwarding, media-key transport, and the no-touchscreen
+manifest declaration. The app publishes to the MediaSession only; it does not
+draw to the subdisplay directly.
 
 ## Known limits
 
@@ -143,6 +118,11 @@ On the phone, verify:
    album lists; Enter activates; Back closes sheets and dialogs.
 3. DEL clears text and blurs an empty search field; digits focus search.
 4. Play a track with synced lyrics, close the lid, and check Outer Lab now
-   playing and lyrics after the native metadata patch.
-5. Switch to a normal touchscreen Android phone and confirm touch, layout, and
-   MediaSession behavior are unchanged.
+   playing shows title/artist/album artist/duration and lyrics appear on the
+   lyrics mode.
+5. Pause playback and confirm the outer screen keeps the last track and shows
+   paused state.
+6. With the screen locked, play through 10+ minutes and skip next/previous;
+   verify no service kill and metadata updates on auto-advance.
+7. Exercise media keys and volume, and switch to a normal touchscreen Android
+   phone to confirm touch, layout and MediaSession behavior are unchanged.

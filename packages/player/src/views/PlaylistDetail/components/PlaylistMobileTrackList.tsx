@@ -81,23 +81,28 @@ export const PlaylistMobileTrackList: FC<PlaylistMobileTrackListProps> = ({
               className="min-w-0 flex-1 cursor-pointer py-0.5 text-start"
               onClick={() => playFromTrack(track)}
             >
-              <div className="line-clamp-2 text-[15px] font-semibold">
+              <div className="line-clamp-2 text-[15px] leading-tight font-semibold break-words">
                 {cleanTitle(track.title)}
               </div>
-              <div className="text-muted-foreground/75 mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-tight">
-                <span className="text-foreground/50 shrink-0 font-mono tabular-nums">
+              <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-tight">
+                <span className="text-muted-foreground shrink-0 font-mono tabular-nums">
                   {index + 1}
                 </span>
                 {artists && (
                   <>
-                    <span className="text-foreground/35">·</span>
+                    <span className="text-muted-foreground">·</span>
                     <span className="truncate">{artists}</span>
                   </>
                 )}
                 {duration && (
                   <>
-                    <span className="text-foreground/35 shrink-0">·</span>
-                    <span className="text-foreground/60 shrink-0 font-mono tabular-nums">
+                    <span
+                      className="text-muted-foreground shrink-0"
+                      aria-hidden="true"
+                    >
+                      ·
+                    </span>
+                    <span className="text-muted-foreground shrink-0 font-mono tabular-nums">
                       {duration}
                     </span>
                   </>

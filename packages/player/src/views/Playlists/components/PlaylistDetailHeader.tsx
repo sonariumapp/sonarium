@@ -46,6 +46,7 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
           size="icon-sm"
           className="absolute end-2 top-2 z-10 md:end-4 md:top-4"
           onClick={startEditing}
+          aria-label={t('common:actions.edit')}
           data-testid="edit-playlist-button"
         >
           <PencilIcon size={14} />
@@ -73,6 +74,7 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
             <Input
               value={editName}
               onChange={(event) => setEditName(event.target.value)}
+              aria-label={t('name')}
               data-testid="playlist-detail-title-input"
               className="font-heading text-xl font-extrabold md:text-3xl"
             />
@@ -80,6 +82,7 @@ export const PlaylistDetailHeader: FC<PlaylistDetailHeaderProps> = ({
               value={editDescription}
               onChange={(event) => setEditDescription(event.target.value)}
               placeholder={t('descriptionPlaceholder')}
+              aria-label={t('descriptionPlaceholder')}
               data-testid="playlist-detail-description-input"
               className="min-h-[3rem] text-sm md:min-h-[4rem] md:text-lg"
             />

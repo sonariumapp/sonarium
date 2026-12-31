@@ -77,7 +77,7 @@ describe('PluginItem', () => {
       />,
     );
 
-    expect(getByTestId('plugin-disabled-badge')).toHaveTextContent('OFF');
+    expect(getByTestId('plugin-disabled-badge')).toHaveTextContent('Off');
     expect(getByTestId('plugin-item')).not.toHaveClass('opacity-30');
   });
 

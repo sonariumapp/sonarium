@@ -1,4 +1,4 @@
-import { MouseEvent, useCallback, useMemo, useRef } from 'react';
+import { KeyboardEvent, MouseEvent, useCallback, useMemo, useRef } from 'react';
 
 import { isRtl } from '../../utils';
 
@@ -39,7 +39,46 @@ export const useSeekBar = ({
     [isInteractive, onSeek],
   );
 
-  return { clamped, containerRef, handleClick, isInteractive } as const;
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (!isInteractive) {
+        return;
+      }
+      const rtl = isRtl(e.currentTarget);
+      const smallStep = 5;
+      const largeStep = 10;
+      const deltas: Record<string, number> = {
+        ArrowRight: rtl ? -smallStep : smallStep,
+        ArrowUp: smallStep,
+        ArrowLeft: rtl ? smallStep : -smallStep,
+        ArrowDown: -smallStep,
+        PageUp: largeStep,
+        PageDown: -largeStep,
+      };
+      let next: number | undefined;
+      if (e.key === 'Home') {
+        next = 0;
+      } else if (e.key === 'End') {
+        next = 100;
+      } else if (e.key in deltas) {
+        next = clamped + deltas[e.key];
+      }
+      if (next === undefined) {
+        return;
+      }
+      e.preventDefault();
+      onSeek?.(Math.max(0, Math.min(100, next)));
+    },
+    [clamped, isInteractive, onSeek],
+  );
+
+  return {
+    clamped,
+    containerRef,
+    handleClick,
+    handleKeyDown,
+    isInteractive,
+  } as const;
 };
 
 export type UseSeekBarReturn = ReturnType<typeof useSeekBar>;

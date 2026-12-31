@@ -1,7 +1,9 @@
 # resource measurements
 
-measured on the maintainer's OnePlus Nord N10 5G, Android 17 (API 37),
-1080x2400, build `1.0.0-beta.6` (versionCode 1000011), debug APK.
+historical baseline measured on the maintainer's OnePlus Nord N10 5G, Android
+17 (API 37), 1080x2400, build `1.0.0-beta.6` (versionCode 1000011), debug APK.
+newer debug numbers are in [performance.md](performance.md); release build
+measurements are still pending.
 
 these are debug-build numbers and include the WebView, debug symbols and
 dev tooling. do not treat them as release benchmarks.
@@ -51,8 +53,8 @@ a download is manual.
 not measured over a full discharge. the app uses a foreground media service
 and a partial wake lock while it is alive, plus the standard Android media
 session. a real battery number needs a 30 to 60 minute screen-off run on a
-release build; this is listed in `docs/playback-test-matrix.md` as a manual
-test instead of a claimed figure.
+release build; this is a manual device check in
+[device-testing.md](device-testing.md), not a claimed figure.
 
 ## low-end devices
 

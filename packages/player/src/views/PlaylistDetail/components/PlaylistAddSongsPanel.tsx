@@ -380,7 +380,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                   onClick={() => setSourceTab(tab.id)}
                   data-testid={`playlist-add-songs-tab-${tab.id}`}
                   className={cn(
-                    'border-border inline-flex cursor-pointer items-center gap-1 rounded-full border-(length:--border-width) px-2.5 py-1 text-xs font-semibold transition',
+                    'border-border inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border-(length:--border-width) px-2.5 py-1 text-xs font-semibold transition md:min-h-0',
                     isActive
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted/50 hover:bg-muted',
@@ -389,7 +389,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                   <Icon size={12} />
                   <span>{tab.label}</span>
                   {tab.count !== undefined && tab.count > 0 && (
-                    <span className="opacity-75">({tab.count})</span>
+                    <span>({tab.count})</span>
                   )}
                 </button>
               );
@@ -428,6 +428,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('addSongs.searchPlaceholder')}
+              aria-label={t('addSongs.searchPlaceholder')}
               data-testid="playlist-add-songs-input"
               className="ps-8 pe-8"
             />
@@ -438,7 +439,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                   setQuery('');
                   searchInputRef.current?.focus();
                 }}
-                className="text-muted-foreground hover:text-foreground absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                className="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center after:absolute after:-inset-2 after:content-[''] max-md:size-11"
                 aria-label="Clear search"
               >
                 <XIcon size={14} />
@@ -450,7 +451,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
         {isExpanded && (
           <div className="border-border bg-muted/25 max-h-72 overflow-y-auto rounded-md border-(length:--border-width) p-1.5">
             {sourceTab === 'search' && isSearching ? (
-              <div className="flex items-center justify-center gap-2 py-6 text-xs opacity-75">
+              <div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-xs">
                 <Loader2Icon size={16} className="animate-spin" />
                 <span>{t('addSongs.searching')}</span>
               </div>
@@ -459,7 +460,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                 {t('addSongs.searchError')}
               </div>
             ) : displayedTracks.length === 0 ? (
-              <div className="py-5 text-center text-xs opacity-70">
+              <div className="text-muted-foreground py-5 text-center text-xs">
                 {sourceTab === 'search' || query.trim()
                   ? t('addSongs.noResults')
                   : t('addSongs.emptyTab')}
@@ -500,10 +501,10 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-bold md:text-sm">
+                        <div className="line-clamp-2 text-xs leading-tight font-bold break-words md:text-sm">
                           {track.title}
                         </div>
-                        <div className="flex items-center gap-1.5 truncate text-[11px] opacity-75">
+                        <div className="text-muted-foreground flex items-center gap-1.5 truncate text-[11px]">
                           {artistLine && (
                             <span className="truncate">{artistLine}</span>
                           )}

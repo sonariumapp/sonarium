@@ -69,7 +69,7 @@ exports[`SonariumJamNowPlaying > (Snapshot) renders with a lyrics button 1`] = `
           </span>
         </div>
         <div
-          class="text-foreground/60 short:mt-0 short:text-xs mt-1 truncate text-sm"
+          class="text-muted-foreground short:mt-0 short:text-xs mt-1 truncate text-sm"
           data-testid="now-playing-artist"
         >
           Test Artist
@@ -148,7 +148,7 @@ exports[`SonariumJamNowPlaying > (Snapshot) renders with cover art 1`] = `
           </span>
         </div>
         <div
-          class="text-foreground/60 short:mt-0 short:text-xs mt-1 truncate text-sm"
+          class="text-muted-foreground short:mt-0 short:text-xs mt-1 truncate text-sm"
           data-testid="now-playing-artist"
         >
           Test Artist

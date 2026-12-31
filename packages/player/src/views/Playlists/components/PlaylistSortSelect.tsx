@@ -34,6 +34,7 @@ export const PlaylistSortSelect: FC<PlaylistSortSelectProps> = ({
     <div className="border-border inline-flex items-stretch overflow-hidden rounded-md border-(length:--border-width)">
       <div className="w-48" data-testid="sort-playlists">
         <Select
+          ariaLabel="Sort playlists"
           className="rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
           options={options}
           value={sortBy}
@@ -46,7 +47,8 @@ export const PlaylistSortSelect: FC<PlaylistSortSelectProps> = ({
         onClick={onToggleSortDirection}
         disabled={sortBy === 'custom'}
         data-testid="sort-direction-button"
-        className="border-border justify-center rounded-none border-0 border-s-(length:--border-width) px-3"
+        aria-label="Toggle sort direction"
+        className="border-border justify-center rounded-none border-0 border-s-(length:--border-width) px-3 max-md:min-w-11"
       >
         {sortDirection === 'asc' && (
           <ArrowUpNarrowWide size={16} absoluteStrokeWidth />

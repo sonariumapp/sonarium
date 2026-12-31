@@ -49,6 +49,15 @@ export const httpHost: HttpHost = {
   ): Promise<HttpResponseData> => {
     const method = init?.method ?? 'GET';
     const requestUrl = rewriteLegacyProviderUrl(url);
+
+    // Enforce strict offline in JS as well as the native flag, so a failed or
+    // stale native sync cannot let app/internal requests (lyrics, metadata,
+    // personalized feed) leave the device. Check before serving cached or
+    // coalesced responses so a live toggle fails closed.
+    if (isRequestBlocked(requestUrl)) {
+      throw new StrictOfflineError(describeRequestUrl(requestUrl).host);
+    }
+
     const cacheable =
       method === 'GET' && requestUrl.startsWith(`${MONOCHROME_API}/`);
 
@@ -64,13 +73,6 @@ export const httpHost: HttpHost = {
       if (pending) {
         return pending;
       }
-    }
-
-    // Enforce strict offline in JS as well as the native flag, so a failed or
-    // stale native sync cannot let app/internal requests (lyrics, metadata,
-    // personalized feed) leave the device.
-    if (isRequestBlocked(requestUrl)) {
-      throw new StrictOfflineError(describeRequestUrl(requestUrl).host);
     }
 
     Logger.http.debug(`${method} ${requestUrl}`);

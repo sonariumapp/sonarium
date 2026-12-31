@@ -9,7 +9,7 @@ exports[`SyncedLyrics > (Snapshot) renders line synced lyrics 1`] = `
       class="h-2/10 shrink-0"
     />
     <button
-      class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-foreground/40"
+      class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-muted-foreground"
       data-active="false"
       data-testid="lyrics-line"
       type="button"
@@ -43,7 +43,7 @@ exports[`SyncedLyrics > (Snapshot) renders line synced lyrics 1`] = `
       </span>
     </button>
     <button
-      class="text-foreground/60 hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
+      class="text-muted-foreground hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
       data-active="false"
       data-testid="lyrics-line"
       type="button"
@@ -110,7 +110,7 @@ exports[`SyncedLyrics > (Snapshot) renders word synced lyrics 1`] = `
       </span>
     </button>
     <button
-      class="text-foreground/60 hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
+      class="text-muted-foreground hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
       data-active="false"
       data-testid="lyrics-line"
       type="button"

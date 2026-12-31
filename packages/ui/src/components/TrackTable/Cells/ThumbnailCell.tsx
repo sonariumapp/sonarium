@@ -14,6 +14,7 @@ export const ThumbnailCell = <T extends Track>({
         <img
           className="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
           src={artworkUrl}
+          alt=""
           loading="lazy"
           decoding="async"
         />

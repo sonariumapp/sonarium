@@ -5,7 +5,7 @@ import { cn } from '../../utils';
 import { PageItem } from './paginationRange';
 
 const pageVariants = cva(
-  'inline-flex size-8 cursor-pointer items-center justify-center rounded-md border-(length:--border-width) text-sm font-medium transition-colors',
+  'inline-flex size-8 cursor-pointer items-center justify-center rounded-md border-(length:--border-width) text-sm font-medium transition-colors max-md:size-11',
   {
     variants: {
       selected: {
@@ -38,7 +38,7 @@ export const PaginationItem: FC<PaginationItemProps> = ({
       <span
         aria-hidden="true"
         data-testid="pagination-item"
-        className="text-foreground/60 inline-flex size-8 items-center justify-center select-none"
+        className="text-muted-foreground inline-flex size-8 items-center justify-center select-none max-md:size-11"
       >
         …
       </span>

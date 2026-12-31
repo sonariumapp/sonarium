@@ -8,9 +8,12 @@ exports[`SonariumJamSearchDrawer > (Snapshot) renders the empty state 1`] = `
     class="absolute inset-0 z-10 overflow-hidden"
     data-testid="jam-search-drawer"
   >
-    <div
+    <button
+      aria-label="Close search"
       class="bg-overlay absolute inset-0 transition duration-200 data-closed:opacity-0"
       data-testid="jam-search-backdrop"
+      tabindex="-1"
+      type="button"
     />
     <div
       class="surface-background border-border absolute inset-x-0 top-0 flex min-h-40 flex-col border-b-(length:--border-width) transition duration-200 ease-out data-closed:-translate-y-full"
@@ -60,7 +63,7 @@ exports[`SonariumJamSearchDrawer > (Snapshot) renders the empty state 1`] = `
             No results
           </h3>
           <p
-            class="text-foreground text-sm opacity-60"
+            class="text-muted-foreground text-sm"
           >
             Try a different search
           </p>
@@ -77,9 +80,12 @@ exports[`SonariumJamSearchDrawer > (Snapshot) renders the error state 1`] = `
     class="absolute inset-0 z-10 overflow-hidden"
     data-testid="jam-search-drawer"
   >
-    <div
+    <button
+      aria-label="Close search"
       class="bg-overlay absolute inset-0 transition duration-200 data-closed:opacity-0"
       data-testid="jam-search-backdrop"
+      tabindex="-1"
+      type="button"
     />
     <div
       class="surface-background border-border absolute inset-x-0 top-0 flex min-h-40 flex-col border-b-(length:--border-width) transition duration-200 ease-out data-closed:-translate-y-full"
@@ -124,7 +130,7 @@ exports[`SonariumJamSearchDrawer > (Snapshot) renders the error state 1`] = `
             Search failed
           </h3>
           <p
-            class="text-foreground text-sm opacity-60"
+            class="text-muted-foreground text-sm"
           >
             Check the player and try again
           </p>
@@ -141,9 +147,12 @@ exports[`SonariumJamSearchDrawer > (Snapshot) renders the sheet and backdrop wit
     class="absolute inset-0 z-10 overflow-hidden"
     data-testid="jam-search-drawer"
   >
-    <div
+    <button
+      aria-label="Close search"
       class="bg-overlay absolute inset-0 transition duration-200 data-closed:opacity-0"
       data-testid="jam-search-backdrop"
+      tabindex="-1"
+      type="button"
     />
     <div
       class="surface-background border-border absolute inset-x-0 top-0 flex min-h-40 flex-col border-b-(length:--border-width) transition duration-200 ease-out data-closed:-translate-y-full"

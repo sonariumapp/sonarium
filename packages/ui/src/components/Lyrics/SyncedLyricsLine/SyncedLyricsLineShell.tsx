@@ -30,8 +30,8 @@ export const SyncedLyricsLineShell = forwardRef<
       data-testid="lyrics-line"
       data-active={isActive}
       className={cn(
-        'text-foreground/60 hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100',
-        isPast && 'text-foreground/40',
+        'text-muted-foreground hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100',
+        isPast && 'text-muted-foreground',
         isActive && 'text-foreground',
         className,
       )}

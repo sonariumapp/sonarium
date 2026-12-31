@@ -83,6 +83,10 @@ export const ConnectedControls: FC = () => {
         repeatOne: t('repeatOne'),
         discoveryOn: t('discoveryOn'),
         discoveryOff: t('discoveryOff'),
+        play: tPreferences('shortcuts.commands.playback.toggle'),
+        pause: tPreferences('shortcuts.commands.playback.toggle'),
+        previous: tPreferences('shortcuts.commands.playback.previous'),
+        next: tPreferences('shortcuts.commands.playback.next'),
       }}
     />
   );

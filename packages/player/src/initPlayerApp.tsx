@@ -27,10 +27,11 @@ import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { restoreNativePlaybackState } from './services/nativePlaybackRestore';
 import { initPerformanceMode } from './services/performanceMode';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
+import { startPlaybackPositionPersistence } from './services/playbackPositionPersistence';
 import {
-  restorePlaybackPosition,
-  startPlaybackPositionPersistence,
-} from './services/playbackPositionPersistence';
+  restorePlaybackSession,
+  restorePlaybackSessionPreferences,
+} from './services/playbackSessionRestore';
 import { hydratePluginsFromRegistry } from './services/plugins/pluginBootstrap';
 import { providersHost, providersStoreReady } from './services/providersHost';
 import { getEffectiveDark } from './services/themePreference';
@@ -108,6 +109,9 @@ const initializeStores = async (): Promise<void> => {
   await initializeSettingsStore();
   // Register providers only after the persisted selection is loaded.
   await providersStoreReady;
+  // Restore shuffle/repeat and provider before the queue loads so a saved
+  // shuffle order is accepted by the queue load.
+  await restorePlaybackSessionPreferences();
   await Promise.all([
     initializeShortcutsStore(),
     initializeDownloadStore(),
@@ -171,7 +175,7 @@ export const initPlayerApp = async (
   const marketplaceThemes = loadMarketplaceThemes().catch(() => {});
 
   await initializeStores().then(() => registerBuiltInCoreSettings());
-  await Promise.all([restorePlaybackPosition(), initNativeOfflineGate()]);
+  await Promise.all([restorePlaybackSession(), initNativeOfflineGate()]);
   // A live native service survives WebView/activity recreation; adopt its
   // state instead of mounting a stale disk-restored source.
   restoreNativePlaybackState();

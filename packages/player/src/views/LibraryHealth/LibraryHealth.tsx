@@ -173,7 +173,7 @@ export const LibraryHealth: FC = () => {
             />
           </div>
 
-          <div className="text-foreground-secondary flex items-center gap-2 text-sm">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <MicVocal size={16} />
             <span>
               {t('libraryHealth.lyricsNote', {
@@ -188,7 +188,7 @@ export const LibraryHealth: FC = () => {
               {t('libraryHealth.issues', { defaultValue: 'Issues' })}
             </h2>
             {issues.length === 0 ? (
-              <div className="text-foreground-secondary rounded-md border p-4 text-sm">
+              <div className="text-muted-foreground rounded-md border p-4 text-sm">
                 {t('libraryHealth.noIssues', {
                   defaultValue:
                     'No obvious metadata issues found in loaded tracks.',
@@ -199,7 +199,7 @@ export const LibraryHealth: FC = () => {
                 {issues.slice(0, 100).map((issue) => (
                   <div
                     key={issue.key}
-                    className="border-border bg-surface rounded-md border p-3"
+                    className="border-border bg-muted rounded-md border p-3"
                   >
                     <div className="text-foreground font-medium">
                       {issue.track.title ||
@@ -207,7 +207,7 @@ export const LibraryHealth: FC = () => {
                           defaultValue: 'Unknown title',
                         })}
                     </div>
-                    <div className="text-foreground-secondary text-sm">
+                    <div className="text-muted-foreground text-sm">
                       {(issue.track.artists ?? [])
                         .map((a) => a.name)
                         .join(', ') ||
@@ -261,8 +261,8 @@ const StatCard: FC<{ icon: ReactNode; label: string; value: number }> = ({
   label,
   value,
 }) => (
-  <div className="border-border bg-surface rounded-md border p-4">
-    <div className="text-foreground-secondary flex items-center gap-2 text-sm">
+  <div className="border-border bg-muted rounded-md border p-4">
+    <div className="text-muted-foreground flex items-center gap-2 text-sm">
       {icon}
       {label}
     </div>
@@ -271,7 +271,7 @@ const StatCard: FC<{ icon: ReactNode; label: string; value: number }> = ({
 );
 
 const Badge: FC<{ label: string }> = ({ label }) => (
-  <span className="bg-surface-elevated text-foreground-secondary rounded px-2 py-1">
+  <span className="bg-background text-muted-foreground rounded px-2 py-1">
     {label}
   </span>
 );

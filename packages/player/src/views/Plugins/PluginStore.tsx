@@ -103,6 +103,7 @@ export const PluginStore: FC = () => {
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
       <div className="flex flex-col gap-3">
         <Input
+          aria-label={t('store.searchPlaceholder')}
           placeholder={t('store.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}

@@ -5,6 +5,7 @@ import { cn } from '../../utils';
 
 export type SonariumJamSearchBarLabels = {
   placeholder: string;
+  clear?: string;
 };
 
 export type SonariumJamSearchBarProps = {
@@ -36,7 +37,7 @@ export const SonariumJamSearchBar: FC<SonariumJamSearchBarProps> = ({
       )}
       data-testid="jam-search-bar"
     >
-      <Search className="size-5 shrink-0 opacity-60" />
+      <Search className="size-5 shrink-0 opacity-60" aria-hidden="true" />
       <input
         type="search"
         value={value}
@@ -46,17 +47,18 @@ export const SonariumJamSearchBar: FC<SonariumJamSearchBarProps> = ({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="text-foreground placeholder:text-input-foreground/60 min-w-0 flex-1 bg-transparent font-semibold outline-none [&::-webkit-search-cancel-button]:appearance-none"
+        className="text-foreground placeholder:text-input-foreground/70 min-w-0 flex-1 bg-transparent font-semibold outline-none [&::-webkit-search-cancel-button]:appearance-none"
         data-testid="jam-search-input"
       />
       {value.length > 0 && (
         <button
           type="button"
           onClick={handleClear}
-          className="shrink-0 opacity-60 transition-opacity hover:opacity-100"
+          aria-label={labels.clear ?? 'Clear search'}
+          className="relative flex size-5 shrink-0 items-center justify-center opacity-70 transition-opacity after:absolute after:-inset-3 after:content-[''] hover:opacity-100"
           data-testid="jam-search-clear"
         >
-          <X className="size-5" />
+          <X className="size-5" aria-hidden="true" />
         </button>
       )}
     </div>

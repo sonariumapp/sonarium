@@ -19,12 +19,10 @@ const WidgetUnavailable: FC<{ detail?: string }> = ({ detail }) => (
   <div
     role="alert"
     data-testid="custom-widget-unavailable"
-    className="border-border surface-input text-foreground/70 rounded-md border-(length:--border-width) px-3 py-2 text-sm"
+    className="border-border surface-input text-muted-foreground rounded-md border-(length:--border-width) px-3 py-2 text-sm"
   >
     This plugin setting is unavailable. Re-enable the plugin or reopen settings.
-    {detail ? (
-      <span className="mt-1 block font-mono text-xs opacity-60">{detail}</span>
-    ) : null}
+    {detail ? <span className="mt-1 block text-xs">{detail}</span> : null}
   </div>
 );
 

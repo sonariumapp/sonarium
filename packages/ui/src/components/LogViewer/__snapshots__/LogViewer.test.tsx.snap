@@ -18,7 +18,7 @@ exports[`LogViewer > (Snapshot) renders empty state 1`] = `
         >
           <input
             aria-label="Search logs"
-            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
             data-headlessui-state=""
             id="input-:r2:"
             placeholder="Search logs..."
@@ -157,7 +157,7 @@ exports[`LogViewer > (Snapshot) renders empty state 1`] = `
       class="flex items-center gap-2"
     >
       <span
-        class="text-foreground/60 text-sm"
+        class="text-muted-foreground text-sm"
       >
         Level:
       </span>
@@ -210,7 +210,7 @@ exports[`LogViewer > (Snapshot) renders empty state 1`] = `
       </div>
     </div>
     <span
-      class="text-foreground/60 ms-auto text-sm"
+      class="text-muted-foreground ms-auto text-sm"
     >
       0 entries
     </span>
@@ -221,7 +221,7 @@ exports[`LogViewer > (Snapshot) renders empty state 1`] = `
     role="log"
   >
     <div
-      class="text-foreground/40 flex h-full items-center justify-center p-8 text-center"
+      class="text-muted-foreground flex h-full items-center justify-center p-8 text-center"
       role="status"
     >
       No logs to display
@@ -248,7 +248,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
         >
           <input
             aria-label="Search logs"
-            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+            class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
             data-headlessui-state=""
             id="input-:r0:"
             placeholder="Search logs..."
@@ -387,7 +387,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
       class="flex items-center gap-2"
     >
       <span
-        class="text-foreground/60 text-sm"
+        class="text-muted-foreground text-sm"
       >
         Level:
       </span>
@@ -443,7 +443,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
       class="flex items-center gap-2"
     >
       <span
-        class="text-foreground/60 text-sm"
+        class="text-muted-foreground text-sm"
       >
         Scope:
       </span>
@@ -504,7 +504,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
       </div>
     </div>
     <span
-      class="text-foreground/60 ms-auto text-sm"
+      class="text-muted-foreground ms-auto text-sm"
     >
       6 entries
     </span>
@@ -537,7 +537,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
               />
             </div>
             <span
-              class="text-foreground/60 whitespace-nowrap"
+              class="text-muted-foreground whitespace-nowrap"
               data-testid="log-timestamp"
             >
               10:00:00.000
@@ -564,7 +564,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
             Plugin failed to load
           </span>
           <div
-            class="absolute end-2 top-1 hidden group-hover:block"
+            class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
             data-testid="log-action-panel"
           >
             <button
@@ -622,7 +622,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
               />
             </div>
             <span
-              class="text-foreground/60 whitespace-nowrap"
+              class="text-muted-foreground whitespace-nowrap"
               data-testid="log-timestamp"
             >
               10:00:01.000
@@ -649,7 +649,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
             Rate limited
           </span>
           <div
-            class="absolute end-2 top-1 hidden group-hover:block"
+            class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
             data-testid="log-action-panel"
           >
             <button
@@ -707,7 +707,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
               />
             </div>
             <span
-              class="text-foreground/60 whitespace-nowrap"
+              class="text-muted-foreground whitespace-nowrap"
               data-testid="log-timestamp"
             >
               10:00:02.000
@@ -734,7 +734,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
             Application started
           </span>
           <div
-            class="absolute end-2 top-1 hidden group-hover:block"
+            class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
             data-testid="log-action-panel"
           >
             <button
@@ -792,7 +792,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
               />
             </div>
             <span
-              class="text-foreground/60 whitespace-nowrap"
+              class="text-muted-foreground whitespace-nowrap"
               data-testid="log-timestamp"
             >
               10:00:03.000
@@ -819,7 +819,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
             Resolving stream
           </span>
           <div
-            class="absolute end-2 top-1 hidden group-hover:block"
+            class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
             data-testid="log-action-panel"
           >
             <button
@@ -877,7 +877,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
               />
             </div>
             <span
-              class="text-foreground/60 whitespace-nowrap"
+              class="text-muted-foreground whitespace-nowrap"
               data-testid="log-timestamp"
             >
               10:00:04.000
@@ -904,7 +904,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
             Buffer status
           </span>
           <div
-            class="absolute end-2 top-1 hidden group-hover:block"
+            class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
             data-testid="log-action-panel"
           >
             <button
@@ -962,7 +962,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
               />
             </div>
             <span
-              class="text-foreground/60 whitespace-nowrap"
+              class="text-muted-foreground whitespace-nowrap"
               data-testid="log-timestamp"
             >
               10:00:05.000
@@ -989,7 +989,7 @@ exports[`LogViewer > (Snapshot) renders with logs 1`] = `
             Searching...
           </span>
           <div
-            class="absolute end-2 top-1 hidden group-hover:block"
+            class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
             data-testid="log-action-panel"
           >
             <button

@@ -90,6 +90,7 @@ export const TitleCell = <T extends Track>({
     <td className="truncate px-2">
       <div className="flex items-center justify-between gap-2">
         <button
+          type="button"
           className="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
           onClick={(e) => {
             e.stopPropagation();
@@ -103,8 +104,8 @@ export const TitleCell = <T extends Track>({
             <div
               className={
                 isMobile
-                  ? 'text-muted-foreground/75 truncate text-[11px] leading-tight'
-                  : 'text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden'
+                  ? 'text-muted-foreground truncate text-[11px] leading-tight'
+                  : 'text-muted-foreground truncate text-[11px] leading-tight md:hidden'
               }
             >
               {artistName}

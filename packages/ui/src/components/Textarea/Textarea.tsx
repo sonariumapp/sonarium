@@ -8,9 +8,9 @@ const textareaVariants = cva(
   {
     variants: {
       tone: {
-        primary: 'surface-input placeholder:text-input-foreground/60',
+        primary: 'surface-input placeholder:text-input-foreground/70',
         secondary:
-          'surface-background text-foreground placeholder:text-foreground/60',
+          'surface-background text-foreground placeholder:text-foreground/70',
       },
     },
     defaultVariants: {

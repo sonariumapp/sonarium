@@ -8,7 +8,10 @@ type CardPlayButtonProps = {
   label?: string;
 };
 
-export const CardPlayButton: FC<CardPlayButtonProps> = ({ onClick, label }) => (
+export const CardPlayButton: FC<CardPlayButtonProps> = ({
+  onClick,
+  label = 'Play',
+}) => (
   <Button
     data-testid="card-play-button"
     variant="text"

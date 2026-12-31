@@ -13,6 +13,7 @@ export const SelectButton: FC = () => {
     size,
     state,
     describedBy,
+    ariaLabel,
     hasLabel,
     hasError,
     placeholder,
@@ -29,6 +30,7 @@ export const SelectButton: FC = () => {
       aria-haspopup="listbox"
       aria-expanded={open}
       aria-controls={listboxId}
+      aria-label={hasLabel ? undefined : ariaLabel}
       aria-labelledby={hasLabel ? labelId : undefined}
       aria-describedby={describedBy}
       aria-invalid={hasError || undefined}

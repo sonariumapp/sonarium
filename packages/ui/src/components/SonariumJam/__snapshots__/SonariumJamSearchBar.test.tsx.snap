@@ -31,7 +31,7 @@ exports[`SonariumJamSearchBar > (Snapshot) renders empty 1`] = `
     <input
       autocomplete="off"
       autocorrect="off"
-      class="text-foreground placeholder:text-input-foreground/60 min-w-0 flex-1 bg-transparent font-semibold outline-none [&::-webkit-search-cancel-button]:appearance-none"
+      class="text-foreground placeholder:text-input-foreground/70 min-w-0 flex-1 bg-transparent font-semibold outline-none [&::-webkit-search-cancel-button]:appearance-none"
       data-testid="jam-search-input"
       enterkeyhint="search"
       placeholder="Search for music"
@@ -74,7 +74,7 @@ exports[`SonariumJamSearchBar > (Snapshot) renders with a value 1`] = `
     <input
       autocomplete="off"
       autocorrect="off"
-      class="text-foreground placeholder:text-input-foreground/60 min-w-0 flex-1 bg-transparent font-semibold outline-none [&::-webkit-search-cancel-button]:appearance-none"
+      class="text-foreground placeholder:text-input-foreground/70 min-w-0 flex-1 bg-transparent font-semibold outline-none [&::-webkit-search-cancel-button]:appearance-none"
       data-testid="jam-search-input"
       enterkeyhint="search"
       placeholder="Search for music"
@@ -83,7 +83,8 @@ exports[`SonariumJamSearchBar > (Snapshot) renders with a value 1`] = `
       value="Test Artist"
     />
     <button
-      class="shrink-0 opacity-60 transition-opacity hover:opacity-100"
+      aria-label="Clear search"
+      class="relative flex size-5 shrink-0 items-center justify-center opacity-70 transition-opacity after:absolute after:-inset-3 after:content-[''] hover:opacity-100"
       data-testid="jam-search-clear"
       type="button"
     >

@@ -188,8 +188,9 @@ exports[`Card grid > (Snapshot) Sortable 1`] = `
       <div
         aria-describedby="DndDescribedBy-0"
         aria-disabled="false"
+        aria-label="Reorder"
         aria-roledescription="sortable"
-        class="surface-card border-border absolute -start-3.5 top-1/2 flex h-12 w-3.5 -translate-y-1/2 cursor-grab items-center justify-center rounded-s-md border-(length:--border-width) border-e-0 bg-clip-padding transition-all active:cursor-grabbing peer-hover:translate-x-shadow-x peer-hover:translate-y-[calc(-50%+var(--shadow-y))]"
+        class="surface-card border-border absolute -start-3.5 top-1/2 flex h-12 w-3.5 -translate-y-1/2 cursor-grab items-center justify-center rounded-s-md border-(length:--border-width) border-e-0 bg-clip-padding transition-all before:absolute before:-inset-x-4 before:content-[""] active:cursor-grabbing peer-hover:translate-x-shadow-x peer-hover:translate-y-[calc(-50%+var(--shadow-y))]"
         data-testid="card-drag-handle"
         role="button"
         tabindex="0"
@@ -328,8 +329,9 @@ exports[`Card grid > (Snapshot) Sortable 1`] = `
       <div
         aria-describedby="DndDescribedBy-0"
         aria-disabled="false"
+        aria-label="Reorder"
         aria-roledescription="sortable"
-        class="surface-card border-border absolute -start-3.5 top-1/2 flex h-12 w-3.5 -translate-y-1/2 cursor-grab items-center justify-center rounded-s-md border-(length:--border-width) border-e-0 bg-clip-padding transition-all active:cursor-grabbing peer-hover:translate-x-shadow-x peer-hover:translate-y-[calc(-50%+var(--shadow-y))]"
+        class="surface-card border-border absolute -start-3.5 top-1/2 flex h-12 w-3.5 -translate-y-1/2 cursor-grab items-center justify-center rounded-s-md border-(length:--border-width) border-e-0 bg-clip-padding transition-all before:absolute before:-inset-x-4 before:content-[""] active:cursor-grabbing peer-hover:translate-x-shadow-x peer-hover:translate-y-[calc(-50%+var(--shadow-y))]"
         data-testid="card-drag-handle"
         role="button"
         tabindex="0"

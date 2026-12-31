@@ -24,6 +24,10 @@ type PlayerBarControlsLabels = {
   repeatOne?: string;
   discoveryOn?: string;
   discoveryOff?: string;
+  play?: string;
+  pause?: string;
+  previous?: string;
+  next?: string;
 };
 
 const REPEAT_LABEL_KEY: Record<RepeatMode, keyof PlayerBarControlsLabels> = {
@@ -63,7 +67,9 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
   showDiscovery,
   className = '',
 }) => (
-  <div className={cn('flex items-center justify-center gap-2', className)}>
+  <div
+    className={cn('flex items-center justify-center gap-1 md:gap-2', className)}
+  >
     <Tooltip
       content={isShuffleActive ? labels?.shuffleOn : labels?.shuffleOff}
       side="top"
@@ -72,6 +78,8 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
         size="icon"
         variant={isShuffleActive ? 'default' : 'text'}
         onClick={onShuffleToggle}
+        aria-label={isShuffleActive ? labels?.shuffleOn : labels?.shuffleOff}
+        aria-pressed={isShuffleActive}
         data-testid="player-shuffle-button"
       >
         <Shuffle size={16} />
@@ -81,6 +89,7 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
       size="icon"
       variant="text"
       onClick={onPrevious}
+      aria-label={labels?.previous ?? 'Previous track'}
       data-testid="player-previous-button"
     >
       <SkipBack size={16} />
@@ -88,6 +97,9 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
     <Button
       size="icon"
       onClick={onPlayPause}
+      aria-label={
+        isPlaying ? (labels?.pause ?? 'Pause') : (labels?.play ?? 'Play')
+      }
       data-testid={isPlaying ? 'player-pause-button' : 'player-play-button'}
     >
       {isPlaying ? <Pause size={16} /> : <Play size={16} />}
@@ -96,6 +108,7 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
       size="icon"
       variant="text"
       onClick={onNext}
+      aria-label={labels?.next ?? 'Next track'}
       data-testid="player-next-button"
     >
       <SkipForward size={16} />
@@ -105,6 +118,8 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
         size="icon"
         variant={repeatMode !== 'off' ? 'default' : 'text'}
         onClick={onRepeatToggle}
+        aria-label={labels?.[REPEAT_LABEL_KEY[repeatMode]]}
+        aria-pressed={repeatMode !== 'off'}
         data-testid="player-repeat-button"
       >
         {repeatMode === 'one' && <Repeat1 size={16} />}
@@ -120,6 +135,10 @@ export const PlayerBarControls: FC<PlayerBarControlsProps> = ({
           size="icon"
           variant={isDiscoveryActive ? 'default' : 'text'}
           onClick={onDiscoveryToggle}
+          aria-label={
+            isDiscoveryActive ? labels?.discoveryOn : labels?.discoveryOff
+          }
+          aria-pressed={isDiscoveryActive}
           data-testid="player-discovery-button"
         >
           <BoomBox size={16} />

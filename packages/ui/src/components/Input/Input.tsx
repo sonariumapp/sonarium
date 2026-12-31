@@ -21,9 +21,9 @@ const inputVariants = cva(
           'border-b-border !rounded-none rounded-none !border-s-0 !border-e-0 border-t-transparent px-6 outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
       },
       tone: {
-        primary: 'surface-input placeholder:text-input-foreground/60',
+        primary: 'surface-input placeholder:text-input-foreground/70',
         secondary:
-          'surface-background text-foreground placeholder:text-foreground/60',
+          'surface-background text-foreground placeholder:text-foreground/70',
       },
       size: {
         sm: 'h-9 text-sm max-md:h-11',
@@ -150,7 +150,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {description && (
         <p
           id={descriptionId}
-          className="text-foreground/60 text-sm select-none"
+          className="text-muted-foreground text-sm select-none"
         >
           {description}
         </p>

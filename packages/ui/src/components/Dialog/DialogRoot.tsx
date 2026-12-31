@@ -64,7 +64,7 @@ export const DialogRoot: FC<DialogRootProps> = ({
                   // No backdrop blur here: the surface is opaque (or frosted by
                   // global.css in wallpaper mode), so the blur is dead GPU
                   // cost on Android WebView; the dim overlay separates layers.
-                  'border-border surface-background shadow-shadow relative w-full max-w-md rounded-md border-(length:--border-width) p-6 wrap-anywhere',
+                  'border-border surface-background shadow-shadow relative w-full max-w-md rounded-md border-(length:--border-width) p-4 wrap-anywhere md:p-6',
                   className,
                 )}
               >

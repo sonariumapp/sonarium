@@ -53,14 +53,19 @@ builds stay offline and reproducible.
 strict offline mode blocks non-loopback network destinations at the app api,
 plugin `api.Http`, native `http_fetch`, the youtube resolver commands, the
 monochrome native bridge, the stream proxy, download commands and the native
-service artwork loader. loopback stays available so local files, downloads and
-jam keep working.
+service artwork loader. stream candidates are re-checked before provider
+lookups, stream resolution retries, recovery retries and native ExoPlayer
+handoff, so direct provider urls and remote HLS sources are rejected before
+they reach the webview audio element or ExoPlayer. loopback stays available so
+local files, downloads and jam keep working.
 remote artwork is filtered across the ui, player bar and media session paths.
 
-it is not a complete firewall: raw webview fetch paths and direct/HLS audio
-stream urls are not covered yet, and view plugin code still runs in the page
-realm (logic plugins are in a hardened worker). local files and downloads
-remain playable while strict offline is on.
+it is not a complete firewall: a compromised ui or a view plugin running in the
+page realm can still call `fetch` directly, and a stream already handed to the
+audio element while strict offline is turned on continues until it is stopped
+or fails. view plugin code still runs in the page realm (logic plugins are in a
+hardened worker). local files and downloads remain playable while strict
+offline is on.
 
 ## stream proxy
 
@@ -70,10 +75,12 @@ and `/media/` data route, and refuses non-loopback cleartext upstreams,
 ad/tracker hosts, and private or loopback proxy targets. the token is handed
 only to the app WebView through the `stream_server_token` Tauri command and
 compared in constant time; persisted local urls are rebound to the current
-port/token when used. the SSRF checks still matter because the app's own
-WebView is a caller: without them the proxy would be an SSRF bridge into other
-loopback services. local files are served separately and are limited to audio
-extensions under shared storage.
+port/token when used. upstream response header waits are bounded to 30 seconds
+and chunked fallback requests to 45 seconds. the SSRF checks still matter
+because the app's own WebView is a caller: without them the proxy would be an
+SSRF bridge into other loopback services. local `/local/` files are confined to
+the canonical downloads directory so symlinks cannot escape, and `/media/`
+files are limited to audio extensions under canonical shared storage.
 
 ## media session lyrics
 

@@ -36,9 +36,10 @@ without a per-track third-party call.
 ## self updater and in-app apk install
 
 removed. there is no updater plugin, no updater artifact and no apk installer
-bridge. android updates through the signed release page, obtainium or f-droid.
-an app that can download and silently replace itself is a much larger attack
-surface than a signed release the user installs.
+bridge. android updates through the signed release page or obtainium, or an
+app store that ships the same signed apk (f-droid when available). an app that
+can download and silently replace itself is a much larger attack surface than
+a signed release the user installs.
 
 ## telemetry, wrapped stats and vibe cards
 
@@ -52,14 +53,20 @@ not ported. they are desktop and llm developer surfaces with no mobile
 listening value, and they add dependencies and code paths that would have to be
 maintained and secured.
 
-## desktop services
+## desktop app and services
 
-mpd, desktop discord ipc, the windows mixer, desktop media controls, desktop
-window management and desktop yt-dlp setup are removed from this tree. android
-does not carry desktop cfg branches or desktop-only dependencies. the optional
-mobile discord rich presence host is separate: it talks to the installed
-official discord android app over its local binder rpc and cannot run without
-that app.
+sonarium is android-only. mpd, desktop discord ipc, the windows mixer, desktop
+media controls, desktop window management, flatpak/appimage/wayland setup,
+title bar/frameless controls, desktop profiles, desktop yt-dlp setup and
+verification, the desktop keyboard-shortcuts settings ui, the local plugin
+loader branch, the unused fs watch capability and upload plugin wiring, and
+unused desktop branding assets/copy are removed from this tree. android does
+not carry desktop cfg branches or desktop-only dependencies.
+
+the optional mobile discord rich presence host is separate: it binds to the
+installed official discord android app's local binder rpc service, cannot run
+without that app, and uses no discord login, token or bundled sdk. hardware
+keyboard/keypad handling remains for hardware keyboards and keypads.
 
 ## what this is not
 

@@ -36,7 +36,9 @@ address.
   `/queue/clear`
 - `GET /playback`, `POST /playback/play`, `/pause`, `/toggle`, `/next`,
   `/previous`, `/seek`, `/shuffle`, `/repeat`, `GET/POST /playback/volume`
-- `GET /settings`, `GET/POST /settings/{id}`
+- `GET /settings`, `GET/POST /settings/{id}` (protected ids such as remote
+  tokens, strict-offline and jam integration settings return `403
+  protected_setting`)
 - `GET /events` server sent events for queue, playback and settings
 - `POST /search`, `GET /lyrics/current`
 - `POST /navigation/navigate`, `/back`, `/forward`,
@@ -57,7 +59,7 @@ one shape for every error:
 ```
 
 common codes: `unauthorized`, `invalid_pairing_code`, `rate_limited`,
-`bridge_error`.
+`protected_setting`, `bridge_error`.
 
 ## limits
 

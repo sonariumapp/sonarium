@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { eventBus } from '../services/eventBus';
 import { Logger } from '../services/logger';
 import { playbackManager } from '../services/playback';
+import { isStrictOfflineEnabled } from '../services/privacyGuard';
 import { streamResolution } from '../services/streamResolution';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -21,6 +22,21 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
         pendingInvalidationRef.current = false;
         const item = useQueueStore.getState().getCurrentItem();
         if (!item) {
+          return;
+        }
+
+        if (isStrictOfflineEnabled()) {
+          pendingInvalidationRef.current = false;
+          Logger.streaming.warn(
+            `Strict offline mode blocked stream recovery for '${item.track.title}'`,
+          );
+          useSoundStore.getState().stop();
+          useSoundStore.getState().setSrc(null);
+          playbackManager.clearPendingPlayback(item.id);
+          useQueueStore.getState().updateItemState(item.id, {
+            status: 'error',
+            error: 'streaming:errors.streamRecoveryFailed',
+          });
           return;
         }
 

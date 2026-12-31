@@ -53,6 +53,7 @@ import { blurActiveTextEntry } from '../utils/focus';
 
 const RootComponent = () => {
   const { t } = useTranslation('navigation');
+  const { t: tCommon } = useTranslation('common');
   const { t: tPrefs } = useTranslation('preferences');
   const strictOffline = useStrictOfflineEnabled();
   const desktopStreamPickerOpen = useMobileEnhancementsStore(
@@ -199,7 +200,9 @@ const RootComponent = () => {
         <PlayerWorkspace>
           {isMobileEnv() &&
             (!leftSidebar.isCollapsed || !rightSidebar.isCollapsed) && (
-              <div
+              <button
+                type="button"
+                aria-label={tCommon('actions.close')}
                 className="fixed inset-0 z-30 bg-black/40"
                 onClick={closeMobileDrawers}
               />
@@ -320,7 +323,7 @@ const RouteErrorScreen = ({ error, reset }: ErrorComponentProps) => {
       <h1 className="font-heading text-2xl font-extrabold">
         {t('errorRoute.title')}
       </h1>
-      <p className="max-w-[420px] text-sm opacity-70">
+      <p className="text-muted-foreground max-w-[420px] text-sm">
         {t('errorRoute.description')}
       </p>
       <pre className="border-border surface-input max-h-40 w-full max-w-[560px] overflow-auto rounded-md border-(length:--border-width) p-3 text-start font-mono text-xs [overflow-wrap:anywhere]">

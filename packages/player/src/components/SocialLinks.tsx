@@ -32,7 +32,12 @@ export const SocialLinks: FC = () => (
   <div className="flex items-center gap-1">
     {SOCIAL_LINKS.map((link) => (
       <Tooltip key={link.label} content={link.label} side="top">
-        <Button variant="text" size="icon-sm" onClick={() => openUrl(link.url)}>
+        <Button
+          variant="text"
+          size="icon-sm"
+          aria-label={link.label}
+          onClick={() => openUrl(link.url)}
+        >
           {link.icon}
         </Button>
       </Tooltip>

@@ -15,7 +15,7 @@ exports[`LogEntry > (Snapshot) renders core log entry 1`] = `
       />
     </div>
     <span
-      class="text-foreground/60 whitespace-nowrap"
+      class="text-muted-foreground whitespace-nowrap"
       data-testid="log-timestamp"
     >
       12:30:45.123
@@ -42,7 +42,7 @@ exports[`LogEntry > (Snapshot) renders core log entry 1`] = `
     Application started
   </span>
   <div
-    class="absolute end-2 top-1 hidden group-hover:block"
+    class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
     data-testid="log-action-panel"
   >
     <button
@@ -97,7 +97,7 @@ exports[`LogEntry > (Snapshot) renders plugin log entry 1`] = `
       />
     </div>
     <span
-      class="text-foreground/60 whitespace-nowrap"
+      class="text-muted-foreground whitespace-nowrap"
       data-testid="log-timestamp"
     >
       12:30:45.123
@@ -124,7 +124,7 @@ exports[`LogEntry > (Snapshot) renders plugin log entry 1`] = `
     Application started
   </span>
   <div
-    class="absolute end-2 top-1 hidden group-hover:block"
+    class="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
     data-testid="log-action-panel"
   >
     <button

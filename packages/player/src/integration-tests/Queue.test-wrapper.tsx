@@ -108,7 +108,7 @@ export const QueueWrapper = {
   },
 
   async selectItem(title: string) {
-    await userEvent.dblClick(await this.findItemByTitle(title));
+    await userEvent.click(await this.findItemByTitle(title));
   },
 
   async removeItemByTitle(title: string) {

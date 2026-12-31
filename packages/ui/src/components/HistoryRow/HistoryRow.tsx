@@ -78,6 +78,7 @@ export const HistoryRow: FC<HistoryRowProps> = ({
       <div className="truncate px-2">
         <div className="flex items-center justify-between gap-2">
           <button
+            type="button"
             data-testid="history-row-title"
             className={cn(
               'min-w-0 flex-1 cursor-pointer truncate text-start hover:underline',

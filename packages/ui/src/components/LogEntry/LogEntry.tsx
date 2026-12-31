@@ -109,7 +109,7 @@ const LogEntryImpl: FC<LogEntryProps> = ({
               type="button"
               data-testid="log-expand-toggle"
               className={cn(
-                'text-foreground/40 hover:text-foreground/60 cursor-pointer transition-transform duration-150',
+                'text-muted-foreground hover:text-foreground relative cursor-pointer transition-transform duration-150 after:absolute after:-inset-3.5 after:content-[""]',
                 isExpanded && 'rotate-90',
               )}
               onClick={toggle}
@@ -122,7 +122,7 @@ const LogEntryImpl: FC<LogEntryProps> = ({
         </div>
         <span
           data-testid="log-timestamp"
-          className="text-foreground/60 whitespace-nowrap"
+          className="text-muted-foreground whitespace-nowrap"
         >
           {formattedTime}
         </span>
@@ -167,7 +167,7 @@ const LogEntryImpl: FC<LogEntryProps> = ({
       </span>
       <div
         data-testid="log-action-panel"
-        className="absolute end-2 top-1 hidden group-hover:block"
+        className="absolute end-2 top-1 hidden group-hover:block max-md:static max-md:order-last max-md:block max-md:self-end"
       >
         <CopyButton data-testid="log-copy-button" text={entry.message} />
       </div>

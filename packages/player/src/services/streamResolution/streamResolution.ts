@@ -8,6 +8,7 @@ import { errorMessage } from '../../utils/errorMessage';
 import { Logger } from '../logger';
 import { MONOCHROME_PROVIDER_ID } from '../monochromeProvider';
 import { playbackManager } from '../playback';
+import { isStrictOfflineEnabled } from '../privacyGuard';
 import {
   getActiveStreamingProvider,
   hasActiveStreamingProvider,
@@ -302,6 +303,14 @@ export class StreamResolution {
     // streaming providers: that plays a different song with the same title.
     if (current.track.source?.provider === 'local' || current.track.localFile) {
       this.failItem(item.id, 'streaming:errors.localFileUnavailable');
+      return;
+    }
+
+    if (isStrictOfflineEnabled()) {
+      Logger.streaming.warn(
+        `Strict offline mode blocked provider lookup for '${current.track.title}'`,
+      );
+      this.failItem(item.id, 'streaming:errors.noCandidatesFound');
       return;
     }
 

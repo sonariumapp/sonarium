@@ -23,7 +23,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
   >
     <div
       animate="[object Object]"
-      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
+      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere md:p-6 narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
       exit="[object Object]"
       initial="[object Object]"
       transition="[object Object]"
@@ -164,7 +164,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
                   style="scrollbar-width: none;"
                 >
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-app-plugins"
                     type="button"
@@ -198,13 +198,13 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Plugins
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-themes"
                     type="button"
@@ -255,7 +255,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Themes
                     </span>

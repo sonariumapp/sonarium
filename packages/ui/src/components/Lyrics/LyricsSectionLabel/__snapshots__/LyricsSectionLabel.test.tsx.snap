@@ -3,7 +3,7 @@
 exports[`LyricsSectionLabel > (Snapshot) renders the label 1`] = `
 <div>
   <div
-    class="text-foreground/60 py-1 text-xs font-bold tracking-widest uppercase"
+    class="text-muted-foreground py-1 text-xs font-bold tracking-widest uppercase"
     data-testid="lyrics-section-label"
   >
     Verse 1

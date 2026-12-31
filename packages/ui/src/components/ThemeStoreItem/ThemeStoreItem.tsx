@@ -91,7 +91,7 @@ const ThemeStoreItemBase: FC<ThemeStoreItemProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h3
                 data-testid="theme-store-item-name"
-                className="text-foreground text-base font-bold"
+                className="text-foreground text-base font-bold break-words"
               >
                 {name}
               </h3>
@@ -144,6 +144,7 @@ const ThemeStoreItemBase: FC<ThemeStoreItemProps> = ({
             <Button
               size="icon-sm"
               disabled={isActive}
+              aria-label={isActive ? active : apply}
               onClick={onApply}
               data-testid="theme-store-item-apply"
             >
@@ -154,6 +155,7 @@ const ThemeStoreItemBase: FC<ThemeStoreItemProps> = ({
             <Button
               size="icon-sm"
               intent="danger"
+              aria-label={uninstall}
               onClick={onUninstall}
               data-testid="theme-store-item-uninstall"
             >

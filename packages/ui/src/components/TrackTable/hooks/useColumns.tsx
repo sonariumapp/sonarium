@@ -43,7 +43,13 @@ export function useColumns<T extends Track = Track>(
         columnHelper.accessor((track) => track.trackNumber, {
           id: 'position',
           enableSorting: true,
-          header: (context) => <IconHeader Icon={HashIcon} context={context} />,
+          header: (context) => (
+            <IconHeader
+              Icon={HashIcon}
+              context={context}
+              label={labels.headers.position ?? 'Position'}
+            />
+          ),
           cell: PositionCell,
         }),
       display?.displayThumbnail &&

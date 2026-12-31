@@ -37,7 +37,7 @@ export const TextareaField = ({
       {description && (
         <p
           id={descriptionId}
-          className="text-foreground/60 text-sm select-none"
+          className="text-muted-foreground text-sm select-none"
         >
           {description}
         </p>

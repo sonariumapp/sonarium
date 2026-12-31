@@ -5,7 +5,7 @@ import type { StreamCandidate } from '@nuclearplayer/model';
 
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
-import { useSettingsStore } from '../../stores/settingsStore';
+import { setSetting, useSettingsStore } from '../../stores/settingsStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { createQueueItem } from '../../test/fixtures/queue';
 import { resetInMemoryTauriStore } from '../../test/utils/inMemoryTauriStore';
@@ -15,6 +15,7 @@ import {
   registerBuiltInMonochromeProvider,
 } from '../monochromeProvider';
 import { playbackManager } from '../playback';
+import { STRICT_OFFLINE_SETTING_ID } from '../privacyGuard';
 import { providersHost } from '../providersHost';
 import { clearStreamingHostCaches, streamingHost } from '../streamingHost';
 import { resetStreamServerInfoForTests } from '../streamServer';
@@ -85,8 +86,34 @@ describe('StreamResolution', () => {
     });
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, false);
     vi.restoreAllMocks();
+  });
+
+  it('does not call any provider while strict offline is on', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+    const item = putSingleItem(createQueueItem('Offline Provider Song'));
+    const searchForTrack = vi.fn(async (_artist, title: string) => [
+      candidate('c1', 'youtube', title),
+    ]);
+    const getStreamUrl = vi.fn();
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack,
+      getStreamUrl,
+    });
+
+    await streamResolution.resolve(item, { autoPlay: true });
+
+    expect(searchForTrack).not.toHaveBeenCalled();
+    expect(getStreamUrl).not.toHaveBeenCalled();
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('error');
+    expect(current?.error).toBe('streaming:errors.noCandidatesFound');
+    expect(useSoundStore.getState().src).toBeNull();
   });
 
   it('does not start playback when the item is removed while its candidates load', async () => {

@@ -33,6 +33,11 @@ const DISALLOWED_ARTIFACTS = [
 const BASELINE_PROFILE_PATH = 'assets/dexopt/baseline.prof';
 const PROFILEINSTALLER_MARKER =
   'META-INF/androidx.profileinstaller_profileinstaller.version';
+const ELF_PT_LOAD = 1;
+const REQUIRED_NATIVE_PAGE_SIZE = 16384;
+const LEGACY_NATIVE_PAGE_SIZE = 4096;
+// 16 KB page-size devices are 64-bit only; armeabi-v7a stays 4 KB aligned.
+const PAGE_SIZE_16K_ABIS = new Set(['arm64-v8a', 'x86_64']);
 
 const usage = `Usage: node scripts/check-apk.mjs <apk> [options]
 
@@ -175,7 +180,7 @@ const readZipDirectory = (buffer) => {
   return entries;
 };
 
-const readZipEntry = (buffer, entry) => {
+export const zipEntryDataOffset = (buffer, entry) => {
   const LOCAL_SIGNATURE = 0x04034b50;
   const offset = entry.localOffset;
   if (
@@ -186,7 +191,11 @@ const readZipEntry = (buffer, entry) => {
   }
   const nameLength = buffer.readUInt16LE(offset + 26);
   const extraLength = buffer.readUInt16LE(offset + 28);
-  const dataStart = offset + 30 + nameLength + extraLength;
+  return offset + 30 + nameLength + extraLength;
+};
+
+const readZipEntry = (buffer, entry) => {
+  const dataStart = zipEntryDataOffset(buffer, entry);
   const dataEnd = dataStart + entry.compressedSize;
   if (dataEnd > buffer.length) {
     throw new Error(
@@ -237,7 +246,111 @@ const readCString = (buffer, start, end) => {
   return buffer.toString('utf8', start, cursor);
 };
 
-const analyzeElf = (buffer, abi, entryName) => {
+const analyzeProgramHeaders = (buffer, elfClass, result) => {
+  let programOffset;
+  let programEntrySize;
+  let programCount;
+  if (elfClass === 2) {
+    if (buffer.length < 64) {
+      result.problems.push('truncated ELF64 header');
+      return;
+    }
+    programOffset = Number(buffer.readBigUInt64LE(32));
+    programEntrySize = buffer.readUInt16LE(54);
+    programCount = buffer.readUInt16LE(56);
+  } else {
+    if (buffer.length < 52) {
+      result.problems.push('truncated ELF32 header');
+      return;
+    }
+    programOffset = buffer.readUInt32LE(28);
+    programEntrySize = buffer.readUInt16LE(42);
+    programCount = buffer.readUInt16LE(44);
+  }
+  if (programCount === 0) {
+    result.problems.push('missing ELF program headers');
+    return;
+  }
+  const minEntrySize = elfClass === 2 ? 56 : 32;
+  if (programEntrySize < minEntrySize) {
+    result.problems.push(
+      `invalid ELF program header size ${programEntrySize}`,
+    );
+    return;
+  }
+  const tableEnd = programOffset + programCount * programEntrySize;
+  if (tableEnd > buffer.length) {
+    result.problems.push('ELF program header table is outside the file');
+    return;
+  }
+  for (let i = 0; i < programCount; i += 1) {
+    const offset = programOffset + i * programEntrySize;
+    if (buffer.readUInt32LE(offset) !== ELF_PT_LOAD) {
+      continue;
+    }
+    let segmentOffset;
+    let segmentVaddr;
+    let segmentAlign;
+    if (elfClass === 2) {
+      segmentOffset = Number(buffer.readBigUInt64LE(offset + 8));
+      segmentVaddr = Number(buffer.readBigUInt64LE(offset + 16));
+      segmentAlign = Number(buffer.readBigUInt64LE(offset + 48));
+    } else {
+      segmentOffset = buffer.readUInt32LE(offset + 4);
+      segmentVaddr = buffer.readUInt32LE(offset + 8);
+      segmentAlign = buffer.readUInt32LE(offset + 28);
+    }
+    result.loadSegments.push({
+      offset: segmentOffset,
+      vaddr: segmentVaddr,
+      align: segmentAlign,
+    });
+  }
+  if (result.loadSegments.length === 0) {
+    result.problems.push('missing ELF PT_LOAD segments');
+    return;
+  }
+  result.minLoadAlignmentBytes = result.loadSegments.reduce(
+    (min, segment) => Math.min(min, segment.align),
+    Number.POSITIVE_INFINITY,
+  );
+};
+
+export const nativePageSizeAlignmentProblems = (analysis, abi) => {
+  if (!analysis.loadSegments || analysis.loadSegments.length === 0) {
+    return ['missing ELF PT_LOAD segments'];
+  }
+  const requiredBytes = PAGE_SIZE_16K_ABIS.has(abi)
+    ? REQUIRED_NATIVE_PAGE_SIZE
+    : LEGACY_NATIVE_PAGE_SIZE;
+  const problems = [];
+  for (const segment of analysis.loadSegments) {
+    const alignHex = Number.isFinite(segment.align)
+      ? `0x${segment.align.toString(16)}`
+      : String(segment.align);
+    if (!Number.isFinite(segment.align) || segment.align < requiredBytes) {
+      problems.push(
+        `LOAD align ${alignHex} is below ${requiredBytes} bytes (0x${requiredBytes.toString(16)})`,
+      );
+      continue;
+    }
+    if ((segment.align & (segment.align - 1)) !== 0) {
+      problems.push(`LOAD align ${alignHex} is not a power of two`);
+      continue;
+    }
+    if (
+      segment.offset % segment.align !==
+      segment.vaddr % segment.align
+    ) {
+      problems.push(
+        `LOAD offset 0x${segment.offset.toString(16)} and vaddr 0x${segment.vaddr.toString(16)} are not congruent modulo ${alignHex}`,
+      );
+    }
+  }
+  return problems;
+};
+
+export const analyzeElf = (buffer, abi, entryName) => {
   const result = {
     entryName,
     abi,
@@ -245,6 +358,8 @@ const analyzeElf = (buffer, abi, entryName) => {
     machine: null,
     class: null,
     debugSections: [],
+    loadSegments: [],
+    minLoadAlignmentBytes: null,
     problems: [],
   };
   if (buffer.length < 52 || buffer.readUInt32BE(0) !== 0x7f454c46) {
@@ -259,6 +374,10 @@ const analyzeElf = (buffer, abi, entryName) => {
   }
   if (endian !== 1) {
     result.problems.push('not little-endian ELF');
+    return result;
+  }
+  if (elfClass === 2 && buffer.length < 64) {
+    result.problems.push('truncated ELF64 header');
     return result;
   }
   result.class = elfClass === 2 ? 'ELF64' : 'ELF32';
@@ -280,6 +399,8 @@ const analyzeElf = (buffer, abi, entryName) => {
       );
     }
   }
+
+  analyzeProgramHeaders(buffer, elfClass, result);
 
   let sectionOffset;
   let sectionEntrySize;
@@ -454,6 +575,21 @@ const main = () => {
           `${abi} ELF integrity`,
           `${lib.libName}: ${analysis.problems.join('; ')}`,
         );
+      } else {
+        const alignmentProblems = nativePageSizeAlignmentProblems(
+          analysis,
+          abi,
+        );
+        const requiredBytes = PAGE_SIZE_16K_ABIS.has(abi)
+          ? REQUIRED_NATIVE_PAGE_SIZE
+          : LEGACY_NATIVE_PAGE_SIZE;
+        record(
+          alignmentProblems.length === 0 ? 'pass' : 'fail',
+          `${abi} ELF page alignment`,
+          alignmentProblems.length === 0
+            ? `${lib.libName}: ${analysis.loadSegments.length} PT_LOAD segment(s) aligned to >= ${requiredBytes / 1024} KB`
+            : `${lib.libName}: ${alignmentProblems.join('; ')}`,
+        );
       }
       if (analysis.debugSections.length > 0) {
         record(
@@ -500,6 +636,35 @@ const main = () => {
       'warn',
       'unexpected ABI directories',
       `found ${unexpectedAbis.join(', ')} in a universal release APK`,
+    );
+  }
+
+  const nativeZipProblems = [];
+  let nativeZipCount = 0;
+  for (const abi of EXPECTED_ABIS) {
+    for (const lib of libsByAbi.get(abi) ?? []) {
+      nativeZipCount += 1;
+      if (lib.entry.method !== 0) {
+        nativeZipProblems.push(
+          `${lib.name}: stored compressed (method ${lib.entry.method}); shared libraries must be uncompressed`,
+        );
+        continue;
+      }
+      const dataOffset = zipEntryDataOffset(buffer, lib.entry);
+      if (dataOffset % REQUIRED_NATIVE_PAGE_SIZE !== 0) {
+        nativeZipProblems.push(
+          `${lib.name}: data offset ${dataOffset} is not 16 KB aligned`,
+        );
+      }
+    }
+  }
+  if (nativeZipCount > 0) {
+    record(
+      nativeZipProblems.length === 0 ? 'pass' : 'fail',
+      'native libraries 16 KB zip alignment',
+      nativeZipProblems.length === 0
+        ? `all ${nativeZipCount} uncompressed .so entries start on 16 KB zip boundaries`
+        : nativeZipProblems.join('; '),
     );
   }
 
@@ -749,9 +914,14 @@ const main = () => {
   );
 };
 
-try {
-  main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
 }

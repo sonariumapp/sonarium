@@ -238,7 +238,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
             <div className="text-sm font-extrabold">
               {t('streamPicker.title')}
             </div>
-            <div className="truncate text-[11px] opacity-70">
+            <div className="text-muted-foreground truncate text-[11px]">
               {cleanTitle(track.title)} • {artistName}
             </div>
           </div>
@@ -259,7 +259,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
               haptic('medium');
               void handleSearchAllStreams(false);
             }}
-            className="bg-primary text-primary-foreground flex w-full items-center justify-center gap-2 rounded-xl py-2 text-xs font-extrabold shadow transition active:scale-95 disabled:opacity-60"
+            className="bg-primary text-primary-foreground flex min-h-11 w-full items-center justify-center gap-2 rounded-xl py-2 text-xs font-extrabold shadow transition active:scale-95 disabled:opacity-60"
           >
             {searchingAllStreams ? (
               <Loader2 size={14} className="animate-spin" />
@@ -306,7 +306,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
                   haptic('medium');
                   playbackManager.play();
                 }}
-                className="mt-2 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-current/25 px-3 py-1.5 text-[11px] font-bold active:scale-95"
+                className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-current/25 px-3 py-1.5 text-[11px] font-bold active:scale-95"
               >
                 {t('common.retry')}
               </button>
@@ -318,7 +318,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
                 <div className="truncate text-xs font-bold text-emerald-200">
                   {t('streamPicker.playingOfflineTitle')}
                 </div>
-                <div className="mt-0.5 text-[10px] text-emerald-100/80">
+                <div className="mt-0.5 text-[11px] text-emerald-100/80">
                   {t('streamPicker.playingOfflineDescription')}
                 </div>
               </div>
@@ -326,7 +326,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
             </div>
           )}
           {candidates.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-6 text-center text-xs opacity-70">
+            <div className="text-muted-foreground rounded-xl border border-dashed p-6 text-center text-xs">
               {searchingAllStreams
                 ? t('streamPicker.searchingAll')
                 : t('streamPicker.noCandidates')}
@@ -404,7 +404,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
                         {isActive ? '▶ ' : ''}
                         {cleanTitle(cand.title) || cand.id}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] opacity-75">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] opacity-75">
                         <span className="rounded bg-black/25 px-1.5 py-0.5 font-semibold">
                           {providerLabel}
                         </span>
@@ -434,7 +434,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
                         event.stopPropagation();
                         void handleReportWrongVersion(cand);
                       }}
-                      className="flex min-h-11 shrink-0 items-center gap-1 border-s border-current/15 px-2.5 text-[10px] font-semibold opacity-75 transition active:scale-95 disabled:opacity-40"
+                      className="flex min-h-11 shrink-0 items-center gap-1 border-s border-current/15 px-2.5 text-[11px] font-semibold opacity-75 transition active:scale-95 disabled:opacity-40"
                     >
                       {reportingCandidateId === cand.id ? (
                         <Loader2 size={12} className="animate-spin" />

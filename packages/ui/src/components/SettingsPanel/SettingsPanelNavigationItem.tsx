@@ -37,9 +37,9 @@ export const SettingsPanelNavigationItem: FC<
                 : 'border-border/60 text-muted-foreground',
             ]
           : isTile
-            ? 'min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap'
+            ? 'h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap'
             : isTileRow
-              ? 'min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal'
+              ? 'h-auto min-h-[50px] w-16 flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal'
               : [
                   'w-auto justify-center px-3 py-2 whitespace-nowrap md:w-full',
                   isActive
@@ -64,7 +64,7 @@ export const SettingsPanelNavigationItem: FC<
       )}
       <span
         className={cn(
-          (isTile || isTileRow) && 'min-w-0',
+          (isTile || isTileRow) && 'min-w-0 break-words',
           (isTile || isTileRow) && isActive && 'text-foreground font-bold',
           (isTile || isTileRow) && !isActive && 'text-muted-foreground',
         )}

@@ -105,7 +105,9 @@ describe('QueueItem', () => {
     render(
       <QueueItem track={mockTrack} labels={mockLabels} onSelect={onSelect} />,
     );
-    await userEvent.click(screen.getByTestId('queue-item'));
+    await userEvent.click(
+      screen.getByRole('button', { name: /Bohemian Rhapsody/ }),
+    );
     expect(onSelect).toHaveBeenCalled();
   });
 

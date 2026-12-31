@@ -85,7 +85,7 @@ export const LiveLyricTicker: FC<LiveLyricTickerProps> = ({ variant }) => {
           {displayLine}
         </span>
         {variant === 'desktop' && current && next?.text && (
-          <span className="hidden truncate text-[11px] opacity-45 xl:inline">
+          <span className="text-muted-foreground hidden truncate text-[11px] xl:inline">
             • {next.text}
           </span>
         )}

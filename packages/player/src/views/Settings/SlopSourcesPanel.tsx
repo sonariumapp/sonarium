@@ -14,7 +14,7 @@ export const SlopSourcesPanel = () => {
       <div className="font-semibold">
         {t('appearance.hideSlopSources.title')}
       </div>
-      <p className="text-foreground/60 mt-1 text-xs">
+      <p className="text-muted-foreground mt-1 text-xs">
         {t('appearance.hideSlopSources.description')}
       </p>
       <ul className="mt-3 flex flex-col gap-1.5">
@@ -24,7 +24,7 @@ export const SlopSourcesPanel = () => {
             className="flex flex-wrap items-center justify-between gap-2 text-xs"
           >
             <span className="font-medium">{source.name}</span>
-            <span className="text-foreground/60 font-mono">
+            <span className="text-muted-foreground font-mono">
               {`${source.license} · ${
                 source.id === 'ai-wording'
                   ? t('appearance.hideSlopSources.rules', {
@@ -38,7 +38,7 @@ export const SlopSourcesPanel = () => {
           </li>
         ))}
       </ul>
-      <p className="text-foreground/60 mt-2 text-[11px]">
+      <p className="text-muted-foreground mt-2 text-[11px]">
         {t('appearance.hideSlopSources.snapshot', {
           date: SLOP_LIST_SNAPSHOT,
         })}

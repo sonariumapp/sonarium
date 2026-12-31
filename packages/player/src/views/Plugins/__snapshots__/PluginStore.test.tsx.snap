@@ -23,7 +23,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
   >
     <div
       animate="[object Object]"
-      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
+      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere md:p-6 narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
       exit="[object Object]"
       initial="[object Object]"
       transition="[object Object]"
@@ -139,7 +139,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                 >
                   <button
                     aria-current="page"
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-app-plugins"
                     type="button"
@@ -173,13 +173,13 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-foreground font-bold"
+                      class="min-w-0 break-words text-foreground font-bold"
                     >
                       Plugins
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-themes"
                     type="button"
@@ -230,13 +230,13 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Themes
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-whats-new"
                     type="button"
@@ -276,13 +276,13 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       What's New
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-logs"
                     type="button"
@@ -318,13 +318,13 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Logs
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-library-health"
                     type="button"
@@ -351,7 +351,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Library health
                     </span>
@@ -369,6 +369,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                   >
                     <div>
                       <button
+                        aria-label="Discord"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -391,6 +392,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                     </div>
                     <div>
                       <button
+                        aria-label="GitHub"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -413,6 +415,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                     </div>
                     <div>
                       <button
+                        aria-label="Mastodon"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -435,6 +438,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                     </div>
                     <div>
                       <button
+                        aria-label="Website"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -563,7 +567,8 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                 class="flex w-full flex-col gap-2"
                               >
                                 <input
-                                  class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                  aria-label="Search plugins..."
+                                  class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                   data-headlessui-state=""
                                   id="input-:ri:"
                                   placeholder="Search plugins..."
@@ -702,7 +707,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                             class="text-muted-foreground min-w-0 text-sm font-normal break-words select-none"
                                           >
                                             <span
-                                              class="me-1 opacity-60"
+                                              class="me-1"
                                             >
                                               by
                                             </span>
@@ -802,7 +807,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                             class="text-muted-foreground min-w-0 text-sm font-normal break-words select-none"
                                           >
                                             <span
-                                              class="me-1 opacity-60"
+                                              class="me-1"
                                             >
                                               by
                                             </span>
@@ -902,7 +907,7 @@ exports[`Plugin Store > (Snapshot) renders the plugin store with plugins from th
                                             class="text-muted-foreground min-w-0 text-sm font-normal break-words select-none"
                                           >
                                             <span
-                                              class="me-1 opacity-60"
+                                              class="me-1"
                                             >
                                               by
                                             </span>

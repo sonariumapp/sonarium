@@ -25,7 +25,7 @@ exports[`LineSyncedLyricsLine > (Snapshot) renders a line halfway through 1`] = 
 exports[`LineSyncedLyricsLine > (Snapshot) renders a line that has already played 1`] = `
 <div>
   <button
-    class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-foreground/40"
+    class="hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100 text-muted-foreground"
     data-active="false"
     data-testid="lyrics-line"
     type="button"
@@ -47,7 +47,7 @@ exports[`LineSyncedLyricsLine > (Snapshot) renders a line that has already playe
 exports[`LineSyncedLyricsLine > (Snapshot) renders a line that has not played yet 1`] = `
 <div>
   <button
-    class="text-foreground/60 hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
+    class="text-muted-foreground hover:text-foreground block w-full cursor-pointer py-1 text-start transition-colors duration-100"
     data-active="false"
     data-testid="lyrics-line"
     type="button"

@@ -8,6 +8,8 @@ type TopBarNavigationProps = {
   onForward?: () => void;
   canGoBack?: boolean;
   canGoForward?: boolean;
+  backLabel?: string;
+  forwardLabel?: string;
 };
 
 export const TopBarNavigation: FC<TopBarNavigationProps> = ({
@@ -15,12 +17,15 @@ export const TopBarNavigation: FC<TopBarNavigationProps> = ({
   onForward,
   canGoBack = true,
   canGoForward = true,
+  backLabel = 'Back',
+  forwardLabel = 'Forward',
 }) => (
   <div className="flex flex-row items-center gap-2">
     <Button
       data-testid="top-bar-back"
       size="icon-sm"
       disabled={!canGoBack}
+      aria-label={backLabel}
       onClick={onBack}
     >
       <ChevronLeft size={16} />
@@ -29,6 +34,7 @@ export const TopBarNavigation: FC<TopBarNavigationProps> = ({
       data-testid="top-bar-forward"
       size="icon-sm"
       disabled={!canGoForward}
+      aria-label={forwardLabel}
       onClick={onForward}
     >
       <ChevronRight size={16} />

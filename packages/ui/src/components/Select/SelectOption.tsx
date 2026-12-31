@@ -27,7 +27,7 @@ export const SelectOption: FC<SelectOptionProps> = ({
       {({ focus, selected }) => (
         <div
           className={cn(
-            'cursor-pointer p-1',
+            'flex min-h-8 cursor-pointer items-center p-1 max-md:min-h-11',
             focus && 'outline-border outline-2',
             classes?.root,
           )}
@@ -42,6 +42,7 @@ export const SelectOption: FC<SelectOptionProps> = ({
             )}
             {selected && (
               <span
+                aria-hidden="true"
                 className={cn('flex items-center', classes?.selectedCheckmark)}
               >
                 ✓

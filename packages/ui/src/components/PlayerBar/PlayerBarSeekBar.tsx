@@ -9,6 +9,7 @@ export type PlayerSeekBarProps = {
   elapsedSeconds: number;
   remainingSeconds: number;
   isLoading?: boolean;
+  label?: string;
   onSeek?: (percent: number) => void;
   className?: string;
 };
@@ -18,25 +19,39 @@ export const PlayerBarSeekBar: FC<PlayerSeekBarProps> = ({
   elapsedSeconds,
   remainingSeconds,
   isLoading = false,
+  label = 'Playback position',
   onSeek,
   className = '',
 }) => {
-  const { clamped, containerRef, handleClick, isInteractive } = useSeekBar({
-    progress,
-    isLoading,
-    onSeek,
-  });
+  const { clamped, containerRef, handleClick, handleKeyDown, isInteractive } =
+    useSeekBar({
+      progress,
+      isLoading,
+      onSeek,
+    });
+  const totalSeconds = elapsedSeconds + Math.abs(remainingSeconds);
 
   return (
     <div className={cn('w-full select-none', className)}>
       <div
         ref={containerRef}
+        role="slider"
+        tabIndex={isInteractive ? 0 : undefined}
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(clamped)}
+        aria-valuetext={`${formatTimeSeconds(elapsedSeconds)} / ${formatTimeSeconds(totalSeconds)}`}
         data-testid="player-seek-bar"
-        className={cn('relative h-4 w-full', {
-          'pointer-events-none cursor-not-allowed': isLoading,
-          'cursor-pointer': isInteractive,
-        })}
+        className={cn(
+          'relative h-4 w-full before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[""]',
+          {
+            'pointer-events-none cursor-not-allowed': isLoading,
+            'cursor-pointer': isInteractive,
+          },
+        )}
         onClick={handleClick}
+        onKeyDown={handleKeyDown}
         aria-disabled={isLoading}
       >
         <div

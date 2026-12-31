@@ -12,7 +12,7 @@ export const SelectDescription: FC<{ description?: string }> = ({
     return null;
   }
   return (
-    <p id={descriptionId} className="text-foreground/60 text-sm select-none">
+    <p id={descriptionId} className="text-muted-foreground text-sm select-none">
       {description}
     </p>
   );

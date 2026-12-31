@@ -7,9 +7,10 @@ import { useDialogContext } from './context';
 
 type DialogXCloseProps = {
   className?: string;
+  label?: string;
 };
 
-export const DialogXClose: FC<DialogXCloseProps> = ({ className }) => {
+export const DialogXClose: FC<DialogXCloseProps> = ({ className, label }) => {
   const { onClose } = useDialogContext();
 
   return (
@@ -18,7 +19,7 @@ export const DialogXClose: FC<DialogXCloseProps> = ({ className }) => {
       size="icon-sm"
       onClick={onClose}
       className={cn('absolute end-3 top-3 z-20', className)}
-      aria-label="Close"
+      aria-label={label ?? 'Close'}
       data-testid="dialog-x-close"
     >
       <XIcon size={16} />

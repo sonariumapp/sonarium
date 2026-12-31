@@ -2,6 +2,9 @@
 
 ## apk from releases
 
+the current published release is 1.0.9 (2026-12-31). 1.0.10 is in progress
+on dev and has not been tagged or released.
+
 get the apk from
 [GitCafe releases](https://git.cafe/sonariumapp/sonarium/releases), mirrored on
 [GitHub](https://github.com/sonariumapp/sonarium/releases).
@@ -21,13 +24,12 @@ layout, outer screen metadata, and testing.
 if your file manager refuses, rename the download so it ends in .apk.
 some browsers rename it.
 
-verify it first if you want. see the
-[[faq]].
+verify it first if you want. see [[faq]] and [[trust]].
 
 ## supported android
 
-android 8.1 (api 27) is the floor. the apk is compiled with `minSdk 27` and the
-oreo paths (notification channel, foreground service start, legacy storage
+android 8.1 (api 27) is the floor. the apk is compiled with `minSdk 27` and
+the oreo paths (notification channel, foreground service start, legacy storage
 export) are guarded in code. there is no oreo hardware in the test lab, so
 treat android 8.1 as built-and-audited but not device-proven; a report from an
 8.1 device is welcome. android 9 through 17 are expected to work; the current
@@ -35,7 +37,27 @@ test phone runs android 17.
 
 keep android system webview updated. the ui uses modern css (`oklch`,
 `color-mix`, `dvh`, `:has`) and needs chromium 111 or newer in the webview.
-older webviews will render wrong colours or refuse some layouts.
+older webviews will render wrong colours or refuse some layouts. low-end and
+older devices get automatic device-tier limits (performance mode, reduced
+work, smaller artwork and widget bitmaps, lower cache budgets); see
+[performance.md](../performance.md).
+
+## android 13+ and miui / hyperos
+
+- notifications: on android 13+, notification permission is requested from the
+  ui when needed instead of at startup. a denied permission does not stop
+  playback, but it can hide notification controls; the Downloads drawer shows
+  the state and opens app notification settings
+- local music: the audio permission is requested only when you tap Scan for
+  local music; android 13+ uses `READ_MEDIA_AUDIO`, while older versions use the
+  capped storage permission
+- xiaomi / redmi / poco: the Downloads drawer shows the Xiaomi battery guide
+  row (MIUI/HyperOS detection) with Autostart settings, Battery settings and
+  notification/app-details shortcuts, plus built-in fallback steps when strict
+  offline is on or the guide fetch fails
+- these 1.0.10 changes have been reviewed in code and covered by unit helpers
+  only; a Redmi Note 10S / MIUI 14 hardware run is still required (steps in
+  [miui14.md](../miui14.md))
 
 ## upgrading from the early betas
 
@@ -77,21 +99,19 @@ tagged releases are submitted to
 every build is reviewed by a HoloMarket owner before it appears in the store,
 and the APK is the same signed release build from GitHub. updates install over
 the GitHub/GitCafe release build without uninstalling because the signing key
-is the same.
-
-submission to HoloMarket is pending owner approval until a tagged release runs
-the publish job. once accepted, the listing will show the Android 8.1 (API 27)
-requirement for Sonarium. it is a third-party store; Sonarium has no account
+is the same. 1.0.9 was published after moderation; a future tag starts a new
+moderation submission. it is a third-party store; Sonarium has no account
 integration with it.
 
 ## f-droid
 
-not there yet. an f-droid recipe for 1.0.5 and 1.0.6 is prepared in the
-repository, but nothing has been submitted or built. f-droid builds
-everything from source and signs with its own key, so its apk is a separate
-install lineage from the GitHub/GitCafe release apk: switching requires
-uninstalling and reinstalling. byte-identical reproducible builds are not
-achieved or verified yet. no date promised.
+not there yet. an f-droid recipe with entries through 1.0.8 is prepared in the
+repository, but nothing has been submitted or built. 1.0.9 and 1.0.10 metadata
+are not updated yet. f-droid builds everything from source and signs with its
+own key, so its apk is a separate install lineage from the
+GitHub/GitCafe release apk: switching requires uninstalling and reinstalling.
+byte-identical reproducible builds are not achieved or verified yet. no date
+promised.
 
 ## grapheneos
 

@@ -96,8 +96,15 @@ export const ConnectedPlayerBar: FC = () => {
                     ? 'Remove offline download'
                     : 'Download offline'
                 }
-                aria-label="Download current track"
-                className="hover:bg-muted flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100"
+                aria-label={
+                  isTrackDownloaded
+                    ? 'Remove offline download'
+                    : 'Download current track'
+                }
+                aria-pressed={isTrackDownloaded}
+                aria-busy={isTrackDownloading || undefined}
+                disabled={isTrackDownloading}
+                className="hover:bg-muted active:bg-foreground/10 flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-60 max-md:size-11"
               >
                 {isTrackDownloading ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -115,7 +122,7 @@ export const ConnectedPlayerBar: FC = () => {
                 title="Share Song"
                 aria-label="Share current track"
                 data-testid="player-bar-share-button"
-                className="hover:bg-muted flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100"
+                className="hover:bg-muted active:bg-foreground/10 flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100 max-md:size-11"
               >
                 <Share2 size={15} />
               </button>
@@ -126,7 +133,7 @@ export const ConnectedPlayerBar: FC = () => {
                 onClick={() => setDesktopStreamPickerOpen(true)}
                 title="Switch Audio Stream"
                 aria-label="Switch Audio Stream"
-                className="hover:bg-muted flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100"
+                className="hover:bg-muted active:bg-foreground/10 flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100 max-md:size-11"
               >
                 <ArrowLeftRight size={15} />
               </button>
@@ -140,8 +147,9 @@ export const ConnectedPlayerBar: FC = () => {
                   : 'Show Live Floating Lyrics'
               }
               aria-label="Toggle live floating lyrics"
+              aria-pressed={floatingLyricsEnabled}
               data-testid="player-bar-live-lyrics-toggle"
-              className={`hover:bg-muted flex size-8 items-center justify-center rounded-md transition ${
+              className={`hover:bg-muted active:bg-foreground/10 flex size-8 items-center justify-center rounded-md transition max-md:size-11 ${
                 floatingLyricsEnabled
                   ? 'text-primary-text opacity-100'
                   : 'opacity-80 hover:opacity-100'
@@ -156,7 +164,8 @@ export const ConnectedPlayerBar: FC = () => {
                 sleepMin ? `Sleep Timer (${sleepMin}m left)` : 'Sleep Timer'
               }
               aria-label="Sleep Timer"
-              className={`hover:bg-muted flex h-8 items-center gap-1 rounded-md px-1.5 text-xs font-bold transition ${
+              aria-pressed={Boolean(sleepMin)}
+              className={`hover:bg-muted active:bg-foreground/10 flex h-8 items-center gap-1 rounded-md px-1.5 text-xs font-bold transition max-md:h-11 max-md:min-w-11 max-md:justify-center ${
                 sleepMin
                   ? 'text-primary-text opacity-100'
                   : 'opacity-80 hover:opacity-100'
@@ -170,7 +179,7 @@ export const ConnectedPlayerBar: FC = () => {
               onClick={() => setNowPlayingOpen(true)}
               title="Expanded Now Playing"
               aria-label="Open Expanded Now Playing"
-              className="hover:bg-muted flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100"
+              className="hover:bg-muted active:bg-foreground/10 flex size-8 items-center justify-center rounded-md opacity-80 transition hover:opacity-100 max-md:size-11"
             >
               <Maximize2 size={15} />
             </button>

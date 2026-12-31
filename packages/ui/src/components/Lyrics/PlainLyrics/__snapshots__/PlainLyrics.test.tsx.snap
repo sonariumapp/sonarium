@@ -85,7 +85,7 @@ exports[`PlainLyrics > (Snapshot) renders sections with and without labels 1`] =
       data-testid="lyrics-section"
     >
       <div
-        class="text-foreground/60 py-1 text-xs font-bold tracking-widest uppercase"
+        class="text-muted-foreground py-1 text-xs font-bold tracking-widest uppercase"
         data-testid="lyrics-section-label"
       >
         Verse 1

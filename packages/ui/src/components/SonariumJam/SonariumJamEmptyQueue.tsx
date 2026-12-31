@@ -29,7 +29,7 @@ export const SonariumJamEmptyQueue: FC<SonariumJamEmptyQueueProps> = ({
       <div className="text-foreground text-base font-bold">{labels.title}</div>
     )}
     {labels.subtitle && (
-      <div className="text-foreground/60 text-sm">{labels.subtitle}</div>
+      <div className="text-muted-foreground text-sm">{labels.subtitle}</div>
     )}
   </div>
 );

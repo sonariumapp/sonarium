@@ -1,6 +1,5 @@
 package com.sonarium.app
 
-import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.ComponentCallbacks2
 import android.content.Context
@@ -195,10 +194,12 @@ class MainActivity : TauriActivity() {
     )
     // Android 8.1/9 still need write access for the legacy Downloads export.
     if (
-      Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-      !hasPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+      AndroidVersionSupport.needsLegacyWritePermission(Build.VERSION.SDK_INT) &&
+      !hasPermission(AndroidVersionSupport.PERMISSION_WRITE_EXTERNAL_STORAGE)
     ) {
-      requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE)) { _ -> }
+      requestPermissions(
+        arrayOf(AndroidVersionSupport.PERMISSION_WRITE_EXTERNAL_STORAGE),
+      ) { _ -> }
     }
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
@@ -255,11 +256,7 @@ class MainActivity : TauriActivity() {
   }
 
   private fun localAudioPermission(): String =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      Manifest.permission.READ_MEDIA_AUDIO
-    } else {
-      Manifest.permission.READ_EXTERNAL_STORAGE
-    }
+    AndroidVersionSupport.localAudioPermission(Build.VERSION.SDK_INT)
 
   private fun hasPermission(permission: String): Boolean =
     checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -270,14 +267,17 @@ class MainActivity : TauriActivity() {
    * [dispatchPermissionResult] and the bridge permission checks.
    */
   fun requestNotificationPermission(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-    if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) return true
+    if (!AndroidVersionSupport.needsNotificationPermission(Build.VERSION.SDK_INT)) return true
+    if (hasPermission(AndroidVersionSupport.PERMISSION_POST_NOTIFICATIONS)) return true
     if (isFinishing || isDestroyed) return false
     runOnUiThread {
       if (isFinishing || isDestroyed) return@runOnUiThread
-      requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) { granted ->
+      requestPermissions(
+        arrayOf(AndroidVersionSupport.PERMISSION_POST_NOTIFICATIONS),
+      ) { granted ->
         val allowed =
-          granted == true && hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+          granted == true &&
+            hasPermission(AndroidVersionSupport.PERMISSION_POST_NOTIFICATIONS)
         dispatchPermissionResult("notifications", allowed)
       }
     }

@@ -8,6 +8,11 @@ import type {
 import { getSetting, useSettingsStore } from '../stores/settingsStore';
 import { errorMessage } from '../utils/errorMessage';
 import { Logger } from './logger';
+import {
+  isStrictOfflineEnabled,
+  isStrictOfflineError,
+  StrictOfflineError,
+} from './privacyGuard';
 import { providersHost } from './providersHost';
 import { isUnwantedVersionCandidate } from './streamResolution/candidateMatch';
 
@@ -225,11 +230,17 @@ const withRetry = async <T>(
   let lastError: unknown;
   let retryableFailures = 0;
   for (let attempt = 0; attempt < total; attempt++) {
+    if (isStrictOfflineEnabled()) {
+      throw new StrictOfflineError('network');
+    }
     try {
       return await fn();
     } catch (error) {
       lastError = error;
       if (error instanceof NonRetryableStreamError) {
+        throw error;
+      }
+      if (isStrictOfflineError(error)) {
         throw error;
       }
       if (error instanceof RetryableStreamError) {
@@ -267,6 +278,13 @@ export type SonariumStreamingHost = Omit<
 
 export const createStreamingHost = (): SonariumStreamingHost => ({
   resolveCandidatesForTrack: async (track: Track, providerId?: string) => {
+    if (isStrictOfflineEnabled()) {
+      return {
+        success: false,
+        error: 'Strict offline mode is enabled',
+      };
+    }
+
     const provider = providerId
       ? providersHost.get<StreamingProvider>(providerId, 'streaming')
       : getActiveStreamingProvider();
@@ -334,6 +352,24 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
   },
 
   resolveStreamForCandidate: async (candidate: StreamCandidate) => {
+    if (candidate.failed) {
+      Logger.streaming.warn('Candidate already marked as failed');
+      return candidate;
+    }
+
+    if (hasFreshStream(candidate)) {
+      return candidate;
+    }
+
+    if (isStrictOfflineEnabled()) {
+      Logger.streaming.warn('Strict offline mode blocked stream resolution');
+      return {
+        ...candidate,
+        failed: true,
+        stream: undefined,
+      };
+    }
+
     const provider =
       (candidate.source?.provider
         ? providersHost.get<StreamingProvider>(
@@ -345,15 +381,6 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
     if (!provider) {
       Logger.streaming.warn('No provider for stream resolution');
       return undefined;
-    }
-
-    if (candidate.failed) {
-      Logger.streaming.warn('Candidate already marked as failed');
-      return candidate;
-    }
-
-    if (hasFreshStream(candidate)) {
-      return candidate;
     }
 
     const cacheKey = `${provider.id}:${candidate.id}`;
@@ -412,6 +439,10 @@ export const resolveAllProviderCandidates = async (
   excludeProviderIds: string[] = [],
   onlyProviderIds?: string[],
 ): Promise<StreamCandidate[]> => {
+  if (isStrictOfflineEnabled()) {
+    return [];
+  }
+
   const excluded = new Set(excludeProviderIds);
   const allowed = onlyProviderIds ? new Set(onlyProviderIds) : null;
   const providers = (

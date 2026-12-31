@@ -74,7 +74,7 @@ export const SonariumJamNowPlaying: FC<SonariumJamNowPlayingProps> = ({
           </MarqueeText>
           {artist && (
             <div
-              className="text-foreground/60 short:mt-0 short:text-xs mt-1 truncate text-sm"
+              className="text-muted-foreground short:mt-0 short:text-xs mt-1 truncate text-sm"
               data-testid="now-playing-artist"
             >
               {artist}
