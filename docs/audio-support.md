@@ -382,16 +382,22 @@ processing or audio-context fingerprint jitter:
 
 ### browser-engine audio jitter is external
 
-helium browser's "Helium Noise" audio-context protection patches the browser
-engine itself: rendered audio data is multiplied by a small per-sample jitter
-(about +/-0.01%), which can turn into audible hiss on the webview/Web Audio
-path compared with browsers that do not patch audio output. that jitter comes
-from the browser, not from sonarium, and sonarium does not change browser or
-webview flags.
+helium is a linux desktop browser only; there is no helium build for android.
+its "Helium Noise" audio-context protection patches the browser engine itself:
+rendered audio data is multiplied by a small per-sample jitter (about
++/-0.01%), which can turn into audible hiss on the Web Audio path compared
+with browsers that do not patch audio output. that jitter comes from the
+browser, not from sonarium, and sonarium does not change browser or webview
+flags.
 
-if you run sonarium's webview or a web page in helium and hear that hiss, the
-workaround is to disable helium's audio-context jitter flag in `helium://flags`:
+if you run a web page in helium on linux and hear that hiss, the workaround is
+to disable helium's audio-context jitter flag in `helium://flags`:
 `#fingerprinting-audio-context-jitter` on older helium builds, or
 `#helium-noise-audio` (`Jitter audio context data`) on builds with the newer
-Helium Noise flags. on android, sonarium plays through native Media3 or the
-system android webview, not helium; the linux desktop build uses WebKitGTK.
+Helium Noise flags.
+
+on android, sonarium plays through native Media3 or the system android
+webview, not a third-party browser, so helium's jitter does not apply. the
+closest android choices are brave for android and cromite; brave's default
+farbling is a constant per-session scalar for script readbacks, not per-sample
+noise, and does not add hiss. the linux desktop build uses WebKitGTK.
