@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-31",
+    "description": "Audio integrity fixes: bit-perfect webview bypass now routes around the limiter, DSP values are clamped consistently, and ReplayGain matches native 4x cap; audio paths audited for injected noise/jitter.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Audio",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "Plugin view sandbox phase 3: raw/MCP view plugins run in opaque-origin sandboxed iframes with strict CSP, no eval, blocked parent/bridge/storage/network globals and a validated Navigation/Playback postMessage bridge with timeout/retry cleanup.",
     "type": "security",
     "tags": [

@@ -48,6 +48,14 @@ export type NowPlayingTab = 'player' | 'lyrics' | 'dsp' | 'queue';
 export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
 export const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'] as const;
 
+const EQ_MIN_DB = -12;
+const EQ_MAX_DB = 12;
+const BOOST_MIN_DB = 0;
+const BOOST_MAX_DB = 12;
+const SPEED_MIN = 0.5;
+const SPEED_MAX = 2;
+const MAX_REPLAY_GAIN_LINEAR = 4;
+
 export const EQ_PRESETS: Record<
   string,
   [number, number, number, number, number]
@@ -143,7 +151,7 @@ export const mergePersistedMobileEnhancements = (
   const rawEqBands = persistedState.eqBands;
   const eqBands = Array.isArray(rawEqBands)
     ? ([0, 1, 2, 3, 4].map((index) =>
-        clampNumber(rawEqBands[index], 0, -12, 12),
+        clampNumber(rawEqBands[index], 0, EQ_MIN_DB, EQ_MAX_DB),
       ) as [number, number, number, number, number])
     : currentState.eqBands;
   return {
@@ -159,8 +167,8 @@ export const mergePersistedMobileEnhancements = (
     playbackSpeed: clampNumber(
       persistedState.playbackSpeed,
       currentState.playbackSpeed,
-      0.5,
-      2,
+      SPEED_MIN,
+      SPEED_MAX,
     ),
     preservePitch:
       typeof persistedState.preservePitch === 'boolean'
@@ -169,14 +177,14 @@ export const mergePersistedMobileEnhancements = (
     bassBoostDb: clampNumber(
       persistedState.bassBoostDb,
       currentState.bassBoostDb,
-      0,
-      12,
+      BOOST_MIN_DB,
+      BOOST_MAX_DB,
     ),
     loudnessBoostDb: clampNumber(
       persistedState.loudnessBoostDb,
       currentState.loudnessBoostDb,
-      0,
-      12,
+      BOOST_MIN_DB,
+      BOOST_MAX_DB,
     ),
     eqBands,
     shakeToSkipEnabled:
@@ -286,10 +294,24 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
           .getState()
           .setValue('core.playback.autoDownloadPlayed', smartAutoCacheEnabled);
       },
-      setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
+      setPlaybackSpeed: (playbackSpeed) =>
+        set({
+          playbackSpeed: clampNumber(playbackSpeed, 1, SPEED_MIN, SPEED_MAX),
+        }),
       setPreservePitch: (preservePitch) => set({ preservePitch }),
-      setBassBoostDb: (bassBoostDb) => set({ bassBoostDb }),
-      setLoudnessBoostDb: (loudnessBoostDb) => set({ loudnessBoostDb }),
+      setBassBoostDb: (bassBoostDb) =>
+        set({
+          bassBoostDb: clampNumber(bassBoostDb, 0, BOOST_MIN_DB, BOOST_MAX_DB),
+        }),
+      setLoudnessBoostDb: (loudnessBoostDb) =>
+        set({
+          loudnessBoostDb: clampNumber(
+            loudnessBoostDb,
+            0,
+            BOOST_MIN_DB,
+            BOOST_MAX_DB,
+          ),
+        }),
       setEqBand: (index, db) =>
         set((state) => {
           const next = [...state.eqBands] as [
@@ -299,7 +321,7 @@ export const useMobileEnhancementsStore = create<MobileEnhancementsState>()(
             number,
             number,
           ];
-          next[index] = db;
+          next[index] = clampNumber(db, 0, EQ_MIN_DB, EQ_MAX_DB);
           return { eqBands: next };
         }),
       applyEqPreset: (presetName) => {
@@ -539,6 +561,7 @@ type DspGraph = {
   masterVolumeGain: GainNode;
   limiter: DynamicsCompressorNode;
   analyser: AnalyserNode;
+  limiterBypassed: boolean;
   cleanupListeners: () => void;
 };
 
@@ -557,7 +580,10 @@ export const BIT_PERFECT_SETTING_KEY = 'core.playback.bitPerfect';
 
 export const getPreampDb = (): number => {
   const value = useSettingsStore.getState().getValue(PREAMP_SETTING_KEY);
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.min(PREAMP_MAX_DB, Math.max(PREAMP_MIN_DB, value));
 };
 
 export const isBitPerfectMode = (): boolean =>
@@ -591,10 +617,11 @@ export const replayGainLinearFor = (track?: Track): number => {
   if (!Number.isFinite(linear) || linear <= 0) {
     return 1;
   }
+  const clamped = Math.min(linear, MAX_REPLAY_GAIN_LINEAR);
   if (peak != null && Number.isFinite(peak) && peak > 0) {
-    return Math.min(linear, 1 / peak);
+    return Math.min(clamped, 1 / peak);
   }
-  return linear;
+  return clamped;
 };
 
 // True when the output tap saw a full-scale sample in the last second.
@@ -656,8 +683,14 @@ export const syncAudioElementDsp = () => {
   } = useMobileEnhancementsStore.getState();
 
   try {
-    if (Math.abs(audio.playbackRate - playbackSpeed) > 0.01) {
-      audio.playbackRate = playbackSpeed;
+    const safePlaybackSpeed = clampNumber(
+      playbackSpeed,
+      1,
+      SPEED_MIN,
+      SPEED_MAX,
+    );
+    if (Math.abs(audio.playbackRate - safePlaybackSpeed) > 0.01) {
+      audio.playbackRate = safePlaybackSpeed;
     }
     const audioWithPitch = audio as HTMLAudioElement & {
       preservesPitch?: boolean;
@@ -682,11 +715,17 @@ export const syncAudioElementDsp = () => {
   const bitPerfect = isBitPerfectMode();
   const currentTrack = useQueueStore.getState().getCurrentItem()?.track;
   const replayGainLinear = replayGainLinearFor(currentTrack);
-  const safeDb = (value: number): number =>
-    Number.isFinite(value) ? value : 0;
-  const safeBassBoostDb = safeDb(bassBoostDb);
-  const safeLoudnessBoostDb = safeDb(loudnessBoostDb);
-  const safeEqBands = eqBands.map(safeDb);
+  const clampDb = (value: number, min: number, max: number): number =>
+    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : 0;
+  const safeBassBoostDb = clampDb(bassBoostDb, BOOST_MIN_DB, BOOST_MAX_DB);
+  const safeLoudnessBoostDb = clampDb(
+    loudnessBoostDb,
+    BOOST_MIN_DB,
+    BOOST_MAX_DB,
+  );
+  const safeEqBands = eqBands.map((gain) =>
+    clampDb(gain, EQ_MIN_DB, EQ_MAX_DB),
+  );
 
   // Only attach Web Audio when an explicit DSP effect is active.
   // Keeping <audio> off Web Audio by default preserves Android's native hardware audio path
@@ -721,6 +760,15 @@ export const syncAudioElementDsp = () => {
         filter.gain.value = 0;
       });
       graph.loudnessGain.gain.value = 1;
+      if (!graph.limiterBypassed) {
+        try {
+          graph.masterVolumeGain.disconnect(graph.limiter);
+          graph.masterVolumeGain.connect(graph.analyser);
+          graph.limiterBypassed = true;
+        } catch {
+          // keep the neutralised graph if the bypass rewire is rejected
+        }
+      }
     }
     return;
   }
@@ -844,6 +892,7 @@ export const syncAudioElementDsp = () => {
         masterVolumeGain,
         limiter,
         analyser,
+        limiterBypassed: false,
         cleanupListeners: () => {
           audio.removeEventListener('volumechange', syncVol);
           audio.removeEventListener('play', onAudioPlay);
@@ -863,6 +912,15 @@ export const syncAudioElementDsp = () => {
   }
 
   if (graph) {
+    if (graph.limiterBypassed) {
+      try {
+        graph.masterVolumeGain.disconnect(graph.analyser);
+        graph.masterVolumeGain.connect(graph.limiter);
+        graph.limiterBypassed = false;
+      } catch {
+        // keep the bypassed path if the limiter rewire is rejected
+      }
+    }
     activeAnalyser = graph.analyser;
     if (graph.ctx.state !== 'running' && !audio.paused) {
       void graph.ctx.resume().catch(() => {});
@@ -897,7 +955,7 @@ export const syncAudioElementDsp = () => {
 };
 
 export const setPreampDb = async (db: number): Promise<void> => {
-  const clamped = Math.min(PREAMP_MAX_DB, Math.max(PREAMP_MIN_DB, db));
+  const clamped = clampNumber(db, 0, PREAMP_MIN_DB, PREAMP_MAX_DB);
   await useSettingsStore.getState().setValue(PREAMP_SETTING_KEY, clamped);
   syncAudioElementDsp();
 };

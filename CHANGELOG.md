@@ -16,6 +16,7 @@ work in progress for the next release: Android 13-17 support, MIUI, library pres
 
 ### fixes
 
+- audio integrity fixes: webview bit-perfect bypass now routes the master gain around the limiter instead of leaving it compressing peaks, preamp/EQ/bass/loudness/speed are range-clamped in setters and at graph application (NaN-safe), and webview ReplayGain caps linear gain at 4x (+12 dB) to match native. audited all audio paths: no dither, random per-sample noise, PCM/AudioBuffer mutation or audio-context fingerprint jitter in Sonarium; stream proxy is byte-for-byte passthrough. docs/audio-support.md documents that browser-engine jitter (Helium) is external and how to disable it.
 - strict-offline hardening: provider lookup, retries, recovery, cached HTTP, downloads, yt-dlp probes, direct native/HLS audio and native handoff fail closed offline; loopback/download/cache symlink confinement, stream-proxy header timeout and expanded URL/token/header log redaction.
 - accessibility and UI polish: accessible names/roles, 44px touch targets, contrast fixes, text wrapping/font scaling, focus-visible/reduced-motion handling, mobile-visible hover actions and localized labels across player/queue/dialogs/settings/plugins/themes/Jam/history.
 - docs cleanup: removed stale 1.0.0/1.0.5-era design notes and duplicate PonyDroidOS/Xiaomi docs, moved historical release notes/checklists to `docs/releases/`, added docs index and Android 14-17/Auto docs; F-Droid metadata updated to re-released 1.0.9.

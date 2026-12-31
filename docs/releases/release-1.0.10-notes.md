@@ -57,6 +57,7 @@ The current published release is 1.0.9 (released and re-released on
   push and `auto-play` handling
 - full process-death session restore with legacy migration and paused-session
   restore
+- audio integrity: deterministic Web Audio DSP with range-clamped preamp/EQ/bass/loudness/speed, 4x ReplayGain cap matching native, and bit-perfect bypass that routes around the limiter; no dither, random noise or AudioBuffer/PCM mutation anywhere in the audio path (stream proxy is byte-for-byte passthrough).
 - strict-offline hardening across provider lookup, retries, recovery, cached
   HTTP, downloads, yt-dlp probes, direct native/HLS and native handoff, with
   symlink confinement and expanded redaction

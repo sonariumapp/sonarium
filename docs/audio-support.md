@@ -36,8 +36,11 @@ the gain math in `replayGainLinearFor`:
 - track mode uses `trackGainDb`.
 - no tag, no finite gain, or mode `off` returns linear gain 1.
 - gain is converted with `10^(dB/20)`.
-- if a positive peak is known, the result is clamped to `min(linear, 1 / peak)`.
-  a zero or missing peak does not clamp.
+- linear gain is capped at `4` (+12 dB), matching the native Media3 gain cap,
+  so a broken tag cannot request an absurd level.
+- if a positive peak is known, the result is clamped to
+  `min(linear, 1 / peak)` (after the 4x cap). a zero or missing peak skips the
+  peak clamp but not the 4x cap.
 
 ### where tags come from
 
@@ -142,8 +145,9 @@ what it does:
 
 - bypasses sonarium's dsp chain.
 - resets playback rate to 1.
-- neutralises an already-built webview graph instead of disconnecting it, and
-  neutralises the native Media3 dsp chain too.
+- neutralises an already-built webview graph and routes the master gain around
+  its limiter, instead of disconnecting the element source, and neutralises
+  the native Media3 dsp chain too.
 
 what it does **not** do:
 
@@ -356,3 +360,38 @@ the honest summary:
 - `music-metadata` replaygain tag coverage in every container variant on
   android is not fixture-tested, and many provider downloads carry no gain
   tags.
+
+## audio integrity audit
+
+sonarium's own audio paths do not add dither, noise, random per-sample
+processing or audio-context fingerprint jitter:
+
+- no player code creates `AudioBuffer`s or mutates PCM through
+  `getChannelData`, `copyFromChannel` or `copyToChannel`;
+- the webview dsp graph uses only deterministic `GainNode`, `BiquadFilterNode`,
+  `DynamicsCompressorNode` and `AnalyserNode` nodes. the analyser only reads
+  time-domain data for the clip light and silence trimmer, it never writes
+  samples back;
+- dsp values are finite-checked and clamped to their documented ranges before
+  they reach a node or the native bridge, and neutral dsp does not create or
+  bind android audio effects;
+- local and proxied streams are copied byte-for-byte by the loopback stream
+  server (range handling only, no transcoding, resampling, gain or noise);
+- `Math.random` appears only in shuffle, dashboard shuffle, retry backoff and
+  sandbox frame ids, never in the audio path.
+
+### browser-engine audio jitter is external
+
+helium browser's "Helium Noise" audio-context protection patches the browser
+engine itself: rendered audio data is multiplied by a small per-sample jitter
+(about +/-0.01%), which can turn into audible hiss on the webview/Web Audio
+path compared with browsers that do not patch audio output. that jitter comes
+from the browser, not from sonarium, and sonarium does not change browser or
+webview flags.
+
+if you run sonarium's webview or a web page in helium and hear that hiss, the
+workaround is to disable helium's audio-context jitter flag in `helium://flags`:
+`#fingerprinting-audio-context-jitter` on older helium builds, or
+`#helium-noise-audio` (`Jitter audio context data`) on builds with the newer
+Helium Noise flags. on android, sonarium plays through native Media3 or the
+system android webview, not helium; the linux desktop build uses WebKitGTK.

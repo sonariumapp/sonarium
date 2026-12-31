@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSettingsStore } from '../stores/settingsStore';
 import {
+  BIT_PERFECT_SETTING_KEY,
   disposeActiveDspGraph,
+  getPreampDb,
   PREAMP_SETTING_KEY,
   REPLAY_GAIN_SETTING_KEY,
   replayGainLinearFor,
+  setPreampDb,
   syncAudioElementDsp,
   useMobileEnhancementsStore,
   wasOutputClipping,
@@ -123,6 +126,7 @@ describe('mobileEnhancements dsp graph', () => {
     document.body.innerHTML = '';
     useSettingsStore.setState({ values: {} });
     useMobileEnhancementsStore.setState({
+      playbackSpeed: 1,
       bassBoostDb: 0,
       loudnessBoostDb: 0,
       eqBands: [0, 0, 0, 0, 0],
@@ -218,10 +222,108 @@ describe('mobileEnhancements dsp graph', () => {
     expect(replayGainLinearFor(track)).toBe(1);
   });
 
+  it('clamps out-of-range dsp settings before applying them', () => {
+    attachAudio();
+    useMobileEnhancementsStore.setState({
+      bassBoostDb: 99,
+      loudnessBoostDb: 99,
+      eqBands: [99, -99, 0, 0, 0],
+    });
+    useSettingsStore.setState({
+      values: { [PREAMP_SETTING_KEY]: 100 },
+    });
+    syncAudioElementDsp();
+
+    const ctx = FakeAudioContext.last;
+    expect(ctx).not.toBeNull();
+    if (!ctx) {
+      return;
+    }
+    const [replayGain, preampGain, loudnessGain] = ctx.gains;
+    const [bassFilter, ...eqFilters] = ctx.biquads;
+    const maxLinear = Math.pow(10, 12 / 20);
+    expect(replayGain?.gain.value).toBe(1);
+    expect(preampGain?.gain.value).toBeCloseTo(maxLinear, 5);
+    expect(bassFilter?.gain.value).toBe(12);
+    expect(eqFilters.map((filter) => filter.gain.value)).toEqual([
+      12, -12, 0, 0, 0,
+    ]);
+    expect(loudnessGain?.gain.value).toBeCloseTo(maxLinear, 5);
+  });
+
+  it('clamps store setters and preamp writes to the dsp ranges', async () => {
+    const store = useMobileEnhancementsStore.getState();
+    store.setPlaybackSpeed(99);
+    store.setBassBoostDb(99);
+    store.setLoudnessBoostDb(-5);
+    store.setEqBand(0, 99);
+    store.setEqBand(1, -99);
+    const next = useMobileEnhancementsStore.getState();
+    expect(next.playbackSpeed).toBe(2);
+    expect(next.bassBoostDb).toBe(12);
+    expect(next.loudnessBoostDb).toBe(0);
+    expect(next.eqBands).toEqual([12, -12, 0, 0, 0]);
+
+    await setPreampDb(100);
+    expect(getPreampDb()).toBe(12);
+    await setPreampDb(Number.NaN);
+    expect(getPreampDb()).toBe(0);
+  });
+
+  it('bypasses the limiter when bit-perfect neutralises an existing graph', () => {
+    attachAudio();
+    useMobileEnhancementsStore.setState({ eqBands: [1, 0, 0, 0, 0] });
+    syncAudioElementDsp();
+
+    const ctx = FakeAudioContext.last;
+    expect(ctx).not.toBeNull();
+    if (!ctx) {
+      return;
+    }
+    const [, , , masterVolumeGain] = ctx.gains;
+    const limiter = ctx.dynamics[0];
+    const analyser = ctx.analysers[0];
+    expect(masterVolumeGain).toBeDefined();
+    expect(limiter).toBeDefined();
+    expect(analyser).toBeDefined();
+    masterVolumeGain?.disconnect.mockClear();
+    masterVolumeGain?.connect.mockClear();
+
+    useSettingsStore.setState({
+      values: { [BIT_PERFECT_SETTING_KEY]: true },
+    });
+    syncAudioElementDsp();
+    expect(masterVolumeGain?.disconnect).toHaveBeenCalledWith(limiter);
+    expect(masterVolumeGain?.connect).toHaveBeenCalledWith(analyser);
+
+    masterVolumeGain?.disconnect.mockClear();
+    masterVolumeGain?.connect.mockClear();
+    useSettingsStore.setState({ values: {} });
+    syncAudioElementDsp();
+    expect(masterVolumeGain?.disconnect).toHaveBeenCalledWith(analyser);
+    expect(masterVolumeGain?.connect).toHaveBeenCalledWith(limiter);
+  });
+
   it('does not attach a graph when no dsp effect is active', () => {
     attachAudio();
     syncAudioElementDsp();
     expect(FakeAudioContext.instances).toHaveLength(0);
+  });
+
+  it('caps replaygain linear gain on hostile tags even without a peak', () => {
+    const track = {
+      title: 'Hostile Gain',
+      artists: [
+        { name: 'Test', roles: [], source: { provider: 'test', id: 'a' } },
+      ],
+      source: { provider: 'test', id: 't' },
+      replayGain: { trackGainDb: 200 },
+    };
+    useSettingsStore.setState({
+      values: { [REPLAY_GAIN_SETTING_KEY]: 'track' },
+    });
+    expect(replayGainLinearFor(track)).toBe(4);
+    useSettingsStore.setState({ values: {} });
   });
 
   it('flags full-scale output on the post-limiter tap and resets on dispose', () => {
