@@ -1,19 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
+import { isReducedWorkActive } from '../services/deviceTier';
+import { PERFORMANCE_SETTING_ID } from '../services/performanceMode';
 import { useSettingsStore } from '../stores/settingsStore';
 
 const ATTRIBUTES = ['data-performance', 'data-power-save'];
-
-const readAttributeReduced = (): boolean => {
-  if (typeof document === 'undefined') {
-    return false;
-  }
-  const root = document.documentElement;
-  return (
-    root.dataset.performance === 'true' ||
-    root.getAttribute('data-power-save') === 'true'
-  );
-};
 
 // One shared observer for every consumer instead of one MutationObserver per
 // mounted hook. The snapshot is a boolean, so React can compare it cheaply.
@@ -49,11 +40,11 @@ const subscribe = (listener: () => void): (() => void) => {
  */
 export const useReducedWorkMode = (): boolean => {
   const performanceMode = useSettingsStore((state) =>
-    Boolean(state.getValue('core.appearance.performanceMode')),
+    Boolean(state.getValue(PERFORMANCE_SETTING_ID)),
   );
   const attributeReduced = useSyncExternalStore(
     subscribe,
-    readAttributeReduced,
+    isReducedWorkActive,
     () => false,
   );
 

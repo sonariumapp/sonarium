@@ -5,7 +5,7 @@ import {
 } from '../stores/settingsStore';
 import { getDeviceTierProfile } from './deviceTier';
 
-const PERFORMANCE_SETTING_ID = 'core.appearance.performanceMode';
+export const PERFORMANCE_SETTING_ID = 'core.appearance.performanceMode';
 
 const isNativePowerSave = (): boolean => {
   try {
