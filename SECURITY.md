@@ -23,8 +23,12 @@ fix lands in the next release.
 
 ## known tradeoffs, stated plainly
 
-- nuclear jam has no authentication today. it is opt in, lan-only, and rate
-  limited. it is a convenience feature, not a security boundary
+- sonarium jam requires LAN-only access plus browser pairing: a 6-digit code
+  (5 attempts per IP per minute) issues a per-device bearer token, and only
+  SHA-256 token hashes are stored. every route except the exact `/health`
+  and `/pair` routes requires that token. it is still plain HTTP on the LAN
+  with no token scopes or audit log, so do not expose it on public Wi-Fi
+  (see `docs/jam-security.md`)
 - plugins run with the app's capabilities. the marketplace sha256 pinning
   protects the download, not the publisher. install plugins like browser
   extensions

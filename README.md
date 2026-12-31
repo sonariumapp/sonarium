@@ -115,7 +115,7 @@ the delta patch, fork notes and regeneration scripts live in
 - github: https://github.com/sonariumapp/sonarium-patches
 - git.cafe: https://git.cafe/sonariumapp/sonarium-patches
 
-work on a new branch, not on `main`.
+work on a new branch, not on `master` or `dev`.
 
 ## contributing
 

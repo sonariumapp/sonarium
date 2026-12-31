@@ -29,13 +29,13 @@ corepack pnpm install
 # build apk
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT=$ANDROID_HOME
-export NDK_HOME=$ANDROID_HOME/ndk-bundle
+export NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358
 corepack pnpm --filter @nuclearplayer/player tauri android build --apk
 ```
 
 the apk lands in
 `packages/player/src-tauri/gen/android/app/build/outputs/apk/` and is
-named `Sonarium-<version>-<abi>-<distribution>-<build>.apk`.
+named `Sonarium-<version>-<flavor>-<build>.apk`.
 
 if the node tauri cli cannot load its native binding, the same build
 works through cargo:
@@ -45,8 +45,9 @@ cd packages/player
 cargo tauri android build --debug --apk
 ```
 
-debug builds (default) are signed with the debug keystore
-automatically. they install fine and behave the same.
+release builds are the default. pass `--debug` for a debug build, which is
+signed with the debug keystore automatically. debug builds install fine and
+behave the same.
 
 ## signing release builds
 

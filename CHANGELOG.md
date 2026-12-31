@@ -63,7 +63,7 @@ android audio and focus reliability, Discord RPC fixes, Monochrome fallback fixe
 - removed remaining desktop-only paths: local plugin loader branch in settings, desktop keyboard-shortcuts settings UI, unused fs watch capability/feature and unused upload plugin wiring, unused desktop branding assets and desktop wording in Android metadata/docs.
 - CI actions bumped to codecov-action v7.2.0 and fetch-metadata v3.1.0.
 
-## [1.0.8] - 2026-12-25
+## [1.0.8] - 2026-12-26
 
 mobile presence, lyrics translation, playback resilience, plugin safety and Android hardening.
 
@@ -763,7 +763,7 @@ first beta. the rebrand release.
 - telemetry remnants, mpd and discord on android, onnx runtime
 - fake bank modal, vinyl mode, desktop leftovers in the bundle
 
-[Unreleased]: https://github.com/sonariumapp/sonarium/compare/v1.0.0-beta.10...HEAD
+[Unreleased]: https://github.com/sonariumapp/sonarium/compare/v1.0.9...HEAD
 [1.0.0-beta.10]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.10
 [1.0.0-beta.9]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.9
 [1.0.0-beta.8.2]: https://github.com/sonariumapp/sonarium/releases/tag/v1.0.0-beta.8.2

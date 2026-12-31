@@ -1,10 +1,6 @@
 # release 1.0.9 checklist
 
-**status: released on GitHub and GitCafe as `v1.0.9` on 2026-12-31; re-released the same day with the Discord RPC frame fix and placeholder tokens per maintainer instruction
-(17:06:42 UTC GitHub).** Annotated tag `v1.0.9` object
-`495a43b8c7a3baff0bbcaf4724988486baa4c2be` (tag object)
-on tag commit `495a43b8c7a3baff0bbcaf4724988486baa4c2be`; dev and master
-merged at `bfdb09a80` after the tag. Previous release assets were not modified.
+**status: released on GitHub and GitCafe as `v1.0.9` on 2026-12-31; re-released the same day with the Discord RPC frame fix and placeholder tokens per maintainer instruction (17:06:42 UTC GitHub).** Annotated tag `v1.0.9` object `8476a2db1ab23725545be97ae0658b30406d6d83` on tag commit `45bdd1a683e0776ebe813567fcc4a493dd6d9cc7`. Earlier commits: merge `495a43b8c`, `bfdb09a80`, `43846c15`; post-release docs `46abcd7f`. Previous version release assets were not modified.
 
 ## version and changelog
 
@@ -64,5 +60,5 @@ merged at `bfdb09a80` after the tag. Previous release assets were not modified.
       refresh-komi-store, website refresh).
 - [x] new published `sonarium-1.0.9.apk`: 93,345,126 bytes (89.02 MiB), SHA-256
       `0e162b97d6446bd35679547b2bbfd75211f26232a26d4395a22dbdc1501106f5`,
-      manifest commit `45bdd1a68`, `sha256sum -c` OK, `check-apk.mjs` 9/9 passed.
+      manifest commit `45bdd1a68`, `sha256sum -c` OK, `check-apk.mjs --no-budget` 9/9 passed.
 - [x] `scripts/apk-budget.json` updated with new 1.0.9 asset; website refreshed.

@@ -50,9 +50,10 @@ Description: |-
     Sonarium is a music player for Android, forked from Nuclear and rebuilt mobile-first.
 
     * streams from nuclear-related sources (innertube/piped) and plays local files
-    * audio playback runs in the app's webview; media3 runs the media session
-      behind it, so lock screen controls, bluetooth/headphone buttons and audio
-      focus work like a native player
+    * audio playback runs on the native Media3/ExoPlayer engine; the media
+      session service provides the notification, lock screen controls,
+      bluetooth/headphone buttons and audio focus. the WebView player remains
+      the fallback
     * synced lyrics, downloads for offline, playlists, themes
     * no telemetry, no tracking, no ads, no analytics
 
@@ -384,7 +385,7 @@ needs a gitlab.com account. nothing else.
 
    > Sonarium is a mobile-first music player for Android, forked from
    > Nuclear (nukeop/nuclear). AGPL-3.0-only, no telemetry, no analytics.
-   > audio plays in the system webview; media3 provides the media session
+   > audio plays through the native Media3/ExoPlayer engine; the WebView remains the fallback
    > (notification, lock screen, bluetooth/headphone controls).
    >
    > the recipe builds the tauri 2 android app with the foss flavor (no

@@ -105,10 +105,10 @@ integration with it.
 
 ## f-droid
 
-not there yet. an f-droid recipe with entries through 1.0.8 is prepared in the
-repository, but nothing has been submitted or built. 1.0.9 and 1.0.10 metadata
-are not updated yet. f-droid builds everything from source and signs with its
-own key, so its apk is a separate install lineage from the
+not there yet. an f-droid recipe with entries through 1.0.9 is prepared in the
+repository, but nothing has been submitted or built. 1.0.10 metadata is not
+updated yet because it is not tagged. f-droid builds everything from source and
+signs with its own key, so its apk is a separate install lineage from the
 GitHub/GitCafe release apk: switching requires uninstalling and reinstalling.
 byte-identical reproducible builds are not achieved or verified yet. no date
 promised.

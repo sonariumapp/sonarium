@@ -28,7 +28,7 @@ Built-in basic theme IDs are namespaced (for example `sonarium:brand` for the de
 
 Keys correspond to CSS var names without the leading `--`. Keys must match `^[a-z0-9][a-z0-9-]*$`; values must not contain `{`, `}`, or `;`. Themes with `version` other than `2` are ignored.
 
-See [packages/docs/themes/themes-advanced.md](../docs/themes/themes-advanced.md) to learn how themes work.
+See [src/index.ts](src/index.ts) for the validator and CSS generation details.
 
 ## Testing
 

@@ -21,9 +21,9 @@ only through the Sonarium plugin store. when you install one:
    globals plus the prototype chain, blocks dynamic import and `import.meta`,
    and enforces load/hook/compile timeouts with disposal cleanup. CSP has no
    `unsafe-eval`
-5. custom views and widgets still render in the app page realm and are not
-   iframe-isolated yet (phase 3). worker-hosted logic plugins cannot register
-   custom views or widgets until phase 3 lands
+5. raw/MCP custom view plugins render in an opaque-origin sandboxed iframe
+   with a strict CSP and a narrow postMessage API; worker-hosted component
+   views remain blocked until a component bridge lands
 
 plugins can provide streaming, metadata and lyrics providers, and react to
 playback. the sdk types live in the `@nuclearplayer/plugin-sdk` package.

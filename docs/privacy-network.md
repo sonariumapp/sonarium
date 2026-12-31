@@ -6,7 +6,7 @@ sonarium has no telemetry. it is still a network client: search, streams, lyrics
 
 the claim is narrow and testable: the app does not include analytics, crash reporting, or account telemetry. the project states it in the readme ([README.md:17](../README.md#L17)), the faq ([FAQ.md:3-7](./wiki/FAQ.md#L3-L7)), and the security model ([Security-Model.md:8-9](./wiki/Security-Model.md#L8-L9)).
 
-there is no analytics or crash-reporting dependency in the player package ([player/package.json:19-63](../packages/player/package.json#L19-L63)) or in the rust crate ([Cargo.toml:24-58](../packages/player/src-tauri/Cargo.toml#L24-L58)). there is no `google-services.json` in the tree, and the android manifest asks only for internet, wake lock, battery optimization exemption, foreground media playback, notifications, audio library read access and vibration ([AndroidManifest.xml:3-12](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L3-L12)).
+there is no analytics or crash-reporting dependency in the player package ([player/package.json:19-63](../packages/player/package.json#L19-L63)) or in the rust crate ([Cargo.toml:24-58](../packages/player/src-tauri/Cargo.toml#L24-L58)). there is no `google-services.json` in the tree, and the android manifest asks only for internet, wake lock, modify audio settings, battery optimization exemption, foreground media playback, notifications, audio library read access (plus legacy external-storage read/write for Android 12 and below), and vibration ([AndroidManifest.xml:3-18](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L3-L18)).
 
 ### how to verify it
 

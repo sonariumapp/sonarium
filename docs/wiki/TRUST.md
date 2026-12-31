@@ -38,6 +38,7 @@ for any of them.
 | --- | --- |
 | internet | search, stream and fetch artwork/lyrics from the providers you choose |
 | wake lock | keep playback alive with the screen off |
+| modify audio settings | usb exclusive output / mixer attributes |
 | foreground service (media playback) | the media notification and lock screen controls, including Android Auto/car sessions |
 | notifications | requested from the ui on android 13+ when needed; a denied permission does not stop playback but can hide notification controls |
 | read media audio | requested only when you scan local music on android 13+ |

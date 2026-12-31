@@ -435,7 +435,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Discord Rich Presence host capability (api.DiscordPresence) for Android and the public Sonarium Mobile RPC plugin (sonarium-mobile-rpc), including opt-in Fluxer and Stoat custom status, optional mobile companion integrations and an explicit discord-presence permission that legacy permission lists do not grant.",
     "type": "feature",
     "tags": [
@@ -450,7 +450,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "The Android Discord host binds to the official Discord app local Binder RPC service (com.discord.socialsdk.rpc.IDiscordRpcService), owns the application id and native session, probes and retries with backoff, and clears presence on stop, disable or unload without a Discord login, token, OAuth or bundled SDK.",
     "type": "feature",
     "tags": [
@@ -465,7 +465,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Lyrics translation button backed by a configurable LibreTranslate-compatible server, with endpoint and API key settings, batching, a bounded translation cache, preserved synced timing and clear errors for missing/invalid endpoints, auth, rate limits, unsupported languages, server and network failures; strict offline mode blocks it before any request.",
     "type": "feature",
     "tags": [
@@ -480,7 +480,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "YouTube stream resolution is more resilient: probes request a playback-sized range past 1 MiB with the client User-Agent and reject redirects or capped URLs, InnerTube retries with a fresh visitor session when a stream URL is capped, and the loopback proxy fetches bounded 256 KiB chunks around strict googlevideo Range responses; native HTTP 403 errors trigger provider recovery instead of repeated source errors.",
     "type": "fix",
     "tags": [
@@ -495,7 +495,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Active provider candidate lookups time out after 15 seconds and fall back to other installed streaming providers; stream recovery keeps the current item and pending re-invalidations instead of dropping them and clears stale source state on failure.",
     "type": "fix",
     "tags": [
@@ -510,7 +510,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Pausing while a stream resolves now cancels the in-flight resolution and clears loading instead of leaving the transport spinner stuck; cleared sources and stop clear native PLAYING/mirror state, foreground notification and wake lock instead of leaving a phantom media session.",
     "type": "fix",
     "tags": [
@@ -525,7 +525,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "An already-loaded current source is kept across queue re-renders, native window resyncs no longer reapply a saved start position, and explicit streaming provider choices persist across restarts and metadata-provider pairing.",
     "type": "fix",
     "tags": [
@@ -540,7 +540,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Artist and album navigation falls back to search for local, offline, personalized and other non-metadata sources; artist pages show an unavailable state instead of duplicate errors, metadata provider responses are normalized, and missing artist or source fields no longer crash album, favorite, queue or library-health views.",
     "type": "fix",
     "tags": [
@@ -555,7 +555,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Candidate matching prefers studio recordings over remix, live, cover and music video matches, the Monochrome challenge timeout drops to 20 seconds with faster per-attempt timers, and track tables show the track title before the artist.",
     "type": "fix",
     "tags": [
@@ -570,7 +570,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Mobile layout fixes: the lyrics toolbar wraps on narrow screens, settings navigation stays scrollable in landscape and split-screen, touch targets meet minimum sizes, and Android font scaling no longer jumps on first paint.",
     "type": "fix",
     "tags": [
@@ -585,7 +585,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Backup restore quiesces queue and playback-position persistence before swapping files and resumes it only on failure; backup creation and restore enforce entry-count and size limits; cache and temp cleanup refuses symlinked cache paths and removes symlinks without following them.",
     "type": "fix",
     "tags": [
@@ -600,7 +600,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Persisted downloads, favorites, queue, layout, shortcuts, mobile enhancements, personalized feed and provider selections are sanitized on load with safe fallbacks instead of crashing startup on corrupt or partial data, and setting definitions are normalized on registration.",
     "type": "fix",
     "tags": [
@@ -615,7 +615,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Native Media3 service validates playback URLs before queueing, parses native queues off the main looper, applies pending seeks after startup, rejects unsupported URLs with unsupported_source, reports HTTP response details on native errors, handles user-stop focus loss as a user pause, and guards cleanup after destroy.",
     "type": "fix",
     "tags": [
@@ -630,7 +630,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Stricter Android WebView settings and CSP, an allowlist for native playback URLs, explicit cloud-backup and device-transfer exclusion rules, and local-use NAT64 addresses rejected by native HTTP target checks.",
     "type": "security",
     "tags": [
@@ -645,7 +645,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Plugin registry verification fails closed when the native verifier returns no verdict; Rust Ed25519 checks require exact 32-byte keys and 64-byte signatures and use strict verification that rejects weak keys and non-canonical signatures.",
     "type": "security",
     "tags": [
@@ -660,7 +660,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Marketplace installs validate the extracted manifest id and version against the registry entry, and plugin managed paths, download cleanup and relative path resolution reject unsafe path segments, separators and paths outside app data or the plugins directory.",
     "type": "security",
     "tags": [
@@ -675,7 +675,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Plugin settings and custom widgets are unregistered and archived on disable, restored on enable, and removed with stored values on uninstall; malformed setting definitions are dropped, widget crashes show an unavailable fallback instead of taking down settings, and custom widget lookups ignore malformed plugin ids.",
     "type": "fix",
     "tags": [
@@ -690,7 +690,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "The stream proxy validates chunked Range responses for exact start offset and total length and bounds each upstream read to 256 KiB while keeping per-launch route authentication.",
     "type": "security",
     "tags": [
@@ -705,7 +705,7 @@
     ]
   },
   {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "description": "Removed desktop-only code, settings and dependencies: MPD, desktop Discord IPC, Windows mixer, desktop media controls, Flatpak and AppImage/Wayland setup, title bar and frameless window controls, desktop profiles, desktop yt-dlp binary setup and verification, and desktop release tooling.",
     "type": "improvement",
     "tags": [
