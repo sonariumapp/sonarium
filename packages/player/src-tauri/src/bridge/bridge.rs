@@ -48,11 +48,12 @@ impl Bridge {
             params,
         };
 
-        self.app_handle
-            .emit(BRIDGE_EVENT.request, &request)
-            .map_err(|err| {
-                BridgeError::InfrastructureError(format!("Failed to emit event: {err}"))
-            })?;
+        if let Err(err) = self.app_handle.emit(BRIDGE_EVENT.request, &request) {
+            self.pending.lock().await.remove(&trace_id);
+            return Err(BridgeError::InfrastructureError(format!(
+                "Failed to emit event: {err}"
+            )));
+        }
 
         let response =
             match tokio::time::timeout(std::time::Duration::from_secs(30), receiver).await {

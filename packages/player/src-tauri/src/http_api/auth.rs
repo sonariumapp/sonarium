@@ -229,11 +229,26 @@ impl IntoResponse for PairError {
     }
 }
 
+/// Strip the `/api` or `/api/v1` router prefix so route checks match the
+/// actual handler instead of an arbitrary path suffix (for example
+/// `/api/settings/health` must not be treated as the public `/health` route).
+fn route_path(path: &str) -> &str {
+    path.strip_prefix("/api/v1")
+        .or_else(|| path.strip_prefix("/api"))
+        .unwrap_or(path)
+}
+
 /// EventSource cannot set an Authorization header, so the SSE endpoint alone
 /// may take the token as a query parameter. Every other route requires the
 /// bearer header, keeping tokens out of server logs, referrers and history.
 fn query_token_allowed(path: &str) -> bool {
-    path.ends_with("/events")
+    route_path(path) == "/events"
+}
+
+/// Only the top-level `/health` and `/pair` routes are public.
+fn is_public_route(path: &str) -> bool {
+    let route = route_path(path);
+    route == "/health" || route == "/pair"
 }
 
 fn token_from_request(request: &Request, query: Option<&TokenQuery>) -> Option<String> {
@@ -258,8 +273,7 @@ pub async fn require_token(
     request: Request,
     next: Next,
 ) -> Response {
-    let path = request.uri().path();
-    if path.ends_with("/health") || path.ends_with("/pair") {
+    if is_public_route(request.uri().path()) {
         return next.run(request).await;
     }
 
@@ -299,10 +313,24 @@ mod tests {
     #[test]
     fn query_tokens_are_limited_to_events() {
         assert!(query_token_allowed("/api/events"));
+        assert!(query_token_allowed("/api/v1/events"));
         assert!(query_token_allowed("/events"));
         assert!(!query_token_allowed("/api/playback/play"));
         assert!(!query_token_allowed("/api/auth/devices"));
         assert!(!query_token_allowed("/api/queue"));
+        assert!(!query_token_allowed("/api/settings/events"));
+    }
+
+    #[test]
+    fn only_exact_health_and_pair_routes_are_public() {
+        assert!(is_public_route("/health"));
+        assert!(is_public_route("/api/health"));
+        assert!(is_public_route("/api/v1/health"));
+        assert!(is_public_route("/api/pair"));
+        assert!(!is_public_route("/api/settings/health"));
+        assert!(!is_public_route("/api/settings/pair"));
+        assert!(!is_public_route("/api/downloads/health"));
+        assert!(!is_public_route("/healthcheck"));
     }
 
     #[test]

@@ -449,6 +449,16 @@ mod tests {
         }
 
         #[test]
+        fn redacts_x_goog_api_key_header() {
+            let mut headers = HashMap::new();
+            headers.insert("X-Goog-Api-Key".to_string(), "google-secret".to_string());
+
+            let redacted = redact_headers(&headers);
+
+            assert_eq!(redacted.get("X-Goog-Api-Key").unwrap(), "[REDACTED]");
+        }
+
+        #[test]
         fn preserves_safe_headers() {
             let mut headers = HashMap::new();
             headers.insert("content-type".to_string(), "application/json".to_string());
