@@ -282,17 +282,6 @@ export const persistQueue = (get: () => QueueStore): void => {
   scheduleSave(get);
 };
 
-/** Test helper to reset module-level save tracking between store resets. */
-export const resetQueuePersistenceForTests = (): void => {
-  if (saveTimer !== null) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-  }
-  pendingGet = null;
-  lastSaved = null;
-  latestSave = Promise.resolve();
-};
-
 export const createPersistenceSlice: StateCreator<
   QueueStore,
   [],

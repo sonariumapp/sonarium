@@ -30,7 +30,6 @@ describe('useQueueStore', () => {
     const date = new Date(2025, 1, 1);
     vi.setSystemTime(date);
     resetInMemoryTauriStore();
-    resetQueuePersistenceForTests();
     useQueueStore.setState(useQueueStore.getInitialState());
     useSettingsStore.setState({ values: {} });
   });
