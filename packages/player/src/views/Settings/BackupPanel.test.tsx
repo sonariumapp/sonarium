@@ -179,6 +179,69 @@ describe('BackupPanel restore', () => {
     }
   });
 
+  it('exports a portable copy without asking for a passphrase', async () => {
+    invokeMock.mockResolvedValueOnce('UEsDBAAA');
+    render(<BackupPanel />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save portable copy' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Save portable copy' }),
+    );
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('backup_create_portable');
+    });
+  });
+
+  it('restores a portable copy without a passphrase', async () => {
+    invokeMock.mockRejectedValueOnce('bad portable archive');
+    render(<BackupPanel />);
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) {
+      throw new Error('backup file input not rendered');
+    }
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'portable.snb', {
+            type: 'application/octet-stream',
+          }),
+        ],
+      },
+    });
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).queryByPlaceholderText('passphrase'),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Restore' }),
+    );
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('backup_restore_portable', {
+        data: expect.any(String),
+      });
+    });
+    expect(toastError).toHaveBeenCalledWith('bad portable archive');
+  });
+
+  it('restores the last local snapshot from the panel', async () => {
+    invokeMock.mockRejectedValueOnce('no local snapshot available');
+    render(<BackupPanel />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Restore last snapshot' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Restore snapshot' }),
+    );
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('backup_snapshot_restore_last');
+    });
+    expect(toastError).toHaveBeenCalledWith('no local snapshot available');
+  });
+
   it('does not stop native playback when restore fails', async () => {
     const clearSession = vi.fn();
     const originalAndroid = window.SonariumAndroid;

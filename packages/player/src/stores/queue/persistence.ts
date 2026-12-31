@@ -18,20 +18,29 @@ const store = new LazyStore(QUEUE_FILE);
 const isPlayOrder = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((id) => typeof id === 'string');
 
-const sanitizeQueueItem = (value: unknown): QueueItem | null => {
-  if (!isRecord(value) || typeof value.id !== 'string' || !value.id) {
+const sanitizeQueueItem = (value: unknown, index: number): QueueItem | null => {
+  if (!isRecord(value)) {
     return null;
   }
-  const track = sanitizeTrack(value.track);
+  const wrapped = 'track' in value;
+  const track = sanitizeTrack(wrapped ? value.track : value);
   if (!track) {
     return null;
+  }
+  let id: string;
+  if (typeof value.id === 'string' && value.id) {
+    id = value.id;
+  } else if (wrapped && value.id !== undefined && value.id !== null) {
+    return null;
+  } else {
+    id = `legacy-queue-${index}`;
   }
   const origin =
     value.origin === 'user' || value.origin === 'smart'
       ? value.origin
       : undefined;
   return {
-    id: value.id,
+    id,
     track,
     status: 'idle',
     addedAtIso:
@@ -40,6 +49,14 @@ const sanitizeQueueItem = (value: unknown): QueueItem | null => {
         : new Date().toISOString(),
     ...(origin ? { origin } : {}),
   };
+};
+
+const readQueueValue = async (key: string): Promise<unknown> => {
+  const value = await store.get<unknown>(`queue.${key}`);
+  if (value != null) {
+    return value;
+  }
+  return store.get<unknown>(key);
 };
 
 const loadPlayOrder = async (
@@ -255,6 +272,17 @@ export const persistQueue = (get: () => QueueStore): void => {
   scheduleSave(get);
 };
 
+/** Test helper to reset module-level save tracking between store resets. */
+export const resetQueuePersistenceForTests = (): void => {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  pendingGet = null;
+  lastSaved = null;
+  latestSave = Promise.resolve();
+};
+
 export const createPersistenceSlice: StateCreator<
   QueueStore,
   [],
@@ -265,17 +293,25 @@ export const createPersistenceSlice: StateCreator<
     set({ isLoading: true });
     try {
       const shuffleEnabled = playbackSettings.shuffleEnabled;
-      const [rawItems, rawIndex, rawPlayOrder, rawCursor, rawTail] =
+      const [rawItemsValue, rawIndex, rawPlayOrder, rawCursor, rawTail] =
         await Promise.all([
-          store.get<unknown>('queue.items'),
-          store.get<unknown>('queue.currentIndex'),
-          shuffleEnabled ? store.get<unknown>('queue.playOrder') : null,
-          shuffleEnabled ? store.get<unknown>('queue.playCursor') : null,
-          shuffleEnabled ? store.get<unknown>('queue.playNextTailId') : null,
+          readQueueValue('items'),
+          readQueueValue('currentIndex'),
+          shuffleEnabled ? readQueueValue('playOrder') : null,
+          shuffleEnabled ? readQueueValue('playCursor') : null,
+          shuffleEnabled ? readQueueValue('playNextTailId') : null,
         ]);
+      let rawItems = rawItemsValue;
+      if (rawItems == null) {
+        const legacyQueue = await store.get<unknown>('queue');
+        rawItems =
+          isRecord(legacyQueue) && Array.isArray(legacyQueue.items)
+            ? legacyQueue.items
+            : legacyQueue;
+      }
       const items = Array.isArray(rawItems)
         ? rawItems
-            .map(sanitizeQueueItem)
+            .map((item, index) => sanitizeQueueItem(item, index))
             .filter((item): item is QueueItem => item !== null)
         : [];
       const currentIndex =

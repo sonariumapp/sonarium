@@ -45,6 +45,14 @@ database before replacing live files. it then stops native playback,
 clears stale WAL/SHM sidecars, reloads the app and replaces only the
 backed-up data files; audio downloads and installed plugins are untouched.
 
+sonarium also keeps rolling local snapshots on the device and restores one
+automatically if favorites or library data goes missing or is empty after an
+update. `Restore last snapshot` in preferences restores the newest valid one
+by hand. `Save portable copy` writes an unencrypted archive with a versioned
+manifest for another phone or file storage; it leaves out audio, plugin code
+and secret-shaped setting keys (API keys, tokens, passwords). older
+encrypted backups still restore with their passphrase.
+
 ## why are p2p sync, spotify sync and stream verification gone?
 
 they were removed on purpose. p2p/lan sync duplicated jam's listener and kept

@@ -6,6 +6,7 @@ import { playlistSchema } from '@nuclearplayer/model';
 
 import { Logger } from '../logger';
 import { loadValidated } from '../validatedStore';
+import { normalizeLegacyPlaylist } from './legacyPlaylist';
 
 const PLAYLISTS_DIR = 'playlists';
 const MAX_CACHED_STORES = 20;
@@ -58,6 +59,7 @@ export class PlaylistFileStore {
       'playlist',
       playlistSchema,
       'playlists',
+      (raw) => normalizeLegacyPlaylist(raw, id),
     );
   }
 

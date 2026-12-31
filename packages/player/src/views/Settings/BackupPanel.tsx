@@ -46,10 +46,17 @@ const readFileAsBase64 = (file: File) =>
     reader.readAsArrayBuffer(file);
   });
 
+// Portable copies are plain zip archives, so their base64 starts with the PK
+// zip header. Encrypted SNRB1 backups never match this prefix.
+const isPortableArchive = (base64: string): boolean =>
+  base64.startsWith('UEsDB');
+
 export const BackupPanel: FC = () => {
   const { t } = useTranslation('preferences');
   const [exportOpen, setExportOpen] = useState(false);
+  const [portableOpen, setPortableOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,7 +67,9 @@ export const BackupPanel: FC = () => {
 
   const resetForm = () => {
     setExportOpen(false);
+    setPortableOpen(false);
     setImportOpen(false);
+    setSnapshotOpen(false);
     setPassphrase('');
     setConfirm('');
     setBusy(false);
@@ -73,6 +82,22 @@ export const BackupPanel: FC = () => {
       return;
     }
     resetForm();
+  };
+
+  const saveExportToDisk = async (data: string, name: string) => {
+    if (isAndroidRuntime()) {
+      const result = window.SonariumAndroid?.exportBackup?.(data, name);
+      if (!result || result.startsWith('ERROR')) {
+        throw new Error(result ?? t('backup.exportUnavailable'));
+      }
+      toast.success(t('backup.savedToDownloads'));
+      return;
+    }
+    const dir = await join(await appDataDir(), 'backups');
+    await mkdir(dir, { recursive: true });
+    const path = await join(dir, name);
+    await writeFile(path, fromBase64(data));
+    toast.success(t('backup.savedToPath', { path }));
   };
 
   const exportBackup = async () => {
@@ -92,20 +117,26 @@ export const BackupPanel: FC = () => {
     try {
       const data = await invoke<string>('backup_create', { passphrase });
       const name = `sonarium-backup-${new Date().toISOString().slice(0, 10)}.snb`;
-      if (isAndroidRuntime()) {
-        const result = window.SonariumAndroid?.exportBackup?.(data, name);
-        if (!result || result.startsWith('ERROR')) {
-          toast.error(result ?? t('backup.exportUnavailable'));
-          return;
-        }
-        toast.success(t('backup.savedToDownloads'));
-      } else {
-        const dir = await join(await appDataDir(), 'backups');
-        await mkdir(dir, { recursive: true });
-        const path = await join(dir, name);
-        await writeFile(path, fromBase64(data));
-        toast.success(t('backup.savedToPath', { path }));
-      }
+      await saveExportToDisk(data, name);
+      resetForm();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const exportPortable = async () => {
+    if (busyRef.current) {
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const data = await invoke<string>('backup_create_portable');
+      const name = `sonarium-portable-${new Date().toISOString().slice(0, 10)}.snb`;
+      await saveExportToDisk(data, name);
       resetForm();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
@@ -138,8 +169,8 @@ export const BackupPanel: FC = () => {
       });
   };
 
-  const importBackup = async () => {
-    if (!pendingImport || busyRef.current) {
+  const applyRestore = async (restore: () => Promise<BackupInfo>) => {
+    if (busyRef.current) {
       return;
     }
     busyRef.current = true;
@@ -152,15 +183,14 @@ export const BackupPanel: FC = () => {
       // queue/position write cannot overwrite restored data mid-restore.
       stopQueuePersistence();
       stopPlaybackPositionPersistence();
-      const info = await invoke<BackupInfo>('backup_restore', {
-        passphrase,
-        data: pendingImport,
-      });
+      const info = await restore();
       toast.success(t('backup.restored', { count: info.files }));
       reloading = true;
       readTokenRef.current += 1;
       setExportOpen(false);
+      setPortableOpen(false);
       setImportOpen(false);
+      setSnapshotOpen(false);
       setPassphrase('');
       setConfirm('');
       setPendingImport(null);
@@ -193,13 +223,50 @@ export const BackupPanel: FC = () => {
     }
   };
 
+  const importBackup = async () => {
+    if (!pendingImport) {
+      return;
+    }
+    if (isPortableArchive(pendingImport)) {
+      await applyRestore(() =>
+        invoke<BackupInfo>('backup_restore_portable', {
+          data: pendingImport,
+        }),
+      );
+      return;
+    }
+    await applyRestore(() =>
+      invoke<BackupInfo>('backup_restore', {
+        passphrase,
+        data: pendingImport,
+      }),
+    );
+  };
+
+  const restoreLastSnapshot = async () => {
+    await applyRestore(() =>
+      invoke<BackupInfo>('backup_snapshot_restore_last'),
+    );
+  };
+
+  const importingPortable =
+    pendingImport !== null && isPortableArchive(pendingImport);
+
   return (
     <div className="border-border bg-muted/40 mt-6 rounded-lg border px-4 py-4 text-sm">
       <div className="mb-1 font-bold">{t('backup.title')}</div>
-      <p className="text-muted-foreground mb-4">{t('backup.description')}</p>
+      <p className="text-muted-foreground mb-2">{t('backup.description')}</p>
+      <p className="text-muted-foreground mb-4">{t('backup.autoNote')}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => setExportOpen(true)}>
           {t('backup.exportButton')}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setPortableOpen(true)}
+        >
+          {t('backup.portableExportButton')}
         </Button>
         <Button
           size="sm"
@@ -208,11 +275,18 @@ export const BackupPanel: FC = () => {
         >
           {t('backup.restoreButton')}
         </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setSnapshotOpen(true)}
+        >
+          {t('backup.restoreLastSnapshotButton')}
+        </Button>
       </div>
       <input
         ref={fileRef}
         type="file"
-        accept=".snb,application/octet-stream"
+        accept=".snb,.zip,application/octet-stream"
         className="hidden"
         onChange={pickImport}
       />
@@ -244,22 +318,54 @@ export const BackupPanel: FC = () => {
         </Dialog.Actions>
       </Dialog.Root>
 
+      <Dialog.Root isOpen={portableOpen} onClose={close}>
+        <Dialog.Title>{t('backup.portableExportTitle')}</Dialog.Title>
+        <Dialog.Description>
+          {t('backup.portableExportDescription')}
+        </Dialog.Description>
+        <Dialog.Actions>
+          <Dialog.Close>{t('common:actions.cancel')}</Dialog.Close>
+          <Button disabled={busy} onClick={() => void exportPortable()}>
+            {busy ? t('backup.encrypting') : t('backup.portableExportAction')}
+          </Button>
+        </Dialog.Actions>
+      </Dialog.Root>
+
       <Dialog.Root isOpen={importOpen} onClose={close}>
         <Dialog.Title>{t('backup.restoreTitle')}</Dialog.Title>
         <Dialog.Description>
-          {t('backup.restoreDescription')}
+          {importingPortable
+            ? t('backup.portableRestoreDescription')
+            : t('backup.restoreDescription')}
         </Dialog.Description>
-        <input
-          type="password"
-          className="border-border bg-background mt-3 w-full rounded-md border px-3 py-2"
-          placeholder={t('backup.passphrasePlaceholderShort')}
-          value={passphrase}
-          onChange={(event) => setPassphrase(event.target.value)}
-        />
+        {!importingPortable && (
+          <input
+            type="password"
+            className="border-border bg-background mt-3 w-full rounded-md border px-3 py-2"
+            placeholder={t('backup.passphrasePlaceholderShort')}
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+          />
+        )}
         <Dialog.Actions>
           <Dialog.Close>{t('common:actions.cancel')}</Dialog.Close>
           <Button disabled={busy} onClick={() => void importBackup()}>
             {busy ? t('backup.restoring') : t('backup.restoreAction')}
+          </Button>
+        </Dialog.Actions>
+      </Dialog.Root>
+
+      <Dialog.Root isOpen={snapshotOpen} onClose={close}>
+        <Dialog.Title>{t('backup.restoreLastSnapshotTitle')}</Dialog.Title>
+        <Dialog.Description>
+          {t('backup.restoreLastSnapshotDescription')}
+        </Dialog.Description>
+        <Dialog.Actions>
+          <Dialog.Close>{t('common:actions.cancel')}</Dialog.Close>
+          <Button disabled={busy} onClick={() => void restoreLastSnapshot()}>
+            {busy
+              ? t('backup.restoring')
+              : t('backup.restoreLastSnapshotAction')}
           </Button>
         </Dialog.Actions>
       </Dialog.Root>

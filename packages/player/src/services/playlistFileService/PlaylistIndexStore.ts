@@ -4,6 +4,7 @@ import type { PlaylistIndexNode } from '@nuclearplayer/model';
 import { playlistIndexSchema } from '@nuclearplayer/model';
 
 import { loadValidated } from '../validatedStore';
+import { normalizeLegacyPlaylistIndex } from './legacyPlaylist';
 
 const PLAYLISTS_DIR = 'playlists';
 
@@ -17,6 +18,7 @@ export class PlaylistIndexStore {
         'entries',
         playlistIndexSchema,
         'playlists',
+        normalizeLegacyPlaylistIndex,
       )) ?? []
     );
   }

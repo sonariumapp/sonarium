@@ -20,8 +20,28 @@ const ARTWORK_PURPOSES = new Set([
 ]);
 const STREAM_PROTOCOLS = new Set(['file', 'http', 'https', 'hls']);
 
+export const LEGACY_TIMESTAMP_ISO = '1970-01-01T00:00:00.000Z';
+
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// Old persisted refs sometimes stored provider/id at the top level instead of
+// nesting them under source. Move them into source while keeping validation strict.
+const withLegacySource = (value: unknown): unknown => {
+  if (!isRecord(value) || isRecord(value.source)) {
+    return value;
+  }
+  if (typeof value.provider !== 'string' || typeof value.id !== 'string') {
+    return value;
+  }
+  const { provider, id, url, ...rest } = value;
+  const source: ProviderRef = {
+    provider,
+    id,
+    ...(typeof url === 'string' ? { url } : {}),
+  };
+  return { ...rest, source };
+};
 
 export const finiteNumber = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
@@ -103,6 +123,7 @@ export const sanitizeArtistCredits = (value: unknown): ArtistCredit[] =>
     : [];
 
 export const sanitizeArtistRef = (value: unknown): ArtistRef | null => {
+  value = withLegacySource(value);
   if (!isRecord(value) || typeof value.name !== 'string') {
     return null;
   }
@@ -129,6 +150,7 @@ export const sanitizeArtistRefs = (value: unknown): ArtistRef[] =>
     : [];
 
 export const sanitizeAlbumRef = (value: unknown): AlbumRef | null => {
+  value = withLegacySource(value);
   if (!isRecord(value) || typeof value.title !== 'string') {
     return null;
   }
@@ -302,6 +324,7 @@ const sanitizeStreamCandidate = (value: unknown): StreamCandidate | null => {
 };
 
 export const sanitizeTrack = (value: unknown): Track | null => {
+  value = withLegacySource(value);
   if (!isRecord(value) || typeof value.title !== 'string') {
     return null;
   }

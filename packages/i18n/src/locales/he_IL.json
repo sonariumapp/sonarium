@@ -1060,7 +1060,10 @@
       "allowDescription": "השבת את אופטימיזציית הסוללה לנגינה רציפה, ואפשר גישה לאחסון/מדיה כשמתבקש כדי שניתן יהיה לשמור הורדות.",
       "allowAction": "אפשר",
       "infoTitle": "נגינה ברקע ושמירה",
-      "infoDescription": "אם Android מבקש גישה להתראות או למדיה/אחסון, אפשר אותה כדי שהנגינה וההורדות יעבדו בצורה אמינה."
+      "infoDescription": "אם Android מבקש גישה להתראות או למדיה/אחסון, אפשר אותה כדי שהנגינה וההורדות יעבדו בצורה אמינה.",
+      "notificationsTitle": "Allow notifications",
+      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
+      "notificationsAllowed": "Notifications allowed"
     },
     "local": {
       "added_one": "{{count}} קובץ אודיו מקומי נוסף לתור",
@@ -1130,7 +1133,7 @@
       "fixBackgroundTitle": "תיקון עצירת הנגינה ברקע",
       "fixBackgroundDescription": "אפשר שימוש בלתי מוגבל בסוללה כדי ש-Android לא ישעה את הנגינה כשהמסך כבוי.",
       "keepAliveVendorTitle": "שמירה על נגינה רציפה ב-{{vendor}}",
-      "keepAliveVendorDescription": "הוראות סוללה ייחודיות למכשיר מ-dontkillmyapp.com.",
+      "keepAliveVendorDescription": "Autostart and battery settings that keep playback alive in the background.",
       "localFiles": "קבצים מקומיים",
       "queue": "תור",
       "scan": "סריקה",
@@ -1147,14 +1150,21 @@
       "songCount_two": "{{count}} שירים",
       "songCount_other": "{{count}} שירים",
       "clearAllTitle": "לנקות את כל ההורדות?",
-      "clearAllDescription": "כל שיר שהורד יוסר מהמכשיר הזה. קבצים מקומיים ופלייליסטים נשמרים. אפשר להוריד אותם שוב מאוחר יותר."
+      "clearAllDescription": "כל שיר שהורד יוסר מהמכשיר הזה. קבצים מקומיים ופלייליסטים נשמרים. אפשר להוריד אותם שוב מאוחר יותר.",
+      "notificationsTitle": "Allow notifications",
+      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
+      "notificationsDeniedTitle": "Notifications are blocked",
+      "notificationsDeniedDescription": "Open Android notification settings and allow Sonarium so playback controls stay visible."
     },
     "dkma": {
       "title": "שמירה על נגינה רציפה ברקע",
       "loading": "טוען את המדריך עבור {{vendor}}...",
       "guideFrom": "מדריך עבור {{name}} מ-dontkillmyapp.com.",
       "error": "לא ניתן לטעון את המדריך",
-      "site": "dontkillmyapp.com"
+      "site": "dontkillmyapp.com",
+      "offlineGuide": "Offline steps for {{name}}.",
+      "miuiAutostart": "Autostart settings",
+      "miuiBattery": "Battery settings"
     }
   }
 }

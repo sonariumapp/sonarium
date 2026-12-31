@@ -325,6 +325,85 @@ describe('useFavoritesStore', () => {
       expect(state.tracks).toHaveLength(0);
     });
 
+    it('migrates legacy favorite shapes, keys and timestamps without dropping entries', async () => {
+      const store = new LazyStore('favorites.json');
+      const oldTrackRef = {
+        title: 'Old Track',
+        artists: [
+          {
+            name: 'Old Artist',
+            source: { provider: 'test', id: 'artist-1' },
+          },
+        ],
+        source: { provider: 'spotify', id: 'track-2' },
+      };
+      await store.set('tracks', [
+        { ref: createTrack('spotify', 'track-1') },
+        { ref: oldTrackRef, addedAtIso: MOCK_ISO_DATE },
+        { ref: createTrack('spotify', 'track-3') },
+        {
+          title: 'Legacy raw entry',
+          source: { provider: 'spotify', id: 'track-4' },
+        },
+        {
+          ref: createTrack('spotify', 'track-1'),
+          addedAtIso: MOCK_ISO_DATE,
+        },
+      ]);
+      await store.set('albums', [
+        {
+          ref: {
+            title: 'Top level source album',
+            provider: 'spotify',
+            id: 'album-1',
+          },
+        },
+      ]);
+      await store.set('artists', [
+        { ref: createArtistRef('spotify', 'artist-1') },
+      ]);
+
+      await initializeFavoritesStore();
+
+      const state = useFavoritesStore.getState();
+      expect(state.loaded).toBe(true);
+      expect(state.tracks).toHaveLength(4);
+      expect(state.tracks.map((entry) => entry.ref.title)).toEqual([
+        'Track track-1',
+        'Old Track',
+        'Track track-3',
+        'Legacy raw entry',
+      ]);
+      expect(state.tracks[0].addedAtIso).toBe('1970-01-01T00:00:00.000Z');
+      expect(state.tracks[1].addedAtIso).toBe(MOCK_ISO_DATE);
+      expect(state.albums).toHaveLength(1);
+      expect(state.albums[0].ref.source).toEqual({
+        provider: 'spotify',
+        id: 'album-1',
+      });
+      expect(state.albums[0].addedAtIso).toBe('1970-01-01T00:00:00.000Z');
+      expect(state.artists).toHaveLength(1);
+      expect(
+        state.isTrackFavorite({ provider: 'spotify', id: 'track-4' }),
+      ).toBe(true);
+    });
+
+    it('migrates a legacy single favorites bundle key', async () => {
+      const store = new LazyStore('favorites.json');
+      await store.set('favorites', {
+        tracks: [{ ref: createTrack('spotify', 'track-1') }],
+        albums: [{ ref: createAlbumRef('spotify', 'album-1') }],
+        artists: [{ ref: createArtistRef('spotify', 'artist-1') }],
+      });
+
+      await initializeFavoritesStore();
+
+      const state = useFavoritesStore.getState();
+      expect(state.tracks).toHaveLength(1);
+      expect(state.albums).toHaveLength(1);
+      expect(state.artists).toHaveLength(1);
+    });
+
     it('filters malformed persisted entries and keeps valid ones', async () => {
       const store = new LazyStore('favorites.json');
       const validTrack = createTrack('spotify', 'track-1');

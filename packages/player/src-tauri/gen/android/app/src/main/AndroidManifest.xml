@@ -22,11 +22,29 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
 
-    <!-- Android 11+ package visibility for the official Discord local RPC service. -->
+    <!-- Android 11+ package visibility for the official Discord local RPC service
+         and MIUI security/battery settings lookup on Xiaomi devices. -->
     <queries>
         <package android:name="com.discord" />
+        <package android:name="com.android.settings" />
+        <package android:name="com.miui.securitycenter" />
         <intent>
             <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
+        </intent>
+        <intent>
+            <action android:name="miui.intent.action.OP_AUTO_START" />
+        </intent>
+        <intent>
+            <action android:name="miui.intent.action.APP_PERM_EDITOR" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.APPLICATION_DETAILS_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.APP_NOTIFICATION_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS" />
         </intent>
     </queries>
 

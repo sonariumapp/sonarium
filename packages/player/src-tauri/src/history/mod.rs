@@ -56,6 +56,11 @@ pub struct HistoryRecovery {
 }
 
 impl HistoryRecovery {
+    pub async fn wait_ready(&self) {
+        let mut ready = self.ready.clone();
+        let _ = ready.wait_for(|ready| *ready).await;
+    }
+
     pub async fn take_notice(&self) -> Option<String> {
         let mut ready = self.ready.clone();
         if ready.wait_for(|ready| *ready).await.is_err() {

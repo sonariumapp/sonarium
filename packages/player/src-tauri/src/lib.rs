@@ -46,6 +46,11 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new().commands(tauri_specta::collect_commands![
         backup::backup_create,
         backup::backup_restore,
+        backup::backup_create_portable,
+        backup::backup_restore_portable,
+        backup::backup_snapshot_create,
+        backup::backup_snapshot_restore_if_needed,
+        backup::backup_snapshot_restore_last,
         commands::copy_dir_recursive,
         commands::extract_zip,
         commands::download_file,

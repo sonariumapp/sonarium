@@ -15,6 +15,7 @@ import { useSettingsStore } from '../settingsStore';
 import { useSoundStore } from '../soundStore';
 import {
   queueSaved,
+  resetQueuePersistenceForTests,
   startQueuePersistence,
   stopQueuePersistence,
 } from './persistence';
@@ -25,6 +26,7 @@ describe('useQueueStore', () => {
     // Flush a debounced save left by the previous test before replacing the
     // in-memory storage.
     await queueSaved();
+    resetQueuePersistenceForTests();
     const date = new Date(2025, 1, 1);
     vi.setSystemTime(date);
     resetInMemoryTauriStore();
@@ -530,6 +532,28 @@ describe('useQueueStore', () => {
       await initializeQueueStore();
 
       expect(useQueueStore.getState().currentIndex).toBe(0);
+    });
+
+    it('loads legacy queue keys and raw track items', async () => {
+      const queueFile = new LazyStore('queue.json');
+      await queueFile.set('items', [
+        createMockTrack('Raw Legacy Track'),
+        {
+          id: 'wrapped',
+          track: createMockTrack('Wrapped Legacy Track'),
+        },
+      ]);
+      await queueFile.set('currentIndex', 1);
+
+      await initializeQueueStore();
+
+      const state = useQueueStore.getState();
+      expect(state.items).toHaveLength(2);
+      expect(state.items[0].id).toBe('legacy-queue-0');
+      expect(state.items[0].track.title).toBe('Raw Legacy Track');
+      expect(state.items[1].id).toBe('wrapped');
+      expect(state.items[1].track.title).toBe('Wrapped Legacy Track');
+      expect(state.currentIndex).toBe(1);
     });
 
     it('sanitizes malformed persisted queue entries instead of throwing', async () => {

@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 
 import type { Track } from '@nuclearplayer/model';
 
+import { requestLocalAudioPermission } from '../services/androidPermissions';
 import {
   appendStreamAuthToken,
   getStreamServerInfo,
@@ -47,6 +48,32 @@ export const useLocalLibraryScan = () => {
 
       let tracks: Track[] = [];
       if (bridge?.scanLocalMusic) {
+        const permission = requestLocalAudioPermission(bridge);
+        if (permission === 'requested' || permission === 'settings') {
+          const empty: LocalScanResult = {
+            tracks: [],
+            scannedAtIso: new Date().toISOString(),
+          };
+          setLastResult(empty);
+          toast.info('Allow music and audio access to scan local files', {
+            description:
+              permission === 'settings'
+                ? 'Open Android app settings for Sonarium, allow Music and audio, then tap Scan again.'
+                : 'Android 13 asks for music and audio access before scanning files on this device. Tap Scan again after allowing.',
+            duration: 10000,
+            action: {
+              label: 'Settings',
+              onClick: () => {
+                try {
+                  bridge.openAppSettings?.();
+                } catch {
+                  // Native bridge unavailable.
+                }
+              },
+            },
+          });
+          return empty;
+        }
         try {
           const raw = bridge.scanLocalMusic();
           const parsed = JSON.parse(raw) as Array<Record<string, unknown>>;

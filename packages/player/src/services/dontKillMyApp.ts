@@ -1,5 +1,6 @@
 import { errorMessage } from '../utils/errorMessage';
 import { httpHost } from './httpHost';
+import { buildXiaomiFallbackGuideHtml } from './miuiSupport';
 import { guardOutgoingRequest } from './privacyGuard';
 
 // Vendor battery guides from dontkillmyapp.com (JSON API v2).
@@ -14,6 +15,7 @@ export type DontKillMyAppGuide = {
   award: number | null;
   position: number | null;
   userSolution: string;
+  offline?: boolean;
 };
 
 type CachedGuide = {
@@ -86,9 +88,33 @@ export const deviceManufacturer = (): string => {
   }
 };
 
-export const hasDontKillMyAppVendor = (manufacturer: string): boolean => {
+const XIAOMI_FAMILY_SLUGS = new Set(['xiaomi', 'redmi', 'poco']);
+
+export const dkmaSlug = (manufacturer: string): string => {
   const slug = vendorSlug(manufacturer);
+  return XIAOMI_FAMILY_SLUGS.has(slug) ? 'xiaomi' : slug;
+};
+
+export const hasDontKillMyAppVendor = (manufacturer: string): boolean => {
+  const slug = dkmaSlug(manufacturer);
   return Boolean(slug) && slug !== 'unknown';
+};
+
+/** Local steps for Xiaomi / Redmi / POCO when the guide cannot be fetched. */
+export const localDontKillMyAppGuide = (
+  manufacturer: string,
+): DontKillMyAppGuide | null => {
+  if (dkmaSlug(manufacturer) !== 'xiaomi') {
+    return null;
+  }
+  return {
+    name: 'Xiaomi',
+    url: '/xiaomi',
+    award: null,
+    position: null,
+    userSolution: sanitizeDkmaHtml(buildXiaomiFallbackGuideHtml()),
+    offline: true,
+  };
 };
 
 export const dkmaPageUrl = (guide?: DontKillMyAppGuide | null): string => {
@@ -202,6 +228,7 @@ const readCache = (slug: string): DontKillMyAppGuide | null => {
             ? parsed.guide.position
             : null,
         userSolution: sanitizeDkmaHtml(String(parsed.guide.userSolution ?? '')),
+        ...(parsed.guide.offline === true ? { offline: true } : {}),
       };
       memoryCache.set(slug, { expiresAt, guide: safeGuide });
       return safeGuide;
@@ -237,8 +264,8 @@ const writeCache = (slug: string, guide: DontKillMyAppGuide): void => {
 export const loadDontKillMyAppGuide = async (
   manufacturer = deviceManufacturer(),
 ): Promise<DontKillMyAppGuide> => {
-  const slug = vendorSlug(manufacturer);
-  if (!hasDontKillMyAppVendor(manufacturer) || slug === 'unknown') {
+  const slug = dkmaSlug(manufacturer);
+  if (!hasDontKillMyAppVendor(manufacturer) || !slug || slug === 'unknown') {
     throw new Error('Unknown device vendor');
   }
   const cached = readCache(slug);
@@ -246,18 +273,29 @@ export const loadDontKillMyAppGuide = async (
     return cached;
   }
 
+  const fallback = localDontKillMyAppGuide(manufacturer);
+  const fallbackOrThrow = (error: unknown): DontKillMyAppGuide => {
+    if (fallback) {
+      writeCache(slug, fallback);
+      return fallback;
+    }
+    throw error;
+  };
+
   const endpoint = `${DKMA_API}/${encodeURIComponent(slug)}.json`;
-  // Goes through the same strict-offline gate and network log as the app's
-  // other requests.
-  guardOutgoingRequest(endpoint, { kind: 'app-api' });
   let response;
   try {
+    // Goes through the same strict-offline gate and network log as the app's
+    // other requests.
+    guardOutgoingRequest(endpoint, { kind: 'app-api' });
     response = await httpHost.fetch(endpoint, { method: 'GET' });
   } catch (error) {
-    throw new Error(errorMessage(error), { cause: error });
+    return fallbackOrThrow(new Error(errorMessage(error), { cause: error }));
   }
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`dontkillmyapp.com has no guide for ${manufacturer}`);
+    return fallbackOrThrow(
+      new Error(`dontkillmyapp.com has no guide for ${manufacturer}`),
+    );
   }
 
   let data: {
@@ -270,7 +308,9 @@ export const loadDontKillMyAppGuide = async (
   try {
     data = JSON.parse(response.body) as typeof data;
   } catch {
-    throw new Error('dontkillmyapp.com returned an unreadable guide');
+    return fallbackOrThrow(
+      new Error('dontkillmyapp.com returned an unreadable guide'),
+    );
   }
 
   const guide: DontKillMyAppGuide = {

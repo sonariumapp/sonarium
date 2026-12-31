@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setSetting } from '../stores/settingsStore';
 import {
+  clearDontKillMyAppMemoryCache,
   deviceManufacturer,
   dkmaPageUrl,
+  dkmaSlug,
   hasDontKillMyAppVendor,
   loadDontKillMyAppGuide,
+  localDontKillMyAppGuide,
   sanitizeDkmaHtml,
   vendorSlug,
 } from './dontKillMyApp';
@@ -27,6 +30,7 @@ const guideBody = JSON.stringify({
 beforeEach(async () => {
   fetch.mockReset();
   localStorage.clear();
+  clearDontKillMyAppMemoryCache();
   await setSetting(STRICT_OFFLINE_SETTING_ID, false);
 });
 
@@ -39,6 +43,39 @@ describe('dontKillMyApp', () => {
     expect(vendorSlug('OnePlus')).toBe('oneplus');
     expect(vendorSlug('HUAWEI')).toBe('huawei');
     expect(vendorSlug('Sony Ericsson')).toBe('sony-ericsson');
+  });
+
+  it('maps xiaomi family brands to the xiaomi guide', () => {
+    expect(dkmaSlug('Xiaomi')).toBe('xiaomi');
+    expect(dkmaSlug('Redmi')).toBe('xiaomi');
+    expect(dkmaSlug('POCO')).toBe('xiaomi');
+    expect(localDontKillMyAppGuide('Samsung')).toBeNull();
+    expect(localDontKillMyAppGuide('Redmi')?.offline).toBe(true);
+  });
+
+  it('serves local xiaomi steps in strict offline mode without fetching', async () => {
+    await setSetting(STRICT_OFFLINE_SETTING_ID, true);
+
+    const guide = await loadDontKillMyAppGuide('Xiaomi');
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(guide.offline).toBe(true);
+    expect(guide.name).toBe('Xiaomi');
+    expect(guide.userSolution).toContain('Autostart');
+    expect(guide.userSolution).toContain('Battery saver');
+  });
+
+  it('falls back to local xiaomi steps when the guide request fails', async () => {
+    fetch.mockRejectedValue(new Error('network unavailable'));
+
+    const guide = await loadDontKillMyAppGuide('Redmi');
+
+    expect(fetch).toHaveBeenCalledWith(
+      'https://dontkillmyapp.com/api/v2/xiaomi.json',
+      { method: 'GET' },
+    );
+    expect(guide.offline).toBe(true);
+    expect(guide.userSolution).toContain('Recent apps');
   });
 
   it('sanitizes guide html and replaces the app placeholder', () => {

@@ -2,6 +2,19 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
+## [1.0.10] - 2026-12-31
+
+work in progress for the next release: MIUI 14 / Android 13 support and library preservation.
+
+### features
+
+- MIUI 14 and Android 13 support: separate runtime notification and local-audio permission flows, MIUI/HyperOS detection, safe autostart/battery/notification/app-details settings shortcuts, and offline Xiaomi battery guide fallback.
+- favorites and library preservation: legacy favorites, playlist and queue format migration; rolling automatic local snapshots with validated restore when live data is missing or corrupt; portable plain-zip library export/import (favorites, playlists, queue, downloads metadata, settings, themes, plugin metadata, history DB) with secret-shaped settings redacted; existing encrypted SNRB1 backups remain compatible.
+### fixes
+
+- Android 13 notification permission no longer requested blindly at startup; local audio permission is checked and requested when scanning the library.
+- new backup panel actions for restoring the last snapshot and saving/importing portable library copies.
+
 ## [1.0.9] - 2026-12-31
 
 android audio and focus reliability, Discord RPC fixes, Monochrome fallback fixes, plugin isolation hardening and startup performance.

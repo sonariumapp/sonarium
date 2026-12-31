@@ -2,6 +2,8 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
@@ -18,6 +20,11 @@ const NONCE_LEN: usize = 12;
 const KEY_LEN: usize = 32;
 const ALLOWED_EXTENSIONS: &[&str] = &["json", "db", "sqlite", "css"];
 const HISTORY_DB_RELATIVE: &str = "databases/history.db";
+const AUTO_SNAPSHOT_DIR: &str = "backups/auto";
+const AUTO_SNAPSHOT_KEEP: usize = 5;
+const PORTABLE_MANIFEST: &str = "sonarium-backup.json";
+const PORTABLE_FORMAT: &str = "sonarium-portable";
+const PORTABLE_FORMAT_VERSION: u64 = 1;
 const MAX_ARCHIVE_ENTRIES: usize = 1024;
 const MAX_ENTRY_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
@@ -26,6 +33,14 @@ const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
 pub struct BackupInfo {
     pub files: usize,
     pub bytes: usize,
+}
+
+#[derive(Debug, Serialize, specta::Type)]
+pub struct AutoRestoreResult {
+    pub restored: bool,
+    pub files: usize,
+    pub bytes: usize,
+    pub snapshot: Option<String>,
 }
 
 fn derive_key(passphrase: &str, salt: &[u8]) -> Result<[u8; KEY_LEN], String> {
@@ -155,27 +170,31 @@ fn create_archive_with_snapshot(
         return Err("backup is too large to create (limit 64 MiB)".to_string());
     }
 
+    let archive = build_zip(&files)?;
+    let bytes = files.iter().map(|(_, bytes)| bytes.len()).sum();
+    Ok((
+        archive,
+        BackupInfo {
+            files: files.len(),
+            bytes,
+        },
+    ))
+}
+
+fn build_zip(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>, String> {
     let mut buffer = std::io::Cursor::new(Vec::new());
     {
         let mut zip = ZipWriter::new(&mut buffer);
         let options =
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-        for (path, bytes) in &files {
+        for (path, bytes) in files {
             zip.start_file(path, options)
                 .map_err(|error| format!("zip {path}: {error}"))?;
             zip.write_all(bytes).map_err(|error| error.to_string())?;
         }
         zip.finish().map_err(|error| error.to_string())?;
     }
-
-    let bytes = files.iter().map(|(_, bytes)| bytes.len()).sum();
-    Ok((
-        buffer.into_inner(),
-        BackupInfo {
-            files: files.len(),
-            bytes,
-        },
-    ))
+    Ok(buffer.into_inner())
 }
 
 pub fn create_archive(root: &Path) -> Result<(Vec<u8>, BackupInfo), String> {
@@ -206,6 +225,25 @@ fn safe_relative(path: &str) -> Option<PathBuf> {
         return None;
     }
     Some(clean)
+}
+
+fn validate_portable_manifest(bytes: &[u8]) -> Result<(), String> {
+    let value: serde_json::Value = serde_json::from_slice(bytes)
+        .map_err(|error| format!("backup manifest is not valid JSON: {error}"))?;
+    let Some(manifest) = value.as_object() else {
+        return Err("backup manifest is not an object".to_string());
+    };
+    if let Some(format) = manifest.get("format").and_then(|value| value.as_str()) {
+        if format != PORTABLE_FORMAT {
+            return Err(format!("unsupported backup format: {format}"));
+        }
+    }
+    if let Some(version) = manifest.get("version").and_then(|value| value.as_u64()) {
+        if version > PORTABLE_FORMAT_VERSION {
+            return Err("backup was made by a newer sonarium version".to_string());
+        }
+    }
+    Ok(())
 }
 
 fn parse_archive(zip_bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
@@ -261,6 +299,10 @@ fn parse_archive(zip_bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
         total_bytes += contents.len() as u64;
         if total_bytes > MAX_ARCHIVE_BYTES {
             return Err("backup archive is too large".to_string());
+        }
+        if relative.as_path() == Path::new(PORTABLE_MANIFEST) {
+            validate_portable_manifest(&contents)?;
+            continue;
         }
         staged.push((relative, contents));
     }
@@ -517,6 +559,566 @@ pub async fn restore_archive(root: &Path, zip_bytes: &[u8]) -> Result<BackupInfo
     restore_archive_with_history(root, zip_bytes, None).await
 }
 
+static SNAPSHOT_SEQ: AtomicU64 = AtomicU64::new(0);
+
+fn unix_millis() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0)
+}
+
+fn sensitive_setting_key(key: &str) -> bool {
+    let lower = key.to_ascii_lowercase();
+    [
+        "apikey",
+        "api_key",
+        "api-key",
+        "token",
+        "secret",
+        "password",
+        "passphrase",
+        "credential",
+        "authorization",
+        "remoteurl",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+fn redact_settings_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut value: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let object = value.as_object_mut()?;
+    object.retain(|key, _| !sensitive_setting_key(key));
+    serde_json::to_vec(&value).ok()
+}
+
+fn create_portable_archive_with_snapshot(
+    root: &Path,
+    snapshot: Option<Vec<u8>>,
+) -> Result<(Vec<u8>, BackupInfo), String> {
+    let mut files = Vec::new();
+    collect_files(root, root, &mut files)?;
+    if let Some(bytes) = snapshot {
+        if bytes.len() as u64 > MAX_ENTRY_BYTES {
+            return Err("history database is too large to back up".to_string());
+        }
+        let relative = HISTORY_DB_RELATIVE.to_string();
+        if let Some(entry) = files.iter_mut().find(|(path, _)| *path == relative) {
+            entry.1 = bytes;
+        } else {
+            files.push((relative, bytes));
+        }
+    }
+
+    let mut portable = Vec::with_capacity(files.len() + 1);
+    for (path, bytes) in files {
+        if path == "settings.json" {
+            // Portable copies leave the device unencrypted, so secret-shaped
+            // setting keys are dropped instead of being exported in plaintext.
+            if let Some(redacted) = redact_settings_bytes(&bytes) {
+                portable.push((path, redacted));
+            }
+            continue;
+        }
+        portable.push((path, bytes));
+    }
+    let manifest = serde_json::json!({
+        "format": PORTABLE_FORMAT,
+        "version": PORTABLE_FORMAT_VERSION,
+        "createdAtMs": unix_millis(),
+        "secretsRedacted": true,
+    });
+    let manifest_bytes =
+        serde_json::to_vec(&manifest).map_err(|error| format!("write manifest: {error}"))?;
+    portable.push((PORTABLE_MANIFEST.to_string(), manifest_bytes));
+    portable.sort_by(|a, b| a.0.cmp(&b.0));
+    if portable.len() > MAX_ARCHIVE_ENTRIES {
+        return Err(format!(
+            "backup has too many files (limit {MAX_ARCHIVE_ENTRIES})"
+        ));
+    }
+    let files = portable.len().saturating_sub(1);
+    let bytes: u64 = portable
+        .iter()
+        .filter(|(path, _)| path != PORTABLE_MANIFEST)
+        .map(|(_, bytes)| bytes.len() as u64)
+        .sum();
+    if bytes > MAX_ARCHIVE_BYTES {
+        return Err("backup is too large to create (limit 64 MiB)".to_string());
+    }
+    let archive = build_zip(&portable)?;
+    Ok((
+        archive,
+        BackupInfo {
+            files,
+            bytes: bytes as usize,
+        },
+    ))
+}
+
+fn validate_json_payloads(staged: &[(PathBuf, Vec<u8>)]) -> Result<(), String> {
+    for (relative, bytes) in staged {
+        let is_json = relative
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("json"));
+        if is_json {
+            serde_json::from_slice::<serde_json::Value>(bytes).map_err(|error| {
+                format!(
+                    "backup json file is corrupt ({}): {error}",
+                    relative.display()
+                )
+            })?;
+        }
+    }
+    Ok(())
+}
+
+fn auto_snapshot_dir(root: &Path) -> PathBuf {
+    root.join(AUTO_SNAPSHOT_DIR)
+}
+
+fn auto_snapshot_paths(root: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(auto_snapshot_dir(root)) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<PathBuf> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !entry.metadata().ok()?.is_file() {
+                return None;
+            }
+            let name = path.file_name()?.to_str()?;
+            (name.starts_with("snapshot-") && name.ends_with(".snb")).then(|| path)
+        })
+        .collect();
+    paths.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    paths
+}
+
+fn create_auto_snapshot_at(
+    root: &Path,
+    history_snapshot: Option<Vec<u8>>,
+) -> Result<Option<BackupInfo>, String> {
+    let (archive, info) = create_archive_with_snapshot(root, history_snapshot)?;
+    if info.files == 0 {
+        // Fresh install: nothing worth preserving yet.
+        return Ok(None);
+    }
+    let dir = auto_snapshot_dir(root);
+    fs::create_dir_all(&dir).map_err(|error| format!("create snapshot directory: {error}"))?;
+    let name = format!(
+        "snapshot-{:013}-{:06}-{}.snb",
+        unix_millis(),
+        SNAPSHOT_SEQ.fetch_add(1, Ordering::Relaxed),
+        uuid::Uuid::new_v4()
+    );
+    let tmp = dir.join(format!(".snapshot-{}.tmp", uuid::Uuid::new_v4()));
+    if let Err(error) = fs::write(&tmp, &archive) {
+        let _ = fs::remove_file(&tmp);
+        return Err(format!("write snapshot: {error}"));
+    }
+    let target = dir.join(name);
+    if let Err(error) = fs::rename(&tmp, &target) {
+        let _ = fs::remove_file(&tmp);
+        return Err(format!("commit snapshot: {error}"));
+    }
+    let snapshots = auto_snapshot_paths(root);
+    if snapshots.len() > AUTO_SNAPSHOT_KEEP {
+        for old in &snapshots[..snapshots.len() - AUTO_SNAPSHOT_KEEP] {
+            let _ = fs::remove_file(old);
+        }
+    }
+    Ok(Some(info))
+}
+
+struct ValidSnapshot {
+    name: String,
+    bytes: Vec<u8>,
+    staged: Vec<(PathBuf, Vec<u8>)>,
+}
+
+async fn find_latest_valid_snapshot(root: &Path) -> Result<Option<ValidSnapshot>, String> {
+    for path in auto_snapshot_paths(root).into_iter().rev() {
+        let bytes = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                log::warn!(
+                    "[backup] could not read snapshot {}: {error}",
+                    path.display()
+                );
+                continue;
+            }
+        };
+        let staged = match parse_archive(&bytes) {
+            Ok(staged) => staged,
+            Err(error) => {
+                log::warn!(
+                    "[backup] skipping corrupt snapshot {}: {error}",
+                    path.display()
+                );
+                continue;
+            }
+        };
+        if validate_json_payloads(&staged).is_err() {
+            continue;
+        }
+        if validate_restored_history_db(root, &staged).await.is_err() {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("snapshot")
+            .to_string();
+        return Ok(Some(ValidSnapshot {
+            name,
+            bytes,
+            staged,
+        }));
+    }
+    Ok(None)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LiveListState {
+    Valid(usize),
+    Empty,
+    Missing,
+    Corrupt,
+}
+
+fn json_from_bytes(bytes: &[u8]) -> Option<serde_json::Value> {
+    serde_json::from_slice(bytes).ok()
+}
+
+fn store_array_len(value: &serde_json::Value, keys: &[&str]) -> Result<Option<usize>, ()> {
+    let Some(object) = value.as_object() else {
+        return Err(());
+    };
+    let mut any = false;
+    let mut total = 0usize;
+    for key in keys {
+        if let Some(entry) = object.get(*key) {
+            any = true;
+            let array = entry.as_array().ok_or(())?;
+            total += array.len();
+        }
+    }
+    Ok(any.then_some(total))
+}
+
+fn live_favorites_state(root: &Path) -> LiveListState {
+    let path = root.join("favorites.json");
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return LiveListState::Missing;
+        }
+        Err(_) => return LiveListState::Corrupt,
+    };
+    let Some(value) = json_from_bytes(&bytes) else {
+        return LiveListState::Corrupt;
+    };
+    match store_array_len(
+        &value,
+        &[
+            "favorites.tracks",
+            "favorites.albums",
+            "favorites.artists",
+            "tracks",
+            "albums",
+            "artists",
+        ],
+    ) {
+        Ok(Some(count)) if count > 0 => LiveListState::Valid(count),
+        Ok(Some(_)) => LiveListState::Empty,
+        Ok(None) => LiveListState::Empty,
+        Err(()) => LiveListState::Corrupt,
+    }
+}
+
+fn live_playlists_state(root: &Path) -> LiveListState {
+    let index_path = root.join("playlists/index.json");
+    let index_bytes = match fs::read(&index_path) {
+        Ok(bytes) => Some(bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(_) => return LiveListState::Corrupt,
+    };
+    let playlist_files = fs::read_dir(root.join("playlists"))
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter(|entry| {
+                    let path = entry.path();
+                    let name = path
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("");
+                    entry.metadata().map(|meta| meta.is_file()).unwrap_or(false)
+                        && name.ends_with(".json")
+                        && name != "index.json"
+                })
+                .count()
+        })
+        .unwrap_or(0);
+    let Some(index_bytes) = index_bytes else {
+        return if playlist_files > 0 {
+            LiveListState::Valid(playlist_files)
+        } else {
+            LiveListState::Missing
+        };
+    };
+    let Some(value) = json_from_bytes(&index_bytes) else {
+        return LiveListState::Corrupt;
+    };
+    let Some(entries) = value.get("entries").and_then(|entry| entry.as_array()) else {
+        return LiveListState::Corrupt;
+    };
+    if !entries.is_empty() || playlist_files > 0 {
+        LiveListState::Valid(entries.len().max(playlist_files))
+    } else {
+        LiveListState::Empty
+    }
+}
+
+fn live_queue_state(root: &Path) -> LiveListState {
+    let path = root.join("queue.json");
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return LiveListState::Missing;
+        }
+        Err(_) => return LiveListState::Corrupt,
+    };
+    let Some(value) = json_from_bytes(&bytes) else {
+        return LiveListState::Corrupt;
+    };
+    match store_array_len(&value, &["queue.items", "items", "queue"]) {
+        Ok(Some(count)) if count > 0 => LiveListState::Valid(count),
+        Ok(Some(_)) => LiveListState::Empty,
+        Ok(None) => LiveListState::Empty,
+        Err(()) => LiveListState::Corrupt,
+    }
+}
+
+fn live_downloads_state(root: &Path) -> LiveListState {
+    let path = root.join("downloads.json");
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return LiveListState::Missing;
+        }
+        Err(_) => return LiveListState::Corrupt,
+    };
+    let Some(value) = json_from_bytes(&bytes) else {
+        return LiveListState::Corrupt;
+    };
+    let Some(object) = value.as_object() else {
+        return LiveListState::Corrupt;
+    };
+    let Some(items) = object.get("items").and_then(|entry| entry.as_object()) else {
+        return LiveListState::Empty;
+    };
+    if items.is_empty() {
+        LiveListState::Empty
+    } else {
+        LiveListState::Valid(items.len())
+    }
+}
+
+fn live_history_present(root: &Path) -> bool {
+    let path = root.join(HISTORY_DB_RELATIVE);
+    let Ok(bytes) = fs::read(&path) else {
+        return false;
+    };
+    bytes.len() >= 100 && bytes.starts_with(b"SQLite format 3\0")
+}
+
+#[derive(Default)]
+struct SnapshotPresence {
+    favorites: usize,
+    playlists: usize,
+    queue: usize,
+    downloads: usize,
+    history: bool,
+}
+
+fn snapshot_presence(staged: &[(PathBuf, Vec<u8>)]) -> SnapshotPresence {
+    let get = |relative: &str| -> Option<serde_json::Value> {
+        staged
+            .iter()
+            .find(|(path, _)| path.as_path() == Path::new(relative))
+            .and_then(|(_, bytes)| json_from_bytes(bytes))
+    };
+    let mut presence = SnapshotPresence::default();
+    if let Some(value) = get("favorites.json") {
+        presence.favorites = store_array_len(
+            &value,
+            &[
+                "favorites.tracks",
+                "favorites.albums",
+                "favorites.artists",
+                "tracks",
+                "albums",
+                "artists",
+            ],
+        )
+        .ok()
+        .flatten()
+        .unwrap_or(0);
+    }
+    let playlist_files = staged
+        .iter()
+        .filter(|(path, _)| {
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
+            path.starts_with("playlists") && name.ends_with(".json") && name != "index.json"
+        })
+        .count();
+    let index_entries = get("playlists/index.json")
+        .and_then(|value| {
+            value
+                .get("entries")
+                .and_then(|entries| entries.as_array())
+                .map(|entries| entries.len())
+        })
+        .unwrap_or(0);
+    presence.playlists = index_entries.max(playlist_files);
+    if let Some(value) = get("queue.json") {
+        presence.queue = store_array_len(&value, &["queue.items", "items", "queue"])
+            .ok()
+            .flatten()
+            .unwrap_or(0);
+    }
+    if let Some(value) = get("downloads.json") {
+        presence.downloads = value
+            .get("items")
+            .and_then(|items| items.as_object())
+            .map(|items| items.len())
+            .unwrap_or(0);
+    }
+    presence.history = staged
+        .iter()
+        .any(|(path, _)| path.as_path() == Path::new(HISTORY_DB_RELATIVE));
+    presence
+}
+
+fn snapshot_should_restore(
+    snapshot: &SnapshotPresence,
+    favorites: LiveListState,
+    playlists: LiveListState,
+    queue: LiveListState,
+    downloads: LiveListState,
+    history: bool,
+) -> bool {
+    let favorites_missing = snapshot.favorites > 0 && !matches!(favorites, LiveListState::Valid(_));
+    let playlists_missing = snapshot.playlists > 0 && !matches!(playlists, LiveListState::Valid(_));
+    let queue_missing =
+        snapshot.queue > 0 && matches!(queue, LiveListState::Missing | LiveListState::Corrupt);
+    let downloads_missing = snapshot.downloads > 0
+        && matches!(downloads, LiveListState::Missing | LiveListState::Corrupt);
+    let history_missing = snapshot.history && !history;
+    favorites_missing || playlists_missing || queue_missing || downloads_missing || history_missing
+}
+
+async fn restore_snapshot_if_needed_at(
+    root: &Path,
+    history: Option<&crate::history::HistoryDb>,
+) -> Result<AutoRestoreResult, String> {
+    let Some(snapshot) = find_latest_valid_snapshot(root).await? else {
+        return Ok(AutoRestoreResult {
+            restored: false,
+            files: 0,
+            bytes: 0,
+            snapshot: None,
+        });
+    };
+    let presence = snapshot_presence(&snapshot.staged);
+    let should_restore = snapshot_should_restore(
+        &presence,
+        live_favorites_state(root),
+        live_playlists_state(root),
+        live_queue_state(root),
+        live_downloads_state(root),
+        live_history_present(root),
+    );
+    if !should_restore {
+        return Ok(AutoRestoreResult {
+            restored: false,
+            files: 0,
+            bytes: 0,
+            snapshot: Some(snapshot.name),
+        });
+    }
+    // An empty or damaged live state must never replace a good snapshot, and
+    // the snapshot must contain real favorites/library data before it can
+    // overwrite anything live.
+    if presence.favorites == 0
+        && presence.playlists == 0
+        && presence.queue == 0
+        && presence.downloads == 0
+        && !presence.history
+    {
+        return Ok(AutoRestoreResult {
+            restored: false,
+            files: 0,
+            bytes: 0,
+            snapshot: Some(snapshot.name),
+        });
+    }
+    let info = restore_archive_with_history(root, &snapshot.bytes, history).await?;
+    log::info!(
+        "[backup] restored automatic snapshot {} ({} files)",
+        snapshot.name,
+        info.files
+    );
+    Ok(AutoRestoreResult {
+        restored: true,
+        files: info.files,
+        bytes: info.bytes,
+        snapshot: Some(snapshot.name),
+    })
+}
+
+async fn restore_last_snapshot_at(
+    root: &Path,
+    history: Option<&crate::history::HistoryDb>,
+) -> Result<BackupInfo, String> {
+    let Some(snapshot) = find_latest_valid_snapshot(root).await? else {
+        return Err("no local snapshot available".to_string());
+    };
+    restore_archive_with_history(root, &snapshot.bytes, history).await
+}
+
+async fn wait_history_ready(app: &tauri::AppHandle) {
+    if let Some(recovery) = app.try_state::<crate::history::HistoryRecovery>() {
+        recovery.wait_ready().await;
+    }
+}
+
+async fn create_auto_snapshot_for_app(
+    app: &tauri::AppHandle,
+) -> Result<Option<BackupInfo>, String> {
+    wait_history_ready(app).await;
+    let root = app_data_dir(app)?;
+    let snapshot = match app.try_state::<crate::history::HistoryDb>() {
+        Some(history) => snapshot_history_db(&history, &root).await,
+        None => None,
+    };
+    create_auto_snapshot_at(&root, snapshot)
+}
+
+async fn refresh_auto_snapshot_after_restore(app: &tauri::AppHandle) {
+    if let Err(error) = create_auto_snapshot_for_app(app).await {
+        log::warn!("[backup] could not update automatic snapshot after restore: {error}");
+    }
+}
+
 fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
@@ -567,6 +1169,7 @@ pub async fn backup_create(app: tauri::AppHandle, passphrase: String) -> Result<
     if passphrase.len() < 8 {
         return Err("passphrase must be at least 8 characters".to_string());
     }
+    wait_history_ready(&app).await;
     let root = app_data_dir(&app)?;
 
     let snapshot = match app.try_state::<crate::history::HistoryDb>() {
@@ -590,9 +1193,73 @@ pub async fn backup_restore(
         .decode(data)
         .map_err(|error| format!("invalid backup data: {error}"))?;
     let archive = decrypt(&passphrase, &encrypted)?;
+    wait_history_ready(&app).await;
     let root = app_data_dir(&app)?;
     let history = app.try_state::<crate::history::HistoryDb>();
-    restore_archive_with_history(&root, &archive, history.as_deref()).await
+    let info = restore_archive_with_history(&root, &archive, history.as_deref()).await?;
+    refresh_auto_snapshot_after_restore(&app).await;
+    Ok(info)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn backup_create_portable(app: tauri::AppHandle) -> Result<String, String> {
+    wait_history_ready(&app).await;
+    let root = app_data_dir(&app)?;
+    let snapshot = match app.try_state::<crate::history::HistoryDb>() {
+        Some(history) => snapshot_history_db(&history, &root).await,
+        None => None,
+    };
+    let (archive, _) = create_portable_archive_with_snapshot(&root, snapshot)?;
+    Ok(BASE64.encode(archive))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn backup_restore_portable(
+    app: tauri::AppHandle,
+    data: String,
+) -> Result<BackupInfo, String> {
+    let archive = BASE64
+        .decode(data)
+        .map_err(|error| format!("invalid backup data: {error}"))?;
+    if archive.starts_with(MAGIC) {
+        return Err("this backup is encrypted; restore it with its passphrase".to_string());
+    }
+    wait_history_ready(&app).await;
+    let root = app_data_dir(&app)?;
+    let history = app.try_state::<crate::history::HistoryDb>();
+    let info = restore_archive_with_history(&root, &archive, history.as_deref()).await?;
+    refresh_auto_snapshot_after_restore(&app).await;
+    Ok(info)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn backup_snapshot_create(app: tauri::AppHandle) -> Result<Option<BackupInfo>, String> {
+    create_auto_snapshot_for_app(&app).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn backup_snapshot_restore_if_needed(
+    app: tauri::AppHandle,
+) -> Result<AutoRestoreResult, String> {
+    wait_history_ready(&app).await;
+    let root = app_data_dir(&app)?;
+    let history = app.try_state::<crate::history::HistoryDb>();
+    restore_snapshot_if_needed_at(&root, history.as_deref()).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn backup_snapshot_restore_last(app: tauri::AppHandle) -> Result<BackupInfo, String> {
+    wait_history_ready(&app).await;
+    let root = app_data_dir(&app)?;
+    let history = app.try_state::<crate::history::HistoryDb>();
+    let info = restore_last_snapshot_at(&root, history.as_deref()).await?;
+    refresh_auto_snapshot_after_restore(&app).await;
+    Ok(info)
 }
 
 #[cfg(test)]
@@ -1064,5 +1731,210 @@ mod tests {
             .unwrap();
         assert!(total >= 2);
         pool.close().await;
+    }
+
+    const FAVORITES_WITH_TRACK: &[u8] = br#"{
+        "favorites.tracks": [{"ref": {"title": "Saved", "artists": [], "source": {"provider": "test", "id": "track-1"}}, "addedAtIso": "2026-01-01T00:00:00.000Z"}],
+        "favorites.albums": [],
+        "favorites.artists": []
+    }"#;
+    const FAVORITES_EMPTY: &[u8] = br#"{
+        "favorites.tracks": [],
+        "favorites.albums": [],
+        "favorites.artists": []
+    }"#;
+
+    #[tokio::test]
+    async fn portable_archive_redacts_secrets_and_skips_audio() {
+        let source = tempfile::tempdir().unwrap();
+        fs::create_dir_all(source.path().join("downloads")).unwrap();
+        fs::write(
+            source.path().join("settings.json"),
+            br#"{"core.general.language":"en_US","core.lyrics.translate.apiKey":"secret-key","core.remote.tokens":[{"token":"hash"}],"core.integrations.jam.remoteUrl":"http://192.168.1.2:9100/?pair=123456"}"#,
+        )
+        .unwrap();
+        fs::write(source.path().join("favorites.json"), FAVORITES_WITH_TRACK).unwrap();
+        fs::write(
+            source.path().join("downloads.json"),
+            br#"{"items":{"song":{"key":"song","fileName":"song.m4a","title":"Song","artist":"Artist","downloadedAtIso":"2026-01-01T00:00:00.000Z"}}}"#,
+        )
+        .unwrap();
+        fs::write(source.path().join("downloads/song.m4a"), b"audio bytes").unwrap();
+
+        let (archive, info) = create_portable_archive_with_snapshot(source.path(), None).unwrap();
+        assert_eq!(info.files, 3);
+
+        let target = tempfile::tempdir().unwrap();
+        restore_archive(target.path(), &archive).await.unwrap();
+
+        let settings = fs::read_to_string(target.path().join("settings.json")).unwrap();
+        assert!(settings.contains("core.general.language"));
+        assert!(!settings.contains("secret-key"));
+        assert!(!settings.contains("hash"));
+        assert!(!settings.contains("apiKey"));
+        assert!(!settings.contains("tokens"));
+        assert!(!settings.contains("pair="));
+        assert!(target.path().join("favorites.json").exists());
+        assert!(target.path().join("downloads.json").exists());
+        assert!(!target.path().join("downloads/song.m4a").exists());
+        assert!(!target.path().join(PORTABLE_MANIFEST).exists());
+    }
+
+    #[tokio::test]
+    async fn rejects_a_portable_manifest_from_a_newer_version() {
+        let root = tempfile::tempdir().unwrap();
+        let manifest = br#"{"format":"sonarium-portable","version":99}"#;
+        let archive = zip_from(&[
+            (PORTABLE_MANIFEST, manifest.as_slice()),
+            ("settings.json", b"{\"a\":1}"),
+        ]);
+        let error = restore_archive(root.path(), &archive).await.unwrap_err();
+        assert!(error.contains("newer sonarium version"), "{error}");
+        assert!(!root.path().join("settings.json").exists());
+    }
+
+    #[tokio::test]
+    async fn automatic_snapshot_restores_when_favorites_are_empty_or_missing() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(
+            root.path().join("settings.json"),
+            b"{\"core.general.language\":\"en_US\"}",
+        )
+        .unwrap();
+        fs::write(root.path().join("favorites.json"), FAVORITES_WITH_TRACK).unwrap();
+        let created = create_auto_snapshot_at(root.path(), None).unwrap();
+        assert_eq!(created.unwrap().files, 2);
+
+        fs::write(root.path().join("favorites.json"), FAVORITES_EMPTY).unwrap();
+        let result = restore_snapshot_if_needed_at(root.path(), None)
+            .await
+            .unwrap();
+        assert!(result.restored);
+        assert_eq!(
+            fs::read(root.path().join("favorites.json")).unwrap(),
+            FAVORITES_WITH_TRACK
+        );
+
+        fs::remove_file(root.path().join("favorites.json")).unwrap();
+        let result = restore_snapshot_if_needed_at(root.path(), None)
+            .await
+            .unwrap();
+        assert!(result.restored);
+        assert_eq!(
+            fs::read(root.path().join("favorites.json")).unwrap(),
+            FAVORITES_WITH_TRACK
+        );
+    }
+
+    #[tokio::test]
+    async fn automatic_snapshot_is_a_noop_on_first_install_or_with_good_live_data() {
+        let fresh = tempfile::tempdir().unwrap();
+        assert!(create_auto_snapshot_at(fresh.path(), None)
+            .unwrap()
+            .is_none());
+        assert!(
+            !restore_snapshot_if_needed_at(fresh.path(), None)
+                .await
+                .unwrap()
+                .restored
+        );
+
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("favorites.json"), FAVORITES_WITH_TRACK).unwrap();
+        create_auto_snapshot_at(root.path(), None).unwrap();
+        let replacement = br#"{"favorites.tracks":[{"ref":{"title":"New","artists":[],"source":{"provider":"test","id":"track-2"}},"addedAtIso":"2026-02-01T00:00:00.000Z"}]}"#;
+        fs::write(root.path().join("favorites.json"), replacement).unwrap();
+        let result = restore_snapshot_if_needed_at(root.path(), None)
+            .await
+            .unwrap();
+        assert!(!result.restored);
+        assert_eq!(
+            fs::read(root.path().join("favorites.json")).unwrap(),
+            replacement
+        );
+    }
+
+    #[test]
+    fn automatic_snapshot_never_restores_an_empty_snapshot() {
+        assert!(!snapshot_should_restore(
+            &SnapshotPresence::default(),
+            LiveListState::Missing,
+            LiveListState::Missing,
+            LiveListState::Missing,
+            LiveListState::Missing,
+            false,
+        ));
+        let snapshot = SnapshotPresence {
+            favorites: 1,
+            ..SnapshotPresence::default()
+        };
+        assert!(!snapshot_should_restore(
+            &snapshot,
+            LiveListState::Valid(2),
+            LiveListState::Missing,
+            LiveListState::Missing,
+            LiveListState::Missing,
+            false,
+        ));
+    }
+
+    #[tokio::test]
+    async fn automatic_snapshot_rotation_is_bounded() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("settings.json"), b"{\"a\":1}").unwrap();
+        for _ in 0..(AUTO_SNAPSHOT_KEEP + 3) {
+            create_auto_snapshot_at(root.path(), None).unwrap();
+        }
+        let snapshots = auto_snapshot_paths(root.path());
+        assert_eq!(snapshots.len(), AUTO_SNAPSHOT_KEEP);
+        let last = snapshots.last().unwrap();
+        assert_eq!(
+            fs::read(auto_snapshot_dir(root.path()).join(last.file_name().unwrap()))
+                .unwrap()
+                .starts_with(b"PK"),
+            true
+        );
+    }
+
+    #[tokio::test]
+    async fn automatic_snapshot_skips_corrupt_or_invalid_history_snapshots() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("favorites.json"), FAVORITES_WITH_TRACK).unwrap();
+        create_auto_snapshot_at(root.path(), None).unwrap();
+
+        // Later snapshot with a corrupt history database must be skipped in
+        // favor of the older valid snapshot.
+        fs::create_dir_all(root.path().join("databases")).unwrap();
+        fs::write(root.path().join("databases/history.db"), b"not sqlite").unwrap();
+        create_auto_snapshot_at(root.path(), None).unwrap();
+
+        fs::write(root.path().join("favorites.json"), FAVORITES_EMPTY).unwrap();
+        let result = restore_snapshot_if_needed_at(root.path(), None)
+            .await
+            .unwrap();
+        assert!(result.restored);
+        assert_eq!(
+            fs::read(root.path().join("favorites.json")).unwrap(),
+            FAVORITES_WITH_TRACK
+        );
+
+        // A corrupt newest snapshot (outside history validation) falls back.
+        create_auto_snapshot_at(root.path(), None).unwrap();
+        let newest = auto_snapshot_paths(root.path()).pop().unwrap();
+        fs::write(newest, b"garbage").unwrap();
+        fs::write(root.path().join("favorites.json"), FAVORITES_EMPTY).unwrap();
+        let result = restore_snapshot_if_needed_at(root.path(), None)
+            .await
+            .unwrap();
+        assert!(result.restored);
+    }
+
+    #[tokio::test]
+    async fn manual_restore_last_snapshot_requires_a_snapshot() {
+        let root = tempfile::tempdir().unwrap();
+        let error = restore_last_snapshot_at(root.path(), None)
+            .await
+            .unwrap_err();
+        assert_eq!(error, "no local snapshot available");
     }
 }

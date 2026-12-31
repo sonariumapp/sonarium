@@ -151,3 +151,23 @@ stops native playback and position checkpoints, then reloads so in-memory
 stores cannot overwrite the restored files. a wrong passphrase or malformed
 archive is rejected before live files are touched.
 
+## local snapshots and portable copies
+
+the app keeps up to five rolling local snapshots in `backups/auto/` inside
+app data. snapshots include the same user data files as an encrypted backup
+(settings, favorites, playlists, queue, downloads metadata, themes and the
+SQLite history database) and stay on the device in plain files, just like the
+live stores they copy. on startup a missing, empty or corrupt favorites or
+library state is restored automatically from the newest snapshot that passes
+zip, JSON and history database validation; first installs and good live data
+are left alone, and manual restores refresh the snapshot so restoring an
+empty archive cannot be undone by an older snapshot.
+
+`Save portable copy` creates an unencrypted zip archive with a versioned
+manifest for moving data between phones or file storage. it contains the same
+data files as backups, leaves audio files, plugin code and installed plugins
+out, and drops setting keys whose names look like secrets (API keys, tokens,
+passwords, credentials). portable restore validates the manifest version,
+archive limits, paths and history database before replacing live files; older
+SNRB1 encrypted backups keep restoring through the passphrase flow.
+

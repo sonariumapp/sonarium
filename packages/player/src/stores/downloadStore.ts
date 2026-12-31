@@ -94,6 +94,16 @@ declare global {
       shareText?: (title: string, text: string) => string;
       isLowRamDevice?: () => boolean;
       getManufacturer?: () => string;
+      getDeviceModel?: () => string;
+      getVendorInfo?: () => string;
+      hasNotificationPermission?: () => boolean;
+      requestNotificationPermission?: () => boolean;
+      hasLocalAudioPermission?: () => boolean;
+      requestLocalAudioPermission?: () => boolean;
+      openNotificationSettings?: () => boolean;
+      openAppSettings?: () => boolean;
+      openAutostartSettings?: () => boolean;
+      openMiuiBatterySettings?: () => boolean;
       isIgnoringBatteryOptimizations?: () => boolean;
       requestIgnoreBatteryOptimizations?: () => void;
       openExternalUrl?: (url: string) => void;
@@ -140,6 +150,7 @@ declare global {
     }) => void;
     __NUCLEAR_SHAKE_SKIP__?: () => void;
     __SONARIUM_POWER_SAVE__?: (enabled: boolean) => void;
+    __SONARIUM_PERMISSION_RESULT__?: (kind: string, granted: boolean) => void;
   }
 }
 

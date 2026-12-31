@@ -3,6 +3,10 @@ import React from 'react';
 import App from './App';
 import { initLogStream } from './hooks/useLogStream';
 import { applyThemeFromSettingsIfAny } from './services/advancedThemeService';
+import {
+  restoreAutoSnapshotIfNeeded,
+  startAutoSnapshots,
+} from './services/autoSnapshots';
 import { initBridgeHandler } from './services/bridge/bridgeHandler';
 import { initCacheControl } from './services/cacheControl';
 import { registerBuiltInCoreSettings } from './services/coreSettings';
@@ -158,6 +162,10 @@ export const initPlayerApp = async (
   initLogStream();
   initDiagnostics();
 
+  // Recover a missing or empty favorites/library state from the newest valid
+  // local snapshot before any store hydrates and can write over it.
+  await restoreAutoSnapshotIfNeeded();
+
   // The theme scan only needs app storage, so overlap it with store hydration
   // instead of adding another serial step before the first paint.
   const marketplaceThemes = loadMarketplaceThemes().catch(() => {});
@@ -169,6 +177,7 @@ export const initPlayerApp = async (
   restoreNativePlaybackState();
   startPlaybackPositionPersistence();
   startQueuePersistence();
+  startAutoSnapshots();
   initCacheControl();
 
   // Nothing below depends on the order of the others, so do not make the

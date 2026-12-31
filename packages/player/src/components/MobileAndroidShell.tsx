@@ -3,6 +3,7 @@ import { BaseDirectory, writeFile } from '@tauri-apps/plugin-fs';
 import {
   AlertCircle,
   BatteryWarning,
+  Bell,
   BookOpen,
   Check,
   ChevronDown,
@@ -48,6 +49,10 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { useQueue } from '../hooks/useQueue';
 import { useTrackActions } from '../hooks/useTrackActions';
 import { haptic } from '../services/androidMediaBridge';
+import {
+  readNotificationPermission,
+  requestNotificationPermission,
+} from '../services/androidPermissions';
 import { filterArtworkUrl, pickArtwork } from '../services/artwork';
 import {
   deviceManufacturer,
@@ -56,6 +61,12 @@ import {
   loadDontKillMyAppGuide,
   type DontKillMyAppGuide,
 } from '../services/dontKillMyApp';
+import {
+  isMiuiFamily,
+  miuiLabel,
+  readVendorInfo,
+  type VendorInfo,
+} from '../services/miuiSupport';
 import {
   getActiveLyricLine,
   shuffleRemainingQueue,
@@ -447,6 +458,13 @@ export const MobileAndroidShell: FC = () => {
     (s) => s.offlineDrawerOpen,
   );
   const [batteryExempt, setBatteryExempt] = useState<boolean | null>(null);
+  const [notificationAllowed, setNotificationAllowed] = useState<
+    boolean | null
+  >(() => readNotificationPermission());
+  const [notificationRequested, setNotificationRequested] = useState(false);
+  const [vendorInfo] = useState<VendorInfo | null>(() => readVendorInfo());
+  const isMiuiVendor = isMiuiFamily(vendorInfo);
+  const miuiVendorLabel = miuiLabel(vendorInfo);
   const [dkmaOpen, setDkmaOpen] = useState(false);
   const [dkmaLoading, setDkmaLoading] = useState(false);
   const [dkmaGuide, setDkmaGuide] = useState<DontKillMyAppGuide | null>(null);
@@ -454,7 +472,7 @@ export const MobileAndroidShell: FC = () => {
   const [dkmaVendor] = useState(() => deviceManufacturer());
   const hasDkmaVendor = hasDontKillMyAppVendor(dkmaVendor);
   const dkmaVendorLabel =
-    dkmaVendor.charAt(0).toUpperCase() + dkmaVendor.slice(1);
+    miuiVendorLabel ?? dkmaVendor.charAt(0).toUpperCase() + dkmaVendor.slice(1);
   const [clearDownloadsOpen, setClearDownloadsOpen] = useState(false);
   const [clearQueueOpen, setClearQueueOpen] = useState(false);
   const [removeDownloadTarget, setRemoveDownloadTarget] =
@@ -480,6 +498,13 @@ export const MobileAndroidShell: FC = () => {
         setBatteryExempt(typeof value === 'boolean' ? value : true);
       } catch {
         setBatteryExempt(true);
+      }
+      const notification = readNotificationPermission();
+      if (notification !== null) {
+        setNotificationAllowed(notification);
+        if (notification) {
+          setNotificationRequested(false);
+        }
       }
     };
     if (offlineDrawerOpen) {
@@ -508,6 +533,22 @@ export const MobileAndroidShell: FC = () => {
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const lastArtTapRef = useRef<number>(0);
   const permissionsPromptShownRef = useRef(false);
+
+  useEffect(() => {
+    window.__SONARIUM_PERMISSION_RESULT__ = (kind, granted) => {
+      if (kind !== 'notifications') {
+        return;
+      }
+      setNotificationAllowed(granted);
+      if (granted) {
+        setNotificationRequested(false);
+        toast.success(t('permissions.notificationsAllowed'));
+      }
+    };
+    return () => {
+      delete window.__SONARIUM_PERMISSION_RESULT__;
+    };
+  }, [t]);
 
   useEffect(() => {
     if (permissionsPromptShownRef.current) {
@@ -544,6 +585,12 @@ export const MobileAndroidShell: FC = () => {
     } catch {
       needsBattery = false;
     }
+    let needsNotifications: boolean;
+    try {
+      needsNotifications = android.hasNotificationPermission?.() === false;
+    } catch {
+      needsNotifications = false;
+    }
     if (needsBattery) {
       toast(t('permissions.allowTitle'), {
         description: t('permissions.allowDescription'),
@@ -553,6 +600,22 @@ export const MobileAndroidShell: FC = () => {
             markPrompted();
             try {
               android.requestIgnoreBatteryOptimizations?.();
+            } catch {
+              // Native bridge unavailable.
+            }
+          },
+        },
+        duration: 12000,
+      });
+    } else if (needsNotifications) {
+      markPrompted();
+      toast(t('permissions.notificationsTitle'), {
+        description: t('permissions.notificationsDescription'),
+        action: {
+          label: t('permissions.allowAction'),
+          onClick: () => {
+            try {
+              requestNotificationPermission(android);
             } catch {
               // Native bridge unavailable.
             }
@@ -1286,6 +1349,39 @@ export const MobileAndroidShell: FC = () => {
                   size={18}
                   className="text-accent-orange shrink-0"
                 />
+              </button>
+            )}
+
+            {notificationAllowed === false && (
+              <button
+                onClick={() => {
+                  haptic('medium');
+                  const action = requestNotificationPermission(
+                    window.SonariumAndroid,
+                    notificationRequested,
+                  );
+                  if (action === 'granted') {
+                    setNotificationAllowed(true);
+                    setNotificationRequested(false);
+                  } else if (action === 'requested' || action === 'settings') {
+                    setNotificationRequested(true);
+                  }
+                }}
+                className="border-border surface-muted flex w-full items-center justify-between gap-2 rounded-md border-(length:--border-width) px-3.5 py-2.5 text-start text-xs transition active:scale-95"
+              >
+                <div>
+                  <div className="font-extrabold">
+                    {notificationRequested
+                      ? t('downloads.notificationsDeniedTitle')
+                      : t('downloads.notificationsTitle')}
+                  </div>
+                  <div className="text-[11px] opacity-85">
+                    {notificationRequested
+                      ? t('downloads.notificationsDeniedDescription')
+                      : t('downloads.notificationsDescription')}
+                  </div>
+                </div>
+                <Bell size={18} className="text-accent-orange shrink-0" />
               </button>
             )}
 
@@ -2164,7 +2260,9 @@ export const MobileAndroidShell: FC = () => {
         {!dkmaLoading && dkmaGuide && (
           <>
             <Dialog.Description>
-              {t('dkma.guideFrom', { name: dkmaGuide.name })}
+              {dkmaGuide.offline
+                ? t('dkma.offlineGuide', { name: dkmaGuide.name })
+                : t('dkma.guideFrom', { name: dkmaGuide.name })}
             </Dialog.Description>
             <div
               className="text-muted-foreground [&_a]:text-primary-text [&_h3]:text-foreground mt-2 max-h-[45vh] overflow-y-auto text-xs leading-relaxed [&_a]:underline [&_h3]:mt-2 [&_h3]:font-bold [&_li]:ms-4 [&_li]:list-disc [&_p]:mt-1 [&_ul]:mt-1"
@@ -2178,6 +2276,30 @@ export const MobileAndroidShell: FC = () => {
               dangerouslySetInnerHTML={{ __html: dkmaGuide.userSolution }}
             />
           </>
+        )}
+        {isMiuiVendor && (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                haptic('light');
+                window.SonariumAndroid?.openAutostartSettings?.();
+              }}
+            >
+              {t('dkma.miuiAutostart')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                haptic('light');
+                window.SonariumAndroid?.openMiuiBatterySettings?.();
+              }}
+            >
+              {t('dkma.miuiBattery')}
+            </Button>
+          </div>
         )}
         <Dialog.Actions>
           <Button

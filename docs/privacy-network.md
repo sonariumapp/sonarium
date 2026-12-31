@@ -97,6 +97,8 @@ these are app-private files or in-memory state. the app does not upload them on 
 
 android backup is disabled in the manifest, so these files are not part of the normal android backup flow ([AndroidManifest.xml:19](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml#L19)).
 
+local auto snapshots live in `backups/auto/` inside app data (plain files, up to five), and the manual encrypted backup or portable copy exports from the panel. portable copies are unencrypted and drop secret-shaped setting keys, audio files and plugin code; encrypted backups keep the passphrase boundary and both stay on-device unless the user exports them ([backup.rs](../packages/player/src-tauri/src/backup.rs)).
+
 the local library scan is in-memory state from the android bridge, not an uploaded library index ([useLocalLibraryScan.ts:16-103](../packages/player/src/hooks/useLocalLibraryScan.ts#L16-L103)). favorites, playlists and history are the durable local library records.
 
 ## sonarium jam

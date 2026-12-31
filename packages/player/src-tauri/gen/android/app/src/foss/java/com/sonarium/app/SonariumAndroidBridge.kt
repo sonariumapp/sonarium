@@ -1,8 +1,10 @@
 package com.sonarium.app
 
+import android.Manifest
 import android.util.Base64
 import android.util.Log
 import android.content.ContentUris
+import android.content.pm.PackageManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -47,6 +49,66 @@ class SonariumAndroidBridge(
 
   @JavascriptInterface
   fun getManufacturer(): String = Build.MANUFACTURER ?: ""
+
+  @JavascriptInterface
+  fun getDeviceModel(): String = Build.MODEL ?: ""
+
+  @JavascriptInterface
+  fun getVendorInfo(): String = VendorSettingsLauncher.vendorInfoJson(context)
+
+  @JavascriptInterface
+  fun hasNotificationPermission(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+      PackageManager.PERMISSION_GRANTED
+
+  @JavascriptInterface
+  fun requestNotificationPermission(): Boolean {
+    if (hasNotificationPermission()) return true
+    return try {
+      MainActivity.current?.requestNotificationPermission() ?: false
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  private fun localAudioPermission(): String =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+      Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+
+  @JavascriptInterface
+  fun hasLocalAudioPermission(): Boolean =
+    context.checkSelfPermission(localAudioPermission()) ==
+      PackageManager.PERMISSION_GRANTED
+
+  @JavascriptInterface
+  fun requestLocalAudioPermission(): Boolean {
+    if (hasLocalAudioPermission()) return true
+    return try {
+      MainActivity.current?.requestLocalAudioPermission() ?: false
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  @JavascriptInterface
+  fun openNotificationSettings(): Boolean =
+    VendorSettingsLauncher.open(context, SettingsTargetKind.NOTIFICATION)
+
+  @JavascriptInterface
+  fun openAppSettings(): Boolean =
+    VendorSettingsLauncher.open(context, SettingsTargetKind.APP_DETAILS)
+
+  @JavascriptInterface
+  fun openAutostartSettings(): Boolean =
+    VendorSettingsLauncher.open(context, SettingsTargetKind.AUTOSTART)
+
+  @JavascriptInterface
+  fun openMiuiBatterySettings(): Boolean =
+    VendorSettingsLauncher.open(context, SettingsTargetKind.BATTERY)
 
   @JavascriptInterface
   fun isLowRamDevice(): Boolean =

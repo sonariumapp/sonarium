@@ -1,6 +1,36 @@
 [
   {
     "date": "2026-12-31",
+    "description": "MIUI 14 and Android 13 support: separate notification and local-audio runtime permission flows, MIUI/HyperOS detection, autostart and battery settings shortcuts, and offline Xiaomi battery guide.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Devices",
+        "color": "blue"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Favorites and library preservation: legacy favorites/playlist/queue format migration, rolling local snapshots with validated automatic restore, and portable library export/import with secret redaction and old backup compatibility.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Library",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "Sonarium Mobile RPC now shows listening activity in the official Discord Android client: SET_ACTIVITY frames settle after a successful local Binder transaction instead of waiting for a nonexistent acknowledgement.",
     "type": "fix",
     "tags": [

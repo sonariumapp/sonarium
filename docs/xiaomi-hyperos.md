@@ -33,4 +33,5 @@ copy blind.
 ## status
 
 planned for after 1.0.0 audio work. hyperos devices keep the standard media3
-notification until then.
+notification until then. MIUI 14 and Android 13 permission, service and settings
+notes live in `docs/miui14.md`.

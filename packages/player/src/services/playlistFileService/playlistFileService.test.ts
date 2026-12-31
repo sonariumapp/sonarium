@@ -97,6 +97,87 @@ describe('PlaylistFileService', () => {
     expect(await new PlaylistFileService().loadIndex()).toEqual([]);
   });
 
+  it('migrates legacy playlist files and index entries', async () => {
+    const legacyFile = new LazyStore('playlists/legacy-id.json');
+    await legacyFile.set('playlist', {
+      name: 'Old Mix',
+      tracks: [
+        {
+          name: 'Old Song',
+          artist: 'Old Artist',
+          album: 'Old Album',
+          thumbnail: 'https://example.com/cover.jpg',
+          duration: 180,
+          uuid: 'old-1',
+        },
+      ],
+    });
+    const currentShapeFile = new LazyStore('playlists/current-id.json');
+    await currentShapeFile.set('playlist', {
+      id: 'current-id',
+      name: 'Current Shape',
+      isReadOnly: false,
+      items: [
+        {
+          track: {
+            title: 'Track Without Timestamp',
+            artists: [
+              {
+                name: 'Artist',
+                source: { provider: 'spotify', id: 'artist-1' },
+              },
+            ],
+            source: { provider: 'spotify', id: 'track-1' },
+          },
+        },
+      ],
+    });
+    const indexStore = new LazyStore('playlists/index.json');
+    await indexStore.set('entries', [
+      {
+        id: 'legacy-id',
+        name: 'Old Mix',
+        itemCount: 1,
+        totalDurationMs: 180000,
+      },
+    ]);
+
+    const service = new PlaylistFileService();
+    const legacy = await service.loadPlaylist('legacy-id');
+    expect(legacy?.id).toBe('legacy-id');
+    expect(legacy?.isReadOnly).toBe(false);
+    expect(legacy?.createdAtIso).toBe('1970-01-01T00:00:00.000Z');
+    expect(legacy?.items).toHaveLength(1);
+    expect(legacy?.items[0].track.title).toBe('Old Song');
+    expect(legacy?.items[0].track.durationMs).toBe(180000);
+    expect(legacy?.items[0].track.source).toEqual({
+      provider: 'nuclear-legacy',
+      id: 'old-1',
+    });
+    expect(legacy?.items[0].track.artists[0]).toMatchObject({
+      name: 'Old Artist',
+      roles: ['main'],
+    });
+
+    const currentShape = await service.loadPlaylist('current-id');
+    expect(currentShape?.items).toHaveLength(1);
+    expect(currentShape?.items[0].track.title).toBe('Track Without Timestamp');
+    expect(currentShape?.items[0].track.artists[0].roles).toEqual([]);
+    expect(currentShape?.items[0].addedAtIso).toBe('1970-01-01T00:00:00.000Z');
+
+    expect(await service.loadIndex()).toEqual([
+      expect.objectContaining({
+        kind: 'playlist',
+        id: 'legacy-id',
+        name: 'Old Mix',
+        isReadOnly: false,
+        thumbnails: [],
+        createdAtIso: '1970-01-01T00:00:00.000Z',
+        lastModifiedIso: '1970-01-01T00:00:00.000Z',
+      }),
+    ]);
+  });
+
   it('loads an index saved before folders existed', async () => {
     const playlist = new PlaylistBuilder().withName('Road Trip');
     const store = new LazyStore('playlists/index.json');

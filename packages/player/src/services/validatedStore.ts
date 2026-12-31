@@ -9,6 +9,7 @@ export const loadValidated = async <S extends z.ZodType>(
   key: string,
   schema: S,
   domain: LogScope,
+  migrate?: (raw: unknown) => unknown,
 ): Promise<z.output<S> | null> => {
   let raw: unknown;
   try {
@@ -20,7 +21,13 @@ export const loadValidated = async <S extends z.ZodType>(
   if (raw == null) {
     return null;
   }
-  const result = schema.safeParse(raw);
+  let result = schema.safeParse(raw);
+  if (!result.success && migrate) {
+    const migrated = migrate(raw);
+    if (migrated !== raw) {
+      result = schema.safeParse(migrated);
+    }
+  }
   if (!result.success) {
     await reportError(domain, {
       userMessage: `${domain} data is corrupted`,
