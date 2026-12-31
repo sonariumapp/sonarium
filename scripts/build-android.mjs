@@ -12,12 +12,28 @@
 import { spawnSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
-const debug = args.includes('--debug');
-const targetFlag = args.indexOf('--targets');
+let debug = false;
+let rawTargets = null;
+for (let i = 0; i < args.length; i += 1) {
+  const arg = args[i];
+  if (arg === '--debug') {
+    debug = true;
+  } else if (arg === '--targets') {
+    rawTargets = args[i + 1];
+    if (!rawTargets || rawTargets.startsWith('--')) {
+      console.error('--targets requires a value; use aarch64,armv7');
+      process.exit(1);
+    }
+    i += 1;
+  } else if (arg.startsWith('--targets=')) {
+    rawTargets = arg.slice('--targets='.length);
+  } else {
+    console.error(`unknown argument: ${arg}`);
+    process.exit(1);
+  }
+}
 const targets =
-  targetFlag !== -1 && args[targetFlag + 1]
-    ? args[targetFlag + 1].split(',').filter(Boolean)
-    : ['aarch64', 'armv7'];
+  rawTargets === null ? ['aarch64', 'armv7'] : rawTargets.split(',').filter(Boolean);
 
 if (targets.length === 0) {
   console.error('no targets given; use aarch64,armv7');

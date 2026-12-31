@@ -18,9 +18,9 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 const GITHUB_RELEASES_URL =
-  'https://api.github.com/repos/ivan-petrovich1/nuclear-mobile/releases?per_page=30';
+  'https://api.github.com/repos/sonariumapp/sonarium/releases?per_page=30';
 const COUNTAPI_BASE = 'https://countapi.mileshilliard.com/api/v1';
-const COUNTAPI_PREFIX = 'ivan-nuclear-mobile-v1';
+const COUNTAPI_PREFIX = 'sonarium-v1';
 
 const OS_LIST = ['android'];
 
@@ -70,7 +70,7 @@ const fetchGitHubReleases = async () => {
   const res = await fetch(GITHUB_RELEASES_URL, {
     headers: {
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'nuclear-mobile-stats-script',
+      'User-Agent': 'sonarium-stats-script',
     },
     signal: AbortSignal.timeout(12000),
   });
@@ -260,7 +260,7 @@ const main = async () => {
     return;
   }
 
-  console.log('\n=== Nuclear Mobile Fork — Downloads & Anonymous Usage Stats ===');
+  console.log('\n=== Sonarium — Downloads & Anonymous Usage Stats ===');
   console.log(`UTC Time: ${summary.generatedAtUtc}\n`);
 
   console.log('📦 GitHub Releases Downloads:');

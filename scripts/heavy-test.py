@@ -272,7 +272,10 @@ class Runner:
             if self.package not in line:
                 continue
             for nearby in lines[index : index + 25]:
-                match = re.search(r"state=(\w+)", nearby)
+                match = re.search(r"state=PlaybackState \{state=([A-Z_]+)\(\d+\)", nearby)
+                if match:
+                    return match.group(1)
+                match = re.search(r"state=(\d+)", nearby)
                 if match:
                     return match.group(1)
         return None
@@ -286,13 +289,13 @@ class Runner:
     # ---------- screen verification ----------
 
     def screen_signature(self) -> list[int] | None:
-        self.wake()
         """Coarse luminance grid from a raw screencap; stdlib only.
 
         The WebView exposes no text to uiautomator, so a navigation round is
         trusted only when the pixels actually change. Samples are deliberately
         coarse so antialiasing and the status bar clock do not count.
         """
+        self.wake()
         try:
             result = subprocess.run(
                 [*self.adb, "exec-out", "screencap"],
@@ -319,7 +322,7 @@ class Runner:
                     int((column + 0.5) * width / SCREEN_SAMPLE_COLUMNS),
                 )
                 offset = header + (y * width + x) * 4
-                blue, green, red = (
+                red, green, blue = (
                     data[offset],
                     data[offset + 1],
                     data[offset + 2],

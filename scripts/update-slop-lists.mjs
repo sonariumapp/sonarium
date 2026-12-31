@@ -27,7 +27,9 @@ const escapeTemplate = (value) =>
     .replaceAll('${', '\\${');
 
 const listLiteral = (items) =>
-  '`' + items.map(escapeTemplate).join('\n') + '`.split(\'\\n\')';
+  items.length === 0
+    ? '[]'
+    : '`' + items.map(escapeTemplate).join('\n') + '`.split(\'\\n\')';
 
 const fetchText = async (url) => {
   const response = await fetch(url, { headers: { 'user-agent': 'sonarium-slop-updater' } });

@@ -4,8 +4,8 @@ set -o errexit -o nounset -o pipefail
 
 [[ $# -ge 1 ]] || { echo "Usage: $0 <apk-output-dir> [more-dirs...]"; exit 1; }
 
-KEYSTORE="${KEYSTORE:-$PWD/../nuclear-music-player.keystore}"
-KEY_ALIAS="${KEY_ALIAS:-nuclear}"
+KEYSTORE="${KEYSTORE:-${SONARIUM_KEYSTORE_PATH:-$PWD/../sonarium-release.keystore}}"
+KEY_ALIAS="${KEY_ALIAS:-${SONARIUM_KEY_ALIAS:-sonarium}}"
 APKSIGNER="${APKSIGNER:-${ANDROID_HOME:-}/build-tools/36.0.0/apksigner}"
 if [[ ! -x "$APKSIGNER" ]]; then
   APKSIGNER="$(find "${ANDROID_HOME:-/nix/store}" -name apksigner -type f 2>/dev/null | head -1 || true)"
@@ -20,10 +20,12 @@ for d in "$@"; do
   rm -rf release
   mkdir -p release
 
-  for input in *-unsigned.apk *.apk; do
+  for input in *.apk; do
     [[ -f "$input" ]] || continue
     [[ "$input" == *"-signed.apk" ]] && continue
-    out="release/$(basename "$input" -unsigned.apk).apk"
+    base="${input%-unsigned.apk}"
+    base="${base%.apk}"
+    out="release/${base}.apk"
     "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass file:/dev/stdin --ks-key-alias "$KEY_ALIAS" --in "$input" --out "$out" <<< "$keystore_pass"
     echo "Signed: $out"
   done
