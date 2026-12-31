@@ -59,6 +59,13 @@ internal object DiscordPresenceProtocol {
     return value.substring(0, end)
   }
 
+  // Retry quickly so reopening the official Discord app updates presence
+  // within a few seconds; backoff still caps repeated failed binds.
+  fun retryDelayMs(failedConnects: Int): Long {
+    val doublings = minOf(failedConnects.coerceAtLeast(0), 3)
+    return minOf(1_000L shl doublings, 5_000L)
+  }
+
   fun isHttpUrl(value: String): Boolean {
     val lower = value.lowercase()
     val prefix =
@@ -100,9 +107,7 @@ internal class DiscordPresenceHost(context: Context) {
     private const val SEND_TIMEOUT_MS = 5_000L
     // Discord allows 5 presence updates per 20 seconds.
     private const val SEND_INTERVAL_MS = 4_100L
-    private const val MIN_RETRY_MS = 1_000L
-    private const val MAX_RETRY_MS = 60_000L
-    private const val MAX_RETRY_DOUBLINGS = 6
+    private const val MAX_RETRY_DOUBLINGS = 4
     private const val MAX_FRAME_CHARS = 1_048_576
     private const val ENDPOINT = "android-binder-rpc"
     private const val NOT_INSTALLED_REASON =
@@ -146,10 +151,10 @@ internal class DiscordPresenceHost(context: Context) {
     executor.execute {
       applyApplicationId(applicationId)
       wantConnection = true
-      // Probe/bind immediately on the initial status check, but never bypass
-      // an active reconnect backoff: the plugin refreshes status before every
-      // activity update and that must not reset failed-connection state.
-      if (session == null && retry == null) {
+      // Probe/bind immediately on a status check so reopening Discord is
+      // noticed on the next plugin refresh/update.
+      if (session == null) {
+        cancelRetry()
         ensureConnection()
       }
       callback(buildStatus())
@@ -175,7 +180,8 @@ internal class DiscordPresenceHost(context: Context) {
       desiredVersion += 1
       val version = desiredVersion
       wantConnection = true
-      if (session == null && retry == null) {
+      if (session == null) {
+        cancelRetry()
         ensureConnection()
       }
       if (!installed) {
@@ -327,9 +333,8 @@ internal class DiscordPresenceHost(context: Context) {
     if (!wantConnection || retry != null) {
       return
     }
-    val doublings = minOf(failedConnects, MAX_RETRY_DOUBLINGS)
     failedConnects = minOf(failedConnects + 1, MAX_RETRY_DOUBLINGS + 1)
-    val delay = minOf(MIN_RETRY_MS shl doublings, MAX_RETRY_MS)
+    val delay = DiscordPresenceProtocol.retryDelayMs(failedConnects - 1)
     retry =
       executor.schedule(
         {
@@ -643,7 +648,14 @@ internal class DiscordPresenceHost(context: Context) {
     if (DiscordPresenceProtocol.isHttpUrl(detailsUrl)) {
       activity.put(
         "details_url",
-        DiscordPresenceProtocol.truncateCodePoints(detailsUrl, 512),
+        DiscordPresenceProtocol.truncateCodePoints(detailsUrl, 256),
+      )
+    }
+    val stateUrl = raw.optString("stateUrl", "").trim()
+    if (DiscordPresenceProtocol.isHttpUrl(stateUrl)) {
+      activity.put(
+        "state_url",
+        DiscordPresenceProtocol.truncateCodePoints(stateUrl, 256),
       )
     }
 
@@ -674,6 +686,7 @@ internal class DiscordPresenceHost(context: Context) {
 
     val artworkUrl = raw.optString("artworkUrl", "").trim()
     val album = raw.optString("album", "").trim()
+    val largeUrl = raw.optString("largeUrl", "").trim()
     if (DiscordPresenceProtocol.isHttpUrl(artworkUrl)) {
       val assets =
         JSONObject()
@@ -685,6 +698,12 @@ internal class DiscordPresenceHost(context: Context) {
         assets.put(
           "large_text",
           DiscordPresenceProtocol.truncateCodePoints(album, 128),
+        )
+      }
+      if (DiscordPresenceProtocol.isHttpUrl(largeUrl)) {
+        assets.put(
+          "large_url",
+          DiscordPresenceProtocol.truncateCodePoints(largeUrl, 256),
         )
       }
       activity.put("assets", assets)

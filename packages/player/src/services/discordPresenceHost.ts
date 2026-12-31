@@ -3,7 +3,6 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   DiscordPresenceButton,
   DiscordPresenceHost,
-  DiscordPresenceListeningStats,
   DiscordPresenceSnapshot,
   DiscordPresenceStatus,
 } from '@nuclearplayer/plugin-sdk';
@@ -26,6 +25,8 @@ type NativeDiscordPresenceActivity = {
   album?: string;
   artworkUrl?: string;
   detailsUrl?: string;
+  stateUrl?: string;
+  largeUrl?: string;
   startTimestamp?: number;
   endTimestamp?: number;
   buttons?: NativeDiscordPresenceButton[];
@@ -55,6 +56,7 @@ export class DiscordPresenceHostError extends Error {
 const MAX_TEXT_LENGTH = 128;
 const MAX_BUTTON_LABEL_LENGTH = 32;
 const MAX_BUTTON_URL_LENGTH = 512;
+const MAX_FIELD_URL_LENGTH = 256;
 const MAX_BUTTONS = 2;
 const APPLICATION_ID_PATTERN = /^\d{17,20}$/;
 const MAX_UINT64_TEXT = '18446744073709551615';
@@ -204,38 +206,6 @@ const formatClock = (seconds: number): string => {
   return `${minutes}:${String(secs).padStart(2, '0')}`;
 };
 
-const formatStats = (
-  stats: DiscordPresenceListeningStats | undefined,
-): string | undefined => {
-  if (!stats || typeof stats !== 'object') {
-    return undefined;
-  }
-  const summary = normalizeOptionalText(
-    stats.summary,
-    'listeningStats.summary',
-    64,
-  );
-  if (summary) {
-    return summary;
-  }
-  const parts: string[] = [];
-  if (
-    typeof stats.totalPlays === 'number' &&
-    Number.isFinite(stats.totalPlays)
-  ) {
-    const plays = Math.max(0, Math.floor(stats.totalPlays));
-    parts.push(`${plays} ${plays === 1 ? 'play' : 'plays'}`);
-  }
-  if (
-    typeof stats.artistPlays === 'number' &&
-    Number.isFinite(stats.artistPlays)
-  ) {
-    const plays = Math.max(0, Math.floor(stats.artistPlays));
-    parts.push(`${plays} artist ${plays === 1 ? 'play' : 'plays'}`);
-  }
-  return parts.length > 0 ? parts.join(' · ') : undefined;
-};
-
 const finiteNumber = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0
     ? value
@@ -255,7 +225,21 @@ export const normalizeDiscordPresenceSnapshot = (
   const artist = normalizeRequiredText(snapshot.artist, 'artist');
   const album = normalizeOptionalText(snapshot.album, 'album');
   const artworkUrl = normalizeHttpUrl(snapshot.artworkUrl, 'artworkUrl', 512);
-  const detailsUrl = normalizeHttpUrl(snapshot.trackUrl, 'trackUrl', 512);
+  const detailsUrl = normalizeHttpUrl(
+    snapshot.trackUrl,
+    'trackUrl',
+    MAX_FIELD_URL_LENGTH,
+  );
+  const stateUrl = normalizeHttpUrl(
+    snapshot.artistUrl,
+    'artistUrl',
+    MAX_FIELD_URL_LENGTH,
+  );
+  const largeUrl = normalizeHttpUrl(
+    snapshot.albumUrl,
+    'albumUrl',
+    MAX_FIELD_URL_LENGTH,
+  );
   const buttons = normalizeButtons(snapshot.buttons);
 
   const positionSeconds = finiteNumber(snapshot.positionSeconds);
@@ -279,10 +263,6 @@ export const normalizeDiscordPresenceSnapshot = (
         ? `Paused · ${position} / ${formatClock(durationSeconds)}`
         : `Paused · ${position}`,
     );
-  }
-  const stats = formatStats(snapshot.listeningStats);
-  if (stats) {
-    stateParts.push(stats);
   }
   const state = sliceCodePoints(stateParts.join(' · '), MAX_TEXT_LENGTH);
 
@@ -309,6 +289,8 @@ export const normalizeDiscordPresenceSnapshot = (
     ...(album ? { album } : {}),
     ...(artworkUrl ? { artworkUrl } : {}),
     ...(detailsUrl ? { detailsUrl } : {}),
+    ...(stateUrl ? { stateUrl } : {}),
+    ...(largeUrl ? { largeUrl } : {}),
     ...(startTimestamp !== undefined ? { startTimestamp } : {}),
     ...(endTimestamp !== undefined ? { endTimestamp } : {}),
     ...(buttons ? { buttons } : {}),

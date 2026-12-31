@@ -57,6 +57,10 @@ The current published release is 1.0.9 (released and re-released on
   push and `auto-play` handling
 - full process-death session restore with legacy migration and paused-session
   restore
+- Discord Rich Presence links and reconnect: song/album/artist lines link to
+  MusicBrainz or Discogs search pages built locally; listening stats sharing
+  was removed; Android and desktop hosts retry and republish current playback
+  when Discord quits or reopens
 - community fixes from codebam (https://github.com/codebam) are included:
   performance mode/device tier fixes, queue/plugin test flake fixes, Jam auth
   and `/local`/redaction/bridge hardening, Android USB audio/native playback/

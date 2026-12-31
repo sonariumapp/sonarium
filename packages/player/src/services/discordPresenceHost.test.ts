@@ -33,14 +33,16 @@ describe('discord presence host', () => {
     });
   });
 
-  it('normalizes playing snapshots with artwork, buttons, stats and timestamps', () => {
+  it('normalizes playing snapshots with artwork, links, buttons and timestamps', () => {
     const activity = normalizeDiscordPresenceSnapshot(
       {
         title: '  Song  ',
         artist: 'Artist',
         album: 'Album',
         artworkUrl: 'https://cdn.example/art.jpg',
-        trackUrl: 'https://sonarium.example/track',
+        trackUrl: 'https://musicbrainz.org/search?query=release&type=release',
+        artistUrl: 'https://musicbrainz.org/search?query=artist&type=artist',
+        albumUrl: 'https://musicbrainz.org/search?query=release&type=release',
         isPlaying: true,
         positionSeconds: 65,
         durationSeconds: 240,
@@ -53,14 +55,28 @@ describe('discord presence host', () => {
 
     expect(activity).toEqual({
       title: 'Song',
-      state: 'Artist · 12 plays',
+      state: 'Artist',
       album: 'Album',
       artworkUrl: 'https://cdn.example/art.jpg',
-      detailsUrl: 'https://sonarium.example/track',
+      detailsUrl: 'https://musicbrainz.org/search?query=release&type=release',
+      stateUrl: 'https://musicbrainz.org/search?query=artist&type=artist',
+      largeUrl: 'https://musicbrainz.org/search?query=release&type=release',
       startTimestamp: 1000,
       endTimestamp: 1240,
       buttons: [{ label: 'Open', url: 'https://sonarium.example' }],
     });
+  });
+
+  it('never renders shared listening stats in the state line', () => {
+    const activity = normalizeDiscordPresenceSnapshot({
+      title: 'Song',
+      artist: 'Artist',
+      listeningStats: { summary: '99 plays', totalPlays: 99 },
+      isPlaying: true,
+    } as Parameters<typeof normalizeDiscordPresenceSnapshot>[0]);
+
+    expect(activity.state).toBe('Artist');
+    expect(JSON.stringify(activity)).not.toContain('99 plays');
   });
 
   it('renders a fixed elapsed/remaining readout for paused presence and omits timestamps', () => {

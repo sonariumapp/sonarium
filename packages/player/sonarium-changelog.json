@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-31",
+    "description": "Discord Rich Presence links and reconnect: clickable song/album/artist links (MusicBrainz or Discogs search URLs), listening stats removed, and Android/desktop hosts retry and republish current playback when Discord quits or reopens.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Integrations",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "Community fixes from codebam (https://github.com/codebam): performance mode/device tier fixes, test flake fixes, Jam auth and local-file/redaction/bridge hardening, Android native playback/Auto/USB/keypad fixes, release/helper script fixes, reduced-work refactor and documentation accuracy updates.",
     "type": "fix",
     "tags": [

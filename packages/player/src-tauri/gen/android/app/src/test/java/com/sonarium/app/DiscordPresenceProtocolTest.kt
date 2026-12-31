@@ -36,6 +36,15 @@ class DiscordPresenceProtocolTest {
   }
 
   @Test
+  fun retryDelaysStayResponsiveAndBounded() {
+    assertEquals(1_000L, DiscordPresenceProtocol.retryDelayMs(0))
+    assertEquals(2_000L, DiscordPresenceProtocol.retryDelayMs(1))
+    assertEquals(4_000L, DiscordPresenceProtocol.retryDelayMs(2))
+    assertEquals(5_000L, DiscordPresenceProtocol.retryDelayMs(3))
+    assertEquals(5_000L, DiscordPresenceProtocol.retryDelayMs(99))
+  }
+
+  @Test
   fun convertsPositiveUnixSecondsToMilliseconds() {
     assertNull(DiscordPresenceProtocol.secondsToMillis(0L))
     assertNull(DiscordPresenceProtocol.secondsToMillis(-10L))
