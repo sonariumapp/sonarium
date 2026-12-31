@@ -87,11 +87,17 @@ export const initPerformanceMode = (): (() => void) => {
     // The bridge can be unavailable in tests.
   }
   apply();
+  const readPerformanceSetting = (
+    state: ReturnType<typeof useSettingsStore.getState>,
+  ): boolean =>
+    Boolean(
+      state.values[PERFORMANCE_SETTING_ID] !== undefined
+        ? state.values[PERFORMANCE_SETTING_ID]
+        : state.definitions[PERFORMANCE_SETTING_ID]?.default,
+    );
+
   const unsubSettings = useSettingsStore.subscribe((state, previous) => {
-    if (
-      Boolean(state.getValue(PERFORMANCE_SETTING_ID)) !==
-      Boolean(previous.getValue(PERFORMANCE_SETTING_ID))
-    ) {
+    if (readPerformanceSetting(state) !== readPerformanceSetting(previous)) {
       apply();
     }
   });

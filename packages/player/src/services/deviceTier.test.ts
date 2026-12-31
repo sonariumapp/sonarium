@@ -121,6 +121,24 @@ describe('device signals parsing', () => {
     );
   });
 
+  it('maps android sdk levels to the right major version', () => {
+    expect(parseBridgeCapabilities({ sdkInt: 27 })).toEqual({
+      androidVersion: 8,
+    });
+    expect(parseBridgeCapabilities({ sdkInt: 29 })).toEqual({
+      androidVersion: 10,
+    });
+    expect(parseBridgeCapabilities({ sdkInt: 30 })).toEqual({
+      androidVersion: 11,
+    });
+    expect(parseBridgeCapabilities({ sdkInt: 33 })).toEqual({
+      androidVersion: 13,
+    });
+    expect(parseBridgeCapabilities({ sdkInt: 36 })).toEqual({
+      androidVersion: 16,
+    });
+  });
+
   it('parses bridge capabilities and ignores malformed payloads', () => {
     expect(
       parseBridgeCapabilities(

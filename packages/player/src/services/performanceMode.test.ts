@@ -75,6 +75,21 @@ describe('initPerformanceMode', () => {
     unsubscribe();
   });
 
+  it('reacts when the performance mode setting changes', () => {
+    localStorage.setItem(FLAG, '1');
+    useSettingsStore.setState({ values: { [SETTING_ID]: false } });
+
+    const unsubscribe = initPerformanceMode();
+    expect(document.documentElement.dataset.performance).toBe('false');
+
+    useSettingsStore.setState({ values: { [SETTING_ID]: true } });
+    expect(document.documentElement.dataset.performance).toBe('true');
+
+    useSettingsStore.setState({ values: { [SETTING_ID]: false } });
+    expect(document.documentElement.dataset.performance).toBe('false');
+    unsubscribe();
+  });
+
   it('leaves standard devices alone and marks them standard', async () => {
     window.SonariumAndroid = { ...originalAndroid };
     resetDeviceTierCache();

@@ -56,6 +56,26 @@ const readNumber = (value: unknown): number | undefined => {
   return undefined;
 };
 
+const ANDROID_VERSION_BY_SDK: Record<number, number> = {
+  21: 5,
+  22: 5,
+  23: 6,
+  24: 7,
+  25: 7,
+  26: 8,
+  27: 8,
+  28: 9,
+  29: 10,
+  30: 11,
+  31: 12,
+  32: 12,
+  33: 13,
+  34: 14,
+  35: 15,
+  36: 16,
+  37: 17,
+};
+
 export const parseBridgeCapabilities = (
   raw: unknown,
 ): Partial<DeviceTierSignals> => {
@@ -74,9 +94,7 @@ export const parseBridgeCapabilities = (
   const capabilities: Partial<DeviceTierSignals> = {};
   const sdkInt = readNumber(record.sdkInt);
   if (sdkInt !== undefined && sdkInt >= 21) {
-    capabilities.androidVersion = Math.floor(
-      sdkInt >= 30 ? sdkInt - 19 : sdkInt - 20,
-    );
+    capabilities.androidVersion = ANDROID_VERSION_BY_SDK[Math.floor(sdkInt)];
   }
   const totalRamMb = readNumber(record.totalRamMb);
   if (totalRamMb !== undefined && totalRamMb > 0) {

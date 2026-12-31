@@ -203,14 +203,14 @@ export const initPlayerApp = async (
   // or dark users do not see the opposite theme flash in. Performance mode is
   // applied here too: low-end phones should not render one full-effects frame
   // before the background tasks flatten shading and motion.
+  // Apply PonyDroidOS/KYF42 layout flags before the first React paint so
+  // performance mode can read them during initialization.
+  applyDeviceProfileToDocument(detectDeviceProfile());
   initPerformanceMode();
   document.documentElement.setAttribute(
     'data-theme',
     getEffectiveDark() ? 'dark' : 'light',
   );
-
-  // Apply PonyDroidOS/KYF42 layout flags before the first React paint.
-  applyDeviceProfileToDocument(detectDeviceProfile());
 
   // Themes, Sonner and plugins inject <style> tags. Some Android WebViews do
   // not attach a stylesheet to those, so adopt them as constructed sheets.
