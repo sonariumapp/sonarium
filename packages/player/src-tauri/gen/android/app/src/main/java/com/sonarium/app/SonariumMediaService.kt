@@ -2309,6 +2309,8 @@ class SonariumMediaService : MediaLibraryService() {
     // Apply the selected item's metadata right away: a headless car start has
     // no WebView push coming, and onMediaItemTransition(PLAYLIST_CHANGED) is
     // intentionally ignored so JS queue tail updates never wipe metadata.
+    widgetHasPrevious = exo.hasPreviousMediaItem()
+    widgetHasNext = exo.hasNextMediaItem()
     applyNativeItemMetadata(exo, start)
     exo.prepare()
     startPlaybackWithFocus()
@@ -2425,6 +2427,10 @@ class SonariumMediaService : MediaLibraryService() {
     val headless = actionListener == null
     val hasPrevious = if (headless) exo.hasPreviousMediaItem() else widgetHasPrevious
     val hasNext = if (headless) exo.hasNextMediaItem() else widgetHasNext
+    if (headless) {
+      widgetHasPrevious = hasPrevious
+      widgetHasNext = hasNext
+    }
     val next = (base ?: NowPlaying(
       title = title,
       artist = artist,
@@ -2537,7 +2543,9 @@ class SonariumMediaService : MediaLibraryService() {
         return null
       }
       if (strictOfflineEnabled() && !isLoopbackHostname(host)) return null
-      if (host.matchesIpLiteral() && runCatching { isPrivateAddress(java.net.InetAddress.getByName(host)) }.getOrDefault(true)) {
+      if (!isLoopbackHostname(host) && host.matchesIpLiteral() &&
+        runCatching { isPrivateAddress(java.net.InetAddress.getByName(host)) }.getOrDefault(true)
+      ) {
         return null
       }
       android.net.Uri.parse(trimmed)
@@ -3446,8 +3454,6 @@ class SonariumMediaService : MediaLibraryService() {
         focusResumeDeadline = 0L
         focusIdleChecks = 0
         resumeOnFocusGain = false
-        focusHeld = false
-        focusRequested = false
         if (isNativePlaybackWanted()) {
           userPaused = true
           wantsPlayback = false

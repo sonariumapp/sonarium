@@ -66,6 +66,7 @@ class SonariumAutoBrowseTest {
     assertEquals(listOf("a", "b"), SonariumAutoBrowse.page(items, 0, 2).map { it.id })
     assertEquals(listOf("c"), SonariumAutoBrowse.page(items, 1, 2).map { it.id })
     assertEquals(emptyList<AutoBrowseItem>(), SonariumAutoBrowse.page(items, 5, 2))
+    assertEquals(emptyList<AutoBrowseItem>(), SonariumAutoBrowse.page(items, Int.MAX_VALUE, 2))
     assertEquals(listOf("a", "c"), SonariumAutoBrowse.search(items, "one").map { it.id })
     assertEquals(listOf("b"), SonariumAutoBrowse.search(items, "second").map { it.id })
     assertEquals(items, SonariumAutoBrowse.search(items, "  "))

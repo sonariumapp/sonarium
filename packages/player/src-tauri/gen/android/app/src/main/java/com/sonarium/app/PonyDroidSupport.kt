@@ -67,9 +67,10 @@ object PonyDroidSupport {
   private const val KEYCODE_NUMPAD_ENTER = 160
   private const val KEYCODE_VOLUME_MUTE = 164
   private const val KEYCODE_DPAD_UP_LEFT = 268
-  private const val KEYCODE_DPAD_UP_RIGHT = 269
-  private const val KEYCODE_DPAD_DOWN_LEFT = 270
+  private const val KEYCODE_DPAD_DOWN_LEFT = 269
+  private const val KEYCODE_DPAD_UP_RIGHT = 270
   private const val KEYCODE_DPAD_DOWN_RIGHT = 271
+  private const val KEYCODE_DPAD_CENTER = 23
 
   fun isKyf42(
     manufacturer: String?,
@@ -126,7 +127,7 @@ object PonyDroidSupport {
     KEYCODE_DPAD_UP_RIGHT -> KeypadAction.DPAD_UP_RIGHT
     KEYCODE_DPAD_DOWN_LEFT -> KeypadAction.DPAD_DOWN_LEFT
     KEYCODE_DPAD_DOWN_RIGHT -> KeypadAction.DPAD_DOWN_RIGHT
-    KEYCODE_ENTER, KEYCODE_NUMPAD_ENTER -> KeypadAction.ACTIVATE
+    KEYCODE_DPAD_CENTER, KEYCODE_ENTER, KEYCODE_NUMPAD_ENTER -> KeypadAction.ACTIVATE
     KEYCODE_BACK -> KeypadAction.BACK
     KEYCODE_DEL, KEYCODE_CLEAR -> KeypadAction.CLEAR
     in KEYCODE_0..KEYCODE_9 -> KeypadAction.DIGIT
