@@ -1055,14 +1055,14 @@
       "nowPlayingSections": "Now playing sections"
     },
     "permissions": {
-      "allowTitle": "Allow background playback and saving",
-      "allowDescription": "Disable battery optimizations for uninterrupted playback, and allow storage/media access when prompted so downloads can be saved.",
-      "allowAction": "Allow",
-      "infoTitle": "Background playback and saving",
-      "infoDescription": "If Android asks for notification or media/storage access, allow it so playback and downloads work reliably.",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsAllowed": "Notifications allowed"
+      "allowTitle": "バックグラウンド再生と保存を許可",
+      "allowDescription": "途切れずに再生できるようバッテリー最適化を無効にし、ダウンロードを保存できるよう求められたらストレージ/メディアへのアクセスを許可してください。",
+      "allowAction": "許可",
+      "infoTitle": "バックグラウンド再生と保存",
+      "infoDescription": "Android が通知またはメディア/ストレージへのアクセスを求めた場合は、再生とダウンロードが確実に動作するよう許可してください。",
+      "notificationsTitle": "通知を許可",
+      "notificationsDescription": "通知シェードとロック画面に再生コントロールを表示します。",
+      "notificationsAllowed": "通知が許可されています"
     },
     "local": {
       "added_one": "Added {{count}} local audio file to queue",
@@ -1124,10 +1124,10 @@
     },
     "downloads": {
       "title": "Downloads",
-      "fixBackgroundTitle": "Fix background playback stopping",
-      "fixBackgroundDescription": "Allow unrestricted battery so Android does not freeze playback when the screen is off.",
-      "keepAliveVendorTitle": "Keep playback alive on {{vendor}}",
-      "keepAliveVendorDescription": "Autostart and battery settings that keep playback alive in the background.",
+      "fixBackgroundTitle": "バックグラウンド再生の停止を修正",
+      "fixBackgroundDescription": "画面オフ時に Android が再生を停止しないよう、バッテリー使用を無制限に許可します。",
+      "keepAliveVendorTitle": "{{vendor}} で再生を維持",
+      "keepAliveVendorDescription": "バックグラウンドで再生を維持する自動起動とバッテリーの設定。",
       "localFiles": "Local files",
       "queue": "Queue",
       "scan": "Scan",
@@ -1144,20 +1144,20 @@
       "songCount_other": "{{count}} songs",
       "clearAllTitle": "Clear all downloads?",
       "clearAllDescription": "ダウンロードしたすべての曲がこのデバイスから削除されます。ローカルファイルとプレイリストは保持されます。後で再びダウンロードできます。",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsDeniedTitle": "Notifications are blocked",
-      "notificationsDeniedDescription": "Open Android notification settings and allow Sonarium so playback controls stay visible."
+      "notificationsTitle": "通知を許可",
+      "notificationsDescription": "通知シェードとロック画面に再生コントロールを表示します。",
+      "notificationsDeniedTitle": "通知がブロックされています",
+      "notificationsDeniedDescription": "Android の通知設定を開き、Sonarium を許可して再生コントロールを表示したままにしてください。"
     },
     "dkma": {
-      "title": "Keep background playback alive",
-      "loading": "Loading the guide for {{vendor}}...",
-      "guideFrom": "Guide for {{name}} from dontkillmyapp.com.",
-      "error": "Could not load the guide",
+      "title": "バックグラウンド再生を維持",
+      "loading": "{{vendor}} のガイドを読み込み中...",
+      "guideFrom": "{{name}} 向けガイド（dontkillmyapp.com より）。",
+      "error": "ガイドを読み込めませんでした",
       "site": "dontkillmyapp.com",
-      "offlineGuide": "Offline steps for {{name}}.",
-      "miuiAutostart": "Autostart settings",
-      "miuiBattery": "Battery settings"
+      "offlineGuide": "{{name}} 向けのオフライン手順。",
+      "miuiAutostart": "自動起動の設定",
+      "miuiBattery": "バッテリーの設定"
     }
   }
 }

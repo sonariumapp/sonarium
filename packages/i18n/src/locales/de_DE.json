@@ -1055,14 +1055,14 @@
       "nowPlayingSections": "Now playing sections"
     },
     "permissions": {
-      "allowTitle": "Allow background playback and saving",
-      "allowDescription": "Disable battery optimizations for uninterrupted playback, and allow storage/media access when prompted so downloads can be saved.",
-      "allowAction": "Allow",
-      "infoTitle": "Background playback and saving",
-      "infoDescription": "If Android asks for notification or media/storage access, allow it so playback and downloads work reliably.",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsAllowed": "Notifications allowed"
+      "allowTitle": "Hintergrundwiedergabe und Speichern erlauben",
+      "allowDescription": "Deaktiviere Akku-Optimierungen für unterbrechungsfreie Wiedergabe und erlaube bei Aufforderung den Zugriff auf Speicher/Medien, damit Downloads gespeichert werden können.",
+      "allowAction": "Erlauben",
+      "infoTitle": "Hintergrundwiedergabe und Speichern",
+      "infoDescription": "Wenn Android nach Benachrichtigungs- oder Medien-/Speicherzugriff fragt, erlaube ihn, damit Wiedergabe und Downloads zuverlässig funktionieren.",
+      "notificationsTitle": "Benachrichtigungen erlauben",
+      "notificationsDescription": "Zeigt Wiedergabesteuerungen in der Benachrichtigungsleiste und auf dem Sperrbildschirm.",
+      "notificationsAllowed": "Benachrichtigungen erlaubt"
     },
     "local": {
       "added_one": "Added {{count}} local audio file to queue",
@@ -1124,10 +1124,10 @@
     },
     "downloads": {
       "title": "Downloads",
-      "fixBackgroundTitle": "Fix background playback stopping",
-      "fixBackgroundDescription": "Allow unrestricted battery so Android does not freeze playback when the screen is off.",
-      "keepAliveVendorTitle": "Keep playback alive on {{vendor}}",
-      "keepAliveVendorDescription": "Autostart and battery settings that keep playback alive in the background.",
+      "fixBackgroundTitle": "Abbruch der Hintergrundwiedergabe beheben",
+      "fixBackgroundDescription": "Erlaube uneingeschränkte Akkunutzung, damit Android die Wiedergabe nicht einfriert, wenn der Bildschirm ausgeschaltet ist.",
+      "keepAliveVendorTitle": "Wiedergabe auf {{vendor}} aktiv halten",
+      "keepAliveVendorDescription": "Autostart- und Akku-Einstellungen, die die Wiedergabe im Hintergrund aktiv halten.",
       "localFiles": "Local files",
       "queue": "Queue",
       "scan": "Scan",
@@ -1144,20 +1144,20 @@
       "songCount_other": "{{count}} songs",
       "clearAllTitle": "Clear all downloads?",
       "clearAllDescription": "Alle heruntergeladenen Titel werden von diesem Gerät entfernt. Lokale Dateien und Playlists bleiben erhalten. Du kannst sie später erneut herunterladen.",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsDeniedTitle": "Notifications are blocked",
-      "notificationsDeniedDescription": "Open Android notification settings and allow Sonarium so playback controls stay visible."
+      "notificationsTitle": "Benachrichtigungen erlauben",
+      "notificationsDescription": "Zeigt Wiedergabesteuerungen in der Benachrichtigungsleiste und auf dem Sperrbildschirm.",
+      "notificationsDeniedTitle": "Benachrichtigungen sind blockiert",
+      "notificationsDeniedDescription": "Öffne die Android-Benachrichtigungseinstellungen und erlaube Sonarium, damit die Wiedergabesteuerungen sichtbar bleiben."
     },
     "dkma": {
-      "title": "Keep background playback alive",
-      "loading": "Loading the guide for {{vendor}}...",
-      "guideFrom": "Guide for {{name}} from dontkillmyapp.com.",
-      "error": "Could not load the guide",
+      "title": "Hintergrundwiedergabe aktiv halten",
+      "loading": "Anleitung für {{vendor}} wird geladen...",
+      "guideFrom": "Anleitung für {{name}} von dontkillmyapp.com.",
+      "error": "Anleitung konnte nicht geladen werden",
       "site": "dontkillmyapp.com",
-      "offlineGuide": "Offline steps for {{name}}.",
-      "miuiAutostart": "Autostart settings",
-      "miuiBattery": "Battery settings"
+      "offlineGuide": "Offline-Schritte für {{name}}.",
+      "miuiAutostart": "Autostart-Einstellungen",
+      "miuiBattery": "Akku-Einstellungen"
     }
   }
 }

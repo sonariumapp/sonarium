@@ -112,6 +112,7 @@ declare global {
       isPowerSaveMode?: () => boolean;
       playbackSetSource?: (url: string, startPositionMs: number) => void;
       playbackSetQueue?: (itemsJson: string, startIndex: number) => void;
+      playbackSetLibrary?: (itemsJson: string) => void;
       playbackClearQueue?: () => void;
       playbackPlay?: () => void;
       playbackPause?: () => void;
@@ -138,11 +139,20 @@ declare global {
     __NUCLEAR_MEDIA_ACTION__?: (action: string, positionMs: number) => void;
     __NUCLEAR_NATIVE_PLAYBACK__?: (event: {
       type:
-        'ready' | 'ended' | 'error' | 'position' | 'track-changed' | 'state';
+        | 'ready'
+        | 'ended'
+        | 'error'
+        | 'position'
+        | 'track-changed'
+        | 'state'
+        | 'auto-play';
       positionMs?: number;
       durationMs?: number;
       index?: number;
       mediaId?: string;
+      itemId?: string;
+      context?: string;
+      playlistId?: string;
       code?: string;
       message?: string;
       playing?: boolean;

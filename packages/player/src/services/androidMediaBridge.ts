@@ -1,6 +1,18 @@
-import type { QueueItem, RepeatMode, Track } from '@nuclearplayer/model';
+import type {
+  Playlist,
+  QueueItem,
+  RepeatMode,
+  Track,
+} from '@nuclearplayer/model';
 
+import {
+  useDownloadStore,
+  type DownloadedTrackInfo,
+} from '../stores/downloadStore';
+import { useFavoritesStore } from '../stores/favoritesStore';
+import { usePlaylistStore } from '../stores/playlistStore';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
 import { pickArtwork } from './artwork';
 import { lyricsHost } from './lyricsHost';
@@ -10,8 +22,17 @@ import {
   onLyricsOffsetChange,
   resetLyricsOffsetMs,
 } from './lyricsOffset';
+import {
+  buildNativeQueueWindow,
+  NATIVE_QUEUE_LOOKAHEAD,
+  playableNativeUrl,
+  proxyOriginFor,
+  proxyTokenFor,
+} from './nativeQueue';
 import { playbackManager } from './playback';
 import { playbackSettings } from './playbackSettings';
+import { isStreamExpired } from './streamingHost';
+import { candidateMatchesTrack } from './streamResolution/candidateMatch';
 
 /**
  * Mirrors playback state into the native Android MediaSession
@@ -106,6 +127,698 @@ const artworkFor = (track: Track) =>
   pickArtwork(track.artwork, 'thumbnail', 512)?.url ??
   pickArtwork(track.album?.artwork, 'thumbnail', 512)?.url ??
   '';
+
+// Android Auto / head unit snapshot schema. Keep in sync with
+// SonariumAutoBrowse.kt and the limits in SonariumMediaService.parseAutoLibrary.
+export const AUTO_LIBRARY_MAX_ITEMS = 500;
+export const AUTO_LIBRARY_MAX_PLAYLISTS = 100;
+const AUTO_LIBRARY_MAX_QUEUE_ITEMS = 200;
+const AUTO_LIBRARY_MAX_FAVORITES = 100;
+const AUTO_LIBRARY_MAX_LIBRARY_ITEMS = 100;
+const AUTO_LIBRARY_MAX_PLAYLIST_ITEMS = 100;
+const AUTO_LIBRARY_DEBOUNCE_MS = 250;
+const AUTO_LIBRARY_MAX_ID = 512;
+const AUTO_LIBRARY_MAX_TEXT = 512;
+const AUTO_LIBRARY_MAX_ARTWORK = 2048;
+const AUTO_LIBRARY_MAX_URL = 8192;
+const AUTO_SEEK_TIMEOUT_MS = 15_000;
+
+export type AutoBrowseItem = {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  albumArtist: string;
+  artworkUrl: string;
+  url?: string;
+};
+
+export type AutoPlaylist = {
+  id: string;
+  title: string;
+  items: AutoBrowseItem[];
+};
+
+export type AutoLibrary = {
+  queue: AutoBrowseItem[];
+  favorites: AutoBrowseItem[];
+  playlists: AutoPlaylist[];
+  library: AutoBrowseItem[];
+};
+
+export type AutoLibrarySources = {
+  queueItems: QueueItem[];
+  queueCurrentIndex: number;
+  currentUrl?: string;
+  proxyOrigin?: string;
+  proxyToken?: string;
+  favorites: Track[];
+  playlists: Playlist[];
+  downloads: DownloadedTrackInfo[];
+  shuffleEnabled?: boolean;
+  repeatMode?: RepeatMode;
+};
+
+const clip = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.slice(0, max) : '';
+
+const fnv1a = (value: string): string => {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+};
+
+const stableTrackKey = (track: Track): string => {
+  const provider = track.source?.provider?.trim() || 'unknown';
+  const raw =
+    track.source?.id?.trim() || track.localFile?.fileUri?.trim() || '';
+  let id = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      id = new URL(raw).pathname;
+    } catch {
+      id = raw;
+    }
+  }
+  return `${provider}:${id}`;
+};
+
+const scopedTrackId = (scope: string, track: Track): string => {
+  const raw = `${scope}:${stableTrackKey(track)}`;
+  if (raw.length <= AUTO_LIBRARY_MAX_ID) {
+    return raw;
+  }
+  return `${scope}:${fnv1a(raw)}`;
+};
+
+export const favoriteAutoItemId = (track: Track): string =>
+  scopedTrackId('favorite', track);
+
+export const downloadAutoItemId = (key: string): string => {
+  const raw = `library:download:${key}`;
+  return raw.length <= AUTO_LIBRARY_MAX_ID
+    ? raw
+    : `library:download:${fnv1a(raw)}`;
+};
+
+export const trackFromDownloadedInfo = (entry: DownloadedTrackInfo): Track => ({
+  title: entry.title || 'Unknown track',
+  artists: entry.artist
+    ? entry.artist
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean)
+        .map((name) => ({ name, roles: [] }))
+    : [],
+  durationMs: entry.durationMs,
+  artwork: entry.artworkUrl
+    ? { items: [{ url: entry.artworkUrl, purpose: 'cover' }] }
+    : undefined,
+  source: {
+    provider: entry.provider || 'offline',
+    id: entry.streamId || entry.key,
+  },
+});
+
+const autoItemForTrack = (
+  id: string,
+  track: Track,
+  url?: string,
+): AutoBrowseItem | null => {
+  const clippedId = clip(id.trim(), AUTO_LIBRARY_MAX_ID);
+  if (!clippedId) {
+    return null;
+  }
+  const item: AutoBrowseItem = {
+    id: clippedId,
+    title: clip(track.title ?? '', AUTO_LIBRARY_MAX_TEXT),
+    artist: clip(
+      track.artists
+        ?.map((artist) => artist.name?.trim())
+        .filter(Boolean)
+        .join(', ') ?? '',
+      AUTO_LIBRARY_MAX_TEXT,
+    ),
+    album: clip(track.album?.title ?? '', AUTO_LIBRARY_MAX_TEXT),
+    albumArtist: clip(albumArtistFor(track), AUTO_LIBRARY_MAX_TEXT),
+    artworkUrl: clip(artworkFor(track), AUTO_LIBRARY_MAX_ARTWORK),
+  };
+  const clippedUrl = clip(url?.trim(), AUTO_LIBRARY_MAX_URL);
+  if (clippedUrl) {
+    item.url = clippedUrl;
+  }
+  return item;
+};
+
+const resolvedCandidateUrl = (item: QueueItem): string | undefined => {
+  const candidates = item.track.streamCandidates ?? [];
+  const candidate = candidates.find(
+    (entry) =>
+      !entry.failed &&
+      Boolean(entry.stream?.url?.trim()) &&
+      !isStreamExpired(entry) &&
+      candidateMatchesTrack(item.track, entry),
+  );
+  return candidate?.stream?.url;
+};
+
+const normalizeCurrentUrl = (
+  raw: string | undefined,
+  proxyOrigin?: string,
+  proxyToken?: string,
+): string | undefined => {
+  const url = raw?.trim();
+  if (!url) {
+    return undefined;
+  }
+  const playable = playableNativeUrl(url, proxyOrigin, proxyToken);
+  if (playable) {
+    return playable;
+  }
+  return /^https:\/\//i.test(url) ? url : undefined;
+};
+
+export const buildAutoLibrarySnapshot = (
+  sources: AutoLibrarySources,
+): AutoLibrary => {
+  const queueTotal = sources.queueItems.length;
+  let queueStart = 0;
+  if (queueTotal > AUTO_LIBRARY_MAX_QUEUE_ITEMS) {
+    queueStart = Math.min(
+      Math.max(
+        0,
+        sources.queueCurrentIndex -
+          Math.floor(AUTO_LIBRARY_MAX_QUEUE_ITEMS / 2),
+      ),
+      queueTotal - AUTO_LIBRARY_MAX_QUEUE_ITEMS,
+    );
+  }
+  const queueSlice = sources.queueItems.slice(
+    queueStart,
+    queueStart + AUTO_LIBRARY_MAX_QUEUE_ITEMS,
+  );
+  const relativeCurrent = sources.queueCurrentIndex - queueStart;
+  const proxyOrigin = sources.proxyOrigin ?? proxyOriginFor(sources.currentUrl);
+  const proxyToken = sources.proxyToken ?? proxyTokenFor(sources.currentUrl);
+  const currentUrl = normalizeCurrentUrl(
+    sources.currentUrl,
+    proxyOrigin,
+    proxyToken,
+  );
+  const window =
+    relativeCurrent >= 0 && relativeCurrent < queueSlice.length && currentUrl
+      ? buildNativeQueueWindow(queueSlice, relativeCurrent, currentUrl, {
+          maxAhead: NATIVE_QUEUE_LOOKAHEAD,
+          shuffleEnabled: sources.shuffleEnabled,
+          repeatMode: sources.repeatMode,
+          proxyOrigin,
+          proxyToken,
+        })
+      : null;
+  const urls = new Map(window?.items.map((item) => [item.id, item.url]));
+  const queue: AutoBrowseItem[] = [];
+  for (const item of queueSlice) {
+    const built = autoItemForTrack(item.id, item.track, urls.get(item.id));
+    if (built) {
+      queue.push(built);
+    }
+  }
+
+  const favorites: AutoBrowseItem[] = [];
+  const seenFavorites = new Set<string>();
+  for (const track of sources.favorites) {
+    if (favorites.length >= AUTO_LIBRARY_MAX_FAVORITES) {
+      break;
+    }
+    const id = favoriteAutoItemId(track);
+    if (seenFavorites.has(id)) {
+      continue;
+    }
+    const built = autoItemForTrack(id, track);
+    if (built) {
+      seenFavorites.add(built.id);
+      favorites.push(built);
+    }
+  }
+
+  const library: AutoBrowseItem[] = [];
+  for (const entry of sources.downloads) {
+    if (library.length >= AUTO_LIBRARY_MAX_LIBRARY_ITEMS) {
+      break;
+    }
+    const track = trackFromDownloadedInfo(entry);
+    const built = autoItemForTrack(downloadAutoItemId(entry.key), track);
+    if (built) {
+      library.push(built);
+    }
+  }
+
+  const playlists: AutoPlaylist[] = [];
+  let playlistItemBudget = AUTO_LIBRARY_MAX_PLAYLIST_ITEMS;
+  for (const playlist of sources.playlists) {
+    if (
+      playlists.length >= AUTO_LIBRARY_MAX_PLAYLISTS ||
+      playlistItemBudget <= 0
+    ) {
+      break;
+    }
+    if (playlist.items.length === 0) {
+      continue;
+    }
+    const id = clip(playlist.id.trim(), AUTO_LIBRARY_MAX_ID);
+    if (!id) {
+      continue;
+    }
+    const items: AutoBrowseItem[] = [];
+    for (const playlistItem of playlist.items) {
+      if (playlistItemBudget <= 0) {
+        break;
+      }
+      const built = autoItemForTrack(playlistItem.id, playlistItem.track);
+      if (built) {
+        items.push(built);
+        playlistItemBudget -= 1;
+      }
+    }
+    if (items.length > 0) {
+      playlists.push({
+        id,
+        title: clip(playlist.name.trim(), AUTO_LIBRARY_MAX_TEXT) || 'Playlist',
+        items,
+      });
+    }
+  }
+
+  return { queue, favorites, playlists, library };
+};
+
+const gatherAutoLibrarySources = (): AutoLibrarySources => {
+  const queue = useQueueStore.getState();
+  const sound = useSoundStore.getState();
+  const current = queue.getCurrentItem();
+  const soundMatchesCurrent =
+    current &&
+    sound.src?.url &&
+    (sound.srcItemId === current.id || sound.srcItemId === null);
+  const currentUrl = soundMatchesCurrent
+    ? sound.src?.url
+    : current
+      ? resolvedCandidateUrl(current)
+      : undefined;
+  return {
+    queueItems: queue.items,
+    queueCurrentIndex: queue.currentIndex,
+    currentUrl,
+    proxyOrigin: proxyOriginFor(sound.src?.url ?? currentUrl),
+    proxyToken: proxyTokenFor(sound.src?.url ?? currentUrl),
+    favorites: useFavoritesStore
+      .getState()
+      .tracks.map((entry) => entry.ref)
+      .filter((track): track is Track => Boolean(track)),
+    playlists: Array.from(usePlaylistStore.getState().playlists.values()),
+    downloads: Object.values(useDownloadStore.getState().items),
+    shuffleEnabled: playbackSettings.shuffleEnabled,
+    repeatMode: playbackSettings.repeatMode,
+  };
+};
+
+export const pushAndroidAutoLibrary = (): boolean => {
+  const android =
+    typeof window !== 'undefined' ? window.SonariumAndroid : undefined;
+  if (typeof android?.playbackSetLibrary !== 'function') {
+    return false;
+  }
+  let json: string;
+  try {
+    json = JSON.stringify(buildAutoLibrarySnapshot(gatherAutoLibrarySources()));
+  } catch {
+    return false;
+  }
+  if (json === lastLibraryJson) {
+    return false;
+  }
+  try {
+    android.playbackSetLibrary(json);
+    lastLibraryJson = json;
+    return true;
+  } catch {
+    lastLibraryJson = undefined;
+    return false;
+  }
+};
+
+let lastLibraryJson: string | undefined;
+let libraryStarted = false;
+let libraryTimer: ReturnType<typeof setTimeout> | undefined;
+let libraryUnsubscribers: Array<() => void> = [];
+
+export const stopAndroidAutoLibrary = (): void => {
+  if (libraryTimer !== undefined) {
+    clearTimeout(libraryTimer);
+    libraryTimer = undefined;
+  }
+  for (const unsubscribe of libraryUnsubscribers) {
+    unsubscribe();
+  }
+  libraryUnsubscribers = [];
+  libraryStarted = false;
+  lastLibraryJson = undefined;
+};
+
+export const initAndroidAutoLibrary = (): (() => void) => {
+  if (libraryStarted) {
+    return stopAndroidAutoLibrary;
+  }
+  libraryStarted = true;
+  const schedule = () => {
+    if (libraryTimer !== undefined) {
+      clearTimeout(libraryTimer);
+    }
+    libraryTimer = setTimeout(() => {
+      libraryTimer = undefined;
+      pushAndroidAutoLibrary();
+    }, AUTO_LIBRARY_DEBOUNCE_MS);
+  };
+  const playbackKeys = ['core.playback.shuffle', 'core.playback.repeat'];
+  libraryUnsubscribers = [
+    useQueueStore.subscribe((state, previous) => {
+      if (
+        state.items !== previous.items ||
+        state.currentIndex !== previous.currentIndex
+      ) {
+        schedule();
+      }
+    }),
+    useFavoritesStore.subscribe((state, previous) => {
+      if (state.tracks !== previous.tracks) {
+        schedule();
+      }
+    }),
+    usePlaylistStore.subscribe((state, previous) => {
+      if (
+        state.playlists !== previous.playlists ||
+        state.index !== previous.index
+      ) {
+        schedule();
+      }
+    }),
+    useDownloadStore.subscribe((state, previous) => {
+      if (state.items !== previous.items) {
+        schedule();
+      }
+    }),
+    useSoundStore.subscribe((state, previous) => {
+      if (
+        state.src !== previous.src ||
+        state.srcItemId !== previous.srcItemId
+      ) {
+        schedule();
+      }
+    }),
+    useSettingsStore.subscribe((state, previous) => {
+      if (
+        playbackKeys.some(
+          (key) => state.values?.[key] !== previous.values?.[key],
+        )
+      ) {
+        schedule();
+      }
+    }),
+  ];
+  pushAndroidAutoLibrary();
+  return stopAndroidAutoLibrary;
+};
+
+export type AndroidAutoPlayEvent = {
+  type?: string;
+  itemId?: unknown;
+  context?: unknown;
+  playlistId?: unknown;
+  positionMs?: unknown;
+};
+
+export type AutoPlayLookupState = {
+  queueItems: QueueItem[];
+  favorites: Track[];
+  playlists: Playlist[];
+  downloads: DownloadedTrackInfo[];
+};
+
+export type AndroidAutoPlayTarget =
+  | { kind: 'queue'; itemId: string }
+  | { kind: 'list'; itemId: string; tracks: Track[]; index: number };
+
+export const resolveAndroidAutoPlayTarget = (
+  event: AndroidAutoPlayEvent,
+  state: AutoPlayLookupState,
+): AndroidAutoPlayTarget | null => {
+  const itemId = typeof event.itemId === 'string' ? event.itemId.trim() : '';
+  if (!itemId || itemId.length > AUTO_LIBRARY_MAX_ID) {
+    return null;
+  }
+  const rawContext =
+    typeof event.context === 'string' ? event.context.trim() : '';
+  const playlistParam =
+    typeof event.playlistId === 'string' ? event.playlistId.trim() : '';
+  if (rawContext === 'queue') {
+    return state.queueItems.some((item) => item.id === itemId)
+      ? { kind: 'queue', itemId }
+      : null;
+  }
+  if (rawContext === 'favorites') {
+    const tracks = state.favorites;
+    const index = tracks.findIndex(
+      (track) => favoriteAutoItemId(track) === itemId,
+    );
+    return index >= 0 ? { kind: 'list', itemId, tracks, index } : null;
+  }
+  if (rawContext === 'library') {
+    const entries = state.downloads;
+    const tracks = entries.map(trackFromDownloadedInfo);
+    const index = entries.findIndex(
+      (entry) => downloadAutoItemId(entry.key) === itemId,
+    );
+    return index >= 0 ? { kind: 'list', itemId, tracks, index } : null;
+  }
+  const playlistId = rawContext.startsWith('playlist:')
+    ? rawContext.slice('playlist:'.length) || playlistParam
+    : rawContext === 'playlist'
+      ? playlistParam
+      : '';
+  if (playlistId) {
+    const playlist = state.playlists.find((entry) => entry.id === playlistId);
+    if (!playlist) {
+      return null;
+    }
+    const index = playlist.items.findIndex((item) => item.id === itemId);
+    if (index < 0) {
+      return null;
+    }
+    return {
+      kind: 'list',
+      itemId,
+      tracks: playlist.items.map((item) => item.track),
+      index,
+    };
+  }
+  if (rawContext === 'all' || !rawContext) {
+    const entries: Array<{ id: string; track: Track }> = [];
+    const seen = new Set<string>();
+    const add = (id: string, track: Track) => {
+      if (seen.has(id)) {
+        return;
+      }
+      seen.add(id);
+      entries.push({ id, track });
+    };
+    for (const item of state.queueItems) {
+      add(item.id, item.track);
+    }
+    for (const track of state.favorites) {
+      add(favoriteAutoItemId(track), track);
+    }
+    for (const playlist of state.playlists) {
+      for (const item of playlist.items) {
+        add(item.id, item.track);
+      }
+    }
+    for (const entry of state.downloads) {
+      add(downloadAutoItemId(entry.key), trackFromDownloadedInfo(entry));
+    }
+    const index = entries.findIndex((entry) => entry.id === itemId);
+    if (index < 0) {
+      return null;
+    }
+    return {
+      kind: 'list',
+      itemId,
+      tracks: entries.map((entry) => entry.track),
+      index,
+    };
+  }
+  return null;
+};
+
+type PendingAutoSeek = {
+  timer: ReturnType<typeof setTimeout>;
+  unsubscribeSound: () => void;
+  unsubscribeQueue: () => void;
+};
+
+let pendingAutoSeek: PendingAutoSeek | undefined;
+
+const cancelPendingAutoSeek = (): void => {
+  if (!pendingAutoSeek) {
+    return;
+  }
+  clearTimeout(pendingAutoSeek.timer);
+  pendingAutoSeek.unsubscribeSound();
+  pendingAutoSeek.unsubscribeQueue();
+  pendingAutoSeek = undefined;
+};
+
+const watchAutoSeek = (itemId: string, seconds: number): void => {
+  cancelPendingAutoSeek();
+  const apply = (): boolean => {
+    const sound = useSoundStore.getState();
+    if (sound.src && sound.srcItemId === itemId) {
+      cancelPendingAutoSeek();
+      useSoundStore.getState().seekTo(seconds);
+      return true;
+    }
+    const current = useQueueStore.getState().getCurrentItem();
+    if (!current || current.id !== itemId) {
+      cancelPendingAutoSeek();
+    }
+    return false;
+  };
+  if (apply()) {
+    return;
+  }
+  const timer = setTimeout(cancelPendingAutoSeek, AUTO_SEEK_TIMEOUT_MS);
+  const unsubscribeSound = useSoundStore.subscribe(() => {
+    apply();
+  });
+  const unsubscribeQueue = useQueueStore.subscribe((state) => {
+    if (state.getCurrentItem()?.id !== itemId) {
+      cancelPendingAutoSeek();
+    }
+  });
+  pendingAutoSeek = {
+    timer,
+    unsubscribeSound,
+    unsubscribeQueue,
+  };
+};
+
+const startAutoPlay = (itemId: string, positionSeconds: number): void => {
+  if (positionSeconds > 0) {
+    const sound = useSoundStore.getState();
+    if (sound.src && sound.srcItemId === itemId) {
+      sound.seekTo(positionSeconds);
+    } else if (!sound.src) {
+      useSoundStore.setState({
+        seek: positionSeconds,
+        seekTarget: positionSeconds,
+      });
+    }
+    watchAutoSeek(itemId, positionSeconds);
+  } else {
+    cancelPendingAutoSeek();
+  }
+  playbackManager.play();
+};
+
+export const handleAndroidAutoPlayEvent = (
+  event: AndroidAutoPlayEvent,
+): boolean => {
+  const queue = useQueueStore.getState();
+  const target = resolveAndroidAutoPlayTarget(event, {
+    queueItems: queue.items,
+    favorites: useFavoritesStore
+      .getState()
+      .tracks.map((entry) => entry.ref)
+      .filter((track): track is Track => Boolean(track)),
+    playlists: Array.from(usePlaylistStore.getState().playlists.values()),
+    downloads: Object.values(useDownloadStore.getState().items),
+  });
+  if (!target) {
+    return false;
+  }
+  const rawPosition =
+    typeof event.positionMs === 'number' && Number.isFinite(event.positionMs)
+      ? Math.max(0, event.positionMs)
+      : 0;
+  const positionSeconds = rawPosition > 0 ? rawPosition / 1000 : 0;
+  if (target.kind === 'queue') {
+    if (queue.getCurrentItem()?.id !== target.itemId) {
+      queue.goToId(target.itemId);
+    }
+    const current = useQueueStore.getState().getCurrentItem();
+    if (!current || current.id !== target.itemId) {
+      return false;
+    }
+    startAutoPlay(current.id, positionSeconds);
+    return true;
+  }
+  if (!target.tracks[target.index]) {
+    return false;
+  }
+  const before = target.tracks.slice(0, target.index);
+  const fromClicked = target.tracks.slice(target.index);
+  cancelPendingAutoSeek();
+  queue.clearQueue();
+  queue.addToQueue(fromClicked);
+  if (before.length > 0) {
+    useQueueStore.getState().addAt(before, 0);
+  }
+  if (target.index > 0 && playbackSettings.shuffleEnabled) {
+    useQueueStore.getState().shuffleQueue(false);
+  }
+  const current = useQueueStore.getState().getCurrentItem();
+  if (!current) {
+    return false;
+  }
+  startAutoPlay(current.id, positionSeconds);
+  return true;
+};
+
+let installedFallbackHandler:
+  NonNullable<Window['__NUCLEAR_NATIVE_PLAYBACK__']> | undefined;
+
+export const installAndroidAutoPlayFallback = (): void => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const existing = window.__NUCLEAR_NATIVE_PLAYBACK__;
+  if (existing && existing !== installedFallbackHandler) {
+    return;
+  }
+  const handler: NonNullable<Window['__NUCLEAR_NATIVE_PLAYBACK__']> = (
+    event,
+  ) => {
+    if (event.type === 'auto-play') {
+      handleAndroidAutoPlayEvent(event);
+    }
+  };
+  installedFallbackHandler = handler;
+  window.__NUCLEAR_NATIVE_PLAYBACK__ = handler;
+};
+
+export const resetAndroidAutoBridgeForTests = (): void => {
+  stopAndroidAutoLibrary();
+  cancelPendingAutoSeek();
+  if (
+    typeof window !== 'undefined' &&
+    window.__NUCLEAR_NATIVE_PLAYBACK__ === installedFallbackHandler
+  ) {
+    delete window.__NUCLEAR_NATIVE_PLAYBACK__;
+  }
+  installedFallbackHandler = undefined;
+};
 
 let initialized = false;
 
@@ -445,4 +1158,6 @@ export const initAndroidMediaBridge = () => {
     }
   });
   push(true);
+  initAndroidAutoLibrary();
+  installAndroidAutoPlayFallback();
 };

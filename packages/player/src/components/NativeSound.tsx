@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import type { SoundProps } from '@nuclearplayer/hifi';
 
+import {
+  handleAndroidAutoPlayEvent,
+  installAndroidAutoPlayFallback,
+} from '../services/androidMediaBridge';
 import { recordNativeFailure } from '../services/diagnostics';
 import { Logger } from '../services/logger';
 import {
@@ -571,6 +575,9 @@ export const NativeSound: React.FC<SoundProps> = ({
           }
           break;
         }
+        case 'auto-play':
+          handleAndroidAutoPlayEvent(event);
+          break;
         case 'error': {
           clearPlayConfirmTimer();
           const message = event.message || event.code || 'Playback error';
@@ -590,6 +597,7 @@ export const NativeSound: React.FC<SoundProps> = ({
       if (window.__NUCLEAR_NATIVE_PLAYBACK__ === handler) {
         delete window.__NUCLEAR_NATIVE_PLAYBACK__;
       }
+      installAndroidAutoPlayFallback();
     };
   }, [clearPlayConfirmTimer]);
 

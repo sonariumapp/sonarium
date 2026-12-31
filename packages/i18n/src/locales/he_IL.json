@@ -1071,9 +1071,9 @@
       "allowAction": "אפשר",
       "infoTitle": "נגינה ברקע ושמירה",
       "infoDescription": "אם Android מבקש גישה להתראות או למדיה/אחסון, אפשר אותה כדי שהנגינה וההורדות יעבדו בצורה אמינה.",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsAllowed": "Notifications allowed"
+      "notificationsTitle": "אפשר התראות",
+      "notificationsDescription": "הצג את פקדי הנגינה בפאנל ההתראות ובמסך הנעילה.",
+      "notificationsAllowed": "התראות מאופשרות"
     },
     "local": {
       "added_one": "{{count}} קובץ אודיו מקומי נוסף לתור",
@@ -1143,7 +1143,7 @@
       "fixBackgroundTitle": "תיקון עצירת הנגינה ברקע",
       "fixBackgroundDescription": "אפשר שימוש בלתי מוגבל בסוללה כדי ש-Android לא ישעה את הנגינה כשהמסך כבוי.",
       "keepAliveVendorTitle": "שמירה על נגינה רציפה ב-{{vendor}}",
-      "keepAliveVendorDescription": "Autostart and battery settings that keep playback alive in the background.",
+      "keepAliveVendorDescription": "הגדרות הפעלה אוטומטית וסוללה ששומרות על נגינה רציפה ברקע.",
       "localFiles": "קבצים מקומיים",
       "queue": "תור",
       "scan": "סריקה",
@@ -1161,10 +1161,10 @@
       "songCount_other": "{{count}} שירים",
       "clearAllTitle": "לנקות את כל ההורדות?",
       "clearAllDescription": "כל שיר שהורד יוסר מהמכשיר הזה. קבצים מקומיים ופלייליסטים נשמרים. אפשר להוריד אותם שוב מאוחר יותר.",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsDeniedTitle": "Notifications are blocked",
-      "notificationsDeniedDescription": "Open Android notification settings and allow Sonarium so playback controls stay visible."
+      "notificationsTitle": "אפשר התראות",
+      "notificationsDescription": "הצג את פקדי הנגינה בפאנל ההתראות ובמסך הנעילה.",
+      "notificationsDeniedTitle": "ההתראות חסומות",
+      "notificationsDeniedDescription": "פתח את הגדרות ההתראות של Android ואפשר את Sonarium כדי שפקדי הנגינה יישארו גלויים."
     },
     "dkma": {
       "title": "שמירה על נגינה רציפה ברקע",
@@ -1172,9 +1172,9 @@
       "guideFrom": "מדריך עבור {{name}} מ-dontkillmyapp.com.",
       "error": "לא ניתן לטעון את המדריך",
       "site": "dontkillmyapp.com",
-      "offlineGuide": "Offline steps for {{name}}.",
-      "miuiAutostart": "Autostart settings",
-      "miuiBattery": "Battery settings"
+      "offlineGuide": "שלבים לא מקוונים עבור {{name}}.",
+      "miuiAutostart": "הגדרות הפעלה אוטומטית",
+      "miuiBattery": "הגדרות סוללה"
     }
   }
 }

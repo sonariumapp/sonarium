@@ -9,6 +9,7 @@ import {
 } from '../services/diagnostics';
 import { useMobileEnhancementsStore } from '../services/mobileEnhancements';
 import { restoreNativePlaybackState } from '../services/nativePlaybackRestore';
+import { playbackManager } from '../services/playback';
 import { STRICT_OFFLINE_SETTING_ID } from '../services/privacyGuard';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { setSetting, useSettingsStore } from '../stores/settingsStore';
@@ -159,6 +160,24 @@ describe('NativeSound', () => {
       bridge.playbackSetQueue.mock.calls[1][0] as string,
     ) as Array<{ id: string }>;
     expect(shuffledItems.map((item) => item.id)).toEqual(['a']);
+  });
+
+  it('routes native auto-play events through the queue handler', () => {
+    const playSpy = vi
+      .spyOn(playbackManager, 'play')
+      .mockImplementation(() => {});
+    render(<Harness />);
+    act(() => {
+      window.__NUCLEAR_NATIVE_PLAYBACK__?.({
+        type: 'auto-play',
+        itemId: 'b',
+        context: 'queue',
+        positionMs: 0,
+      });
+    });
+    expect(useQueueStore.getState().currentIndex).toBe(1);
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    playSpy.mockRestore();
   });
 
   it('does not echo a native pause event back as a pause command', () => {

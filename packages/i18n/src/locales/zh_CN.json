@@ -1055,14 +1055,14 @@
       "nowPlayingSections": "Now playing sections"
     },
     "permissions": {
-      "allowTitle": "Allow background playback and saving",
-      "allowDescription": "Disable battery optimizations for uninterrupted playback, and allow storage/media access when prompted so downloads can be saved.",
-      "allowAction": "Allow",
-      "infoTitle": "Background playback and saving",
-      "infoDescription": "If Android asks for notification or media/storage access, allow it so playback and downloads work reliably.",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsAllowed": "Notifications allowed"
+      "allowTitle": "允许后台播放和保存",
+      "allowDescription": "关闭电池优化以实现不间断播放，并在系统提示时允许存储/媒体访问，以便保存下载内容。",
+      "allowAction": "允许",
+      "infoTitle": "后台播放和保存",
+      "infoDescription": "如果 Android 请求通知或媒体/存储访问权限，请允许，以便播放和下载可靠运行。",
+      "notificationsTitle": "允许通知",
+      "notificationsDescription": "在通知栏和锁屏上显示播放控制。",
+      "notificationsAllowed": "已允许通知"
     },
     "local": {
       "added_one": "Added {{count}} local audio file to queue",
@@ -1124,10 +1124,10 @@
     },
     "downloads": {
       "title": "Downloads",
-      "fixBackgroundTitle": "Fix background playback stopping",
-      "fixBackgroundDescription": "Allow unrestricted battery so Android does not freeze playback when the screen is off.",
-      "keepAliveVendorTitle": "Keep playback alive on {{vendor}}",
-      "keepAliveVendorDescription": "Autostart and battery settings that keep playback alive in the background.",
+      "fixBackgroundTitle": "修复后台播放停止",
+      "fixBackgroundDescription": "允许不受限制地使用电池，以免 Android 在屏幕关闭时冻结播放。",
+      "keepAliveVendorTitle": "在 {{vendor}} 上保持播放",
+      "keepAliveVendorDescription": "让播放保持后台运行的自启动和电池设置。",
       "localFiles": "Local files",
       "queue": "Queue",
       "scan": "Scan",
@@ -1144,20 +1144,20 @@
       "songCount_other": "{{count}} songs",
       "clearAllTitle": "Clear all downloads?",
       "clearAllDescription": "所有已下载的歌曲都会从此设备移除。本地文件和播放列表会保留。之后可以重新下载。",
-      "notificationsTitle": "Allow notifications",
-      "notificationsDescription": "Show playback controls in the notification shade and on the lock screen.",
-      "notificationsDeniedTitle": "Notifications are blocked",
-      "notificationsDeniedDescription": "Open Android notification settings and allow Sonarium so playback controls stay visible."
+      "notificationsTitle": "允许通知",
+      "notificationsDescription": "在通知栏和锁屏上显示播放控制。",
+      "notificationsDeniedTitle": "通知已被阻止",
+      "notificationsDeniedDescription": "打开 Android 通知设置并允许 Sonarium，以便播放控制保持可见。"
     },
     "dkma": {
-      "title": "Keep background playback alive",
-      "loading": "Loading the guide for {{vendor}}...",
-      "guideFrom": "Guide for {{name}} from dontkillmyapp.com.",
-      "error": "Could not load the guide",
+      "title": "保持后台播放",
+      "loading": "正在加载 {{vendor}} 的指南...",
+      "guideFrom": "来自 dontkillmyapp.com 的 {{name}} 指南。",
+      "error": "无法加载指南",
       "site": "dontkillmyapp.com",
-      "offlineGuide": "Offline steps for {{name}}.",
-      "miuiAutostart": "Autostart settings",
-      "miuiBattery": "Battery settings"
+      "offlineGuide": "{{name}} 的离线步骤。",
+      "miuiAutostart": "自启动设置",
+      "miuiBattery": "电池设置"
     }
   }
 }

@@ -36,7 +36,7 @@ versions used by `.github/workflows/release-android.yml`:
 | node | `24` | `.github/actions/setup-js/action.yml` |
 | pnpm | `12.0.0` | `packageManager` in `package.json` |
 | rust | `stable` at build time; the run log records the exact `rustc -V` | `dtolnay/rust-toolchain@stable` |
-| tauri cli | `2.13.0` | `pnpm-lock.yaml` |
+| tauri cli | `2.13.1` | `pnpm-lock.yaml` |
 | tauri crate | `2.12.7` | `packages/player/src-tauri/Cargo.lock` |
 | tauri-build crate | `2.7.6` | `packages/player/src-tauri/Cargo.lock` |
 
@@ -194,12 +194,28 @@ GitCafe release APKs above. the recipe lives in
 `fdroid/fdroiddata-submission.md`. nothing has been submitted to F-Droid and
 no F-Droid build has been run.
 
-- the recipe pins the current 1.0.8 entry to the peeled `v1.0.8` tag commit
-  (`5283ac6ebea6b1f90b68c40435b65b7fe35b6fde`, versionName `1.0.8`,
-  versionCode `1000080`; annotated tag object
-  `088dca496a19b9be10ca94e0acf847e1b2385030`) and keeps the 1.0.6 and 1.0.5
-  entries as build history. all build the `foss` flavor:
+- the recipe pins the current 1.0.9 entry to the peeled `v1.0.9` tag commit
+  (`45bdd1a683e0776ebe813567fcc4a493dd6d9cc7`, versionName `1.0.9`,
+  versionCode `1000090`; annotated tag object
+  `8476a2db1ab23725545be97ae0658b30406d6d83`) and keeps the 1.0.8 entry
+  (peeled `v1.0.8` commit `5283ac6ebea6b1f90b68c40435b65b7fe35b6fde`, tag
+  object `088dca496a19b9be10ca94e0acf847e1b2385030`, versionCode `1000080`)
+  plus the 1.0.6 entry (peeled `v1.0.6` commit
+  `8cf77e4b6e1f6e31b3a70e296adda1cb542ea09c`, tag object
+  `de1ebd42dea57c6b8eb885b8339a882e2fdad965`, versionCode `1000060`) and
+  the 1.0.5 entry (peeled `v1.0.5` commit
+  `5130e5fff841e41cc1106f0a000d0a25f00bd3f7`, versionCode `1000050`). 1.0.7
+  (`1000070`) shipped between 1.0.6 and 1.0.8 but has no separate recipe
+  entry. all entries build the `foss` flavor:
   `cargo tauri android build --apk --target aarch64 armv7 --flavor foss`.
+- 1.0.9 was re-released on 2026-12-31 with the Discord RPC frame-delivery fix
+  and placeholder theme-token fixes; the earlier 1.0.9 asset
+  (93,343,590 bytes, sha256
+  `b8cb523a8156b31d9c4ffc0d66b016c3073b5b2649698ba3b6918ac5616461a4`) was
+  replaced by explicit maintainer instruction. the published GitHub/GitCafe
+  asset `sonarium-1.0.9.apk` is 93,345,126 bytes, sha256
+  `0e162b97d6446bd35679547b2bbfd75211f26232a26d4395a22dbdc1501106f5`, and
+  rebuilds from tag commit `45bdd1a68`.
 - the `foss` flavor has no self-updater and no `REQUEST_INSTALL_PACKAGES`
   permission. it is built without upstream signing env vars, so the output is
   unsigned and F-Droid signs it with the F-Droid key.
@@ -212,15 +228,20 @@ no F-Droid build has been run.
   publish F-Droid builds from the GitHub/GitCafe release key flow.
 - the reproducible-build requirements are the same chain described above:
   same tag commit, lockfiles, toolchain versions and build flags. the recipe
-  pins node 24, pnpm 12.0.0, tauri-cli 2.13.0, NDK 28.2.13676358, Gradle
-  8.14.3, AGP 8.11.0 and Kotlin 1.9.25; rustup `stable`, the runner-provided
-  SDK build-tools and the F-Droid buildserver image are not pinned.
+  pins node 24, pnpm 12.0.0, tauri-cli 2.13.1 (matching the 1.0.9 lockfile and
+  used for 1.0.8 too; 2.13.0 for the older entries), NDK 28.2.13676358,
+  Gradle 8.14.3, AGP 8.11.0 and Kotlin 1.9.25; rustup `stable`, the
+  runner-provided SDK build-tools and the F-Droid buildserver image are not
+  pinned. tauri crate `2.12.7` and tauri-build `2.7.6` match `Cargo.lock` at
+  `v1.0.9`.
 - byte-identical output is not achieved or promised yet. `SOURCE_DATE_EPOCH`
   normalization, deterministic zip ordering/timestamps and a pinned rustc are
   prerequisites for reproducible F-Droid verification. `Binaries:` is not
   set; add it only after a reproducible `foss` build exists and has been
   compared against the F-Droid build.
-- the recipe carries entries through 1.0.8 (public F-Droid metadata still shows
-  `CurrentVersion: 1.0.8`); 1.0.9 and the 1.0.10 work in progress are not in
-  the recipe. nothing is submitted to F-Droid; no F-Droid build, `fdroid lint`
-  or `fdroid readmeta` has been run.
+- the recipe carries entries through 1.0.9 (`CurrentVersion: 1.0.9`,
+  `CurrentVersionCode: 1000090`, output
+  `universalFoss/release/Sonarium-1.0.9-universalFoss-release.apk`); 1.0.7
+  has no separate entry and the 1.0.10 work in progress on dev is not tagged
+  and is not in the recipe. nothing is submitted to F-Droid; no F-Droid build,
+  `fdroid lint` or `fdroid readmeta` has been run.
