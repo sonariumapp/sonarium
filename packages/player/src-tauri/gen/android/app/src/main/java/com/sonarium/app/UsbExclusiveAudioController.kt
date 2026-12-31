@@ -68,6 +68,11 @@ class UsbExclusiveAudioController(
     AudioAttributes.Builder()
       .setUsage(AudioAttributes.USAGE_MEDIA)
       .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+      .apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)
+        }
+      }
       .build()
 
   private val lock = Any()

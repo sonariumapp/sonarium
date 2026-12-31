@@ -265,6 +265,11 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun refreshMediaShield() {
+    try { SonariumMediaService.refreshPrivacyShield() } catch (_: Throwable) {}
+  }
+
+  @JavascriptInterface
   fun playbackSetLibrary(itemsJson: String) {
     try { SonariumMediaService.setLibrary(itemsJson) } catch (_: Throwable) {}
   }

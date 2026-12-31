@@ -9,4 +9,6 @@ object SonariumNative {
   }
 
   @JvmStatic external fun isStrictOffline(): Boolean
+
+  @JvmStatic external fun isMediaShield(): Boolean
 }

@@ -649,11 +649,17 @@
         "title": "strict offline mode",
         "description": "Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet."
       },
+      "mediaShield": {
+        "title": "tarcza prywatności multimediów",
+        "description": "Ukrywa bieżący utwór, wykonawcę, album, okładkę i tekst przed sesją multimedialną, powiadomieniem, ekranem blokady, widżetem, metadanymi Bluetooth/Android Auto i przeglądaniem biblioteki Android Auto. Sterowanie odtwarzaniem nadal działa. Wyłącz, aby pokazać szczegóły na ekranie blokady, w samochodzie lub na ekranach Bluetooth."
+      },
       "dashboard": {
         "title": "network activity",
         "localOnly": "local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.",
         "strictOfflineOn": "strict offline is on: non-loopback requests are blocked",
         "strictOfflineOff": "strict offline is off",
+        "mediaShieldOn": "tarcza prywatności multimediów jest włączona: szczegóły są ukryte przed powierzchniami systemowymi",
+        "mediaShieldOff": "tarcza prywatności multimediów jest wyłączona: powierzchnie systemowe pokazują szczegóły",
         "empty": "no outgoing requests recorded yet",
         "blockedCount": "{{count}} blocked",
         "requestCount": "{{count}} requests",

@@ -130,6 +130,42 @@ the privacy tradeoff is that a convenience feature turns the phone into a lan se
 
 use it at home, then turn it off. do not enable it on cafe, airport, hotel or other shared wifi.
 
+## media privacy shield
+
+Sonarium has a media privacy shield on by default (`core.privacy.mediaShield`,
+Preferences -> Privacy) so Google apps and other apps cannot quietly read what
+is playing or browse the library:
+
+- **playback capture blocked**: `android:allowAudioPlaybackCapture="false"` in
+  the manifest and `ALLOW_CAPTURE_BY_NONE` on Media3 ExoPlayer, USB AudioTrack
+  and audio-output attributes, so other apps cannot capture Sonarium's rendered
+  audio to identify tracks.
+- **media controllers locked down**: the Media3 session `onConnect` rejects
+  packages outside Sonarium, Android system media components
+  (`com.android.systemui`, `com.android.bluetooth`, car/phone system packages)
+  and Android Auto projection clients; other apps cannot bind to the exported
+  `MediaLibraryService` to control or scrape playback.
+- **metadata shield**: while on, the media session metadata, notification,
+  lock screen, widget, Bluetooth/AVRCP and Android Auto metadata expose only
+  "Sonarium" plus Playing/Paused (no title, artist, album, artwork, album
+  artist or lyrics), notification visibility is private, native artwork
+  fetching is skipped, Android Auto library browsing/search/resumption is
+  refused, and Discord Rich Presence updates are rejected. Playback controls
+  and the in-app UI keep working normally. Turn the setting off to show track
+  details on the lock screen, car head unit, Bluetooth display or Discord; the
+  playback-capture block and untrusted-controller rejection stay on.
+- **no embedded big-tech SDKs**: the app still has no analytics, crash
+  reporting, advertising or Google Play Services libraries, no
+  `google-services.json`, and package visibility queries remain limited to the
+  Discord RPC service and Xiaomi settings shortcuts ([AndroidManifest.xml](../packages/player/src-tauri/gen/android/app/src/main/AndroidManifest.xml)).
+  Helium/browser audio-jitter patching is not part of Sonarium ([audio-support.md](audio-support.md)).
+
+limits: apps with accessibility access can still read the on-screen UI, Android
+usage stats can see that Sonarium is in the foreground (not the track), and a
+microphone in the room can still hear speakers. The shield reduces system
+metadata and internal-audio capture, it does not stop ambient listening or
+screen-reader-level surveillance.
+
 ## short version
 
 - no telemetry libraries, no accounts, no analytics

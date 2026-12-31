@@ -12,6 +12,7 @@ pub mod monochrome_plugin;
 pub mod net;
 pub mod offline;
 pub mod pagination;
+pub mod privacy;
 pub mod registry_sign;
 mod setup;
 pub mod storage;
@@ -59,6 +60,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         commands::sha256_file,
         http::http_fetch,
         offline::set_strict_offline,
+        privacy::set_media_shield,
         registry_sign::verify_registry_signature,
         ytdlp::ytdlp_search,
         ytdlp::ytdlp_get_stream,
@@ -118,6 +120,7 @@ pub fn run() {
                 }
             }
             offline::sync_from_settings(app.handle());
+            privacy::sync_from_settings(app.handle());
             logging::mark_startup_complete();
             bridge::init_bridge(app.handle().clone());
             // Sonarium Jam is opt-in on every platform; the server only binds

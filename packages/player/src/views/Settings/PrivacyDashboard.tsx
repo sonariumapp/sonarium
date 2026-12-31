@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useTranslation } from '@nuclearplayer/i18n';
 import { Button } from '@nuclearplayer/ui';
 
+import { MEDIA_SHIELD_SETTING_ID } from '../../services/mediaPrivacyShield';
 import { STRICT_OFFLINE_SETTING_ID } from '../../services/privacyGuard';
 import {
   clearPrivacyLog,
@@ -18,6 +19,9 @@ export const PrivacyDashboard = () => {
   const entries = usePrivacyLog();
   const strictOffline = Boolean(
     useSettingsStore((s) => s.getValue(STRICT_OFFLINE_SETTING_ID)),
+  );
+  const mediaShield = Boolean(
+    useSettingsStore((s) => s.getValue(MEDIA_SHIELD_SETTING_ID) !== false),
   );
 
   const hosts = useMemo(
@@ -47,6 +51,12 @@ export const PrivacyDashboard = () => {
             : t('privacy.dashboard.strictOfflineOff')}
         </span>
       </div>
+
+      <p className="text-muted-foreground mt-1 text-xs">
+        {mediaShield
+          ? t('privacy.dashboard.mediaShieldOn')
+          : t('privacy.dashboard.mediaShieldOff')}
+      </p>
 
       <p className="text-muted-foreground mt-1 text-xs">
         {t('privacy.dashboard.localOnly')}

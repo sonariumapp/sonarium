@@ -231,6 +231,24 @@ class SonariumMediaService : MediaLibraryService() {
       }
     }
 
+    fun isMediaShieldEnabled(): Boolean =
+      runCatching { SonariumNative.isMediaShield() }.getOrDefault(true)
+
+    /** Live toggle from the settings screen: clear cached library data and
+     *  re-publish sanitized or full metadata without restarting playback. */
+    fun refreshPrivacyShield() {
+      val svc = synchronized(stateLock) {
+        if (isMediaShieldEnabled()) {
+          cachedAutoLibrary = AutoLibrary()
+          pendingAutoLibrary = null
+        }
+        instance
+      }
+      if (svc != null) {
+        svc.mainHandler.post { svc.onPrivacyShieldChanged() }
+      }
+    }
+
     /** True only when Media3/ExoPlayer itself is actually playing. The mirror
      *  is deliberately not consulted: the WebView updates it from its own
      *  optimistic store, so trusting it would turn play confirmation into a
@@ -282,7 +300,7 @@ class SonariumMediaService : MediaLibraryService() {
      * thread, then stored on the main thread for MediaLibrarySession callbacks.
      */
     fun setLibrary(itemsJson: String) {
-      val parsed = parseAutoLibrary(itemsJson)
+      val parsed = if (isMediaShieldEnabled()) AutoLibrary() else parseAutoLibrary(itemsJson)
       val svc = synchronized(stateLock) {
         cachedAutoLibrary = parsed
         val currentSvc = instance
@@ -766,6 +784,11 @@ class SonariumMediaService : MediaLibraryService() {
     PlatformAudioAttributes.Builder()
       .setUsage(PlatformAudioAttributes.USAGE_MEDIA)
       .setContentType(PlatformAudioAttributes.CONTENT_TYPE_MUSIC)
+      .apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          setAllowedCapturePolicy(PlatformAudioAttributes.ALLOW_CAPTURE_BY_NONE)
+        }
+      }
       .build()
   }
   private val audioFocusListener =
@@ -1257,6 +1280,23 @@ class SonariumMediaService : MediaLibraryService() {
     if (::usbAudioController.isInitialized) usbAudioController.currentRoutedDevice() else null
 
   private val sessionCallback = object : MediaLibraryService.MediaLibrarySession.Callback {
+    override fun onConnect(
+      session: MediaSession,
+      controller: MediaSession.ControllerInfo,
+    ): MediaSession.ConnectionResult =
+      if (SonariumPrivacyPolicy.isTrustedController(controller.packageName, packageName)) {
+        super.onConnect(session, controller)
+      } else {
+        MediaSession.ConnectionResult.reject()
+      }
+
+    private fun browserDenied(browser: MediaSession.ControllerInfo): Boolean =
+      !SonariumPrivacyPolicy.canBrowseLibrary(
+        browser.packageName,
+        packageName,
+        mediaShieldEnabled(),
+      )
+
     // Play/pause/seek go straight to the player. The queue lives in the web
     // UI, so next/previous are intercepted and handed over to it instead.
     override fun onPlayerCommandRequest(
@@ -1309,9 +1349,13 @@ class SonariumMediaService : MediaLibraryService() {
       browser: MediaSession.ControllerInfo,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<MediaItem>> =
-      Futures.immediateFuture(
-        LibraryResult.ofItem(autoRootItem(), params),
-      )
+      if (browserDenied(browser)) {
+        Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+      } else {
+        Futures.immediateFuture(
+          LibraryResult.ofItem(autoRootItem(), params),
+        )
+      }
 
     override fun onGetChildren(
       session: MediaLibraryService.MediaLibrarySession,
@@ -1321,6 +1365,9 @@ class SonariumMediaService : MediaLibraryService() {
       pageSize: Int,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+      if (browserDenied(browser)) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+      }
       val children: List<MediaItem>? = when (parentId) {
         SonariumAutoBrowse.ROOT_ID -> autoRootChildren()
         SonariumAutoBrowse.QUEUE_ID ->
@@ -1373,6 +1420,9 @@ class SonariumMediaService : MediaLibraryService() {
       browser: MediaSession.ControllerInfo,
       mediaId: String,
     ): ListenableFuture<LibraryResult<MediaItem>> {
+      if (browserDenied(browser)) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+      }
       val item = when (mediaId) {
         SonariumAutoBrowse.ROOT_ID -> autoRootItem()
         SonariumAutoBrowse.QUEUE_ID ->
@@ -1407,6 +1457,9 @@ class SonariumMediaService : MediaLibraryService() {
       query: String,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> {
+      if (browserDenied(browser)) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+      }
       val count = SonariumAutoBrowse.searchAll(
         autoLibrary,
         queueItemsForBrowse(),
@@ -1424,6 +1477,9 @@ class SonariumMediaService : MediaLibraryService() {
       pageSize: Int,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+      if (browserDenied(browser)) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+      }
       val results = SonariumAutoBrowse.searchAll(
         autoLibrary,
         queueItemsForBrowse(),
@@ -1442,6 +1498,9 @@ class SonariumMediaService : MediaLibraryService() {
       parentId: String,
       params: MediaLibraryService.LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> {
+      if (browserDenied(browser)) {
+        return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_PERMISSION_DENIED))
+      }
       if (!isKnownAutoParent(parentId)) {
         return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
       }
@@ -1459,6 +1518,14 @@ class SonariumMediaService : MediaLibraryService() {
       session: MediaSession,
       controller: MediaSession.ControllerInfo,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+      if (
+        mediaShieldEnabled() ||
+        !SonariumPrivacyPolicy.isTrustedController(controller.packageName, packageName)
+      ) {
+        return Futures.immediateFailedFuture(
+          IllegalStateException("Playback resumption is blocked by the media privacy shield"),
+        )
+      }
       val exo = nativePlayer
       if (exo != null && exo.mediaItemCount > 0) {
         val items = (0 until exo.mediaItemCount).map { exo.getMediaItemAt(it) }
@@ -1615,6 +1682,7 @@ class SonariumMediaService : MediaLibraryService() {
         AudioAttributes.Builder()
           .setUsage(C.USAGE_MEDIA)
           .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+          .setAllowedCapturePolicy(C.ALLOW_CAPTURE_BY_NONE)
           .build(),
         // Focus is handled by startPlaybackWithFocus / handleAudioFocusChange.
         false,
@@ -1984,12 +2052,12 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun applyAutoLibrary(library: AutoLibrary) {
     if (destroyed) return
-    autoLibrary = library
+    autoLibrary = if (mediaShieldEnabled()) AutoLibrary() else library
     notifyAutoLibraryChanged()
   }
 
   private fun notifyAutoLibraryChanged() {
-    if (destroyed || !::session.isInitialized) return
+    if (destroyed || !::session.isInitialized || mediaShieldEnabled()) return
     val playlists = SonariumAutoBrowse.activePlaylists(autoLibrary)
     notifyAutoChildrenChanged(SonariumAutoBrowse.ROOT_ID, autoRootCount())
     notifyAutoChildrenChanged(SonariumAutoBrowse.QUEUE_ID, queueItemsForBrowse().size)
@@ -2011,7 +2079,7 @@ class SonariumMediaService : MediaLibraryService() {
   }
 
   private fun notifyAutoQueueChanged() {
-    if (destroyed || !::session.isInitialized) return
+    if (destroyed || !::session.isInitialized || mediaShieldEnabled()) return
     if (autoLibrary.queue.isNotEmpty()) return
     notifyAutoChildrenChanged(SonariumAutoBrowse.QUEUE_ID, queueItemsForBrowse().size)
   }
@@ -2300,30 +2368,23 @@ class SonariumMediaService : MediaLibraryService() {
       } else {
         state
       }
+    val visible = displayState(effective)
     current = effective
     widgetHasNext = effective.hasNext
     widgetHasPrevious = effective.hasPrevious
 
-    updateArtwork(effective.artworkUrl)
+    updateArtwork(visible.artworkUrl)
 
-    metadataState = mediaMetadataFrom(effective)
+    metadataState = mediaMetadataFrom(visible)
     player.update(effective)
     setSessionExtras(
-      effective.lyricsLrc,
-      effective.lyricsPlain,
-      effective.lyricsOffsetMs,
+      visible.lyricsLrc,
+      visible.lyricsPlain,
+      visible.lyricsOffsetMs,
     )
     if (effective.isPlaying) acquireWakeLock() else releaseWakeLock()
 
-    try {
-      SonariumWidgetProvider.updateAll(
-        this,
-        effective.title,
-        effective.artist,
-        effective.isPlaying,
-        artwork,
-      )
-    } catch (_: Exception) {}
+    updateWidget(effective)
     if (effective.isPlaying) {
       mainHandler.removeCallbacks(detachForegroundRunnable)
       if (!goForeground(buildNotification(nowPlayingFromPlayer(), session))) {
@@ -2342,10 +2403,11 @@ class SonariumMediaService : MediaLibraryService() {
   }
 
   private fun updateArtwork(url: String) {
-    if (url == artworkUrl) return
-    artworkUrl = url
+    val visibleUrl = if (mediaShieldEnabled()) "" else url
+    if (visibleUrl == artworkUrl) return
+    artworkUrl = visibleUrl
     artwork = null
-    if (url.isNotBlank()) loadArtwork(url)
+    if (visibleUrl.isNotBlank()) loadArtwork(visibleUrl)
   }
 
   /** Native auto-advance updates session/notification metadata immediately
@@ -2388,16 +2450,15 @@ class SonariumMediaService : MediaLibraryService() {
       lyricsOffsetMs = 0L,
       albumArtist = md.albumArtist?.toString() ?: "",
     )
+    val visible = displayState(next)
     current = next
     widgetHasNext = hasNext
     widgetHasPrevious = hasPrevious
-    updateArtwork(artworkUri)
-    metadataState = mediaMetadataFrom(next)
+    updateArtwork(visible.artworkUrl)
+    metadataState = mediaMetadataFrom(visible)
     setSessionExtras("", "", 0L)
     notifyAutoQueueChanged()
-    try {
-      SonariumWidgetProvider.updateAll(this, next.title, next.artist, playing, artwork)
-    } catch (_: Exception) {}
+    updateWidget(next)
   }
 
   private fun dropDecodedArtwork() {
@@ -2426,15 +2487,18 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun setSessionExtras(lrc: String, plain: String, offsetMs: Long) {
     if (!::session.isInitialized) return
-    val key = "$lrc\u0000$plain\u0000$offsetMs"
+    val safeLrc = if (mediaShieldEnabled()) "" else lrc
+    val safePlain = if (mediaShieldEnabled()) "" else plain
+    val safeOffset = if (mediaShieldEnabled()) 0L else offsetMs
+    val key = "$safeLrc\u0000$safePlain\u0000$safeOffset"
     if (key == sessionExtrasKey) return
     sessionExtrasKey = key
     // Always publish all three keys; PonyOuterLab NowPlaying reads them
     // directly, including empty strings and a zero offset.
     val extras = Bundle()
-    extras.putString("lyrics.lrc", lrc)
-    extras.putString("lyrics.plain", plain)
-    extras.putLong("lyrics.offset_ms", offsetMs)
+    extras.putString("lyrics.lrc", safeLrc)
+    extras.putString("lyrics.plain", safePlain)
+    extras.putLong("lyrics.offset_ms", safeOffset)
     try {
       session.setSessionExtras(extras)
     } catch (_: Exception) {
@@ -2448,7 +2512,7 @@ class SonariumMediaService : MediaLibraryService() {
     if (base.albumArtist == albumArtist) return
     val next = base.copy(albumArtist = albumArtist)
     current = next
-    metadataState = mediaMetadataFrom(next)
+    metadataState = mediaMetadataFrom(displayState(next))
     if (::player.isInitialized) player.refresh()
   }
 
@@ -3482,15 +3546,7 @@ class SonariumMediaService : MediaLibraryService() {
             mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
           }
         }
-        try {
-          SonariumWidgetProvider.updateAll(
-            this,
-            next.title,
-            next.artist,
-            playing,
-            artwork,
-          )
-        } catch (_: Exception) {}
+        updateWidget(next)
       }
     }
     // Keep the media session in the playing state while ExoPlayer is merely
@@ -3625,15 +3681,7 @@ class SonariumMediaService : MediaLibraryService() {
         val stopped = state.copy(isPlaying = false)
         current = stopped
         if (::player.isInitialized) player.update(stopped)
-        try {
-          SonariumWidgetProvider.updateAll(
-            this,
-            stopped.title,
-            stopped.artist,
-            false,
-            artwork,
-          )
-        } catch (_: Exception) {}
+        updateWidget(stopped)
       }
       refreshSnapshot()
       val detail = buildString {
@@ -3702,6 +3750,53 @@ class SonariumMediaService : MediaLibraryService() {
   private fun strictOfflineEnabled(): Boolean =
     runCatching { SonariumNative.isStrictOffline() }.getOrDefault(true)
 
+  private fun mediaShieldEnabled(): Boolean = isMediaShieldEnabled()
+
+  private fun displayState(state: NowPlaying): NowPlaying =
+    if (SonariumPrivacyPolicy.shouldExposeMetadata(mediaShieldEnabled())) {
+      state
+    } else {
+      state.copy(
+        title = SonariumPrivacyPolicy.displayTitle(true, state.title),
+        artist = SonariumPrivacyPolicy.displayArtist(true, state.isPlaying, state.artist),
+        album = "",
+        albumArtist = "",
+        artworkUrl = "",
+        lyricsLrc = "",
+        lyricsPlain = "",
+        lyricsOffsetMs = 0L,
+      )
+    }
+
+  private fun updateWidget(state: NowPlaying? = current) {
+    if (destroyed) return
+    val base = state ?: return
+    val visible = displayState(base)
+    try {
+      SonariumWidgetProvider.updateAll(
+        this,
+        visible.title,
+        visible.artist,
+        base.isPlaying,
+        if (mediaShieldEnabled()) null else artwork,
+      )
+    } catch (_: Exception) {}
+  }
+
+  private fun onPrivacyShieldChanged() {
+    if (destroyed) return
+    if (mediaShieldEnabled()) {
+      autoLibrary = AutoLibrary()
+      dropDecodedArtwork()
+    }
+    val state = current
+    if (state != null) {
+      apply(state)
+    } else if (mediaShieldEnabled()) {
+      dropDecodedArtwork()
+    }
+  }
+
   private fun isAllowedArtworkUrl(url: URL): Boolean {
     if (url.protocol != "https" && url.protocol != "http") return false
     if (url.userInfo != null) return false
@@ -3757,16 +3852,12 @@ class SonariumMediaService : MediaLibraryService() {
         val decoded = bmp
         if (decoded == null) return@execute
         mainHandler.post {
-          if (destroyed || artworkUrl != url || artworkRequestId != requestId) {
+          if (destroyed || mediaShieldEnabled() || artworkUrl != url || artworkRequestId != requestId) {
             decoded.recycle()
             return@post
           }
           artwork = decoded
-          current?.let {
-            try {
-              SonariumWidgetProvider.updateAll(this, it.title, it.artist, it.isPlaying, decoded)
-            } catch (_: Exception) {}
-          }
+          updateWidget()
           notificationManager().notify(
             NOTIFICATION_ID,
             buildNotification(nowPlayingFromPlayer(), session),
@@ -3859,6 +3950,7 @@ class SonariumMediaService : MediaLibraryService() {
     mediaSession: MediaSession? = null,
     actionFactory: MediaNotification.ActionFactory? = null,
   ): Notification {
+    val shown = displayState(state)
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       NotificationCompat.Builder(this, CHANNEL_ID)
     } else {
@@ -3889,13 +3981,15 @@ class SonariumMediaService : MediaLibraryService() {
     style?.let { builder.setStyle(it) }
     return builder
       .setSmallIcon(R.drawable.ic_stat_sonarium)
-      .setContentTitle(state.title)
-      .setContentText(state.artist)
-      .setSubText(state.album.ifBlank { null })
-      .setLargeIcon(artwork)
+      .setContentTitle(shown.title)
+      .setContentText(shown.artist)
+      .setSubText(shown.album.ifBlank { null })
+      .setLargeIcon(if (mediaShieldEnabled()) null else artwork)
       .setContentIntent(contentIntent())
       .setDeleteIntent(serviceIntent(ACTION_STOP, 5))
-      .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .setVisibility(
+        if (mediaShieldEnabled()) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC,
+      )
       .setCategory(Notification.CATEGORY_TRANSPORT)
       .setOnlyAlertOnce(true)
       .setShowWhen(false)

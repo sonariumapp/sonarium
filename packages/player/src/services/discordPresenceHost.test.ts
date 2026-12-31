@@ -26,7 +26,11 @@ describe('discord presence host', () => {
   beforeEach(() => {
     invoke.mockReset();
     resetDiscordPresenceHostForTests();
-    useSettingsStore.setState({ definitions: {}, values: {}, loaded: true });
+    useSettingsStore.setState({
+      definitions: {},
+      values: { 'core.privacy.mediaShield': false },
+      loaded: true,
+    });
   });
 
   it('normalizes playing snapshots with artwork, buttons, stats and timestamps', () => {
@@ -126,6 +130,7 @@ describe('discord presence host', () => {
       definitions: {},
       values: {
         [DISCORD_APPLICATION_ID_SETTING]: '123456789012345678',
+        'core.privacy.mediaShield': false,
       },
       loaded: true,
     });
@@ -235,6 +240,7 @@ describe('discord presence host', () => {
       definitions: {},
       values: {
         [DISCORD_APPLICATION_ID_SETTING]: '99999999999999999999',
+        'core.privacy.mediaShield': false,
       },
       loaded: true,
     });
@@ -322,6 +328,26 @@ describe('discord presence host', () => {
     const status = await getDiscordPresenceHostStatus();
     expect(status.lastError).toBeUndefined();
     expect(status.reason).toBeUndefined();
+  });
+
+  it('blocks presence updates while the media privacy shield is on', async () => {
+    useSettingsStore.setState({
+      definitions: {},
+      values: { 'core.privacy.mediaShield': true },
+      loaded: true,
+    });
+    invoke.mockImplementation(async () => {
+      throw new Error('should not be called');
+    });
+
+    const host = createPluginDiscordPresenceHost('plugin.one');
+    await expect(
+      host.setNowPlaying({ title: 'Song', artist: 'Artist', isPlaying: true }),
+    ).rejects.toMatchObject({
+      code: 'discord-presence-blocked',
+      message: expect.stringContaining('Media privacy shield is on'),
+    });
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('truncates text without splitting surrogate pairs', () => {

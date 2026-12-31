@@ -1,6 +1,36 @@
 [
   {
     "date": "2026-12-31",
+    "description": "Media privacy shield (on by default): blocks app audio capture, rejects untrusted media session/library controllers, hides track details and lyrics from media session/notification/lock screen/widget/Bluetooth/Android Auto metadata and Auto library browsing, and blocks Discord presence while on with a Privacy toggle to show track details.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Privacy",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "description": "Mobile streaming service fixes: provider-scoped candidate resolution, studio-version preference in multi-provider fallback, explicit candidate selection preserved through retries, and HTTP 204/205/304 handling for plugin Http.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "Audio integrity fixes: bit-perfect webview bypass now routes around the limiter, DSP values are clamped consistently, and ReplayGain matches native 4x cap; audio paths audited for injected noise/jitter.",
     "type": "fix",
     "tags": [

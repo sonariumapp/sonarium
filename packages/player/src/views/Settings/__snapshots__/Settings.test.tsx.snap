@@ -1748,6 +1748,40 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet.
                                   </p>
                                 </div>
+                                <div
+                                  class="flex flex-col gap-2"
+                                >
+                                  <div
+                                    class="flex items-center gap-3"
+                                  >
+                                    <button
+                                      aria-checked="true"
+                                      aria-label="media privacy shield"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      data-checked=""
+                                      data-headlessui-state="checked"
+                                      id="headlessui-switch-:r25:"
+                                      role="switch"
+                                      tabindex="0"
+                                      type="button"
+                                    >
+                                      <span
+                                        class="border-border bg-muted [&>svg]:fill-muted pointer-events-none flex h-4 w-4 items-center justify-center rounded-full border-(length:--border-width) ring-0 transition-transform translate-x-5 rtl:-translate-x-5"
+                                        data-testid="toggle-knob"
+                                      />
+                                    </button>
+                                    <span
+                                      class="text-foreground text-sm font-semibold"
+                                    >
+                                      media privacy shield
+                                    </span>
+                                  </div>
+                                  <p
+                                    class="text-muted-foreground text-sm select-none"
+                                  >
+                                    Hide the current track, artist, album, artwork and lyrics from the media session, notification, lock screen, widget, Bluetooth/Android Auto metadata and Android Auto library browsing. Playback controls still work. Turn off to show track details on lock screen, car or Bluetooth displays.
+                                  </p>
+                                </div>
                               </div>
                             </div>
                           </section>
@@ -1776,6 +1810,11 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                 strict offline is off
                               </span>
                             </div>
+                            <p
+                              class="text-muted-foreground mt-1 text-xs"
+                            >
+                              media privacy shield is on: track details are hidden from system surfaces
+                            </p>
                             <p
                               class="text-muted-foreground mt-1 text-xs"
                             >

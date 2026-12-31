@@ -23,6 +23,10 @@ import {
   resetLyricsOffsetMs,
 } from './lyricsOffset';
 import {
+  isMediaShieldEnabled,
+  MEDIA_SHIELD_SETTING_ID,
+} from './mediaPrivacyShield';
+import {
   buildNativeQueueWindow,
   NATIVE_QUEUE_LOOKAHEAD,
   playableNativeUrl,
@@ -446,6 +450,9 @@ const gatherAutoLibrarySources = (): AutoLibrarySources => {
 };
 
 export const pushAndroidAutoLibrary = (): boolean => {
+  if (isMediaShieldEnabled()) {
+    return false;
+  }
   const android =
     typeof window !== 'undefined' ? window.SonariumAndroid : undefined;
   if (typeof android?.playbackSetLibrary !== 'function') {
@@ -539,6 +546,17 @@ export const initAndroidAutoLibrary = (): (() => void) => {
       }
     }),
     useSettingsStore.subscribe((state, previous) => {
+      if (
+        state.values?.[MEDIA_SHIELD_SETTING_ID] !==
+        previous.values?.[MEDIA_SHIELD_SETTING_ID]
+      ) {
+        if (isMediaShieldEnabled()) {
+          // the native service clears its cached library when the shield is on
+          lastLibraryJson = undefined;
+        } else {
+          schedule();
+        }
+      }
       if (
         playbackKeys.some(
           (key) => state.values?.[key] !== previous.values?.[key],

@@ -643,11 +643,17 @@
         "title": "strict offline mode",
         "description": "Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet."
       },
+      "mediaShield": {
+        "title": "メディア プライバシー シールド",
+        "description": "再生中の曲名、アーティスト、アルバム、ジャケット、歌詞をメディア セッション、通知、ロック画面、ウィジェット、Bluetooth/Android Auto のメタデータ、Android Auto のライブラリ閲覧から隠します。再生コントロールは引き続き使えます。ロック画面や車載ディスプレイ、Bluetooth ディスプレイに曲の詳細を表示するにはオフにしてください。"
+      },
       "dashboard": {
         "title": "network activity",
         "localOnly": "local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.",
         "strictOfflineOn": "strict offline is on: non-loopback requests are blocked",
         "strictOfflineOff": "strict offline is off",
+        "mediaShieldOn": "メディア プライバシー シールドが有効です: 曲の詳細はシステム画面から隠されています",
+        "mediaShieldOff": "メディア プライバシー シールドが無効です: システムのメディア画面に曲の詳細が表示されます",
         "empty": "no outgoing requests recorded yet",
         "blockedCount": "{{count}} blocked",
         "requestCount": "{{count}} requests",

@@ -299,6 +299,15 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     widget: { type: 'toggle' },
   },
   {
+    id: 'privacy.mediaShield',
+    title: 'preferences.privacy.mediaShield.title',
+    description: 'preferences.privacy.mediaShield.description',
+    category: 'privacy',
+    kind: 'boolean',
+    default: true,
+    widget: { type: 'toggle' },
+  },
+  {
     id: 'layout.leftSidebarWidth',
     title: 'preferences.layout.leftSidebarWidth.title',
     description: 'preferences.layout.leftSidebarWidth.description',

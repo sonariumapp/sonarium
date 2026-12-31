@@ -9,6 +9,7 @@ import type {
 } from '@nuclearplayer/plugin-sdk';
 
 import { getSetting } from '../stores/settingsStore';
+import { isMediaShieldEnabled } from './mediaPrivacyShield';
 
 export const DEFAULT_DISCORD_APPLICATION_ID = '1038970224050962582';
 export const DISCORD_APPLICATION_ID_SETTING =
@@ -409,6 +410,12 @@ export const createPluginDiscordPresenceHost = (
   pluginId: string,
 ): DiscordPresenceHost => ({
   async setNowPlaying(snapshot: DiscordPresenceSnapshot) {
+    if (isMediaShieldEnabled()) {
+      const message =
+        'Media privacy shield is on; turn it off to share playback with Discord';
+      lastError = message;
+      throw new DiscordPresenceHostError('discord-presence-blocked', message);
+    }
     const applicationId = resolveApplicationId();
     const activity = normalizeDiscordPresenceSnapshot(snapshot);
     const status = await nativeStatus();

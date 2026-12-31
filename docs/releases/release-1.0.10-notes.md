@@ -57,6 +57,17 @@ The current published release is 1.0.9 (released and re-released on
   push and `auto-play` handling
 - full process-death session restore with legacy migration and paused-session
   restore
+- media privacy shield (on by default): blocks playback capture by other apps,
+  rejects untrusted media session/library controllers, hides track details and
+  lyrics from the media session/notification/lock screen/widget/Bluetooth/
+  Android Auto metadata and blocks Android Auto library browsing, and blocks
+  Discord presence updates while on. playback controls still work; turn it off
+  in Preferences -> Privacy for lock-screen, car, Bluetooth or Discord track
+  details
+- mobile streaming service resilience: provider-scoped candidate resolution,
+  studio-version preference in multi-provider fallback, explicit candidate
+  selection preserved through retries (alternate Monochrome versions), and
+  HTTP 204/205/304 handling in plugin workers
 - audio integrity: deterministic Web Audio DSP with range-clamped preamp/EQ/bass/loudness/speed, 4x ReplayGain cap matching native, and bit-perfect bypass that routes around the limiter; no dither, random noise or AudioBuffer/PCM mutation anywhere in the audio path (stream proxy is byte-for-byte passthrough).
 - strict-offline hardening across provider lookup, retries, recovery, cached
   HTTP, downloads, yt-dlp probes, direct native/HLS and native handoff, with
@@ -98,5 +109,12 @@ The current published release is 1.0.9 (released and re-released on
   the iframe still shares the WebView process (containment, not process
   isolation). no device WebView run of the view sandbox is recorded yet.
 - raw WebView fetch limitation remains open
+- media privacy shield is on by default, so lock screen, notification, widget,
+  Bluetooth/Android Auto metadata and Android Auto browsing show generic
+  "Sonarium" playback state until the user turns it off; no hardware pass of
+  the shield, controller allowlist or audio-capture block is recorded yet
+- streaming service live smoke checks passed for Archive.org, Monochrome
+  search/challenge gating, SoundCloud, Spotify public, YouTube InnerTube, Apple
+  and Deezer; device playback/seek/HLS/Range/recovery checks remain pending
 - F-Droid recipe metadata is updated to 1.0.9; no F-Droid build published and
   1.0.10 recipe entry is pending its tag

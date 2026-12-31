@@ -30,6 +30,10 @@ class SonariumDiscordPresencePlugin(private val activity: Activity) : Plugin(act
 
   @Command
   fun setActivity(invoke: Invoke) {
+    if (SonariumMediaService.isMediaShieldEnabled()) {
+      invoke.reject("Media privacy shield is on")
+      return
+    }
     val args = invoke.getArgs()
     val applicationId = optString(args, "applicationId")
     val activityJson = args.optJSONObject("activity")

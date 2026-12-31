@@ -198,5 +198,10 @@ object AudioOutputDiagnostics {
     android.media.AudioAttributes.Builder()
       .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
       .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+      .apply {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+          setAllowedCapturePolicy(android.media.AudioAttributes.ALLOW_CAPTURE_BY_NONE)
+        }
+      }
       .build()
 }

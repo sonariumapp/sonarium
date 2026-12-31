@@ -291,7 +291,9 @@ describe('android auto library push', () => {
       status: 'stopped',
       seek: 0,
     });
-    useSettingsStore.setState({ values: {} });
+    useSettingsStore.setState({
+      values: { 'core.privacy.mediaShield': false },
+    });
   });
 
   afterEach(() => {
@@ -335,6 +337,28 @@ describe('android auto library push', () => {
     expect(playbackSetLibrary).toHaveBeenCalledTimes(2);
   });
 
+  it('does not push the library while the media privacy shield is on', () => {
+    const playbackSetLibrary = vi.fn();
+    window.SonariumAndroid = {
+      playbackSetLibrary,
+    } as unknown as Window['SonariumAndroid'];
+    useSettingsStore.setState({
+      values: { 'core.privacy.mediaShield': true },
+    });
+
+    const stop = initAndroidAutoLibrary();
+    useQueueStore.setState({ items: [makeQueueItem('a')], currentIndex: 0 });
+    vi.advanceTimersByTime(500);
+    expect(playbackSetLibrary).not.toHaveBeenCalled();
+
+    useSettingsStore.setState({
+      values: { 'core.privacy.mediaShield': false },
+    });
+    vi.advanceTimersByTime(250);
+    expect(playbackSetLibrary).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('skips pushes while the bridge is absent', () => {
     window.SonariumAndroid = undefined;
     const stop = initAndroidAutoLibrary();
@@ -365,7 +389,9 @@ describe('android auto-play events', () => {
       seekVersion: 0,
       duration: 0,
     });
-    useSettingsStore.setState({ values: {} });
+    useSettingsStore.setState({
+      values: { 'core.privacy.mediaShield': false },
+    });
     vi.spyOn(playbackManager, 'play').mockImplementation(() => {});
   });
 

@@ -25,6 +25,7 @@ import { initMobileEnhancements } from './services/mobileEnhancements';
 import { registerBuiltInMonochromeProvider } from './services/monochromeProvider';
 import { initNativeOfflineGate } from './services/nativeOfflineGate';
 import { restoreNativePlaybackState } from './services/nativePlaybackRestore';
+import { initNativePrivacyGate } from './services/nativePrivacyGate';
 import { initPerformanceMode } from './services/performanceMode';
 import { initPlaybackEventBridge } from './services/playbackEventBridge';
 import { startPlaybackPositionPersistence } from './services/playbackPositionPersistence';
@@ -175,7 +176,11 @@ export const initPlayerApp = async (
   const marketplaceThemes = loadMarketplaceThemes().catch(() => {});
 
   await initializeStores().then(() => registerBuiltInCoreSettings());
-  await Promise.all([restorePlaybackSession(), initNativeOfflineGate()]);
+  await Promise.all([
+    restorePlaybackSession(),
+    initNativeOfflineGate(),
+    initNativePrivacyGate(),
+  ]);
   // A live native service survives WebView/activity recreation; adopt its
   // state instead of mounting a stale disk-restored source.
   restoreNativePlaybackState();

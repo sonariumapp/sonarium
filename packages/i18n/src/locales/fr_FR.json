@@ -646,11 +646,17 @@
         "title": "strict offline mode",
         "description": "Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet."
       },
+      "mediaShield": {
+        "title": "bouclier de confidentialité multimédia",
+        "description": "Masque le titre, l'artiste, l'album, la pochette et les paroles en cours de la session multimédia, de la notification, de l'écran verrouillé, du widget, des métadonnées Bluetooth/Android Auto et de la navigation dans la bibliothèque Android Auto. Les commandes de lecture restent disponibles. Désactivez-le pour afficher les détails sur l'écran verrouillé, la voiture ou les écrans Bluetooth."
+      },
       "dashboard": {
         "title": "network activity",
         "localOnly": "local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.",
         "strictOfflineOn": "strict offline is on: non-loopback requests are blocked",
         "strictOfflineOff": "strict offline is off",
+        "mediaShieldOn": "le bouclier de confidentialité multimédia est activé : les détails sont masqués des surfaces système",
+        "mediaShieldOff": "le bouclier de confidentialité multimédia est désactivé : les surfaces système affichent les détails",
         "empty": "no outgoing requests recorded yet",
         "blockedCount": "{{count}} blocked",
         "requestCount": "{{count}} requests",

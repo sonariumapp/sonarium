@@ -34,6 +34,16 @@ item id. results are paged with the same page size clamp as folders
 the library snapshot is in-memory; a service stop/restart in the same process
 keeps the last snapshot so the car can still browse without the webview.
 
+## media privacy shield
+
+the media privacy shield is on by default. while it is on,
+`SonariumMediaService` rejects Android Auto library browsing/search/resumption
+and reports generic playback metadata (no track/artist/album/artwork), though
+transport controls still work. turn the shield off in Preferences -> Privacy
+to show track details and browse queue/favorites/playlists/library in the car.
+untrusted packages are always rejected from the Media3 session regardless of
+the shield setting.
+
 ## playback
 
 - when the webview is attached (`actionListener != null`), selecting a track
