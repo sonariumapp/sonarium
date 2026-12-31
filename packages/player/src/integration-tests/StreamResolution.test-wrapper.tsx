@@ -183,6 +183,10 @@ export const StreamResolutionWrapper = {
     if (!item) {
       throw new Error(`Queue item with title "${title}" not found`);
     }
-    await userEvent.dblClick(item);
+    const selectTarget =
+      item.querySelector<HTMLElement>('[data-testid="queue-item-title"]') ??
+      item.querySelector<HTMLElement>('button') ??
+      item;
+    await userEvent.dblClick(selectTarget);
   },
 };

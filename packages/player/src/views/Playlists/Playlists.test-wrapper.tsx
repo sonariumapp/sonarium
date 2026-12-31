@@ -332,14 +332,20 @@ export const PlaylistsWrapper = {
           await user.type(screen.getByTestId('import-url-input'), url);
         },
         async submit() {
-          await user.click(DialogWrapper.getByText('Import from URL'));
+          await user.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+              name: 'Import from URL',
+            }),
+          );
         },
         async importFromUrl(url: string) {
           await PlaylistsWrapper.import.fromUrl.dialog.typeUrl(url);
           await PlaylistsWrapper.import.fromUrl.dialog.submit();
         },
         get submitButton() {
-          return DialogWrapper.getByText('Import from URL');
+          return within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Import from URL',
+          });
         },
       },
     },

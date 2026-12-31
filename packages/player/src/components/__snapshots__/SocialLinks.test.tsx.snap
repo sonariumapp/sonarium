@@ -7,6 +7,7 @@ exports[`SocialLinks > (Snapshot) renders all four social link buttons 1`] = `
   >
     <div>
       <button
+        aria-label="Discord"
         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
         data-headlessui-state=""
         type="button"
@@ -29,6 +30,7 @@ exports[`SocialLinks > (Snapshot) renders all four social link buttons 1`] = `
     </div>
     <div>
       <button
+        aria-label="GitHub"
         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
         data-headlessui-state=""
         type="button"
@@ -51,6 +53,7 @@ exports[`SocialLinks > (Snapshot) renders all four social link buttons 1`] = `
     </div>
     <div>
       <button
+        aria-label="Mastodon"
         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
         data-headlessui-state=""
         type="button"
@@ -73,6 +76,7 @@ exports[`SocialLinks > (Snapshot) renders all four social link buttons 1`] = `
     </div>
     <div>
       <button
+        aria-label="Website"
         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
         data-headlessui-state=""
         type="button"

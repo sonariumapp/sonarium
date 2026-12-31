@@ -23,7 +23,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
   >
     <div
       animate="[object Object]"
-      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
+      class="border-border surface-background shadow-shadow rounded-md border-(length:--border-width) wrap-anywhere md:p-6 narrow:inset-0 narrow:rounded-none narrow:border-0 fixed inset-8 flex w-auto max-w-none flex-col p-0 md:flex-row [html[data-android='true']_&]:inset-0 [html[data-android='true']_&]:rounded-none [html[data-android='true']_&]:border-0"
       exit="[object Object]"
       initial="[object Object]"
       transition="[object Object]"
@@ -224,7 +224,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                   style="scrollbar-width: none;"
                 >
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-app-plugins"
                     type="button"
@@ -258,13 +258,13 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Plugins
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-themes"
                     type="button"
@@ -315,13 +315,13 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Themes
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-whats-new"
                     type="button"
@@ -361,13 +361,13 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       What's New
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-logs"
                     type="button"
@@ -403,13 +403,13 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Logs
                     </span>
                   </button>
                   <button
-                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 h-11 shrink-0 md:h-10 md:w-full md:justify-start min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[10px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
+                    class="inline-flex cursor-pointer items-center rounded-md transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 max-md:h-11 shrink-0 md:h-10 md:w-full md:justify-start h-auto min-h-[50px] w-full flex-col justify-center gap-1 px-1 py-1.5 text-center text-[11px] leading-tight font-semibold whitespace-normal md:min-h-0 md:flex-row md:gap-2 md:px-4 md:py-2 md:text-sm md:font-normal md:whitespace-nowrap"
                     data-headlessui-state=""
                     data-testid="settings-navigation-item-library-health"
                     type="button"
@@ -436,7 +436,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                       </svg>
                     </span>
                     <span
-                      class="min-w-0 text-muted-foreground"
+                      class="min-w-0 break-words text-muted-foreground"
                     >
                       Library health
                     </span>
@@ -454,6 +454,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                   >
                     <div>
                       <button
+                        aria-label="Discord"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -476,6 +477,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                     </div>
                     <div>
                       <button
+                        aria-label="GitHub"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -498,6 +500,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                     </div>
                     <div>
                       <button
+                        aria-label="Mastodon"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -520,6 +523,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                     </div>
                     <div>
                       <button
+                        aria-label="Website"
                         class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-8 justify-center max-md:size-11"
                         data-headlessui-state=""
                         type="button"
@@ -613,7 +617,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="Performance mode"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r9:"
                                       role="switch"
@@ -632,7 +636,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Flatten shadows and gradients and disable non-essential animations. Recommended on older phones.
                                   </p>
@@ -646,7 +650,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="true"
                                       aria-label="Hide Slop"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-checked=""
                                       data-headlessui-state="checked"
                                       id="headlessui-switch-:ra:"
@@ -666,7 +670,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Hide AI-generated tracks, AI covers and AI music platform uploads from search and recommendations.
                                   </p>
@@ -684,7 +688,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                                     data-headlessui-state=""
                                     id="select-:rb:"
                                     type="button"
@@ -721,7 +725,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </button>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="select-:rb:-description"
                                   >
                                     Follow the system dark or light setting, or pick a fixed theme.
@@ -740,7 +744,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               Hide Slop sources
                             </div>
                             <p
-                              class="text-foreground/60 mt-1 text-xs"
+                              class="text-muted-foreground mt-1 text-xs"
                             >
                               Discovery surfaces use one filter: explicit AI wording plus curated community lists. Your playlists, favorites and queue are never filtered.
                             </p>
@@ -756,7 +760,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   Explicit AI wording
                                 </span>
                                 <span
-                                  class="text-foreground/60 font-mono"
+                                  class="text-muted-foreground font-mono"
                                 >
                                   Built-in heuristics · 6 rules
                                 </span>
@@ -770,7 +774,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   Soul Over AI
                                 </span>
                                 <span
-                                  class="text-foreground/60 font-mono"
+                                  class="text-muted-foreground font-mono"
                                 >
                                   CC BY 4.0 · 2708 entries
                                 </span>
@@ -784,14 +788,14 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   Cevval YouTube AI Music Blocklist
                                 </span>
                                 <span
-                                  class="text-foreground/60 font-mono"
+                                  class="text-muted-foreground font-mono"
                                 >
                                   Unlicense · 2044 entries
                                 </span>
                               </li>
                             </ul>
                             <p
-                              class="text-foreground/60 mt-2 text-[11px]"
+                              class="text-muted-foreground mt-2 text-[11px]"
                             >
                               List snapshot: 2026-12-14
                             </p>
@@ -830,7 +834,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                                     data-headlessui-state=""
                                     id="select-:ri:"
                                     type="button"
@@ -867,7 +871,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </button>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="select-:ri:-description"
                                   >
                                     Select your preferred language
@@ -906,7 +910,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="Shuffle"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:rp:"
                                       role="switch"
@@ -925,7 +929,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Play the queue in shuffled order and keep the current track.
                                   </p>
@@ -943,7 +947,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                                     data-headlessui-state=""
                                     id="select-:rq:"
                                     type="button"
@@ -980,7 +984,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </button>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="select-:rq:-description"
                                   >
                                     How shuffled queues are ordered. Random ignores play counts. Balanced mixes them in, explore favors less-played tracks, and Smart Shuffle adds related recommendations while keeping your own tracks first. Recently played tracks move back in every mode.
@@ -999,7 +1003,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                                     data-headlessui-state=""
                                     id="select-:r11:"
                                     type="button"
@@ -1036,7 +1040,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </button>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="select-:r11:-description"
                                   >
                                     Normalize loudness from track or album ReplayGain tags (MP3, FLAC, OGG, OPUS, MP4). Off by default.
@@ -1051,7 +1055,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="DSP bypass / external EQ"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r18:"
                                       role="switch"
@@ -1070,7 +1074,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Bypass Sonarium DSP so a USB DAC or system equalizer such as Wavelet handles the stream. This does not bypass Android's mixer by itself; use exclusive USB output when supported. WebView audio is still decoded and mixed by Android.
                                   </p>
@@ -1086,7 +1090,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Skip duration
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r19:"
                                     inputmode="numeric"
@@ -1094,7 +1098,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     value="5"
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r19:-description"
                                   >
                                     Number of seconds to skip forward/backward
@@ -1111,7 +1115,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Crossfade
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r1b:"
                                     inputmode="numeric"
@@ -1119,7 +1123,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     value="0"
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r1b:-description"
                                   >
                                     Crossfade duration between tracks in milliseconds
@@ -1136,7 +1140,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Stream expiry time
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r1d:"
                                     inputmode="numeric"
@@ -1144,7 +1148,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     value="3600000"
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r1d:-description"
                                   >
                                     How long before a resolved stream URL is considered expired and needs re-resolution
@@ -1161,7 +1165,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Stream resolution retries
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r1f:"
                                     inputmode="numeric"
@@ -1169,7 +1173,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     value="3"
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r1f:-description"
                                   >
                                     Number of times to retry resolving a stream URL before moving to the next candidate
@@ -1184,7 +1188,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="Auto-download played songs"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r1h:"
                                       role="switch"
@@ -1203,7 +1207,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Automatically save played songs for offline playback. Off by default to save storage space.
                                   </p>
@@ -1217,7 +1221,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="Export downloads to Downloads folder"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r1i:"
                                       role="switch"
@@ -1236,7 +1240,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Also save an extra copy of downloaded songs in your system Downloads/Sonarium folder.
                                   </p>
@@ -1274,7 +1278,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="true"
                                       aria-label="Record listening history"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-checked=""
                                       data-headlessui-state="checked"
                                       id="headlessui-switch-:r1j:"
@@ -1294,7 +1298,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Keep a local record of the music you play.
                                   </p>
@@ -1312,7 +1316,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                   <button
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                                     data-headlessui-state=""
                                     id="select-:r1k:"
                                     type="button"
@@ -1349,7 +1353,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </button>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="select-:r1k:-description"
                                   >
                                     Delete plays older than the chosen period at startup and when this changes. Keep forever by default.
@@ -1388,7 +1392,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="Sonarium Jam"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r1r:"
                                       role="switch"
@@ -1407,7 +1411,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Sonarium Jam opens a local HTTP server so other devices on the same Wi-Fi can control playback. Each browser pairs with a QR code and a 6-digit code, and you can revoke paired devices at any time. Keep it off on public Wi-Fi.
                                   </p>
@@ -1421,7 +1425,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="LAN access"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r1s:"
                                       role="switch"
@@ -1440,7 +1444,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Allow other devices on the same Wi-Fi to pair. Off binds Jam to this device only; the QR code then works in this device browser.
                                   </p>
@@ -1457,7 +1461,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     class="flex items-center gap-2"
                                   >
                                     <div
-                                      class="border-border surface-input flex-1 rounded-md border-(length:--border-width) px-3 py-2 font-mono text-sm"
+                                      class="border-border surface-input min-w-0 flex-1 rounded-md border-(length:--border-width) px-3 py-2 font-mono text-sm break-all"
                                       data-testid="info-field-value"
                                     />
                                     <button
@@ -1495,7 +1499,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </button>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Open this URL on another device and enter the pairing code to connect.
                                   </p>
@@ -1512,7 +1516,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     class="flex items-center gap-2"
                                   >
                                     <div
-                                      class="border-border surface-input flex-1 rounded-md border-(length:--border-width) px-3 py-2 font-mono text-sm"
+                                      class="border-border surface-input min-w-0 flex-1 rounded-md border-(length:--border-width) px-3 py-2 font-mono text-sm break-all"
                                       data-testid="info-field-value"
                                     />
                                     <button
@@ -1550,7 +1554,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </button>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     HTTP API base URL for programmatic access.
                                   </p>
@@ -1566,7 +1570,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Discord application ID
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r1t:"
                                     placeholder="1038970224050962582"
@@ -1574,7 +1578,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     value="1038970224050962582"
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r1t:-description"
                                   >
                                     Numeric application ID used for Discord Rich Presence. The host owns this value; plugins cannot override it.
@@ -1591,7 +1595,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Lyrics translation server
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r1v:"
                                     placeholder="https://translate.example.com"
@@ -1599,7 +1603,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     value=""
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r1v:-description"
                                   >
                                     LibreTranslate-compatible server address used to translate lyrics. No server is configured by default. Lyrics text is sent to this address when you translate.
@@ -1616,14 +1620,14 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     Lyrics translation API key
                                   </label>
                                   <input
-                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
+                                    class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-10 max-md:h-11 rounded-md border-(length:--border-width)"
                                     data-headlessui-state=""
                                     id="input-:r21:"
                                     type="password"
                                     value=""
                                   />
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                     id="input-:r21:-description"
                                   >
                                     Optional API key for translation servers that require one. Stored on this device only.
@@ -1662,7 +1666,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="true"
                                       aria-label="Auto-update plugins"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-checked=""
                                       data-headlessui-state="checked"
                                       id="headlessui-switch-:r23:"
@@ -1682,7 +1686,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Automatically download and install new versions of store plugins on startup
                                   </p>
@@ -1720,7 +1724,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     <button
                                       aria-checked="false"
                                       aria-label="strict offline mode"
-                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
+                                      class="border-border focus:ring-ring focus:ring-offset-muted relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-(length:--border-width) transition-all focus:ring-2 focus:ring-offset-2 focus:outline-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-2.5 max-md:after:content-[""] data-checked:surface-primary surface-input data-disabled:cursor-not-allowed data-disabled:opacity-50"
                                       data-headlessui-state=""
                                       id="headlessui-switch-:r24:"
                                       role="switch"
@@ -1739,7 +1743,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                     </span>
                                   </div>
                                   <p
-                                    class="text-foreground/60 text-sm select-none"
+                                    class="text-muted-foreground text-sm select-none"
                                   >
                                     Block requests to non-loopback hosts from plugins, the app API, native http_fetch, the stream proxy and yt-dlp. loopback is still allowed. webview fetch and audio stream URLs are not covered yet.
                                   </p>
@@ -1767,18 +1771,18 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                                 </span>
                               </div>
                               <span
-                                class="text-foreground/60 text-xs"
+                                class="text-muted-foreground text-xs"
                               >
                                 strict offline is off
                               </span>
                             </div>
                             <p
-                              class="text-foreground/60 mt-1 text-xs"
+                              class="text-muted-foreground mt-1 text-xs"
                             >
                               local-only log. hosts and paths stay in memory, are never saved, and query strings are stripped.
                             </p>
                             <p
-                              class="text-foreground/60 mt-3 text-xs"
+                              class="text-muted-foreground mt-3 text-xs"
                             >
                               no outgoing requests recorded yet
                             </p>
@@ -1786,7 +1790,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               class="mt-3 flex flex-wrap items-center justify-between gap-3"
                             >
                               <span
-                                class="text-foreground/60 text-xs"
+                                class="text-muted-foreground text-xs"
                               >
                                 0 requests
                               </span>
@@ -1812,7 +1816,7 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             Storage
                           </div>
                           <p
-                            class="text-foreground/60 mb-4 text-xs"
+                            class="text-muted-foreground mb-4 text-xs"
                           >
                             Cached data can be rebuilt. Downloads, local files, history and plugins are your data and stay put.
                           </p>
@@ -1842,9 +1846,14 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                             encrypted backup
                           </div>
                           <p
-                            class="text-muted-foreground mb-4"
+                            class="text-muted-foreground mb-2"
                           >
                             settings, playlists, queue, favorites, downloads metadata and history. audio files and plugin code stay out. argon2id + aes-256-gcm.
+                          </p>
+                          <p
+                            class="text-muted-foreground mb-4"
+                          >
+                            Local snapshots are kept automatically on this device and restored if favorites or library data goes missing after an update.
                           </p>
                           <div
                             class="flex flex-wrap gap-2"
@@ -1861,11 +1870,25 @@ exports[`Settings view > (Snapshot) renders the settings view 1`] = `
                               data-headlessui-state=""
                               type="button"
                             >
+                              Save portable copy
+                            </button>
+                            <button
+                              class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-background border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-9 px-3 max-md:h-11"
+                              data-headlessui-state=""
+                              type="button"
+                            >
                               Restore backup
+                            </button>
+                            <button
+                              class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-background border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none h-9 px-3 max-md:h-11"
+                              data-headlessui-state=""
+                              type="button"
+                            >
+                              Restore last snapshot
                             </button>
                           </div>
                           <input
-                            accept=".snb,application/octet-stream"
+                            accept=".snb,.zip,application/octet-stream"
                             class="hidden"
                             type="file"
                           />

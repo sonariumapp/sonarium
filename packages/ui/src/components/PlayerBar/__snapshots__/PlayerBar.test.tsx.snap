@@ -15,7 +15,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
           class="flex min-w-0 items-center gap-3"
         >
           <div
-            class="border-border bg-muted size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width)"
+            class="border-border size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width) bg-[var(--artwork-placeholder-bg)]"
           >
             <img
               alt=""
@@ -29,7 +29,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
           <div
             class="min-w-0 flex-1"
           >
-            <div
+            <span
               class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
               data-testid="now-playing-title"
             >
@@ -39,12 +39,15 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
               >
                 Crystalized
               </span>
-            </div>
+            </span>
             <div
-              class="truncate text-xs opacity-70"
               data-testid="player-now-playing-artist"
             >
-              XX
+              <span
+                class="text-muted-foreground block truncate text-xs"
+              >
+                XX
+              </span>
             </div>
           </div>
         </div>
@@ -53,10 +56,11 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
         class="flex justify-center md:justify-self-center"
       >
         <div
-          class="flex items-center justify-center gap-2"
+          class="flex items-center justify-center gap-1 md:gap-2"
         >
           <div>
             <button
+              aria-pressed="true"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-shuffle-button"
@@ -94,6 +98,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
             </button>
           </div>
           <button
+            aria-label="Previous track"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-previous-button"
@@ -121,6 +126,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
             </svg>
           </button>
           <button
+            aria-label="Pause"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-pause-button"
@@ -156,6 +162,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
             </svg>
           </button>
           <button
+            aria-label="Next track"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-next-button"
@@ -184,6 +191,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
           </button>
           <div>
             <button
+              aria-pressed="true"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-repeat-button"
@@ -225,10 +233,9 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
         <div
           class="flex items-center gap-2"
         >
-          <button
-            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
-            data-headlessui-state=""
-            type="button"
+          <span
+            aria-hidden="true"
+            class="flex shrink-0 items-center justify-center"
           >
             <svg
               aria-hidden="true"
@@ -253,7 +260,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
                 d="M19.364 18.364a9 9 0 0 0 0-12.728"
               />
             </svg>
-          </button>
+          </span>
           <div
             class="w-24"
             data-testid="player-volume-slider"
@@ -262,7 +269,7 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
               class="flex w-full flex-col gap-2"
             >
               <div
-                class="relative h-6 w-full overscroll-contain"
+                class="relative h-6 w-full overscroll-contain max-md:h-11"
               >
                 <div
                   class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
@@ -281,12 +288,12 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
                   </div>
                 </div>
                 <input
-                  aria-labelledby=":r1:-label"
+                  aria-label="Volume"
                   aria-valuemax="100"
                   aria-valuemin="0"
                   aria-valuenow="60"
                   aria-valuetext="60"
-                  class="absolute inset-0 z-[1] h-6 w-full appearance-none opacity-0 cursor-pointer"
+                  class="absolute inset-0 z-[1] h-full w-full appearance-none opacity-0 cursor-pointer disabled:cursor-not-allowed"
                   id=":r1:"
                   max="100"
                   min="0"
@@ -319,7 +326,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
           class="flex min-w-0 items-center gap-3"
         >
           <div
-            class="border-border bg-muted size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width)"
+            class="border-border size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width) bg-[var(--artwork-placeholder-bg)]"
           >
             <img
               alt=""
@@ -333,23 +340,33 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
           <div
             class="min-w-0 flex-1"
           >
-            <div
-              class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold cursor-pointer hover:underline"
-              data-testid="now-playing-title"
+            <button
+              class="block max-w-full min-w-0 cursor-pointer text-start hover:underline"
+              type="button"
             >
               <span
-                class="nuclear-marquee-content inline-block whitespace-nowrap"
-                data-marquee-content=""
+                class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
+                data-testid="now-playing-title"
               >
-                Song Title
+                <span
+                  class="nuclear-marquee-content inline-block whitespace-nowrap"
+                  data-marquee-content=""
+                >
+                  Song Title
+                </span>
               </span>
-            </div>
-            <div
-              class="truncate text-xs opacity-70 cursor-pointer hover:underline"
+            </button>
+            <button
+              class="block max-w-full min-w-0 cursor-pointer text-start hover:underline"
               data-testid="player-now-playing-artist"
+              type="button"
             >
-              Artist Name
-            </div>
+              <span
+                class="text-muted-foreground block truncate text-xs"
+              >
+                Artist Name
+              </span>
+            </button>
           </div>
         </div>
       </div>
@@ -357,10 +374,11 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
         class="flex justify-center md:justify-self-center"
       >
         <div
-          class="flex items-center justify-center gap-2"
+          class="flex items-center justify-center gap-1 md:gap-2"
         >
           <div>
             <button
+              aria-pressed="false"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-shuffle-button"
@@ -398,6 +416,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
             </button>
           </div>
           <button
+            aria-label="Previous track"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-previous-button"
@@ -425,6 +444,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
             </svg>
           </button>
           <button
+            aria-label="Play"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-play-button"
@@ -449,6 +469,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
             </svg>
           </button>
           <button
+            aria-label="Next track"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-next-button"
@@ -477,6 +498,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
           </button>
           <div>
             <button
+              aria-pressed="false"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-repeat-button"
@@ -518,10 +540,9 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
         <div
           class="flex items-center gap-2"
         >
-          <button
-            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
-            data-headlessui-state=""
-            type="button"
+          <span
+            aria-hidden="true"
+            class="flex shrink-0 items-center justify-center"
           >
             <svg
               aria-hidden="true"
@@ -546,7 +567,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
                 d="M19.364 18.364a9 9 0 0 0 0-12.728"
               />
             </svg>
-          </button>
+          </span>
           <div
             class="w-24"
             data-testid="player-volume-slider"
@@ -555,7 +576,7 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
               class="flex w-full flex-col gap-2"
             >
               <div
-                class="relative h-6 w-full overscroll-contain"
+                class="relative h-6 w-full overscroll-contain max-md:h-11"
               >
                 <div
                   class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
@@ -574,12 +595,12 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
                   </div>
                 </div>
                 <input
-                  aria-labelledby=":r0:-label"
+                  aria-label="Volume"
                   aria-valuemax="100"
                   aria-valuemin="0"
                   aria-valuenow="75"
                   aria-valuetext="75"
-                  class="absolute inset-0 z-[1] h-6 w-full appearance-none opacity-0 cursor-pointer"
+                  class="absolute inset-0 z-[1] h-full w-full appearance-none opacity-0 cursor-pointer disabled:cursor-not-allowed"
                   id=":r0:"
                   max="100"
                   min="0"
@@ -615,7 +636,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
             class="flex min-w-0 items-center gap-3"
           >
             <div
-              class="border-border bg-muted size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width)"
+              class="border-border size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width) bg-[var(--artwork-placeholder-bg)]"
             >
               <img
                 alt=""
@@ -629,7 +650,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
             <div
               class="min-w-0 flex-1"
             >
-              <div
+              <span
                 class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
                 data-testid="now-playing-title"
               >
@@ -639,12 +660,15 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
                 >
                   An Incredibly, Ridiculously Long Song Title That Should Truncate Nicely
                 </span>
-              </div>
+              </span>
               <div
-                class="truncate text-xs opacity-70"
                 data-testid="player-now-playing-artist"
               >
-                A Very Long Artist Name Featuring Another Long Artist With Even More Characters
+                <span
+                  class="text-muted-foreground block truncate text-xs"
+                >
+                  A Very Long Artist Name Featuring Another Long Artist With Even More Characters
+                </span>
               </div>
             </div>
           </div>
@@ -653,10 +677,11 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
           class="flex justify-center md:justify-self-center"
         >
           <div
-            class="flex items-center justify-center gap-2"
+            class="flex items-center justify-center gap-1 md:gap-2"
           >
             <div>
               <button
+                aria-pressed="false"
                 class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
                 data-headlessui-state=""
                 data-testid="player-shuffle-button"
@@ -694,6 +719,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
               </button>
             </div>
             <button
+              aria-label="Previous track"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-previous-button"
@@ -721,6 +747,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
               </svg>
             </button>
             <button
+              aria-label="Play"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-play-button"
@@ -745,6 +772,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
               </svg>
             </button>
             <button
+              aria-label="Next track"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-next-button"
@@ -773,6 +801,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
             </button>
             <div>
               <button
+                aria-pressed="false"
                 class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
                 data-headlessui-state=""
                 data-testid="player-repeat-button"
@@ -814,10 +843,9 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
           <div
             class="flex items-center gap-2"
           >
-            <button
-              class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
-              data-headlessui-state=""
-              type="button"
+            <span
+              aria-hidden="true"
+              class="flex shrink-0 items-center justify-center"
             >
               <svg
                 aria-hidden="true"
@@ -842,7 +870,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
                   d="M19.364 18.364a9 9 0 0 0 0-12.728"
                 />
               </svg>
-            </button>
+            </span>
             <div
               class="w-24"
               data-testid="player-volume-slider"
@@ -851,7 +879,7 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
                 class="flex w-full flex-col gap-2"
               >
                 <div
-                  class="relative h-6 w-full overscroll-contain"
+                  class="relative h-6 w-full overscroll-contain max-md:h-11"
                 >
                   <div
                     class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
@@ -870,12 +898,12 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
                     </div>
                   </div>
                   <input
-                    aria-labelledby=":r2:-label"
+                    aria-label="Volume"
                     aria-valuemax="100"
                     aria-valuemin="0"
                     aria-valuenow="50"
                     aria-valuetext="50"
-                    class="absolute inset-0 z-[1] h-6 w-full appearance-none opacity-0 cursor-pointer"
+                    class="absolute inset-0 z-[1] h-full w-full appearance-none opacity-0 cursor-pointer disabled:cursor-not-allowed"
                     id=":r2:"
                     max="100"
                     min="0"
@@ -909,10 +937,11 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
           class="flex min-w-0 items-center gap-3"
         >
           <div
-            class="border-border bg-muted size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width)"
+            class="border-border size-12 shrink-0 overflow-hidden rounded-md border-(length:--border-width) bg-[var(--artwork-placeholder-bg)]"
           >
             <div
-              class="text-muted-foreground flex size-full items-center justify-center"
+              aria-hidden="true"
+              class="flex size-full items-center justify-center text-[var(--artwork-placeholder-icon)]"
               data-testid="player-now-playing-placeholder"
             >
               <svg
@@ -942,7 +971,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
           <div
             class="min-w-0 flex-1"
           >
-            <div
+            <span
               class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
               data-testid="now-playing-title"
             >
@@ -952,12 +981,15 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
               >
                 Untitled Track
               </span>
-            </div>
+            </span>
             <div
-              class="truncate text-xs opacity-70"
               data-testid="player-now-playing-artist"
             >
-              Unknown Artist
+              <span
+                class="text-muted-foreground block truncate text-xs"
+              >
+                Unknown Artist
+              </span>
             </div>
           </div>
         </div>
@@ -966,10 +998,11 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
         class="flex justify-center md:justify-self-center"
       >
         <div
-          class="flex items-center justify-center gap-2"
+          class="flex items-center justify-center gap-1 md:gap-2"
         >
           <div>
             <button
+              aria-pressed="false"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-shuffle-button"
@@ -1007,6 +1040,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
             </button>
           </div>
           <button
+            aria-label="Previous track"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-previous-button"
@@ -1034,6 +1068,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
             </svg>
           </button>
           <button
+            aria-label="Play"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-play-button"
@@ -1058,6 +1093,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
             </svg>
           </button>
           <button
+            aria-label="Next track"
             class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
             data-headlessui-state=""
             data-testid="player-next-button"
@@ -1086,6 +1122,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
           </button>
           <div>
             <button
+              aria-pressed="false"
               class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
               data-headlessui-state=""
               data-testid="player-repeat-button"
@@ -1127,10 +1164,9 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
         <div
           class="flex items-center gap-2"
         >
-          <button
-            class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 size-10 justify-center max-md:size-11"
-            data-headlessui-state=""
-            type="button"
+          <span
+            aria-hidden="true"
+            class="flex shrink-0 items-center justify-center"
           >
             <svg
               aria-hidden="true"
@@ -1155,7 +1191,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
                 d="M19.364 18.364a9 9 0 0 0 0-12.728"
               />
             </svg>
-          </button>
+          </span>
           <div
             class="w-24"
             data-testid="player-volume-slider"
@@ -1164,7 +1200,7 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
               class="flex w-full flex-col gap-2"
             >
               <div
-                class="relative h-6 w-full overscroll-contain"
+                class="relative h-6 w-full overscroll-contain max-md:h-11"
               >
                 <div
                   class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
@@ -1183,12 +1219,12 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
                   </div>
                 </div>
                 <input
-                  aria-labelledby=":r3:-label"
+                  aria-label="Volume"
                   aria-valuemax="100"
                   aria-valuemin="0"
                   aria-valuenow="30"
                   aria-valuetext="30"
-                  class="absolute inset-0 z-[1] h-6 w-full appearance-none opacity-0 cursor-pointer"
+                  class="absolute inset-0 z-[1] h-full w-full appearance-none opacity-0 cursor-pointer disabled:cursor-not-allowed"
                   id=":r3:"
                   max="100"
                   min="0"

@@ -111,6 +111,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
               class="flex flex-row items-center gap-2"
             >
               <button
+                aria-label="Back"
                 class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-8 justify-center max-md:size-11"
                 data-disabled=""
                 data-headlessui-state="disabled"
@@ -137,6 +138,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                 </svg>
               </button>
               <button
+                aria-label="Forward"
                 class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-8 justify-center max-md:size-11"
                 data-disabled=""
                 data-headlessui-state="disabled"
@@ -197,7 +199,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
             <input
               aria-label="Search"
               autocomplete="off"
-              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-background text-foreground placeholder:text-foreground/60 rounded-md border-(length:--border-width) h-8 px-8 max-md:h-11"
+              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none surface-background text-foreground placeholder:text-foreground/70 rounded-md border-(length:--border-width) h-8 px-8 max-md:h-11"
               data-headlessui-state=""
               data-testid="search-box"
               enterkeyhint="search"
@@ -845,7 +847,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             Metadata
                           </h3>
                           <p
-                            class="text-foreground/60 mb-2 text-sm"
+                            class="text-muted-foreground mb-2 text-sm"
                           >
                             Metadata sources provide information about artists, albums, and tracks. Search results, artist pages, and album details come from the active metadata source.
                           </p>
@@ -855,7 +857,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             <button
                               aria-expanded="false"
                               aria-haspopup="listbox"
-                              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                               data-headlessui-state=""
                               id="select-:r2:"
                               type="button"
@@ -920,7 +922,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             Streaming
                           </h3>
                           <p
-                            class="text-foreground/60 mb-2 text-sm"
+                            class="text-muted-foreground mb-2 text-sm"
                           >
                             Streaming sources provide audio. When you play a track, the streaming source finds and delivers the audio stream.
                           </p>
@@ -930,7 +932,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             <button
                               aria-expanded="false"
                               aria-haspopup="listbox"
-                              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm"
+                              class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted relative flex w-full items-center justify-between rounded-md border-(length:--border-width) text-start transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary px-3 py-2 text-sm max-md:min-h-11"
                               data-disabled=""
                               data-headlessui-state="disabled"
                               disabled=""
@@ -970,7 +972,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             </button>
                           </div>
                           <p
-                            class="text-foreground/60 mt-4 text-sm leading-relaxed"
+                            class="text-muted-foreground mt-4 text-sm leading-relaxed"
                             data-testid="locked-reason"
                           >
                             <span
@@ -1079,12 +1081,12 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             Discovery
                           </h3>
                           <p
-                            class="text-foreground/60 mb-2 text-sm"
+                            class="text-muted-foreground mb-2 text-sm"
                           >
                             Discovery sources recommend new tracks based on what you're listening to. Enable music discovery by using the boombox icon in the bottom bar.
                           </p>
                           <p
-                            class="text-foreground/60 text-sm italic"
+                            class="text-muted-foreground text-sm italic"
                             data-testid="no-providers-message"
                           >
                             No providers installed
@@ -1120,7 +1122,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             Dashboard
                           </h3>
                           <p
-                            class="text-foreground/60 mb-3 text-sm"
+                            class="text-muted-foreground mb-3 text-sm"
                           >
                             Dashboard sources provide personalized content like top tracks, new releases, and recommendations on the home screen.
                           </p>
@@ -1196,7 +1198,7 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             Playlists
                           </h3>
                           <p
-                            class="text-foreground/60 mb-3 text-sm"
+                            class="text-muted-foreground mb-3 text-sm"
                           >
                             Playlist sources let you import playlists from external services by URL.
                           </p>
@@ -1277,12 +1279,12 @@ exports[`Sources view > (Snapshot) renders the view 1`] = `
                             Lyrics
                           </h3>
                           <p
-                            class="text-foreground/60 mb-3 text-sm"
+                            class="text-muted-foreground mb-3 text-sm"
                           >
                             Lyrics sources provide lyrics for the current track. Sonarium gets lyrics from all lyrics sources at the same time and shows the best result. You can select the lyrics of a different source in the Lyrics view.
                           </p>
                           <p
-                            class="text-foreground/60 text-sm italic"
+                            class="text-muted-foreground text-sm italic"
                             data-testid="no-providers-message"
                           >
                             No providers installed

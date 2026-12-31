@@ -71,7 +71,7 @@ exports[`FavoriteArtists view > (Snapshot) renders empty state 1`] = `
                   No favorite artists yet
                 </h3>
                 <p
-                  class="text-foreground text-sm opacity-60"
+                  class="text-muted-foreground text-sm"
                 >
                   Artists you mark as favorites will appear here
                 </p>

@@ -76,7 +76,7 @@ exports[`FavoriteTracks view > (Snapshot) renders empty state 1`] = `
                   No favorite tracks yet
                 </h3>
                 <p
-                  class="text-foreground text-sm opacity-60"
+                  class="text-muted-foreground text-sm"
                 >
                   Tracks you mark as favorites will appear here
                 </p>
@@ -130,6 +130,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
               >
                 <div>
                   <button
+                    aria-label="Play all"
                     class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-primary border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
                     data-headlessui-state=""
                     data-testid="play-all-button"
@@ -156,6 +157,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                 </div>
                 <div>
                   <button
+                    aria-label="Add all to queue"
                     class="inline-flex cursor-pointer items-center rounded-md whitespace-nowrap transition-all outline-none disabled:cursor-not-allowed disabled:opacity-50 surface-muted border-border shadow-shadow border-(length:--border-width) hover:translate-x-shadow-x hover:translate-y-shadow-y hover:shadow-none active:translate-x-shadow-x active:translate-y-shadow-y active:shadow-none size-10 justify-center max-md:size-11"
                     data-headlessui-state=""
                     data-testid="add-all-to-queue-button"
@@ -193,7 +195,8 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                       class="border-border has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-muted inline-flex w-full items-stretch overflow-hidden rounded-md border-(length:--border-width) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2"
                     >
                       <input
-                        class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/60 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                        aria-label="Filter tracks"
+                        class="border-border focus-visible:ring-ring focus-visible:ring-offset-muted w-full px-3 transition-colors focus-visible:outline-none surface-input placeholder:text-input-foreground/70 h-9 text-sm max-md:h-11 rounded-s border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                         data-headlessui-state=""
                         id="input-:r4:"
                         placeholder="Filter tracks"
@@ -308,24 +311,28 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                           </span>
                         </th>
                         <th
-                          class="px-2 text-start w-[40%] cursor-pointer"
+                          aria-sort="none"
+                          class="px-2 text-start w-[40%]"
                           role="columnheader"
                         >
-                          <span
-                            class="flex items-center"
+                          <button
+                            class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                            type="button"
                           >
                             Title
-                          </span>
+                          </button>
                         </th>
                         <th
-                          class="px-2 text-start cursor-pointer"
+                          aria-sort="none"
+                          class="px-2 text-start"
                           role="columnheader"
                         >
-                          <span
-                            class="flex items-center"
+                          <button
+                            class="flex min-h-11 w-full cursor-pointer items-center text-start md:min-h-0"
+                            type="button"
                           >
                             Artist
-                          </span>
+                          </button>
                         </th>
                       </tr>
                     </thead>
@@ -375,6 +382,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                             class="flex w-full justify-center py-1"
                           >
                             <img
+                              alt=""
                               class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                               decoding="async"
                               loading="lazy"
@@ -389,6 +397,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                           >
                             <button
                               class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                              type="button"
                             >
                               <div
                                 class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -396,7 +405,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                                 Track track-1
                               </div>
                               <div
-                                class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                                class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                               >
                                 Test Artist
                               </div>
@@ -531,6 +540,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                             class="flex w-full justify-center py-1"
                           >
                             <img
+                              alt=""
                               class="size-10 min-w-10 rounded-sm object-cover md:size-11 md:min-w-11"
                               decoding="async"
                               loading="lazy"
@@ -545,6 +555,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                           >
                             <button
                               class="min-w-0 flex-1 cursor-pointer truncate py-1.5 text-start hover:underline md:py-2"
+                              type="button"
                             >
                               <div
                                 class="truncate text-[13px] leading-tight font-semibold md:text-sm md:font-normal"
@@ -552,7 +563,7 @@ exports[`FavoriteTracks view > (Snapshot) renders with tracks 1`] = `
                                 Track track-2
                               </div>
                               <div
-                                class="text-muted-foreground/75 truncate text-[11px] leading-tight md:hidden"
+                                class="text-muted-foreground truncate text-[11px] leading-tight md:hidden"
                               >
                                 Test Artist
                               </div>

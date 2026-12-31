@@ -234,7 +234,7 @@ describe('Album view', () => {
 
       const thumbnail = await AlbumWrapper.findQueueItemThumbnail();
       expect(thumbnail).toHaveAttribute('src', 'https://img/album-cover.jpg');
-      expect(thumbnail).toHaveAttribute('alt', 'Going Solo');
+      expect(thumbnail).toHaveAttribute('alt', '');
     });
   });
 

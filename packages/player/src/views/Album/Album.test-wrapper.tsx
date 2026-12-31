@@ -165,6 +165,11 @@ export const AlbumWrapper = {
 
   async findQueueItemThumbnail() {
     const item = await screen.findByTestId('queue-item');
-    return within(item).getByRole('img');
+    const thumbnail = within(item).getByTestId('queue-item-thumbnail');
+    const image = thumbnail.querySelector('img');
+    if (!image) {
+      throw new Error('Queue item thumbnail image not found');
+    }
+    return image;
   },
 };
