@@ -588,6 +588,85 @@ describe('StreamResolution', () => {
     }
   });
 
+  it('plays an explicitly selected Monochrome candidate when its title differs', async () => {
+    const item = putSingleItem(createQueueItem('Selected Version Song'));
+    const selected: StreamCandidate = {
+      id: '33333333333333333',
+      title: 'Selected Version Song (Extended Live)',
+      durationMs: 480_000,
+      failed: false,
+      source: { provider: 'sonarium-monochrome', id: '33333333333333333' },
+    };
+    useQueueStore.getState().updateItemState(item.id, {
+      track: { ...item.track, streamCandidates: [selected] },
+    });
+    useQueueStore.getState().selectCandidate(item.id, selected.id);
+    const searchForTrack = vi.fn();
+    const getStreamUrl = vi.fn(async (candidateId: string) => ({
+      url: `https://cdn.example/${candidateId}.flac`,
+      protocol: 'https' as const,
+      source: { provider: 'sonarium-monochrome', id: candidateId },
+    }));
+    providersHost.register({
+      id: 'sonarium-monochrome',
+      kind: 'streaming',
+      name: 'Monochrome',
+      searchForTrack,
+      getStreamUrl,
+    });
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    await streamResolution.resolve(queued, { autoPlay: true });
+
+    expect(searchForTrack).not.toHaveBeenCalled();
+    expect(getStreamUrl).toHaveBeenCalledWith(selected.id);
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('success');
+    expect(current?.track.streamCandidates?.[0]?.id).toBe(selected.id);
+    expect(useSoundStore.getState().src?.url).toContain('/stream/');
+  });
+
+  it('plays an explicitly selected cached Monochrome candidate when its title differs', async () => {
+    const item = putSingleItem(createQueueItem('Selected Cached Version Song'));
+    const selected: StreamCandidate = {
+      id: '44444444444444444',
+      title: 'Selected Cached Version Song (Live)',
+      durationMs: 480_000,
+      failed: false,
+      lastResolvedAtIso: new Date().toISOString(),
+      source: { provider: 'sonarium-monochrome', id: '44444444444444444' },
+      stream: {
+        url: 'https://apiv2.monochrome.st/stream/cached.flac?s=session',
+        protocol: 'https',
+        mimeType: 'audio/flac',
+        source: { provider: 'sonarium-monochrome', id: '44444444444444444' },
+      },
+    };
+    useQueueStore.getState().updateItemState(item.id, {
+      track: { ...item.track, streamCandidates: [selected] },
+    });
+    useQueueStore.getState().selectCandidate(item.id, selected.id);
+    const getStreamUrl = vi.fn();
+    providersHost.register({
+      id: 'sonarium-monochrome',
+      kind: 'streaming',
+      name: 'Monochrome',
+      searchForTrack: vi.fn(),
+      getStreamUrl,
+    });
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    await streamResolution.resolve(queued, { autoPlay: true });
+
+    expect(getStreamUrl).not.toHaveBeenCalled();
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('success');
+    expect(current?.track.streamCandidates?.[0]?.id).toBe(selected.id);
+    expect(useSoundStore.getState().src?.url).toContain('/stream/');
+  });
+
   it('retries the excluded provider with fresh candidates as a last resort', async () => {
     const item = putSingleItem(createQueueItem('Recovery Song'));
     const searchForTrack = vi.fn(async (_artist, title: string) => [

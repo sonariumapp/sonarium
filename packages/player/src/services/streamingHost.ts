@@ -320,7 +320,13 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
                 track.album?.title,
               );
 
-          const filtered = candidates.filter(
+          const normalized = candidates.map((candidate) => ({
+            ...candidate,
+            source: candidate.source?.provider
+              ? candidate.source
+              : { provider: provider.id, id: candidate.id },
+          }));
+          const filtered = normalized.filter(
             (candidate) => !isPreviewCandidate(track, candidate),
           );
           const preferred = filtered.filter(
@@ -494,7 +500,8 @@ export const resolveAllProviderCandidates = async (
   );
 
   const seen = new Set<string>();
-  const merged: StreamCandidate[] = [];
+  const filtered: StreamCandidate[] = [];
+  const preferred: StreamCandidate[] = [];
   for (const res of results) {
     if (res.status !== 'fulfilled') {
       continue;
@@ -505,10 +512,14 @@ export const resolveAllProviderCandidates = async (
         continue;
       }
       seen.add(key);
-      if (!isPreviewCandidate(track, c)) {
-        merged.push(c);
+      if (isPreviewCandidate(track, c)) {
+        continue;
+      }
+      filtered.push(c);
+      if (!isUnwantedVersionCandidate(track, c)) {
+        preferred.push(c);
       }
     }
   }
-  return merged;
+  return preferred.length > 0 ? preferred : filtered;
 };

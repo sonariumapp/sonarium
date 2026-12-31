@@ -250,6 +250,46 @@ describe('streamingHost', () => {
       }
     });
 
+    it('stamps the searched provider onto candidates without a source', async () => {
+      const getStreamUrl = vi.fn().mockResolvedValue({
+        url: 'https://cdn.example/stamped.mp3',
+        protocol: 'https' as const,
+        source: { provider: 'youtube', id: 'stamped' },
+      });
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: vi.fn().mockResolvedValue([
+          {
+            id: 'stamped',
+            title: 'Test Track',
+            failed: false,
+          },
+        ]),
+        getStreamUrl,
+      });
+      providersHost.setActive('streaming', 'youtube');
+
+      const track: Track = {
+        title: 'Test Track',
+        artists: [{ name: 'Test Artist', roles: [] }],
+        source: { provider: 'test', id: 'track-1' },
+      };
+      const result = await streamingHost.resolveCandidatesForTrack(track);
+
+      expect(result.success).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      const candidate = result.candidates[0];
+      expect(candidate.source).toEqual({ provider: 'youtube', id: 'stamped' });
+
+      const resolved = await streamingHost.resolveStreamForCandidate(candidate);
+      expect(getStreamUrl).toHaveBeenCalledWith('stamped');
+      expect(resolved?.stream?.url).toBe('https://cdn.example/stamped.mp3');
+    });
+
     it('prefers searchForTrackV2 over searchForTrack when available', async () => {
       const mockCandidates = [
         {
@@ -876,6 +916,80 @@ describe('streamingHost', () => {
   });
 
   describe('resolveAllProviderCandidates', () => {
+    it('prefers studio recordings across providers over live and remix candidates', async () => {
+      providersHost.register({
+        id: 'provider-a',
+        kind: 'streaming',
+        name: 'Provider A',
+        searchForTrack: vi.fn().mockResolvedValue([
+          {
+            id: 'live',
+            title: 'Test Track (Live)',
+            source: { provider: 'provider-a', id: 'live' },
+            failed: false,
+          },
+          {
+            id: 'studio',
+            title: 'Test Track',
+            source: { provider: 'provider-a', id: 'studio' },
+            failed: false,
+          },
+        ]),
+        getStreamUrl: vi.fn(),
+      });
+      providersHost.register({
+        id: 'provider-b',
+        kind: 'streaming',
+        name: 'Provider B',
+        searchForTrack: vi.fn().mockResolvedValue([
+          {
+            id: 'remix',
+            title: 'Test Track (Remix)',
+            source: { provider: 'provider-b', id: 'remix' },
+            failed: false,
+          },
+        ]),
+        getStreamUrl: vi.fn(),
+      });
+
+      const track: Track = {
+        title: 'Test Track',
+        artists: [{ name: 'Test Artist', roles: [] }],
+        source: { provider: 'test', id: 'track-1' },
+      };
+
+      const candidates = await resolveAllProviderCandidates(track);
+      expect(candidates.map((candidate) => candidate.id)).toEqual(['studio']);
+    });
+
+    it('keeps a live candidate when no studio version is available', async () => {
+      providersHost.register({
+        id: 'provider-live',
+        kind: 'streaming',
+        name: 'Provider Live',
+        searchForTrack: vi.fn().mockResolvedValue([
+          {
+            id: 'live-only',
+            title: 'Test Track (Live)',
+            source: { provider: 'provider-live', id: 'live-only' },
+            failed: false,
+          },
+        ]),
+        getStreamUrl: vi.fn(),
+      });
+
+      const track: Track = {
+        title: 'Test Track',
+        artists: [{ name: 'Test Artist', roles: [] }],
+        source: { provider: 'test', id: 'track-1' },
+      };
+
+      const candidates = await resolveAllProviderCandidates(track);
+      expect(candidates.map((candidate) => candidate.id)).toEqual([
+        'live-only',
+      ]);
+    });
+
     it('returns candidates from fast providers even when another provider hangs', async () => {
       vi.useRealTimers();
       const fastCandidate: StreamCandidate = {

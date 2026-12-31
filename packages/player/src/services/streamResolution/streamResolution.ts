@@ -106,7 +106,8 @@ export class StreamResolution {
       !isStreamExpired(cached) &&
       !options.allProviders &&
       !options.providerId &&
-      candidateMatchesTrack(current.track, cached)
+      (isOfflineBypassed(item.id) ||
+        candidateMatchesTrack(current.track, cached))
     ) {
       try {
         await this.startPlayback(current, cached, signal, options);
@@ -380,6 +381,10 @@ export class StreamResolution {
     if (!queuedAfterSearch) {
       return;
     }
+    const explicitCandidateId =
+      !options.allProviders && !options.providerId && isOfflineBypassed(item.id)
+        ? queuedAfterSearch.track.streamCandidates?.[0]?.id
+        : undefined;
     updateItemState(item.id, {
       track: { ...queuedAfterSearch.track, streamCandidates: candidates },
     });
@@ -391,6 +396,7 @@ export class StreamResolution {
       candidates,
       signal,
       options,
+      explicitCandidateId,
     );
   }
 
@@ -480,6 +486,7 @@ export class StreamResolution {
     candidates: StreamCandidate[],
     signal: AbortSignal,
     options: ResolveOptions,
+    explicitCandidateId?: string,
   ): Promise<void> {
     if (signal.aborted || !this.hasQueuedItem(item.id)) {
       return;
@@ -487,7 +494,9 @@ export class StreamResolution {
 
     const candidate = candidates.find(
       (current) =>
-        !current.failed && candidateMatchesTrack(item.track, current),
+        !current.failed &&
+        (current.id === explicitCandidateId ||
+          candidateMatchesTrack(item.track, current)),
     );
     if (!candidate) {
       if (await this.tryOtherProviders(item, signal, options)) {
@@ -516,7 +525,13 @@ export class StreamResolution {
         (current) => current.id !== candidate.id,
       );
       if (remaining.length > 0) {
-        await this.tryCandidatesInOrder(item, remaining, signal, options);
+        await this.tryCandidatesInOrder(
+          item,
+          remaining,
+          signal,
+          options,
+          explicitCandidateId,
+        );
         return;
       }
       if (await this.tryOtherProviders(item, signal, options)) {
@@ -547,7 +562,13 @@ export class StreamResolution {
       const remaining = candidates.filter(
         (current) => current.id !== candidate.id,
       );
-      await this.tryCandidatesInOrder(item, remaining, signal, options);
+      await this.tryCandidatesInOrder(
+        item,
+        remaining,
+        signal,
+        options,
+        explicitCandidateId,
+      );
       return;
     }
 
@@ -562,7 +583,13 @@ export class StreamResolution {
       const remaining = candidates.filter(
         (current) => current.id !== candidate.id,
       );
-      await this.tryCandidatesInOrder(item, remaining, signal, options);
+      await this.tryCandidatesInOrder(
+        item,
+        remaining,
+        signal,
+        options,
+        explicitCandidateId,
+      );
     }
   }
 

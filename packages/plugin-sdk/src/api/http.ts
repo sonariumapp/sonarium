@@ -14,6 +14,9 @@ const headersToRecord = (headers: HeadersInit): Record<string, string> => {
   return headers;
 };
 
+const isNullBodyStatus = (status: number): boolean =>
+  status === 204 || status === 205 || status === 304;
+
 /**
  * Wrap a host response so both standard `.text()`/`.json()` consumers and
  * older community plugins reading the legacy string `response.body` work.
@@ -22,7 +25,8 @@ const createCompatibleResponse = (
   body: string,
   init: ResponseInit,
 ): Response => {
-  const response = new Response(body, init);
+  const status = init.status ?? 200;
+  const response = new Response(isNullBodyStatus(status) ? null : body, init);
   return new Proxy(response, {
     get(target, property) {
       if (property === 'body') {

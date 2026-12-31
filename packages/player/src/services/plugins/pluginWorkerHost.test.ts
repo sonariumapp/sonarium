@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Track } from '@nuclearplayer/model';
 
 import { eventBus } from '../eventBus';
+import { httpHost } from '../httpHost';
 import { providersHost } from '../providersHost';
 import { createPluginAPI } from './createPluginAPI';
 import { PluginWorkerHost } from './pluginWorkerHost';
@@ -120,6 +121,53 @@ describe('PluginWorkerHost', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
     expect(seen).toBe('Demiurge');
+  });
+
+  it('delivers null-body HTTP statuses through the worker Http.fetch bridge', async () => {
+    const fetchSpy = vi.spyOn(httpHost, 'fetch').mockResolvedValue({
+      status: 204,
+      headers: { 'x-test': '1' },
+      body: '',
+    });
+    try {
+      const api = createPluginAPI('http-null-body', 'Http Null Body', []);
+      const host = new PluginWorkerHost({
+        pluginId: 'http-null-body',
+        api,
+        code: `
+          module.exports = {
+            onLoad(api) {
+              api.Providers.register({
+                id: 'http-null-body-probe',
+                kind: 'lyrics',
+                name: 'Http Null Body Probe',
+                fetchStatus: async () => {
+                  const response = await api.Http.fetch('https://example.com/delete');
+                  return { status: response.status, text: await response.text() };
+                },
+              });
+            },
+          };
+        `,
+      });
+      activeHosts.push(host);
+      await host.start();
+      await host.invokeHook('onLoad');
+
+      const provider = providersHost.get(
+        'http-null-body-probe',
+        'lyrics',
+      ) as unknown as AsyncProbe;
+
+      await expect(provider.fetchStatus!()).resolves.toEqual({
+        status: 204,
+        text: '',
+      });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+      providersHost.unregister('http-null-body-probe');
+    }
   });
 
   it('rejects when a plugin exports a non-object module', async () => {
