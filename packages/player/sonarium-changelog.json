@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-31",
+    "description": "Community fixes from codebam (https://github.com/codebam): performance mode/device tier fixes, test flake fixes, Jam auth and local-file/redaction/bridge hardening, Android native playback/Auto/USB/keypad fixes, release/helper script fixes, reduced-work refactor and documentation accuracy updates.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Quality of life",
+        "color": "green"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-31",
     "description": "Media privacy shield (on by default): blocks app audio capture, rejects untrusted media session/library controllers, hides track details and lyrics from media session/notification/lock screen/widget/Bluetooth/Android Auto metadata and Auto library browsing, and blocks Discord presence while on with a Privacy toggle to show track details.",
     "type": "feature",
     "tags": [

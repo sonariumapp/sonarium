@@ -57,6 +57,11 @@ The current published release is 1.0.9 (released and re-released on
   push and `auto-play` handling
 - full process-death session restore with legacy migration and paused-session
   restore
+- community fixes from codebam (https://github.com/codebam) are included:
+  performance mode/device tier fixes, queue/plugin test flake fixes, Jam auth
+  and `/local`/redaction/bridge hardening, Android USB audio/native playback/
+  Auto/keypad fixes, release/helper script fixes, reduced-work refactor and
+  documentation accuracy updates
 - media privacy shield (on by default): blocks playback capture by other apps,
   rejects untrusted media session/library controllers, hides track details and
   lyrics from the media session/notification/lock screen/widget/Bluetooth/
