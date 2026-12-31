@@ -39,7 +39,10 @@ describe('Plugin events integration', () => {
     api.Events.on('trackFinished', listener);
 
     useQueueStore.getState().addToQueue([testTrack]);
-    useSoundStore.getState().setSrc({ url: '/track.mp3', protocol: 'http' });
+    const current = useQueueStore.getState().getCurrentItem();
+    useSoundStore
+      .getState()
+      .setSrc({ url: '/track.mp3', protocol: 'http' }, current?.id);
     useSoundStore.getState().play();
 
     render(<App />);

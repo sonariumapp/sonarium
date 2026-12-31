@@ -198,6 +198,16 @@ const flushPendingSave = (): Promise<void> => {
 
 export const queueSaved = (): Promise<void> => flushPendingSave();
 
+export const resetQueuePersistenceForTests = (): void => {
+  lastSaved = null;
+  pendingGet = null;
+  latestSave = Promise.resolve();
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+};
+
 let lifecycleStarted = false;
 
 const onVisibilityChange = (): void => {
