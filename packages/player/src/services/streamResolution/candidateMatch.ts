@@ -63,9 +63,20 @@ export const candidateMatchesTrack = (
   track: Track,
   candidate: StreamCandidate,
 ): boolean => {
-  // Scope this to Monochrome: its picker can return a same-length sibling
-  // track. The generic providers already match on title/duration and their
-  // harness candidates do not always carry the album title.
+  // Reject clearly wrong-length candidates from every provider. SoundCloud
+  // metadata reports the upload duration even when a search result is a
+  // different version, so duration is the only signal before resolution.
+  const durationOk =
+    !track.durationMs ||
+    !candidate.durationMs ||
+    Math.abs(track.durationMs - candidate.durationMs) <= 30_000;
+  if (!durationOk) {
+    return false;
+  }
+
+  // Scope title matching to Monochrome: its picker can return a same-length
+  // sibling track. The generic providers already match on title/duration and
+  // their harness candidates do not always carry the album title.
   if (candidate.source?.provider !== 'sonarium-monochrome') {
     return true;
   }
@@ -78,15 +89,7 @@ export const candidateMatchesTrack = (
   }
   const got = new Set(tokensOf(candidate.title));
   const significant = wanted.filter((token) => token.length >= 4);
-  const titleOk =
-    significant.length > 0
-      ? significant.some((token) => got.has(token))
-      : wanted.every((token) => got.has(token));
-
-  const durationOk =
-    !track.durationMs ||
-    !candidate.durationMs ||
-    Math.abs(track.durationMs - candidate.durationMs) <= 30_000;
-
-  return titleOk && durationOk;
+  return significant.length > 0
+    ? significant.some((token) => got.has(token))
+    : wanted.every((token) => got.has(token));
 };

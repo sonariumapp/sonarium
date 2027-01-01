@@ -129,6 +129,50 @@ describe('useStreamRecovery', () => {
     }
   });
 
+  it('keeps an explicitly selected candidate on its own provider during recovery', async () => {
+    const seed = createQueueItem('Explicit Pick');
+    useQueueStore.getState().addToQueue([seed.track]);
+    const item = useQueueStore.getState().getCurrentItem()!;
+    useQueueStore.getState().updateItemState(item.id, {
+      status: 'success',
+      track: {
+        ...item.track,
+        streamCandidates: [
+          {
+            id: 'opus-1',
+            title: 'Explicit Pick',
+            durationMs: 252_000,
+            failed: false,
+            source: { provider: 'nucleartube-streaming', id: 'opus-1' },
+            stream: {
+              url: 'https://apiv2.monochrome.st/stream/old.opus',
+              protocol: 'https',
+              source: { provider: 'nucleartube-streaming', id: 'opus-1' },
+            },
+          },
+        ],
+      },
+    });
+    useQueueStore.getState().selectCandidate(item.id, 'opus-1');
+    const current = useQueueStore.getState().getItemById(item.id)!;
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolveWithFreshStreams')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamRecovery(2));
+    try {
+      eventBus.emit('streamSourceInvalid', current.track);
+      await vi.waitFor(() => expect(resolveSpy).toHaveBeenCalledTimes(1));
+      expect(resolveSpy.mock.calls[0][1]).toMatchObject({
+        providerId: 'nucleartube-streaming',
+        explicitCandidateId: 'opus-1',
+        lockProvider: true,
+      });
+    } finally {
+      unmount();
+    }
+  });
+
   it('does not retry network recovery in strict offline mode', async () => {
     await setSetting(STRICT_OFFLINE_SETTING_ID, true);
     const seed = createQueueItem('Offline Track');

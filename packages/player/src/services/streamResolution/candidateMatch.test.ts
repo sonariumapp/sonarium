@@ -54,4 +54,27 @@ describe('candidateMatchesTrack', () => {
       ),
     ).toBe(true);
   });
+
+  it('rejects a clearly wrong duration from a non-monochrome provider', () => {
+    const genericTrack: Track = {
+      title: 'Let Me Put My Love Into You',
+      durationMs: 252_000,
+      artists: [{ name: 'AC/DC', roles: [] }],
+      source: { provider: 'test', id: 'acdc-1' },
+    };
+    const genericCandidate = (durationMs: number): StreamCandidate => ({
+      id: String(durationMs),
+      title: 'AC/DC - Let Me Put My Love Into You',
+      durationMs,
+      failed: false,
+      source: { provider: 'soundcloud-stream', id: 'sc-1' },
+    });
+
+    expect(candidateMatchesTrack(genericTrack, genericCandidate(255_000))).toBe(
+      true,
+    );
+    expect(candidateMatchesTrack(genericTrack, genericCandidate(310_000))).toBe(
+      false,
+    );
+  });
 });

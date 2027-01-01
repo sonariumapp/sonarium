@@ -5,8 +5,10 @@ import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { isAndroidRuntime } from '../../utils/runtime';
 import { eventBus } from '../eventBus';
+import { Logger } from '../logger';
 import { playbackSettings } from '../playbackSettings';
 import { prefetchUpcomingStreams } from '../streamResolution/streamPrefetcher';
+import { isClearlyShortDuration } from '../streamResolution/streamProbe';
 
 export type StartTrackOptions = {
   autoPlay: boolean;
@@ -328,6 +330,44 @@ export class PlaybackManager {
 
   sourceReady = (): void => {
     this.updateMountedItem({ status: 'success' });
+    this.observePlaybackDuration(useSoundStore.getState().duration);
+  };
+
+  observePlaybackDuration = (durationSeconds: number): void => {
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+      return;
+    }
+    const mountedId = this.mountedItemId;
+    if (!mountedId) {
+      return;
+    }
+    const item = useQueueStore.getState().getItemById(mountedId);
+    if (!item) {
+      return;
+    }
+    const current = useQueueStore.getState().getCurrentItem();
+    if (!current || current.id !== item.id) {
+      return;
+    }
+    const head = item.track.streamCandidates?.[0];
+    const expectedMs =
+      item.track.durationMs ?? head?.durationMs ?? head?.stream?.durationMs;
+    if (
+      !expectedMs ||
+      !isClearlyShortDuration(expectedMs, durationSeconds * 1000)
+    ) {
+      return;
+    }
+    const sound = useSoundStore.getState();
+    const wasPlaying = sound.status === 'playing' || this.playRequested;
+    this.mountedItemId = null;
+    this.playRequested = wasPlaying;
+    Logger.playback.warn(
+      `Stream for '${item.track.title}' ended at ${Math.round(durationSeconds)}s of ${Math.round(expectedMs / 1000)}s; treating source as truncated`,
+    );
+    eventBus.emit('streamSourceInvalid', item.track);
+    sound.stop();
+    sound.setSrc(null);
   };
 
   sourceFailed = (message: string): void => {

@@ -13,12 +13,26 @@ import {
   isStreamExpired,
   resolveAllProviderCandidates,
 } from './streamingHost';
+import { resetStreamServerInfoForTests } from './streamServer';
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async (command: string) => {
+    if (command === 'stream_server_port') {
+      return 9100;
+    }
+    if (command === 'stream_server_token') {
+      return 'secret-token';
+    }
+    return null;
+  }),
+}));
 
 describe('streamingHost', () => {
   let streamingHost: ReturnType<typeof createStreamingHost>;
 
   beforeEach(() => {
     clearStreamingHostCaches();
+    resetStreamServerInfoForTests();
     streamingHost = createStreamingHost();
     useSettingsStore.getState().setValue('playback.streamExpiryMs', 3600000);
     useSettingsStore.getState().setValue('playback.streamResolutionRetries', 3);
@@ -28,6 +42,8 @@ describe('streamingHost', () => {
   afterEach(async () => {
     providersHost.clear();
     await setSetting(STRICT_OFFLINE_SETTING_ID, false);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -633,6 +649,95 @@ describe('streamingHost', () => {
         lastResolvedAtIso: '2025-01-01T00:00:00.000Z',
         failed: false,
       });
+    });
+
+    it('rejects a truncated HLS preview stream before playback', async () => {
+      const getStreamUrl = vi.fn().mockResolvedValue({
+        url: 'https://cf-hls-media.sndcdn.com/playlist/snippet.m3u8',
+        protocol: 'hls',
+        mimeType: 'audio/mpeg',
+        bitrateKbps: 64,
+        durationMs: 252_000,
+        source: { provider: 'soundcloud-stream', id: 'sc-1' },
+      });
+      providersHost.register({
+        id: 'soundcloud-stream',
+        kind: 'streaming',
+        name: 'SoundCloud',
+        searchForTrack: vi.fn(),
+        getStreamUrl,
+      });
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        text: async () =>
+          [
+            '#EXTM3U',
+            '#EXTINF:6.0,',
+            'segment-1.ts',
+            '#EXTINF:6.0,',
+            'segment-2.ts',
+            '#EXTINF:6.0,',
+            'segment-3.ts',
+            '#EXTINF:6.0,',
+            'segment-4.ts',
+            '#EXTINF:5.0,',
+            'segment-5.ts',
+          ].join('\n'),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await streamingHost.resolveStreamForCandidate({
+        id: 'sc-1',
+        title: 'Let Me Put My Love Into You',
+        durationMs: 255_000,
+        failed: false,
+        source: { provider: 'soundcloud-stream', id: 'sc-1' },
+      });
+
+      expect(result?.failed).toBe(true);
+      expect(result?.stream).toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain('/stream/');
+    });
+
+    it('accepts an HLS stream whose manifest matches the track duration', async () => {
+      const fullPlaylist = Array.from(
+        { length: 42 },
+        (_, index) => `#EXTINF:6.0,\nsegment-${index}.ts`,
+      ).join('\n');
+      const getStreamUrl = vi.fn().mockResolvedValue({
+        url: 'https://cf-hls-media.sndcdn.com/playlist/full.m3u8',
+        protocol: 'hls',
+        mimeType: 'audio/mpeg',
+        bitrateKbps: 64,
+        durationMs: 252_000,
+        source: { provider: 'soundcloud-stream', id: 'sc-2' },
+      });
+      providersHost.register({
+        id: 'soundcloud-stream',
+        kind: 'streaming',
+        name: 'SoundCloud',
+        searchForTrack: vi.fn(),
+        getStreamUrl,
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          text: async () => `#EXTM3U\n${fullPlaylist}`,
+        }),
+      );
+
+      const result = await streamingHost.resolveStreamForCandidate({
+        id: 'sc-2',
+        title: 'Let Me Put My Love Into You',
+        durationMs: 255_000,
+        failed: false,
+        source: { provider: 'soundcloud-stream', id: 'sc-2' },
+      });
+
+      expect(result?.failed).toBe(false);
+      expect(result?.stream?.protocol).toBe('hls');
     });
 
     it('deduplicates concurrent resolutions for the same candidate', async () => {

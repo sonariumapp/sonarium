@@ -57,6 +57,10 @@ export type ResolveOptions = {
   // excluded (previously failing) provider with fresh candidates instead of
   // giving up even though that provider may resolve a new URL.
   retryExcludedProviders?: boolean;
+  // Explicit user pick: retry this exact candidate/provider without silently
+  // switching the track to another provider.
+  explicitCandidateId?: string;
+  lockProvider?: boolean;
 };
 
 export class StreamResolution {
@@ -335,9 +339,13 @@ export class StreamResolution {
     }
 
     const explicitCandidateId =
-      !options.allProviders && !options.providerId && isOfflineBypassed(item.id)
+      options.explicitCandidateId ??
+      (!options.allProviders &&
+      !options.providerId &&
+      isOfflineBypassed(item.id)
         ? current.track.streamCandidates?.[0]?.id
-        : undefined;
+        : undefined);
+    const lockProvider = Boolean(options.lockProvider || explicitCandidateId);
     let candidates: StreamCandidate[] | undefined;
     if (options.allProviders) {
       candidates = await resolveAllProviderCandidates(
@@ -345,7 +353,7 @@ export class StreamResolution {
         5_000,
         options.excludeProviders,
       );
-    } else if (explicitCandidateId) {
+    } else if (explicitCandidateId && !options.providerId) {
       // An explicitly picked candidate keeps its own provider even when it
       // differs from the active streaming source.
       candidates = current.track.streamCandidates;
@@ -380,20 +388,22 @@ export class StreamResolution {
         this.failItem(item.id, 'streaming:errors.noCandidatesFound');
         return;
       }
-      // A creator can be unavailable on the active provider (region block,
-      // licensing gap, removed upload). Try every other installed streaming
-      // source before surfacing an error.
-      if (await this.tryOtherProviders(item, signal, options)) {
-        return;
-      }
-      if (signal.aborted || !this.hasQueuedItem(item.id)) {
-        return;
-      }
-      if (await this.tryExcludedProviderFallback(item, signal, options)) {
-        return;
-      }
-      if (signal.aborted || !this.hasQueuedItem(item.id)) {
-        return;
+      if (!lockProvider) {
+        // A creator can be unavailable on the active provider (region block,
+        // licensing gap, removed upload). Try every other installed streaming
+        // source before surfacing an error.
+        if (await this.tryOtherProviders(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
+        if (await this.tryExcludedProviderFallback(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
       }
       this.failItem(item.id, 'streaming:errors.noCandidatesFound');
       return;
@@ -517,24 +527,29 @@ export class StreamResolution {
       return;
     }
 
-    const candidate = candidates.find(
-      (current) =>
-        !current.failed &&
-        (current.id === explicitCandidateId ||
-          candidateMatchesTrack(item.track, current)),
-    );
+    const lockProvider = Boolean(options.lockProvider || explicitCandidateId);
+    const candidate = explicitCandidateId
+      ? candidates.find(
+          (current) => !current.failed && current.id === explicitCandidateId,
+        )
+      : candidates.find(
+          (current) =>
+            !current.failed && candidateMatchesTrack(item.track, current),
+        );
     if (!candidate) {
-      if (await this.tryOtherProviders(item, signal, options)) {
-        return;
-      }
-      if (signal.aborted || !this.hasQueuedItem(item.id)) {
-        return;
-      }
-      if (await this.tryExcludedProviderFallback(item, signal, options)) {
-        return;
-      }
-      if (signal.aborted || !this.hasQueuedItem(item.id)) {
-        return;
+      if (!lockProvider) {
+        if (await this.tryOtherProviders(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
+        if (await this.tryExcludedProviderFallback(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
       }
       this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
       return;
@@ -559,19 +574,26 @@ export class StreamResolution {
         );
         return;
       }
-      if (await this.tryOtherProviders(item, signal, options)) {
-        return;
+      if (!lockProvider) {
+        if (await this.tryOtherProviders(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
+        if (await this.tryExcludedProviderFallback(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
       }
-      if (signal.aborted || !this.hasQueuedItem(item.id)) {
-        return;
-      }
-      if (await this.tryExcludedProviderFallback(item, signal, options)) {
-        return;
-      }
-      if (signal.aborted || !this.hasQueuedItem(item.id)) {
-        return;
-      }
-      this.failItem(item.id, 'streaming:errors.noProviderAvailable');
+      this.failItem(
+        item.id,
+        lockProvider
+          ? 'streaming:errors.allCandidatesFailed'
+          : 'streaming:errors.noProviderAvailable',
+      );
       return;
     }
 

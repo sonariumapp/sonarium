@@ -62,6 +62,7 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
   const handleTimeUpdate = useCallback(
     ({ position, duration }: { position: number; duration: number }) => {
       useSoundStore.getState().updatePlayback(position, duration);
+      playbackManager.observePlaybackDuration(duration);
     },
     [],
   );

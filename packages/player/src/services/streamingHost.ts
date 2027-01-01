@@ -16,6 +16,7 @@ import {
 } from './privacyGuard';
 import { providersHost } from './providersHost';
 import { isUnwantedVersionCandidate } from './streamResolution/candidateMatch';
+import { isTruncatedStream } from './streamResolution/streamProbe';
 
 const CANDIDATES_CACHE_TTL_MS = 5 * 60 * 1000;
 const CANDIDATES_CACHE_MAX_ENTRIES = 64;
@@ -425,6 +426,17 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
           }
           return resolved;
         }, retries);
+
+        if (await isTruncatedStream(candidate, stream)) {
+          Logger.streaming.warn(
+            `Rejected truncated stream for candidate '${candidate.id}'`,
+          );
+          return {
+            ...candidate,
+            failed: true,
+            stream: undefined,
+          };
+        }
 
         return {
           ...candidate,

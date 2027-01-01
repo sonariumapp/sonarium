@@ -5,7 +5,11 @@ import { Logger } from '../services/logger';
 import { playbackManager } from '../services/playback';
 import { isStrictOfflineEnabled } from '../services/privacyGuard';
 import { getActiveStreamingProvider } from '../services/streamingHost';
-import { streamResolution } from '../services/streamResolution';
+import {
+  streamResolution,
+  type ResolveOptions,
+} from '../services/streamResolution';
+import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 
@@ -15,6 +19,9 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
   const lastAttemptAtRef = useRef(0);
   const inFlightRef = useRef(false);
   const pendingInvalidationRef = useRef(false);
+  const explicitSelectionRef = useRef(
+    new Map<string, { providerId: string; candidateId: string }>(),
+  );
 
   useEffect(() => {
     let disposed = false;
@@ -75,9 +82,25 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
         // A dead stream usually means one provider is broken (a 401/403 from
         // its endpoint), not that the track is gone. Try every other streaming
         // provider and keep the one that actually plays.
+        const selectedCandidate = item.track.streamCandidates?.[0];
+        if (isOfflineBypassed(item.id)) {
+          if (selectedCandidate?.source?.provider) {
+            explicitSelectionRef.current.set(item.id, {
+              providerId: selectedCandidate.source.provider,
+              candidateId: selectedCandidate.id,
+            });
+          }
+        } else {
+          explicitSelectionRef.current.delete(item.id);
+        }
+        const lockedSelection = isOfflineBypassed(item.id)
+          ? explicitSelectionRef.current.get(item.id)
+          : undefined;
         const failedProvider =
+          selectedCandidate?.source?.provider ??
           item.track.streamCandidates?.find((candidate) => candidate.stream)
-            ?.source?.provider ?? item.track.source?.provider;
+            ?.source?.provider ??
+          item.track.source?.provider;
         const activeProvider = getActiveStreamingProvider();
         // Refresh the provider the user selected first instead of silently
         // switching the track to YouTube when its URL goes stale.
@@ -88,19 +111,22 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
         // candidate came from a non-active provider.
         inFlightRef.current = true;
         try {
-          await streamResolution.resolveWithFreshStreams(item, {
+          const options: ResolveOptions = {
             autoPlay:
               useSoundStore.getState().status === 'playing' ||
               playbackManager.hasPendingPlayRequest(),
             startPositionSeconds: useSoundStore.getState().seek,
-            ...(activeProviderFailed
-              ? {}
-              : {
-                  allProviders: true,
-                  excludeProviders: failedProvider ? [failedProvider] : [],
-                  retryExcludedProviders: true,
-                }),
-          });
+          };
+          if (lockedSelection) {
+            options.providerId = lockedSelection.providerId;
+            options.explicitCandidateId = lockedSelection.candidateId;
+            options.lockProvider = true;
+          } else if (!activeProviderFailed) {
+            options.allProviders = true;
+            options.excludeProviders = failedProvider ? [failedProvider] : [];
+            options.retryExcludedProviders = true;
+          }
+          await streamResolution.resolveWithFreshStreams(item, options);
         } catch (error) {
           Logger.streaming.error(
             `Stream recovery failed: ${error instanceof Error ? error.message : String(error)}`,

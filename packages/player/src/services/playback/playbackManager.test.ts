@@ -255,6 +255,27 @@ describe('PlaybackManager.finishTrack safeguards', () => {
     }
   });
 
+  it('treats a stream far shorter than the track as truncated', () => {
+    const manager = new PlaybackManager();
+    const item = createQueueItem('Short Preview Track');
+    useQueueStore
+      .getState()
+      .addToQueue([{ ...item.track, durationMs: 252_000 }]);
+    const current = useQueueStore.getState().items[0];
+    manager.startTrack(current, DUMMY_SOURCE, { autoPlay: true });
+
+    const invalidSpy = vi.fn();
+    const unsubInvalid = eventBus.on('streamSourceInvalid', invalidSpy);
+    try {
+      manager.observePlaybackDuration(29);
+      expect(invalidSpy).toHaveBeenCalledTimes(1);
+      expect(useSoundStore.getState().status).toBe('stopped');
+      expect(useSoundStore.getState().src).toBeNull();
+    } finally {
+      unsubInvalid();
+    }
+  });
+
   it('does not enter playing state when soundStore.src is null (even from paused)', () => {
     const manager = new PlaybackManager();
     const a = createQueueItem('No Source Track');
