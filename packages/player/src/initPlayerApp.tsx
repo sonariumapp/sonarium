@@ -120,13 +120,12 @@ const initializeStores = async (): Promise<void> => {
     initializeFavoritesStore(),
     initializePlaylistStore(),
   ]);
-  await registerBuiltInYoutubeProvider();
+  // Register the preferred lossless built-in first so an empty selection
+  // does not auto-lock onto YouTube before the plugin pass settles providers.
   if (isAndroidRuntime()) {
     registerBuiltInMonochromeProvider();
   }
-  // Settle the preferred provider before the plugin pass registers SoundCloud.
-  // A persisted explicit choice is kept.
-  providersHost.resolveActiveOnBootstrap();
+  await registerBuiltInYoutubeProvider();
 };
 
 const initRemoteControl = () => {

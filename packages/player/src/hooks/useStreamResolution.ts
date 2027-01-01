@@ -5,7 +5,9 @@ import type { QueueItem } from '@nuclearplayer/model';
 import { eventBus } from '../services/eventBus';
 import { playbackManager } from '../services/playback';
 import { streamResolution } from '../services/streamResolution';
+import { candidateMatchesProvider } from '../services/streamResolution/candidateSource';
 import { isOfflineBypassed } from '../services/streamResolution/offlineBypass';
+import { useProvidersStore } from '../stores/providersStore';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 import { isAndroidRuntime } from '../utils/runtime';
@@ -105,10 +107,17 @@ export const useStreamResolution = (): void => {
         return;
       }
 
-      // Only auto-play when the current item replaced another current item.
-      // Adding a track to an empty queue (notably "play next" with nothing
-      // playing) must queue it, not start playback.
-      const autoPlay = !isFirstResolutionRef.current && prevItemId !== null;
+      // Only auto-play when the current item replaced another current item,
+      // or when a candidate/source changed while playback was active. Adding
+      // a track to an empty queue (notably "play next" with nothing playing)
+      // must queue it, not start playback.
+      const autoPlay =
+        !isFirstResolutionRef.current &&
+        (prevItemId !== null
+          ? prevItemId !== currentItem.id ||
+            useSoundStore.getState().status === 'playing' ||
+            playbackManager.hasPendingPlayRequest()
+          : false);
       isFirstResolutionRef.current = false;
       // Rapid next/previous taps update the queue immediately, but resolving
       // every intermediate item starts a provider request storm and causes
@@ -157,12 +166,50 @@ export const useStreamResolution = (): void => {
       onCurrentItemChanged(state.getCurrentItem());
     });
 
+    let previousStreamingId = useProvidersStore.getState().active.streaming;
+    const unsubscribeProviders = useProvidersStore.subscribe((state) => {
+      const nextStreamingId = state.active.streaming;
+      if (nextStreamingId === previousStreamingId) {
+        return;
+      }
+      previousStreamingId = nextStreamingId;
+      if (!nextStreamingId) {
+        return;
+      }
+      const queue = useQueueStore.getState();
+      for (const item of queue.items) {
+        if (isOfflineBypassed(item.id)) {
+          continue;
+        }
+        const candidates = item.track.streamCandidates;
+        if (!candidates?.length) {
+          continue;
+        }
+        const matching = candidates.filter((candidate) =>
+          candidateMatchesProvider(candidate, nextStreamingId),
+        );
+        if (matching.length === candidates.length) {
+          continue;
+        }
+        queue.updateItemState(item.id, {
+          ...(item.status === 'error'
+            ? { status: 'idle', error: undefined }
+            : {}),
+          track: {
+            ...item.track,
+            streamCandidates: matching.length > 0 ? matching : undefined,
+          },
+        });
+      }
+    });
+
     onCurrentItemChanged(useQueueStore.getState().getCurrentItem());
 
     return () => {
       clearPendingResolve();
       unsubscribeTrackFinished();
       unsubscribe();
+      unsubscribeProviders();
     };
   }, []);
 };

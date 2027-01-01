@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { eventBus } from '../services/eventBus';
 import { STRICT_OFFLINE_SETTING_ID } from '../services/privacyGuard';
+import { providersHost } from '../services/providersHost';
 import { streamResolution } from '../services/streamResolution';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { setSetting, useSettingsStore } from '../stores/settingsStore';
@@ -16,6 +17,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 describe('useStreamRecovery', () => {
   beforeEach(() => {
     resetInMemoryTauriStore();
+    providersHost.clear();
     useSettingsStore.setState({ definitions: {}, values: {}, loaded: true });
     useQueueStore.setState({
       items: [],
@@ -38,6 +40,7 @@ describe('useStreamRecovery', () => {
   });
 
   afterEach(async () => {
+    providersHost.clear();
     await setSetting(STRICT_OFFLINE_SETTING_ID, false);
     vi.restoreAllMocks();
   });
@@ -73,6 +76,54 @@ describe('useStreamRecovery', () => {
       // A user play tap emits another invalid event while the item is errored.
       eventBus.emit('streamSourceInvalid', current.track);
       await vi.waitFor(() => expect(resolveSpy).toHaveBeenCalledTimes(3));
+    } finally {
+      unmount();
+    }
+  });
+
+  it('refreshes the active provider instead of switching to another one', async () => {
+    providersHost.register({
+      id: 'sonarium-monochrome',
+      kind: 'streaming',
+      name: 'Monochrome',
+      searchForTrack: vi.fn(),
+      getStreamUrl: vi.fn(),
+    });
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+    const seed = createQueueItem('Stale Monochrome Track');
+    useQueueStore.getState().addToQueue([seed.track]);
+    const item = useQueueStore.getState().getCurrentItem()!;
+    useQueueStore.getState().updateItemState(item.id, {
+      status: 'success',
+      track: {
+        ...item.track,
+        streamCandidates: [
+          {
+            id: 'mono-1',
+            title: item.track.title,
+            failed: false,
+            source: { provider: 'sonarium-monochrome', id: 'mono-1' },
+            stream: {
+              url: 'https://apiv2.monochrome.st/stream/old.flac',
+              protocol: 'https',
+              source: { provider: 'sonarium-monochrome', id: 'mono-1' },
+            },
+          },
+        ],
+      },
+    });
+    const current = useQueueStore.getState().getCurrentItem()!;
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolveWithFreshStreams')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamRecovery(2));
+    try {
+      eventBus.emit('streamSourceInvalid', current.track);
+      await vi.waitFor(() => expect(resolveSpy).toHaveBeenCalledTimes(1));
+      const options = resolveSpy.mock.calls[0][1];
+      expect(options.allProviders).toBeUndefined();
+      expect(options.excludeProviders).toBeUndefined();
     } finally {
       unmount();
     }

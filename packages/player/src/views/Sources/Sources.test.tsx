@@ -101,36 +101,65 @@ describe('Sources view', () => {
     );
   });
 
-  it('locks the streaming select when metadata provider declares streamingProviderId', async () => {
+  it('allows switching away from the metadata paired streaming provider', async () => {
     providersHost.register(PAIRED_STREAMING_PROVIDER);
     providersHost.register(UNPAIRED_STREAMING_PROVIDER);
     providersHost.register(PAIRED_METADATA_PROVIDER);
+    providersHost.setActive('streaming', 'beta-stream');
+    providersHost.setActive('metadata', 'beta-meta');
 
     await SourcesWrapper.mount();
-    await SourcesWrapper.section('metadata').providerSelect.select(
-      'Beta Search',
-    );
 
     expect(SourcesWrapper.section('streaming').providerSelect.selected()).toBe(
       'Beta Stream',
     );
     expect(
       SourcesWrapper.section('streaming').providerSelect.isDisabled(),
-    ).toBe(true);
+    ).toBe(false);
+
+    await SourcesWrapper.section('streaming').providerSelect.select(
+      'Alpha Stream',
+    );
+
+    expect(SourcesWrapper.section('streaming').providerSelect.selected()).toBe(
+      'Alpha Stream',
+    );
+    expect(useProvidersStore.getState().active.streaming).toBe('alpha-stream');
+    expect(useProvidersStore.getState().active.metadata).toBe('beta-meta');
   });
 
-  it('explains why the streaming select is locked', async () => {
-    providersHost.register(PAIRED_STREAMING_PROVIDER);
-    providersHost.register(PAIRED_METADATA_PROVIDER);
+  it('switches from SoundCloud to built-in Monochrome while SoundCloud metadata is active', async () => {
+    providersHost.register(
+      new StreamingProviderBuilder()
+        .withId('sonarium-monochrome')
+        .withName('Monochrome')
+        .build(),
+    );
+    providersHost.register(
+      new StreamingProviderBuilder()
+        .withId('soundcloud-stream')
+        .withName('SoundCloud')
+        .build(),
+    );
+    providersHost.register(
+      new MetadataProviderBuilder()
+        .withId('soundcloud')
+        .withName('SoundCloud')
+        .withStreamingProviderId('soundcloud-stream')
+        .build(),
+    );
+    providersHost.setActive('streaming', 'soundcloud-stream');
+    providersHost.setActive('metadata', 'soundcloud');
 
     await SourcesWrapper.mount();
-    await SourcesWrapper.section('metadata').providerSelect.select(
-      'Beta Search',
+    await SourcesWrapper.section('streaming').providerSelect.select(
+      'Monochrome',
     );
 
-    expect(SourcesWrapper.section('streaming').lockedReason).toHaveTextContent(
-      'Beta Search metadata source requires Beta Stream streaming source.',
+    expect(useProvidersStore.getState().active.streaming).toBe(
+      'sonarium-monochrome',
     );
+    expect(useProvidersStore.getState().active.metadata).toBe('soundcloud');
   });
 
   it('unlocks the streaming select when switching to a metadata provider without streamingProviderId', async () => {

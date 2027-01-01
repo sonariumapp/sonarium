@@ -120,7 +120,8 @@ const createProvidersHost = (): ProvidersHost => {
 
       const store = useProvidersStore.getState();
       if (store.getActive(current.kind) === providerId) {
-        const fallback = firstOfKind(current.kind);
+        const fallback =
+          findPreferred(current.kind) ?? firstOfKind(current.kind);
         if (fallback) {
           store.setActive(current.kind, fallback.id);
         } else {
@@ -210,22 +211,23 @@ const createProvidersHost = (): ProvidersHost => {
       const pairedStreamingProviderId = pairedStreamingProviderIdFor(
         store.getActive('metadata'),
       );
+      const activeStreamingId = store.getActive('streaming');
       const preferredStreaming = findPreferred('streaming');
       const keepPreferredStreaming =
-        preferredStreaming !== undefined && autoSelected.has('streaming');
+        preferredStreaming !== undefined &&
+        activeStreamingId === preferredStreaming.id;
       // A metadata plugin can advertise a streamer (SoundCloud does). That
       // pairing must not displace the preferred lossless provider once the
       // bootstrap has selected it; the explicit Sources choice still wins.
       // Explicit/persisted non-auto selections are never overridden by pairing.
       const keepLossless =
-        store.getActive('streaming')?.toLowerCase().includes('monochrome') ===
-        true;
+        activeStreamingId?.toLowerCase().includes('monochrome') === true;
       const canAutoPairStreaming =
         resolvedByBootstrap.streaming === true ||
-        !isRegistered(store.getActive('streaming'));
+        !isRegistered(activeStreamingId);
       if (
         pairedStreamingProviderId &&
-        store.getActive('streaming') !== pairedStreamingProviderId &&
+        activeStreamingId !== pairedStreamingProviderId &&
         !keepPreferredStreaming &&
         !keepLossless &&
         canAutoPairStreaming

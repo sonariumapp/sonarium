@@ -420,7 +420,7 @@ describe('StreamResolution', () => {
     expect(useSoundStore.getState().src).toBeNull();
   });
 
-  it('falls back to another provider when Monochrome returns no candidates', async () => {
+  it('does not fall back to YouTube when active Monochrome returns no candidates', async () => {
     const item = putSingleItem(createQueueItem('No Match Song'));
     registerBuiltInMonochromeProvider();
     providersHost.setActive('streaming', 'sonarium-monochrome');
@@ -442,12 +442,84 @@ describe('StreamResolution', () => {
 
     await streamResolution.resolve(item, { autoPlay: true });
 
-    expect(youtubeSearch).toHaveBeenCalledTimes(1);
+    expect(youtubeSearch).not.toHaveBeenCalled();
     const current = useQueueStore.getState().getItemById(item.id);
-    expect(current?.status).toBe('success');
-    expect(current?.track.streamCandidates?.[0]?.source?.provider).toBe(
-      'youtube',
-    );
+    expect(current?.status).toBe('error');
+    expect(current?.error).toBe('streaming:errors.noCandidatesFound');
+  });
+
+  it('does not fall back to YouTube when Monochrome returns only wrong tracks', async () => {
+    const item = putSingleItem(createQueueItem('On the Hook'));
+    registerBuiltInMonochromeProvider();
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+    vi.spyOn(monochromeHost, 'search').mockResolvedValue([
+      {
+        id: '11111111111111111',
+        title: 'Redneck',
+        duration: null,
+        thumbnail: null,
+        channel: 'Lamb of God',
+      },
+    ]);
+    const youtubeSearch = vi.fn(async (_artist: string, title: string) => [
+      candidate('youtube-1', 'youtube', title),
+    ]);
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack: youtubeSearch,
+      getStreamUrl: vi.fn(),
+    });
+
+    await streamResolution.resolve(item, { autoPlay: true });
+
+    expect(youtubeSearch).not.toHaveBeenCalled();
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('error');
+    expect(current?.error).toBe('streaming:errors.allCandidatesFailed');
+  });
+
+  it('does not fall back to YouTube when a Monochrome stream lookup times out', async () => {
+    vi.useFakeTimers();
+    try {
+      const item = putSingleItem(createQueueItem('Timeout Song'));
+      registerBuiltInMonochromeProvider();
+      providersHost.setActive('streaming', 'sonarium-monochrome');
+      vi.spyOn(monochromeHost, 'search').mockResolvedValue([
+        {
+          id: '11111111111111111',
+          title: 'Timeout Song',
+          duration: null,
+          thumbnail: null,
+          channel: 'Test Artist',
+        },
+      ]);
+      vi.spyOn(monochromeHost, 'getStream').mockRejectedValue(
+        new Error('Monochrome stream timed out'),
+      );
+      const youtubeSearch = vi.fn(async (_artist: string, title: string) => [
+        candidate('youtube-1', 'youtube', title),
+      ]);
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: youtubeSearch,
+        getStreamUrl: vi.fn(),
+      });
+
+      const pending = streamResolution.resolve(item, { autoPlay: true });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await pending;
+
+      expect(youtubeSearch).not.toHaveBeenCalled();
+      const current = useQueueStore.getState().getItemById(item.id);
+      expect(current?.status).toBe('error');
+      expect(current?.error).toBe('streaming:errors.allCandidatesFailed');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps a Monochrome playback check failure on Monochrome instead of falling back to YouTube', async () => {
@@ -586,6 +658,160 @@ describe('StreamResolution', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('does not reuse cached candidates from another provider after switching to Monochrome', async () => {
+    const item = putSingleItem(createQueueItem('Switch Provider Song'));
+    useQueueStore.getState().updateItemState(item.id, {
+      track: {
+        ...item.track,
+        streamCandidates: [
+          {
+            ...candidate('old-yt', 'youtube', 'Switch Provider Song'),
+            lastResolvedAtIso: new Date().toISOString(),
+            stream: {
+              url: 'https://cdn.example/old-yt.mp3',
+              protocol: 'https',
+              source: { provider: 'youtube', id: 'old-yt' },
+            },
+          },
+        ],
+      },
+    });
+    registerBuiltInMonochromeProvider();
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+    const youtubeGetStream = vi.fn();
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack: vi.fn(),
+      getStreamUrl: youtubeGetStream,
+    });
+    const search = vi.spyOn(monochromeHost, 'search').mockResolvedValue([
+      {
+        id: '44444444444444444',
+        title: 'Switch Provider Song',
+        duration: null,
+        thumbnail: null,
+        channel: 'Test Artist',
+      },
+    ]);
+    vi.spyOn(monochromeHost, 'getStream').mockResolvedValue({
+      stream_url: 'https://apiv2.monochrome.st/stream/new.flac',
+      duration: null,
+      title: null,
+      container: 'flac',
+      codec: 'flac',
+      album: null,
+      artists: [],
+      album_artists: [],
+      upload_date: null,
+      source: 'qobuz',
+    });
+
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    await streamResolution.resolve(queued, { autoPlay: true });
+
+    expect(search).toHaveBeenCalled();
+    expect(youtubeGetStream).not.toHaveBeenCalled();
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('success');
+    expect(current?.track.streamCandidates?.[0]?.source?.provider).toBe(
+      'sonarium-monochrome',
+    );
+  });
+
+  it('does not reuse a cached candidate from another provider in bulk search', async () => {
+    const item = putSingleItem(createQueueItem('Bulk Search Song'));
+    useQueueStore.getState().updateItemState(item.id, {
+      track: {
+        ...item.track,
+        streamCandidates: [
+          {
+            ...candidate('old-sc', 'soundcloud-stream', 'Bulk Search Song'),
+            lastResolvedAtIso: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    registerBuiltInMonochromeProvider();
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+    const search = vi.spyOn(monochromeHost, 'search').mockResolvedValue([
+      {
+        id: '55555555555555555',
+        title: 'Bulk Search Song',
+        duration: null,
+        thumbnail: null,
+        channel: 'Test Artist',
+      },
+    ]);
+
+    const { candidatesForTrack } = await import('./candidateSource');
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    const candidates = await candidatesForTrack(queued.track);
+
+    expect(search).toHaveBeenCalled();
+    expect(candidates?.map((entry) => entry.source?.provider)).toEqual([
+      'sonarium-monochrome',
+    ]);
+  });
+
+  it('keeps a local cached candidate after switching provider', async () => {
+    const item = putSingleItem(createQueueItem('Local Cached Song'));
+    useQueueStore.getState().updateItemState(item.id, {
+      track: {
+        ...item.track,
+        streamCandidates: [
+          {
+            ...candidate('local-1', 'youtube', 'Local Cached Song'),
+            lastResolvedAtIso: new Date().toISOString(),
+            stream: {
+              url: 'file:///music/local.flac',
+              protocol: 'file',
+              source: { provider: 'youtube', id: 'local-1' },
+            },
+          },
+        ],
+      },
+    });
+    registerBuiltInMonochromeProvider();
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+    const search = vi.spyOn(monochromeHost, 'search');
+
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    await streamResolution.resolve(queued, { autoPlay: true });
+
+    expect(search).not.toHaveBeenCalled();
+    expect(useSoundStore.getState().src?.url).toBe('file:///music/local.flac');
+  });
+
+  it('preserves an explicitly selected candidate from another provider', async () => {
+    const item = putSingleItem(createQueueItem('Explicit Pick Song'));
+    const selected = {
+      ...candidate('picked-1', 'youtube', 'Explicit Pick Song'),
+      lastResolvedAtIso: new Date().toISOString(),
+      stream: {
+        url: 'https://cdn.example/picked.mp3',
+        protocol: 'https' as const,
+        source: { provider: 'youtube', id: 'picked-1' },
+      },
+    };
+    useQueueStore.getState().updateItemState(item.id, {
+      track: { ...item.track, streamCandidates: [selected] },
+    });
+    useQueueStore.getState().selectCandidate(item.id, selected.id);
+    registerBuiltInMonochromeProvider();
+    providersHost.setActive('streaming', 'sonarium-monochrome');
+    const search = vi.spyOn(monochromeHost, 'search');
+
+    const queued = useQueueStore.getState().getItemById(item.id)!;
+    await streamResolution.resolve(queued, { autoPlay: true });
+
+    expect(search).not.toHaveBeenCalled();
+    const current = useQueueStore.getState().getItemById(item.id);
+    expect(current?.status).toBe('success');
+    expect(current?.track.streamCandidates?.[0]?.id).toBe('picked-1');
   });
 
   it('plays an explicitly selected Monochrome candidate when its title differs', async () => {

@@ -39,9 +39,6 @@ export const SourcesWrapper = {
           .getAllByTestId('provider-list-item')
           .map((el) => el.textContent!.trim());
       },
-      get lockedReason() {
-        return within(getElement()).queryByTestId('locked-reason');
-      },
       get emptyState() {
         return within(getElement()).queryByTestId('no-providers-message');
       },

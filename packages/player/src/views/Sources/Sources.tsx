@@ -15,11 +15,9 @@ import { ScrollableArea, ViewShell } from '@nuclearplayer/ui';
 import { useProviders } from '../../hooks/useProviders';
 import { providersHost } from '../../services/providersHost';
 import { useProvidersStore } from '../../stores/providersStore';
-import { LockedReasonMessage } from './components/LockedReasonMessage';
 import { ProviderInfoSection } from './components/ProviderInfoSection';
 import { ProviderKindSection } from './components/ProviderKindSection';
 import { useProviderWarnings } from './hooks/useProviderWarnings';
-import { useStreamingPairing } from './hooks/useStreamingPairing';
 
 export const Sources: FC = () => {
   const { t } = useTranslation('sources');
@@ -32,13 +30,6 @@ export const Sources: FC = () => {
   const activeDiscoveryId = useProvidersStore(
     (state) => state.active.discovery,
   );
-
-  const activeMetadata = metadataProviders.find(
-    (provider) => provider.id === activeMetadataId,
-  );
-
-  const { lockedStreamingId, metadataName, streamingName } =
-    useStreamingPairing(activeMetadata, streamingProviders, activeStreamingId);
 
   const warnings = useProviderWarnings(metadataProviders, streamingProviders);
 
@@ -58,16 +49,7 @@ export const Sources: FC = () => {
           <ProviderKindSection
             kind="streaming"
             Icon={HeadphonesIcon}
-            value={lockedStreamingId ?? activeStreamingId}
-            disabled={!!lockedStreamingId}
-            lockedReason={
-              metadataName && streamingName ? (
-                <LockedReasonMessage
-                  metadataName={metadataName}
-                  streamingName={streamingName}
-                />
-              ) : undefined
-            }
+            value={activeStreamingId}
             onValueChange={(providerId) =>
               providersHost.setActive('streaming', providerId)
             }

@@ -5,6 +5,7 @@ import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSoundStore } from '../../stores/soundStore';
 import { errorMessage } from '../../utils/errorMessage';
+import { isBrowserOffline } from '../connectivity';
 import { Logger } from '../logger';
 import { MONOCHROME_PROVIDER_ID } from '../monochromeProvider';
 import { playbackManager } from '../playback';
@@ -25,7 +26,10 @@ import {
 } from '../streamServer';
 import { AudioSourceFactory } from './audioSource';
 import { candidateMatchesTrack } from './candidateMatch';
-import { candidatesForTrack } from './candidateSource';
+import {
+  candidateMatchesProvider,
+  candidatesForTrack,
+} from './candidateSource';
 import { isOfflineBypassed } from './offlineBypass';
 import { prefetchUpcomingStreams } from './streamPrefetcher';
 
@@ -97,6 +101,7 @@ export class StreamResolution {
     }
     // Only the head candidate is the selected/preferred one. An explicitly
     // selected candidate must win even if an older candidate has a fresh url.
+    const activeStreamingProvider = getActiveStreamingProvider();
     const cached = current.track.streamCandidates?.[0];
     if (
       !downloaded &&
@@ -107,7 +112,8 @@ export class StreamResolution {
       !options.allProviders &&
       !options.providerId &&
       (isOfflineBypassed(item.id) ||
-        candidateMatchesTrack(current.track, cached))
+        (candidateMatchesProvider(cached, activeStreamingProvider?.id) &&
+          candidateMatchesTrack(current.track, cached)))
     ) {
       try {
         await this.startPlayback(current, cached, signal, options);
@@ -315,11 +321,23 @@ export class StreamResolution {
       return;
     }
 
+    if (isBrowserOffline()) {
+      Logger.streaming.warn(
+        `Device is offline, skipped provider lookup for '${current.track.title}'`,
+      );
+      this.failItem(item.id, 'streaming:errors.offline');
+      return;
+    }
+
     if (!hasActiveStreamingProvider()) {
       this.failItem(item.id, 'streaming:errors.noProviderAvailable');
       return;
     }
 
+    const explicitCandidateId =
+      !options.allProviders && !options.providerId && isOfflineBypassed(item.id)
+        ? current.track.streamCandidates?.[0]?.id
+        : undefined;
     let candidates: StreamCandidate[] | undefined;
     if (options.allProviders) {
       candidates = await resolveAllProviderCandidates(
@@ -327,6 +345,10 @@ export class StreamResolution {
         5_000,
         options.excludeProviders,
       );
+    } else if (explicitCandidateId) {
+      // An explicitly picked candidate keeps its own provider even when it
+      // differs from the active streaming source.
+      candidates = current.track.streamCandidates;
     } else {
       // Let the active provider's own host timeout govern the lookup. A short
       // streamResolution race aborted slow Monochrome searches and silently
@@ -381,10 +403,6 @@ export class StreamResolution {
     if (!queuedAfterSearch) {
       return;
     }
-    const explicitCandidateId =
-      !options.allProviders && !options.providerId && isOfflineBypassed(item.id)
-        ? queuedAfterSearch.track.streamCandidates?.[0]?.id
-        : undefined;
     updateItemState(item.id, {
       track: { ...queuedAfterSearch.track, streamCandidates: candidates },
     });
@@ -412,6 +430,13 @@ export class StreamResolution {
   private activeProviderLookupFailureBlocksFallback(
     options: ResolveOptions,
   ): boolean {
+    if (options.allProviders || options.providerId) {
+      return false;
+    }
+    return getActiveStreamingProvider()?.id === MONOCHROME_PROVIDER_ID;
+  }
+
+  private monochromeBlocksFallback(options: ResolveOptions): boolean {
     if (options.allProviders || options.providerId) {
       return false;
     }
@@ -637,6 +662,9 @@ export class StreamResolution {
       return false;
     }
     if (this.providerInteractionBlocksFallback(options)) {
+      return false;
+    }
+    if (this.monochromeBlocksFallback(options)) {
       return false;
     }
     const excluded = new Set(options.excludeProviders ?? []);

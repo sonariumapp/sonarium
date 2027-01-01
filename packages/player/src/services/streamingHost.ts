@@ -7,6 +7,7 @@ import type {
 
 import { getSetting, useSettingsStore } from '../stores/settingsStore';
 import { errorMessage } from '../utils/errorMessage';
+import { isBrowserOffline } from './connectivity';
 import { Logger } from './logger';
 import {
   isStrictOfflineEnabled,
@@ -145,9 +146,7 @@ export const getActiveStreamingProvider = (): StreamingProvider | undefined =>
   providersHost.get<StreamingProvider>(
     providersHost.getActive('streaming'),
     'streaming',
-  ) ??
-  providersHost.get<StreamingProvider>('youtube', 'streaming') ??
-  (providersHost.list('streaming')[0] as StreamingProvider | undefined);
+  );
 
 export const hasActiveStreamingProvider = (): boolean =>
   Boolean(getActiveStreamingProvider());
@@ -285,6 +284,13 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
       };
     }
 
+    if (isBrowserOffline()) {
+      return {
+        success: false,
+        error: 'Device is offline',
+      };
+    }
+
     const provider = providerId
       ? providersHost.get<StreamingProvider>(providerId, 'streaming')
       : getActiveStreamingProvider();
@@ -376,6 +382,15 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
       };
     }
 
+    if (isBrowserOffline()) {
+      Logger.streaming.warn('Device is offline, skipped stream resolution');
+      return {
+        ...candidate,
+        failed: true,
+        stream: undefined,
+      };
+    }
+
     const provider =
       (candidate.source?.provider
         ? providersHost.get<StreamingProvider>(
@@ -445,7 +460,7 @@ export const resolveAllProviderCandidates = async (
   excludeProviderIds: string[] = [],
   onlyProviderIds?: string[],
 ): Promise<StreamCandidate[]> => {
-  if (isStrictOfflineEnabled()) {
+  if (isStrictOfflineEnabled() || isBrowserOffline()) {
     return [];
   }
 

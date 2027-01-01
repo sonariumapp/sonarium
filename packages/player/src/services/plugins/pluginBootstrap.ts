@@ -166,11 +166,12 @@ export const hydratePluginsFromRegistry = async (): Promise<void> => {
           );
       }
     });
-
-    providersHost.resolveActiveOnBootstrap();
   } catch (error) {
     console.error('Plugin bootstrap failed', error);
   } finally {
+    // Resolve once all persisted providers had a chance to register; a failed
+    // registry read still settles the built-in providers.
+    providersHost.resolveActiveOnBootstrap();
     // The dashboard skeleton depends on this flag; never leave startup stuck
     // because one registry read or plugin path probe failed.
     const startupFinishTime = Date.now();

@@ -156,6 +156,78 @@ describe('useStreamResolution restored position', () => {
     }
   });
 
+  it('drops cached candidates from the previous provider when the active provider changes', async () => {
+    providersHost.register({
+      id: 'youtube',
+      kind: 'streaming',
+      name: 'YouTube',
+      searchForTrack: vi.fn(),
+      getStreamUrl: vi.fn(),
+    });
+    providersHost.register({
+      id: 'sonarium-monochrome',
+      kind: 'streaming',
+      name: 'Monochrome',
+      searchForTrack: vi.fn(),
+      getStreamUrl: vi.fn(),
+    });
+    providersHost.setActive('streaming', 'youtube');
+    const items = useQueueStore.getState().items;
+    const current = {
+      ...items[0],
+      status: 'success' as const,
+      track: {
+        ...items[0].track,
+        streamCandidates: [
+          {
+            id: 'yt-1',
+            title: items[0].track.title,
+            failed: false,
+            lastResolvedAtIso: new Date().toISOString(),
+            source: { provider: 'youtube', id: 'yt-1' },
+            stream: {
+              url: 'https://cdn.example/yt-1.mp3',
+              protocol: 'https' as const,
+              source: { provider: 'youtube', id: 'yt-1' },
+            },
+          },
+        ],
+      },
+    };
+    useQueueStore.setState({
+      items: [current, items[1]],
+      currentIndex: 0,
+      isReady: true,
+      isLoading: false,
+    });
+    useSoundStore.setState({
+      src: { url: '/old.mp3', protocol: 'http' },
+      srcItemId: current.id,
+      status: 'playing',
+    });
+    const resolveSpy = vi
+      .spyOn(streamResolution, 'resolve')
+      .mockResolvedValue(undefined);
+
+    const { unmount } = renderHook(() => useStreamResolution());
+    try {
+      await vi.advanceTimersByTimeAsync(200);
+      resolveSpy.mockClear();
+
+      providersHost.setActive('streaming', 'sonarium-monochrome');
+      await vi.advanceTimersByTimeAsync(200);
+
+      const updated = useQueueStore.getState().getItemById(current.id);
+      expect(updated?.track.streamCandidates).toBeUndefined();
+      expect(resolveSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ id: current.id }),
+        expect.objectContaining({ autoPlay: true }),
+      );
+    } finally {
+      unmount();
+    }
+  });
+
   it('does not pass a restored position when a source is already loaded', async () => {
     const items = useQueueStore.getState().items;
     useSoundStore.setState({

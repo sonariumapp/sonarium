@@ -47,7 +47,7 @@ describe('streamingHost', () => {
       }
     });
 
-    it('falls back to built-in youtube when active streaming provider is not yet loaded', async () => {
+    it('does not fall back to YouTube when the selected streaming provider is not loaded', async () => {
       const searchForTrack = vi.fn().mockResolvedValue([
         {
           id: 'yt-1',
@@ -75,8 +75,8 @@ describe('streamingHost', () => {
 
       const result = await streamingHost.resolveCandidatesForTrack(track);
 
-      expect(result.success).toBe(true);
-      expect(searchForTrack).toHaveBeenCalledTimes(1);
+      expect(result.success).toBe(false);
+      expect(searchForTrack).not.toHaveBeenCalled();
     });
 
     it('drops short previews for a full-length track', async () => {

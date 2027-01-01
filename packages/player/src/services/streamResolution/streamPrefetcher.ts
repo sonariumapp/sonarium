@@ -3,15 +3,20 @@ import type { QueueItem } from '@nuclearplayer/model';
 import { useDownloadStore } from '../../stores/downloadStore';
 import { useQueueStore } from '../../stores/queue/queueStore';
 import { errorMessage } from '../../utils/errorMessage';
+import { isBrowserOffline } from '../connectivity';
 import { Logger } from '../logger';
 import { isStrictOfflineEnabled } from '../privacyGuard';
 import {
+  getActiveStreamingProvider,
   hasActiveStreamingProvider,
   isStreamExpired,
   streamingHost,
 } from '../streamingHost';
 import { candidateMatchesTrack } from './candidateMatch';
-import { candidatesForTrack } from './candidateSource';
+import {
+  candidateMatchesProvider,
+  candidatesForTrack,
+} from './candidateSource';
 
 /**
  * Resolve the next queue item(s) in the background. The queue item keeps its
@@ -22,13 +27,17 @@ import { candidatesForTrack } from './candidateSource';
  */
 const inflight = new Map<string, Promise<void>>();
 
-const hasFreshStream = (item: QueueItem): boolean =>
+const hasFreshStream = (
+  item: QueueItem,
+  providerId = getActiveStreamingProvider()?.id,
+): boolean =>
   Boolean(
     item.track.streamCandidates?.some(
       (candidate) =>
         !candidate.failed &&
         candidate.stream?.url?.trim() &&
-        !isStreamExpired(candidate),
+        !isStreamExpired(candidate) &&
+        candidateMatchesProvider(candidate, providerId),
     ),
   );
 
@@ -91,7 +100,7 @@ export const prefetchUpcomingStreams = async (count = 1): Promise<void> => {
   ) {
     return;
   }
-  if (isStrictOfflineEnabled()) {
+  if (isStrictOfflineEnabled() || isBrowserOffline()) {
     return;
   }
   // Performance/power-save mode: avoid background resolve/network work.

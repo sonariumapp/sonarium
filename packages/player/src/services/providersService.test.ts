@@ -115,6 +115,23 @@ describe('Providers service', () => {
     expect(providersHost.unregister('missing-id')).toBe(false);
   });
 
+  it('falls back to the preferred streaming provider when the active plugin unregisters', () => {
+    providersHost.register(createProvider('youtube', 'streaming', 'YouTube'));
+    providersHost.register(
+      createProvider('sonarium-monochrome', 'streaming', 'Monochrome'),
+    );
+    providersHost.register(
+      createProvider('soundcloud-stream', 'streaming', 'SoundCloud'),
+    );
+    providersHost.setActive('streaming', 'soundcloud-stream');
+
+    providersHost.unregister('soundcloud-stream');
+
+    expect(useProvidersStore.getState().active.streaming).toBe(
+      'sonarium-monochrome',
+    );
+  });
+
   it('get returns undefined when kind does not match', () => {
     const provider = createProvider('test-prov-6', 'metadata', 'WrongKind');
     providersHost.register(provider);
@@ -266,6 +283,24 @@ describe('Providers service', () => {
       providersHost.resolveActiveOnBootstrap();
 
       expect(useProvidersStore.getState().active.streaming).toBe('stream-b');
+    });
+
+    it('does not let metadata pairing displace the preferred streaming provider', () => {
+      const paired = {
+        id: 'soundcloud',
+        kind: 'metadata',
+        name: 'SoundCloud',
+        streamingProviderId: 'soundcloud-stream',
+      } as MetadataProvider;
+      providersHost.register(createProvider('youtube', 'streaming', 'YouTube'));
+      providersHost.register(
+        createProvider('soundcloud-stream', 'streaming', 'SoundCloud'),
+      );
+      providersHost.register(paired);
+
+      providersHost.resolveActiveOnBootstrap();
+
+      expect(useProvidersStore.getState().active.streaming).toBe('youtube');
     });
 
     it('returns to monochrome after a late store load clears the auto selection', () => {

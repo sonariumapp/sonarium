@@ -4,6 +4,7 @@ import { eventBus } from '../services/eventBus';
 import { Logger } from '../services/logger';
 import { playbackManager } from '../services/playback';
 import { isStrictOfflineEnabled } from '../services/privacyGuard';
+import { getActiveStreamingProvider } from '../services/streamingHost';
 import { streamResolution } from '../services/streamResolution';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
@@ -77,6 +78,11 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
         const failedProvider =
           item.track.streamCandidates?.find((candidate) => candidate.stream)
             ?.source?.provider ?? item.track.source?.provider;
+        const activeProvider = getActiveStreamingProvider();
+        // Refresh the provider the user selected first instead of silently
+        // switching the track to YouTube when its URL goes stale.
+        const activeProviderFailed =
+          activeProvider !== undefined && failedProvider === activeProvider.id;
         // Exclude only the provider whose stream failed. Excluding the active
         // provider as well could leave no usable source when the failed
         // candidate came from a non-active provider.
@@ -87,9 +93,13 @@ export const useStreamRecovery = (maxAttemptsPerItem = 2): void => {
               useSoundStore.getState().status === 'playing' ||
               playbackManager.hasPendingPlayRequest(),
             startPositionSeconds: useSoundStore.getState().seek,
-            allProviders: true,
-            excludeProviders: failedProvider ? [failedProvider] : [],
-            retryExcludedProviders: true,
+            ...(activeProviderFailed
+              ? {}
+              : {
+                  allProviders: true,
+                  excludeProviders: failedProvider ? [failedProvider] : [],
+                  retryExcludedProviders: true,
+                }),
           });
         } catch (error) {
           Logger.streaming.error(
