@@ -355,6 +355,15 @@ class SonariumSuite:
             return False
         normalized_native = cls._normalize_title(native_title)
         normalized_ui = cls._normalize_title(ui_title)
+        # The media privacy shield (on by default in 1.0.10) deliberately
+        # publishes generic session metadata while the in-app UI keeps the
+        # real track title. Accept that generic surface, not a wrong title.
+        native_artist = (native.get("artist") or "").strip().lower()
+        if normalized_native.lower() == "sonarium" and native_artist in {
+            "playing",
+            "paused",
+        }:
+            return True
         # Android flattens MediaSession metadata as "title, artist, album", so
         # comma-containing titles appear truncated in dumpsys.
         return normalized_native == normalized_ui or normalized_ui.startswith(

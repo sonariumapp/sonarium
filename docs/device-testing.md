@@ -126,6 +126,8 @@ not run yet for 1.0.10; add these to the device pass before release:
   with correct token -> `400`)
 - clean WebView console, crash/ANR scan, volume check, foreground restore
 
+note: the suite treats generic `Sonarium` / `Playing|Paused` native media session metadata as valid because the media privacy shield is on by default in 1.0.10; the in-app UI still checks the real track title.
+
 The light profile never runs backup restore or the force-stop/restart
 persistence test. Cold start still starts from a stopped process so it is a
 real cold start.

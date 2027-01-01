@@ -522,7 +522,19 @@ class DeviceSession:
             ui = self.ui_state()
             expected = "pause" if native.get("state") == "PLAYING" else "play"
             if native.get("state") in ("PLAYING", "PAUSED") and ui.get("icon") == expected:
-                if not native.get("title") or self.titles_match(native.get("title"), ui.get("miniTitle")):
+                native_title = (native.get("title") or "").strip().lower()
+                native_artist = (native.get("artist") or "").strip().lower()
+                # Media privacy shield (default on in 1.0.10) publishes generic
+                # "Sonarium / Playing|Paused" session metadata by design.
+                shield_generic = native_title == "sonarium" and native_artist in {
+                    "playing",
+                    "paused",
+                }
+                if (
+                    not native.get("title")
+                    or shield_generic
+                    or self.titles_match(native.get("title"), ui.get("miniTitle"))
+                ):
                     return True
             time.sleep(0.25)
         return False
