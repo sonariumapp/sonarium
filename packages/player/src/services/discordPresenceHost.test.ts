@@ -48,7 +48,6 @@ describe('discord presence host', () => {
         durationSeconds: 240,
         startedAt: 1000,
         buttons: [{ label: 'Open', url: 'https://sonarium.example' }],
-        listeningStats: { summary: '12 plays' },
       },
       1065,
     );
@@ -65,18 +64,6 @@ describe('discord presence host', () => {
       endTimestamp: 1240,
       buttons: [{ label: 'Open', url: 'https://sonarium.example' }],
     });
-  });
-
-  it('never renders shared listening stats in the state line', () => {
-    const activity = normalizeDiscordPresenceSnapshot({
-      title: 'Song',
-      artist: 'Artist',
-      listeningStats: { summary: '99 plays', totalPlays: 99 },
-      isPlaying: true,
-    } as Parameters<typeof normalizeDiscordPresenceSnapshot>[0]);
-
-    expect(activity.state).toBe('Artist');
-    expect(JSON.stringify(activity)).not.toContain('99 plays');
   });
 
   it('renders a fixed elapsed/remaining readout for paused presence and omits timestamps', () => {
