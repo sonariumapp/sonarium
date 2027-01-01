@@ -103,15 +103,19 @@ checksums after the workflow completes.
 
 ## verification status
 
-- **not verified for release yet.** no 1.0.10 debug/release device pass,
-  release workflow run, published asset or website refresh is recorded.
+- release workflow is running for the `v1.0.10` tag; confirm the published apk
+  assets and checksums after it completes.
+- `node scripts/check-changelog.mjs` passed. `pnpm --filter @nuclearplayer/player type-check` passed.
+- `pnpm --filter @nuclearplayer/player test` passed except 2 pre-existing
+  integration failures (`candidate-selection` restart-on-current-item,
+  `stream-resolution` cached-candidate reuse); 1661 tests passed, 1 todo.
+- android debug builds were installed/tested on Nord N10 5G and S26 during
+  development, but no full 1.0.10 release/device pass is recorded after the
+  final fixes.
 - MIUI/Android 13 changes were verified by code review, vitest helpers and JVM
   unit tests only according to [miui14.md](../miui14.md); a Redmi Note 10S /
   MIUI 14 hardware run is still required (steps are in that file).
-- repository tests exist for auto snapshots, favorites/playlist migration,
-  MIUI/permission helpers, backup panel and Rust backup/portable/snapshot
-  behavior, but they have not been recorded as part of a 1.0.10 release pass
-  here. see [release-1.0.10-checklist.md](release-1.0.10-checklist.md).
+- website changelog was updated for 1.0.10.
 
 ## known limits
 
