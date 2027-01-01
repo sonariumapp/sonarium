@@ -131,6 +131,23 @@ describe('androidLayout', () => {
     expect(noBridge.navMode).toBe('unknown');
   });
 
+  it('tracks visual viewport keyboard height and offset for dialogs', () => {
+    const state = computeAndroidLayoutState({
+      width: 392,
+      height: 872,
+      visualViewportHeight: 542,
+      visualViewportTop: 301.45,
+    });
+    expect(state.keyboardOpen).toBe(true);
+    expect(state.visualViewportHeight).toBe(542);
+    expect(state.visualViewportTop).toBeCloseTo(301.45, 2);
+
+    const closed = computeAndroidLayoutState({ width: 392, height: 872 });
+    expect(closed.keyboardOpen).toBe(false);
+    expect(closed.visualViewportHeight).toBe(872);
+    expect(closed.visualViewportTop).toBe(0);
+  });
+
   it('applies metrics and responds to bridge and viewport updates', () => {
     Object.defineProperty(navigator, 'userAgent', {
       value: 'Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36',
@@ -167,6 +184,9 @@ describe('androidLayout', () => {
     expect(root.style.getPropertyValue('--system-nav-inset-bottom')).toBe(
       '48px',
     );
+    expect(root.style.getPropertyValue('--app-viewport-height')).toBe('872px');
+    expect(root.style.getPropertyValue('--app-viewport-top')).toBe('0px');
+    expect(root.dataset.keyboard).toBe('false');
     expect(root.dataset.navMode).toBe('three-button');
 
     metrics.bottom = 24;

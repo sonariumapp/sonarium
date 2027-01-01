@@ -165,6 +165,40 @@
   }
 }
 
+/* Android WebView pans the visual viewport when the keyboard opens
+   (visualViewport.offsetTop) instead of resizing the layout viewport.
+   Pin the app and headless-ui portals to the real visual viewport so
+   dialogs keep their header below the status bar and scroll their own
+   content instead of sliding under the system UI. */
+html[data-android='true'],
+html[data-android='true'] body {
+  height: 100%;
+  overflow: hidden;
+}
+
+html[data-android='true'] #root,
+html[data-android='true'] #headlessui-portal-root {
+  overflow: hidden;
+}
+
+html[data-android='true'] #root {
+  height: var(--app-viewport-height, 100dvh);
+  transform: translate3d(0, var(--app-viewport-top, 0px), 0);
+}
+
+html[data-android='true'] #root > div {
+  height: var(--app-viewport-height, 100dvh);
+}
+
+html[data-android='true'] #headlessui-portal-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-viewport-height, 100dvh);
+  transform: translate3d(0, var(--app-viewport-top, 0px), 0);
+}
+
 /* Android phones keep the phone layout when rotated to landscape. Width can
    pass the md breakpoint there, which pulled in desktop paddings, the hidden
    Dashboard page title, and the smaller desktop search field, crushing the

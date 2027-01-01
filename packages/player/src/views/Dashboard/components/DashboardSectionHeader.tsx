@@ -19,7 +19,7 @@ export const DashboardSectionHeader: FC<DashboardSectionHeaderProps> = ({
 }) => {
   const visibleAvatarUrl = useAllowedArtworkUrl(avatarUrl);
   return (
-    <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 pe-2">
       <div className="flex min-w-0 items-center gap-2">
         {visibleAvatarUrl && (
           <img

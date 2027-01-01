@@ -41,6 +41,9 @@ export type AndroidLayoutState = {
   safeArea: SafeAreaInsets;
   navBottom: number;
   zoomed: boolean;
+  visualViewportHeight: number;
+  visualViewportTop: number;
+  keyboardOpen: boolean;
 };
 
 type LayoutBridge = {
@@ -190,6 +193,8 @@ export type AndroidLayoutInput = {
   native?: AndroidLayoutMetrics | null;
   env?: SafeAreaInsets | null;
   visualScale?: number;
+  visualViewportHeight?: number;
+  visualViewportTop?: number;
 };
 
 export const computeAndroidLayoutState = ({
@@ -199,6 +204,8 @@ export const computeAndroidLayoutState = ({
   native = null,
   env = null,
   visualScale = 1,
+  visualViewportHeight,
+  visualViewportTop = 0,
 }: AndroidLayoutInput): AndroidLayoutState => {
   const safeWidth = finiteNonNegative(width, 390);
   const safeHeight = finiteNonNegative(height, 844);
@@ -243,6 +250,12 @@ export const computeAndroidLayoutState = ({
     safeArea.bottom,
     finiteNonNegative(native?.navBottom),
   );
+  const viewportHeight = Math.max(
+    1,
+    Math.min(safeHeight, finiteNonNegative(visualViewportHeight, safeHeight)),
+  );
+  const viewportTop = finiteNonNegative(visualViewportTop);
+  const keyboardOpen = viewportHeight < safeHeight - 1;
   return {
     scale,
     fontSizePx: 16 * scale,
@@ -254,6 +267,9 @@ export const computeAndroidLayoutState = ({
     safeArea,
     navBottom,
     zoomed: finiteNonNegative(visualScale, 1) > 1.01,
+    visualViewportHeight: viewportHeight,
+    visualViewportTop: viewportTop,
+    keyboardOpen,
   };
 };
 
@@ -280,9 +296,15 @@ export const applyAndroidLayoutState = (
   );
   root.style.setProperty('--safe-area-inset-left', `${state.safeArea.left}px`);
   root.style.setProperty('--system-nav-inset-bottom', `${state.navBottom}px`);
+  root.style.setProperty(
+    '--app-viewport-height',
+    `${state.visualViewportHeight}px`,
+  );
+  root.style.setProperty('--app-viewport-top', `${state.visualViewportTop}px`);
   root.dataset.deviceClass = state.deviceClass;
   root.dataset.orientation = state.orientation;
   root.dataset.navMode = state.navMode;
+  root.dataset.keyboard = state.keyboardOpen ? 'true' : 'false';
 };
 
 const layoutBridge = (): LayoutBridge | undefined => {
@@ -303,6 +325,52 @@ export const initAndroidLayout = (): (() => void) => {
   }
   let nativeMetrics: AndroidLayoutMetrics | null = null;
   let resetAttempted = false;
+
+  const readVisualViewport = () => {
+    const viewport = window.visualViewport;
+    const height =
+      viewport && Number.isFinite(viewport.height) && viewport.height > 0
+        ? viewport.height
+        : window.innerHeight;
+    const top =
+      viewport && Number.isFinite(viewport.offsetTop)
+        ? Math.max(0, viewport.offsetTop)
+        : 0;
+    return { height, top };
+  };
+
+  const ensureActiveFieldVisible = (state: AndroidLayoutState) => {
+    if (!state.keyboardOpen) {
+      return;
+    }
+    const active = document.activeElement as HTMLElement | null;
+    if (!active) {
+      return;
+    }
+    const tag = active.tagName;
+    if (
+      tag !== 'INPUT' &&
+      tag !== 'TEXTAREA' &&
+      active.isContentEditable !== true
+    ) {
+      return;
+    }
+    if (
+      tag === 'INPUT' &&
+      ['checkbox', 'radio', 'file', 'button', 'submit', 'range'].includes(
+        (active as HTMLInputElement).type,
+      )
+    ) {
+      return;
+    }
+    const rect = active.getBoundingClientRect();
+    const topLimit = state.visualViewportTop + 8;
+    const bottomLimit =
+      state.visualViewportTop + state.visualViewportHeight - 8;
+    if (rect.top < topLimit || rect.bottom > bottomLimit) {
+      active.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  };
 
   const apply = () => {
     const bridge = layoutBridge();
@@ -327,6 +395,7 @@ export const initAndroidLayout = (): (() => void) => {
         // Older bridge without zoom reset.
       }
     }
+    const viewport = readVisualViewport();
     const state = computeAndroidLayoutState({
       width: window.innerWidth,
       height: window.innerHeight,
@@ -334,8 +403,11 @@ export const initAndroidLayout = (): (() => void) => {
       native: nativeMetrics,
       env: readCssEnvInsets(),
       visualScale,
+      visualViewportHeight: viewport.height,
+      visualViewportTop: viewport.top,
     });
     applyAndroidLayoutState(state);
+    ensureActiveFieldVisible(state);
   };
 
   const onNativeMetrics = (raw: unknown) => {
@@ -355,6 +427,7 @@ export const initAndroidLayout = (): (() => void) => {
   window.addEventListener('focus', schedule);
   document.addEventListener('visibilitychange', schedule);
   window.visualViewport?.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('scroll', schedule);
   const screenOrientation = window.screen?.orientation;
   screenOrientation?.addEventListener?.('change', schedule);
 
@@ -367,6 +440,7 @@ export const initAndroidLayout = (): (() => void) => {
     window.removeEventListener('focus', schedule);
     document.removeEventListener('visibilitychange', schedule);
     window.visualViewport?.removeEventListener('resize', schedule);
+    window.visualViewport?.removeEventListener('scroll', schedule);
     screenOrientation?.removeEventListener?.('change', schedule);
   };
 };
