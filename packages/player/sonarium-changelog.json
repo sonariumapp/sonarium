@@ -106,7 +106,7 @@
   },
   {
     "date": "2027-01-06",
-    "description": "Media privacy shield (on by default): blocks app audio capture, rejects untrusted media session/library controllers, hides track details and lyrics from media session/notification/lock screen/widget/Bluetooth/Android Auto metadata and Auto library browsing, and blocks Discord presence while on with a Privacy toggle to show track details.",
+    "description": "Media privacy shield (off by default): blocks app audio capture, rejects untrusted media session/library controllers, hides track details and lyrics from media session/notification/lock screen/widget/Bluetooth/Android Auto metadata and Auto library browsing, and blocks Discord presence while on with a Privacy toggle to show track details.",
     "type": "feature",
     "tags": [
       {
