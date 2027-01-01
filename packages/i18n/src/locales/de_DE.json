@@ -163,6 +163,14 @@
     "trackCount_one": "{{count}} Titel",
     "trackCount_other": "{{count}} Titel",
     "addToPlaylist": "Zur Playlist hinzufügen",
+    "duplicates": {
+      "title_one": "This track is already in your playlist",
+      "title_other": "{{count}} tracks are already in your playlist",
+      "message_one": "\"{{title}}\" is already in \"{{playlist}}\".",
+      "message_other": "{{count}} of the selected tracks are already in \"{{playlist}}\".",
+      "addAnyway": "Add Anyway",
+      "skipDuplicates": "Skip duplicates"
+    },
     "filterPlaylists": "Playlists filtern...",
     "sortBy": {
       "custom": "Benutzerdefiniert",

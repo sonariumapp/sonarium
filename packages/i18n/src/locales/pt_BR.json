@@ -164,6 +164,14 @@
     "trackCount_other": "{{count}} faixas",
     "trackCount_many": "{{count}} de faixas",
     "addToPlaylist": "Adicionar à playlist",
+    "duplicates": {
+      "title_one": "This track is already in your playlist",
+      "title_other": "{{count}} tracks are already in your playlist",
+      "message_one": "\"{{title}}\" is already in \"{{playlist}}\".",
+      "message_other": "{{count}} of the selected tracks are already in \"{{playlist}}\".",
+      "addAnyway": "Add Anyway",
+      "skipDuplicates": "Skip duplicates"
+    },
     "filterPlaylists": "Filtrar playlists...",
     "sortBy": {
       "custom": "Personalizada",

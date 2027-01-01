@@ -22,6 +22,9 @@ import { useTrackActions } from '../hooks/useTrackActions';
 import { pickArtwork } from '../services/artwork';
 import { shareTrack } from '../services/shareService';
 import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
+import { usePlaylistStore } from '../stores/playlistStore';
+import { trackIdentityKey } from '../stores/queue/shuffleSequencing';
+import { DuplicateTracksDialog } from './DuplicateTracksDialog';
 import { RemoveDownloadDialog } from './RemoveDownloadDialog';
 
 type ConnectedTrackContextMenuProps = {
@@ -41,6 +44,63 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
   const playlistSubmenu = usePlaylistSubmenu();
   const strictOffline = useStrictOfflineEnabled();
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
+  const [duplicatePrompt, setDuplicatePrompt] = useState<{
+    playlistId: string;
+    playlistName: string;
+    tracks: Track[];
+    duplicateCount: number;
+  } | null>(null);
+
+  const handleAddToPlaylist = async (
+    playlistId: string,
+    playlistName: string,
+    tracks: Track[],
+  ) => {
+    const playlist = await usePlaylistStore.getState().loadPlaylist(playlistId);
+    const existingKeys = new Set(
+      (playlist?.items ?? []).map((item) => trackIdentityKey(item.track)),
+    );
+    const duplicates = tracks.filter((t) =>
+      existingKeys.has(trackIdentityKey(t)),
+    );
+    if (duplicates.length === 0) {
+      await usePlaylistStore.getState().addTracks(playlistId, tracks);
+      return;
+    }
+    setDuplicatePrompt({
+      playlistId,
+      playlistName,
+      tracks,
+      duplicateCount: duplicates.length,
+    });
+  };
+
+  const closeDuplicatePrompt = () => setDuplicatePrompt(null);
+
+  const confirmAddAnyway = async () => {
+    if (!duplicatePrompt) {
+      return;
+    }
+    const { playlistId, tracks } = duplicatePrompt;
+    closeDuplicatePrompt();
+    await usePlaylistStore.getState().addTracks(playlistId, tracks);
+  };
+
+  const confirmSkipDuplicates = async () => {
+    if (!duplicatePrompt) {
+      return;
+    }
+    const { playlistId, tracks } = duplicatePrompt;
+    closeDuplicatePrompt();
+    const playlist = await usePlaylistStore.getState().loadPlaylist(playlistId);
+    const existingKeys = new Set(
+      (playlist?.items ?? []).map((item) => trackIdentityKey(item.track)),
+    );
+    const unique = tracks.filter((t) => !existingKeys.has(trackIdentityKey(t)));
+    if (unique.length > 0) {
+      await usePlaylistStore.getState().addTracks(playlistId, unique);
+    }
+  };
 
   const isFavorite = trackActions.isFavorite(track);
   const dlKey = getTrackDownloadKey(track);
@@ -172,7 +232,9 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
                 {playlistSubmenu.playlists.map((entry) => (
                   <TrackContextMenu.Action
                     key={entry.id}
-                    onClick={() => playlistSubmenu.addTracks(entry.id, [track])}
+                    onClick={() =>
+                      void handleAddToPlaylist(entry.id, entry.name, [track])
+                    }
                     data-testid="playlist-submenu-item"
                   >
                     {entry.name}
@@ -191,6 +253,15 @@ export const ConnectedTrackContextMenu: FC<ConnectedTrackContextMenuProps> = ({
           setRemoveDialogOpen(false);
           await removeDownload(track);
         }}
+      />
+      <DuplicateTracksDialog
+        isOpen={duplicatePrompt !== null}
+        duplicateCount={duplicatePrompt?.duplicateCount ?? 0}
+        trackTitle={duplicatePrompt?.tracks[0]?.title}
+        playlistName={duplicatePrompt?.playlistName ?? ''}
+        onClose={closeDuplicatePrompt}
+        onAddAnyway={confirmAddAnyway}
+        onSkipDuplicates={confirmSkipDuplicates}
       />
     </>
   );

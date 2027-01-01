@@ -549,8 +549,21 @@ describe('PlaylistDetail view', () => {
       expect(screen.getByTestId('playlist-add-song-button')).toHaveTextContent(
         'Added',
       );
-      expect(screen.getByTestId('playlist-add-song-button')).toBeDisabled();
+      expect(screen.getByTestId('playlist-add-song-button')).not.toBeDisabled();
       expect(toastSuccess).toHaveBeenCalled();
+
+      await userEvent.click(screen.getByTestId('playlist-add-song-button'));
+      expect(
+        await screen.findByText('This track is already in your playlist'),
+      ).toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('duplicate-tracks-skip'));
+      await waitFor(() => {
+        const updated = usePlaylistStore
+          .getState()
+          .playlists.get('test-playlist');
+        expect(updated?.items).toHaveLength(3);
+      });
     });
 
     it('lets the user pick a liked song to populate an empty playlist', async () => {

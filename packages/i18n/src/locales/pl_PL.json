@@ -165,6 +165,14 @@
     "trackCount_many": "{{count}} utworów",
     "trackCount_other": "{{count}} utworu",
     "addToPlaylist": "Dodaj do listy odtwarzania",
+    "duplicates": {
+      "title_one": "This track is already in your playlist",
+      "title_other": "{{count}} tracks are already in your playlist",
+      "message_one": "\"{{title}}\" is already in \"{{playlist}}\".",
+      "message_other": "{{count}} of the selected tracks are already in \"{{playlist}}\".",
+      "addAnyway": "Add Anyway",
+      "skipDuplicates": "Skip duplicates"
+    },
     "filterPlaylists": "Filtruj listy odtwarzania...",
     "sortBy": {
       "custom": "Własna kolejność",

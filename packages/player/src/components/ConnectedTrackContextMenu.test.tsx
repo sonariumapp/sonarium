@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { getTrackDownloadKey, useDownloadStore } from '../stores/downloadStore';
@@ -96,9 +96,11 @@ describe('ConnectedTrackContextMenu', () => {
 
       await Wrapper.submenu.item('Rock Classics').click();
 
-      expect(addTracks).toHaveBeenCalledWith('p1', [
-        expect.objectContaining({ title: 'Test Track' }),
-      ]);
+      await waitFor(() => {
+        expect(addTracks).toHaveBeenCalledWith('p1', [
+          expect.objectContaining({ title: 'Test Track' }),
+        ]);
+      });
     });
 
     it('lists the playlists inside folders', async () => {
@@ -133,6 +135,92 @@ describe('ConnectedTrackContextMenu', () => {
 
       expect(Wrapper.submenu.filterInput).toBeInTheDocument();
       expect(Wrapper.submenu.items).toHaveLength(5);
+    });
+
+    describe('duplicate tracks', () => {
+      it('shows duplicate prompt and adds anyway when confirmed', async () => {
+        const user = userEvent.setup();
+        const addTracks = vi.fn().mockResolvedValue([]);
+        const track = Wrapper.defaultTrack;
+
+        Wrapper.createPlaylists(
+          new PlaylistBuilder()
+            .withId('p1')
+            .withName('Rock Classics')
+            .withTrackNames(['Test Track']),
+        );
+        usePlaylistStore.setState({ addTracks });
+
+        Wrapper.mount(track);
+        await Wrapper.open();
+        await Wrapper.submenu.open();
+        await Wrapper.submenu.item('Rock Classics').click();
+
+        expect(
+          await screen.findByText('This track is already in your playlist'),
+        ).toBeInTheDocument();
+        expect(addTracks).not.toHaveBeenCalled();
+
+        await user.click(screen.getByTestId('duplicate-tracks-add-anyway'));
+
+        expect(addTracks).toHaveBeenCalledWith('p1', [
+          expect.objectContaining({ title: 'Test Track' }),
+        ]);
+      });
+
+      it('skips duplicates when skip is chosen', async () => {
+        const user = userEvent.setup();
+        const addTracks = vi.fn().mockResolvedValue([]);
+        const track = Wrapper.defaultTrack;
+
+        Wrapper.createPlaylists(
+          new PlaylistBuilder()
+            .withId('p1')
+            .withName('Rock Classics')
+            .withTrackNames(['Test Track']),
+        );
+        usePlaylistStore.setState({ addTracks });
+
+        Wrapper.mount(track);
+        await Wrapper.open();
+        await Wrapper.submenu.open();
+        await Wrapper.submenu.item('Rock Classics').click();
+
+        expect(
+          await screen.findByText('This track is already in your playlist'),
+        ).toBeInTheDocument();
+
+        await user.click(screen.getByTestId('duplicate-tracks-skip'));
+        expect(addTracks).not.toHaveBeenCalled();
+      });
+
+      it('does nothing on cancel', async () => {
+        const user = userEvent.setup();
+        const addTracks = vi.fn().mockResolvedValue([]);
+        const track = Wrapper.defaultTrack;
+
+        Wrapper.createPlaylists(
+          new PlaylistBuilder()
+            .withId('p1')
+            .withName('Rock Classics')
+            .withTrackNames(['Test Track']),
+        );
+        usePlaylistStore.setState({ addTracks });
+
+        Wrapper.mount(track);
+        await Wrapper.open();
+        await Wrapper.submenu.open();
+        await Wrapper.submenu.item('Rock Classics').click();
+
+        expect(
+          await screen.findByText('This track is already in your playlist'),
+        ).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(addTracks).not.toHaveBeenCalled();
+        expect(
+          screen.queryByText('This track is already in your playlist'),
+        ).not.toBeInTheDocument();
+      });
     });
 
     it('filters playlists by name', async () => {

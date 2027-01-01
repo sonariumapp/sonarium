@@ -31,6 +31,7 @@ import type {
 } from '@nuclearplayer/plugin-sdk';
 import { Button, cn, Input } from '@nuclearplayer/ui';
 
+import { DuplicateTracksDialog } from '../../../components/DuplicateTracksDialog';
 import { useActiveProvider } from '../../../hooks/useActiveProvider';
 import { useStrictOfflineEnabled } from '../../../hooks/useArtworkUrl';
 import { pickArtwork } from '../../../services/artwork';
@@ -40,6 +41,7 @@ import { useDownloadStore } from '../../../stores/downloadStore';
 import { useFavoritesStore } from '../../../stores/favoritesStore';
 import { usePlaylistStore } from '../../../stores/playlistStore';
 import { useQueueStore } from '../../../stores/queue/queueStore';
+import { trackIdentityKey } from '../../../stores/queue/shuffleSequencing';
 
 type SourceTab = 'search' | 'liked' | 'downloaded' | 'queue';
 
@@ -61,15 +63,7 @@ const formatDuration = (durationMs?: number): string | null => {
 const getArtistLine = (track: Track): string =>
   (track.artists ?? []).map((artist) => artist.name).join(', ');
 
-const buildTrackKeys = (track: Track): string[] => {
-  const keys = [`${track.source.provider}:${track.source.id}`];
-  const artist = getArtistLine(track).trim().toLowerCase();
-  const title = track.title.trim().toLowerCase();
-  if (artist && title) {
-    keys.push(`${artist}::${title}`);
-  }
-  return keys;
-};
+const getTrackIdentity = (track: Track): string => trackIdentityKey(track);
 
 const candidateToTrack = (
   candidate: StreamCandidate,
@@ -118,6 +112,10 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [addingKeys, setAddingKeys] = useState<Record<string, boolean>>({});
+  const [duplicateTrack, setDuplicateTrack] = useState<Track | null>(null);
+  const playlistName = usePlaylistStore(
+    (state) => state.playlists.get(playlistId)?.name ?? '',
+  );
   const requestSeqRef = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -289,27 +287,29 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
   const existingKeys = useMemo(() => {
     const set = new Set<string>();
     for (const track of existingTracks) {
-      for (const key of buildTrackKeys(track)) {
-        set.add(key);
-      }
+      set.add(getTrackIdentity(track));
     }
     return set;
   }, [existingTracks]);
 
   const isTrackAdded = useCallback(
-    (track: Track) =>
-      buildTrackKeys(track).some((key) => existingKeys.has(key)),
+    (track: Track) => existingKeys.has(getTrackIdentity(track)),
     [existingKeys],
   );
 
   const handleAddTrack = async (track: Track) => {
     const rowKey = `${track.source.provider}:${track.source.id}`;
-    if (addingKeys[rowKey] || isTrackAdded(track)) {
+    if (addingKeys[rowKey]) {
+      return;
+    }
+    const normalized = stripResolutionState(track);
+    if (isTrackAdded(track)) {
+      setDuplicateTrack(normalized);
       return;
     }
     setAddingKeys((prev) => ({ ...prev, [rowKey]: true }));
     try {
-      await addTracks(playlistId, [stripResolutionState(track)]);
+      await addTracks(playlistId, [normalized]);
       toast.success(t('addSongs.addedToast', { title: track.title }));
     } finally {
       setAddingKeys((prev) => {
@@ -318,6 +318,16 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
         return next;
       });
     }
+  };
+
+  const confirmAddDuplicateAnyway = async () => {
+    if (!duplicateTrack) {
+      return;
+    }
+    const track = duplicateTrack;
+    setDuplicateTrack(null);
+    await addTracks(playlistId, [track]);
+    toast.success(t('addSongs.addedToast', { title: track.title }));
   };
 
   const isExpanded = sourceTab !== 'search' || query.trim().length > 0;
@@ -520,7 +530,7 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
                         type="button"
                         size="sm"
                         variant={added ? 'tertiary' : 'default'}
-                        disabled={added || adding}
+                        disabled={adding}
                         onClick={() => {
                           void handleAddTrack(track);
                         }}
@@ -547,6 +557,15 @@ export const PlaylistAddSongsPanel: FC<PlaylistAddSongsPanelProps> = ({
           </div>
         )}
       </div>
+      <DuplicateTracksDialog
+        isOpen={duplicateTrack !== null}
+        duplicateCount={duplicateTrack ? 1 : 0}
+        trackTitle={duplicateTrack?.title}
+        playlistName={playlistName}
+        onClose={() => setDuplicateTrack(null)}
+        onAddAnyway={confirmAddDuplicateAnyway}
+        onSkipDuplicates={() => setDuplicateTrack(null)}
+      />
     </section>
   );
 };
