@@ -14,6 +14,7 @@ import {
 } from '../services/mobileEnhancements';
 import { playbackManager } from '../services/playback';
 import { useQueueStore } from '../stores/queue/queueStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import { useSoundStore } from '../stores/soundStore';
 import { errorMessage } from '../utils/errorMessage';
 import { nativePlaybackAvailable, NativeSound } from './NativeSound';
@@ -31,12 +32,23 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
   const [crossfadeMs] = useCoreSetting<number>('playback.crossfadeMs');
   const preload: HTMLAudioElement['preload'] = 'auto';
   const crossOrigin = '' as const;
-  const [volume01] = useCoreSetting<number>('playback.volume');
+  // Read volume synchronously from the store. The useSetting hook starts as
+  // undefined and resolves async, which would briefly send 100% volume to the
+  // native player on mount/remount (for example across sleep/wake webview
+  // lifecycle).
+  const volume01 = useSettingsStore((state) =>
+    state.getValue('core.playback.volume'),
+  );
   // Native engine is built in when available (no toggle) for consistent,
   // performant playback and media-session behavior.
   const useNativeEngine = nativePlaybackAvailable();
-  const [muted] = useCoreSetting<boolean>('playback.muted');
-  const volumePercent = muted ? 0 : Math.round((volume01 ?? 1) * 100);
+  const muted = useSettingsStore((state) =>
+    state.getValue('core.playback.muted'),
+  );
+  const volumePercent =
+    muted === true
+      ? 0
+      : Math.round((((volume01 as number | undefined) ?? 1) as number) * 100);
   const soundKey = src?.url;
   const effectiveSrc = src;
 
