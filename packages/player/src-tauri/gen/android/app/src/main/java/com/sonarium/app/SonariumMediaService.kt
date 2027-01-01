@@ -765,6 +765,7 @@ class SonariumMediaService : MediaLibraryService() {
   private var suppressPlayerErrorUntil = 0L
   private var suppressStateUntil = 0L
   private var lastPlayerErrorAt = 0L
+  private var lastSeekAt = 0L
   private var stallCheck: Runnable? = null
 
   // Audio focus is managed here instead of inside ExoPlayer. ExoPlayer stops
@@ -1753,8 +1754,11 @@ class SonariumMediaService : MediaLibraryService() {
                 cancelStallWatchdog()
                 // A failed source can report ENDED right after its error. Do
                 // not let that look like a natural track end, or the queue
-                // advances past every track that failed to resolve.
-                if (SystemClock.elapsedRealtime() - lastPlayerErrorAt > 2_000) {
+                // advances past every track that failed to resolve. A bad seek
+                // on an unseekable stream can also land here; the JS side owns
+                // real track completion.
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastPlayerErrorAt > 2_000 && now - lastSeekAt > 2_000) {
                   emit("ended")
                 }
                 syncMirrorFromNative()
@@ -1827,7 +1831,8 @@ class SonariumMediaService : MediaLibraryService() {
 
           override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             if (destroyed) return
-            if (SystemClock.elapsedRealtime() < suppressPlayerErrorUntil) {
+            val now = SystemClock.elapsedRealtime()
+            if (now < suppressPlayerErrorUntil) {
               // Replacing the queue/source can surface an error from the media
               // item that was just detached. Keep the new track alive.
               Log.w(
@@ -1836,7 +1841,33 @@ class SonariumMediaService : MediaLibraryService() {
               )
               return
             }
-            lastPlayerErrorAt = SystemClock.elapsedRealtime()
+            // A seek in a progressive stream that does not support in-stream
+            // seeks (for example some FLAC sources) can throw instead of landing
+            // at the target. Reopen the item at the requested position so HTTP
+            // range support can satisfy the seek.
+            val seekTarget = mirrorPositionMs
+            val recentSeek = now - lastSeekAt <= 3_000
+            lastSeekAt = 0L
+            if (recentSeek && nativeMode && seekTarget > 0) {
+              val exo = nativePlayer
+              val item = exo?.currentMediaItem
+              if (exo != null && item != null) {
+                Log.w(
+                  "SonariumMediaService",
+                  "Recovering playback after seek error at ${seekTarget}ms: ${error.errorCodeName}",
+                )
+                lastPlayerErrorAt = now
+                suppressPlayerErrorUntil = now + 1_500
+                exo.setMediaItem(item, seekTarget)
+                exo.prepare()
+                if (wantsPlayback && !userPaused) {
+                  exo.playWhenReady = true
+                }
+                syncMirrorFromNative()
+                return
+              }
+            }
+            lastPlayerErrorAt = now
             val causes = generateSequence(error as Throwable?) { it.cause }.toList()
             val detail = causes
               .mapNotNull { it.message?.trim() }
@@ -3828,6 +3859,7 @@ class SonariumMediaService : MediaLibraryService() {
     if (destroyed) return
     if (castMode) {
       val target = positionMs.coerceAtLeast(0)
+      lastSeekAt = SystemClock.elapsedRealtime()
       try { castPlayer?.seekTo(target) } catch (_: Throwable) {}
       mirrorPositionMs = target
       mirrorPositionSetAt = SystemClock.elapsedRealtime()
@@ -3838,7 +3870,20 @@ class SonariumMediaService : MediaLibraryService() {
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       val target = positionMs.coerceAtLeast(0)
-      exo.seekTo(target)
+      lastSeekAt = SystemClock.elapsedRealtime()
+      val item = exo.currentMediaItem
+      if (item != null && !exo.isCurrentMediaItemSeekable) {
+        // Some progressive streams (for example FLAC without seek tables)
+        // report as unseekable; restarting at the target uses HTTP range
+        // support instead of an in-stream seek that can reset to start.
+        exo.setMediaItem(item, target)
+        exo.prepare()
+        if (wantsPlayback && !userPaused) {
+          exo.playWhenReady = true
+        }
+      } else {
+        exo.seekTo(target)
+      }
       mirrorPositionMs = target
       mirrorPositionSetAt = SystemClock.elapsedRealtime()
       refreshSnapshot()
