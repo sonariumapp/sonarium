@@ -50,8 +50,8 @@ import org.json.JSONObject
 object MonochromeService {
   private const val TAG = "SonariumMonochrome"
 
-  private const val API_ROOT = "https://apiv2.monochrome.st"
-  private const val CATALOG_ROOT = "$API_ROOT/catalog"
+  private const val API_ROOT = MonochromeProtocol.API_ROOT
+  private const val CATALOG_ROOT = MonochromeProtocol.CATALOG_ROOT
   // Covers the challenge page's three load attempts (3 * 8s) plus margin.
   // Once Turnstile becomes interactive the bridge extends the deadline so a
   // user solving the check is never cut off by the load watchdog.
@@ -79,18 +79,11 @@ object MonochromeService {
 
   private val jsonMediaType = "application/json".toMediaType()
   private val textMediaType = "text/plain".toMediaType()
-  private val trackIdRegex = Regex("(\\d{17,20}|(?:newapi|fallback2?|x):[\\w-]+)")
+  private val trackIdRegex =
+    Regex("(\\d{17,20}|(?:newapi|fallback2?|default|pooh|senl|x):[\\w-]+)")
 
   private class TimedEntry<T>(val value: T, val expiresAtMs: Long)
-  private class Pick(
-    val streamUrl: String,
-    val source: String,
-    val format: String?,
-    val lossless: Boolean,
-    val bitrate: Int?,
-    val bitDepth: Int?,
-    val sampleRateHz: Int?,
-  )
+  private class ReportContext(val rid: String, val lossless: Boolean)
   private data class TrackMeta(
     val title: String?,
     val durationSeconds: Double?,
@@ -134,6 +127,7 @@ object MonochromeService {
 
   private val searchCache = LruCache<String, TimedEntry<List<Map<String, Any?>>>>(32)
   private val metaCache = LruCache<String, TimedEntry<TrackMeta>>(128)
+  private val reportIds = LruCache<String, ReportContext>(128)
   private val sessionLock = Any()
 
   fun clearCaches() {
@@ -305,7 +299,8 @@ object MonochromeService {
     var lastError: String? = null
 
     for (attempt in 0 until MAX_STREAM_ATTEMPTS) {
-      val pickOrError = requestPick(id, session.get("session") as String, excluded)
+      val pickOrError =
+        requestPick(id, session.get("session") as String, excluded.lastOrNull())
       if (pickOrError.code == 401) {
         if (!refreshed) {
           refreshed = true
@@ -328,45 +323,35 @@ object MonochromeService {
       // The picker occasionally returns a track page instead of media. Catch
       // it from the URL instead of spending a network probe on every resolve;
       // ExoPlayer reports any other bad stream and JS recovery re-resolves it.
-      if (pick.streamUrl.contains("/default/track/")) {
+      if (MonochromeProtocol.isTrackPageUrl(pick.streamUrl)) {
         Log.w(TAG, "Picker returned a track page, not audio; excluding ${pick.source}")
-        excluded.add(pick.source)
+        excluded.add(pick.rid ?: pick.source)
         lastError = "Monochrome source ${pick.source} did not serve audio"
         if (attempt == MAX_STREAM_ATTEMPTS - 1) break
         continue
       }
 
-      val playableUrl = withSession(pick.streamUrl, session.get("session") as String)
-      val format = pick.format?.lowercase() ?: if (pick.lossless) "flac" else "m4a"
-      val container = when (format) {
-        "mp4", "m4a" -> "m4a"
-        "flac", "mp3", "webm", "ogg" -> format
-        else -> format
-      }
-      val codec = when (container) {
-        "flac" -> "flac"
-        "m4a" -> "mp4a.40.2"
-        "mp3" -> "mp3"
-        "webm" -> "opus"
-        "ogg" -> "vorbis"
-        else -> null
-      }
+      val playableUrl =
+        MonochromeProtocol.withSession(pick.streamUrl, session.get("session") as String)
+      val streamFormat = MonochromeProtocol.streamFormat(pick.format, pick.lossless)
+      pick.rid?.let { reportIds.put(id, ReportContext(it, pick.lossless)) }
       Log.i(
         TAG,
-        "Resolved source=${pick.source} format=${pick.format ?: "flac"} " +
+        "Resolved source=${pick.source} format=${pick.format ?: streamFormat.container} " +
           "lossless=${pick.lossless}",
       )
       return mapOf(
         "stream_url" to playableUrl,
         "duration" to null,
         "title" to null,
-        "container" to container,
-        "codec" to codec,
+        "container" to streamFormat.container,
+        "codec" to streamFormat.codec,
         "album" to null,
         "artists" to emptyList<String>(),
         "album_artists" to emptyList<String>(),
         "upload_date" to null,
         "source" to pick.source,
+        "rid" to pick.rid,
         "bitrate" to pick.bitrate,
         "lossless" to pick.lossless,
         "bit_depth" to pick.bitDepth,
@@ -381,25 +366,16 @@ object MonochromeService {
 
   private class PickResult(
     val code: Int,
-    val pick: Pick?,
+    val pick: MonochromeProtocol.PlayDescriptor?,
   )
 
   private fun requestPick(
     id: String,
     session: String,
-    exclude: Set<String>,
+    failed: String?,
   ): PickResult {
-    val builder = "$API_ROOT/play/${encodeId(id)}".toHttpUrlOrNull()?.newBuilder()
-      ?: throw IllegalArgumentException("Invalid Monochrome track id")
-    builder.addQueryParameter("q", "lossless")
-    if (session.isNotBlank()) {
-      builder.addQueryParameter("s", session)
-    }
-    if (exclude.isNotEmpty()) {
-      builder.addQueryParameter("exclude", exclude.joinToString(","))
-    }
-
-    val response = execute(Request.Builder().url(builder.build()).get().build())
+    val url = MonochromeProtocol.playUrl(id, session, failed)
+    val response = execute(Request.Builder().url(url).get().build())
     if (response.code == 401 || response.code == 404) {
       return PickResult(response.code, null)
     }
@@ -408,33 +384,9 @@ object MonochromeService {
       return PickResult(response.code, null)
     }
 
-    val body = runCatching { JSONObject(response.body) }.getOrNull()
+    val pick = MonochromeProtocol.parsePlayResponse(response.body)
       ?: return PickResult(response.code, null)
-    val rawUrl = body.optString("url")
-    if (rawUrl.isBlank()) return PickResult(response.code, null)
-
-    val absoluteUrl =
-      when {
-        rawUrl.startsWith("http://") || rawUrl.startsWith("https://") -> rawUrl
-        rawUrl.startsWith("/") -> "$API_ROOT$rawUrl"
-        else -> "$API_ROOT/$rawUrl"
-      }
-    return PickResult(
-      response.code,
-      Pick(
-        streamUrl = absoluteUrl,
-        source = body.optString("source").ifBlank { "unknown" },
-        format = body.optString("format").takeIf { it.isNotBlank() },
-        lossless = body.optBoolean("lossless", true),
-        bitrate = body.optInt("bitrate", 0).takeIf { it > 0 },
-        bitDepth = body.optInt("bit_depth", 0).takeIf { it > 0 }
-          ?: body.optInt("bitDepth", 0).takeIf { it > 0 }
-          ?: body.optInt("bits_per_sample", 0).takeIf { it > 0 }
-          ?: body.optInt("bitsPerSample", 0).takeIf { it > 0 },
-        sampleRateHz = body.optInt("sample_rate", 0).takeIf { it > 0 }
-          ?: body.optInt("sampleRate", 0).takeIf { it > 0 },
-      ),
-    )
+    return PickResult(response.code, pick)
   }
 
   // ---------------------------------------------------------------------------
@@ -444,25 +396,26 @@ object MonochromeService {
   fun report(context: Context, trackId: String, source: String, ok: Boolean): Boolean {
     val id = runCatching { normalizeTrackId(trackId, null) }.getOrNull() ?: return false
     val cleanSource = source.trim()
-    if (cleanSource.isEmpty()) return false
-    val session = loadSession(context)?.takeIf { it.expires > nowSeconds() }
-    val builder = "$API_ROOT/play/${encodeId(id)}/report".toHttpUrlOrNull()?.newBuilder()
-      ?: return false
-    if (session != null && session.session.isNotBlank()) {
-      builder.addQueryParameter("s", session.session)
+    val reportContext = reportIds.get(id)
+    if (reportContext == null) {
+      Log.w(TAG, "No playback report id for source=$cleanSource")
+      return false
     }
+    val url =
+      runCatching { MonochromeProtocol.reportUrl(reportContext.rid) }.getOrNull()
+        ?: return false
     val body =
       JSONObject()
-        .put("source", cleanSource)
         .put("ok", ok)
-        .put("q", "lossless")
+        .put("ms", 0)
+        .put("lossless", reportContext.lossless)
         .toString()
 
     return try {
       val response =
         execute(
           Request.Builder()
-            .url(builder.build())
+            .url(url)
             .post(body.toRequestBody(textMediaType))
             .build(),
         )
@@ -806,19 +759,7 @@ object MonochromeService {
     throw IllegalArgumentException("Could not find a Monochrome track id")
   }
 
-  private fun encodeId(id: String): String = java.net.URLEncoder.encode(id, "UTF-8")
-
-  private fun withSession(rawUrl: String, session: String): String {
-    if (session.isBlank()) return rawUrl
-    val parsed = rawUrl.toHttpUrlOrNull() ?: return rawUrl
-    // Only attach the Monochrome session to Monochrome-owned HTTPS hosts.
-    // Picker responses may point at third-party CDNs that must not see it.
-    val host = parsed.host.lowercase()
-    if (parsed.scheme != "https" || !(host == "monochrome.st" || host.endsWith(".monochrome.st"))) {
-      return rawUrl
-    }
-    return parsed.newBuilder().setQueryParameter("s", session).build().toString()
-  }
+  private fun encodeId(id: String): String = MonochromeProtocol.encodeId(id)
 
   private fun readBoundedBody(response: okhttp3.Response): String {
     val body = response.body ?: return ""

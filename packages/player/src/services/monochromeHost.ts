@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
+import { isOfflineBlockedUrl, OfflineError } from './connectivity';
 import { guardOutgoingRequest } from './privacyGuard';
 
 export type MonochromeSearchResult = {
@@ -21,6 +22,7 @@ export type MonochromeStreamInfo = {
   album_artists: string[];
   upload_date: string | null;
   source?: string | null;
+  rid?: string | null;
   bitrate?: number | null;
   bit_depth?: number | null;
   sample_rate?: number | null;
@@ -35,10 +37,14 @@ const invokeMonochrome = <T>(
   // gate never sees these calls. Enforce strict offline here, before the
   // session, search, pick or probe can reach apiv2.monochrome.st.
   if (command !== 'set_challenge_theme') {
+    const endpoint = `https://apiv2.monochrome.st/${command}`;
     try {
-      guardOutgoingRequest(`https://apiv2.monochrome.st/${command}`, {
+      guardOutgoingRequest(endpoint, {
         kind: 'app-api',
       });
+      if (isOfflineBlockedUrl(endpoint)) {
+        throw new OfflineError();
+      }
     } catch (error) {
       return Promise.reject(error);
     }
