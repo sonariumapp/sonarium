@@ -70,6 +70,9 @@ export const ArtistWrapper = {
     async findSkeleton() {
       return screen.findByTestId('popular-tracks-skeleton');
     },
+    async play() {
+      await user.click(await screen.findByTestId('artist-play-button'));
+    },
   },
 
   similarArtists: {
@@ -158,6 +161,15 @@ export const ArtistWrapper = {
     async findSkeleton() {
       return screen.findByTestId('artist-playlists-skeleton');
     },
+  },
+
+  similarArtistsAfterPopularTracks() {
+    const popular = screen.getByRole('heading', { name: /popular tracks/i });
+    const similar = screen.getByRole('heading', { name: /similar artists/i });
+    return Boolean(
+      popular.compareDocumentPosition(similar) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   },
 
   async toggleFavorite() {

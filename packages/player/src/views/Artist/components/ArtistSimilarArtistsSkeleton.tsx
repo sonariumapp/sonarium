@@ -8,7 +8,10 @@ type ArtistSimilarArtistsSkeletonProps = Record<string, never>;
 export const ArtistSimilarArtistsSkeleton: FC<
   ArtistSimilarArtistsSkeletonProps
 > = () => (
-  <div data-testid="similar-artists-skeleton" className="flex flex-col">
+  <div
+    data-testid="similar-artists-skeleton"
+    className="mx-4 mb-4 flex flex-col"
+  >
     <Skeleton className="mb-2 h-7 w-32" />
     <ul className="divide-border surface-card border-border divide-y-(length:--border-width) border border-(length:--border-width)">
       {range(5).map((rowIndex) => (

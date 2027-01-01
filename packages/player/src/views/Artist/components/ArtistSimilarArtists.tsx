@@ -45,7 +45,7 @@ export const ArtistSimilarArtists: FC<ArtistSimilarArtistsProps> = ({
 
   return (
     !isEmpty(artists) && (
-      <div className="flex flex-col">
+      <div className="mx-4 mb-4 flex flex-col">
         <h2 className="mb-2 text-lg font-semibold">{t('similar')}</h2>
         <ul className="divide-border surface-card border-border divide-y-(length:--border-width) border border-(length:--border-width)">
           {artists!.slice(0, 5).map((artist) => {

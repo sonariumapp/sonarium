@@ -157,6 +157,18 @@ describe('Artist view', () => {
         );
       });
 
+      it('plays the artist top tracks from the play button and keeps similar artists below them', async () => {
+        providersHost.register(ArtistWrapper.fixtures.albumsProvider().build());
+
+        await ArtistWrapper.mount('The Beatles');
+        expect(ArtistWrapper.similarArtistsAfterPopularTracks()).toBe(true);
+        await ArtistWrapper.popularTracks.play();
+
+        expect(queuedTracks().map((track) => track.title)).toEqual(
+          TOP_TRACKS_BEATLES.map((track) => track.title),
+        );
+      });
+
       it('adds an album to the queue', async () => {
         providersHost.register(ArtistWrapper.fixtures.albumsProvider().build());
 
