@@ -798,6 +798,7 @@
     "errors": {
       "noCandidatesFound": "Falha ao encontrar transmissões candidatas",
       "allCandidatesFailed": "Todas as transmissões candidatas falharam",
+      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
       "noProviderAvailable": "Nenhum provedor de streaming está disponível. Instale um plugin de streaming para reproduzir músicas.",
       "streamRecoveryFailed": "A transmissão ficou indisponível e não pôde ser restaurada",
       "hifi": {

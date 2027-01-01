@@ -795,6 +795,7 @@
     "errors": {
       "noCandidatesFound": "未能找到候选音频流",
       "allCandidatesFailed": "所有候选音频流均失败",
+      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
       "noProviderAvailable": "没有可用的流媒体提供商。请安装流媒体插件以播放音乐。",
       "streamRecoveryFailed": "音频流已失效，且无法恢复",
       "hifi": {

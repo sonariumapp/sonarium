@@ -802,6 +802,7 @@
     "errors": {
       "noCandidatesFound": "Failed to find stream candidates",
       "allCandidatesFailed": "All stream candidates failed",
+      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
       "noProviderAvailable": "No streaming provider is available. Install a streaming plugin to play music.",
       "streamRecoveryFailed": "The stream became unavailable and could not be restored",
       "offline": "You are offline. Play a downloaded song or local file.",

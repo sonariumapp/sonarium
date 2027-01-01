@@ -804,6 +804,7 @@
     "errors": {
       "noCandidatesFound": "לא נמצאו אפשרויות סטרים",
       "allCandidatesFailed": "כל אפשרויות הסטרים נכשלו",
+      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
       "noProviderAvailable": "אין ספק סטרימינג זמין. התקן תוסף סטרימינג כדי לנגן מוזיקה.",
       "streamRecoveryFailed": "הסטרים הפך ללא זמין ולא ניתן היה לשחזר אותו",
       "hifi": {

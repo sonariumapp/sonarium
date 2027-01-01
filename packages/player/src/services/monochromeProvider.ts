@@ -309,12 +309,15 @@ export const registerBuiltInMonochromeProvider = (): void => {
         }
         // A strict-offline refusal is not transient; retrying only stalls
         // playback. Only real network/rate-limit/5xx failures retry.
+        const rateLimited = /rate.?limit|429|too many requests/i.test(message);
         const retryable =
-          /timeout|timed out|failed to connect|enetunreach|429|too many requests|\b5\d\d\b/i.test(
+          /timeout|timed out|failed to connect|enetunreach|\b5\d\d\b/i.test(
             message,
-          ) && !/strict offline/i.test(message);
-        if (retryable) {
-          throw new RetryableStreamError(message, 8_000, 2);
+          ) || rateLimited;
+        if (retryable && !/strict offline/i.test(message)) {
+          // Native picker already did bounded Retry-After-aware retries for
+          // 429s, so do not hammer the endpoint again from JS.
+          throw new RetryableStreamError(message, 8_000, rateLimited ? 1 : 2);
         }
         throw new NonRetryableStreamError(message);
       }

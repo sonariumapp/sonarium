@@ -795,6 +795,7 @@
     "errors": {
       "noCandidatesFound": "ストリーム候補が見つかりませんでした",
       "allCandidatesFailed": "すべてのストリーム候補が失敗しました",
+      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
       "noProviderAvailable": "利用可能なストリーミングプロバイダーがありません。音楽を再生するにはストリーミングプラグインをインストールしてください。",
       "streamRecoveryFailed": "ストリームが利用できなくなり、復元できませんでした",
       "hifi": {

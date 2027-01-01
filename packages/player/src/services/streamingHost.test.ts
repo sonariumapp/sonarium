@@ -881,6 +881,37 @@ describe('streamingHost', () => {
       });
     });
 
+    it('marks a rate-limited failure as recoverable without retrying it in JS', async () => {
+      const getStreamUrl = vi
+        .fn()
+        .mockRejectedValue(
+          new Error('Monochrome source picker rate limited (429)'),
+        );
+      providersHost.register({
+        id: 'sonarium-monochrome',
+        kind: 'streaming',
+        name: 'Monochrome',
+        searchForTrack: vi.fn(),
+        getStreamUrl,
+      });
+      const candidate: StreamCandidate = {
+        id: 'rate-1',
+        title: 'Test Track',
+        source: { provider: 'sonarium-monochrome', id: 'rate-1' },
+        failed: false,
+      };
+
+      const result = await streamingHost.resolveStreamForCandidate(candidate);
+
+      expect(getStreamUrl).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        ...candidate,
+        failed: true,
+        stream: undefined,
+        failureReason: 'rate-limited',
+      });
+    });
+
     it('re-resolves expired stream', async () => {
       const oldStream = {
         url: 'https://example.com/old-stream.mp3',

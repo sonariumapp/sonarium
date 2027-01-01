@@ -59,6 +59,9 @@ object MonochromeService {
   private const val CHALLENGE_INTERACTIVE_TIMEOUT_MS = 90_000L
   private const val SESSION_RENEW_MARGIN_SECONDS = 30L * 60L
   private const val MAX_STREAM_ATTEMPTS = 4
+  private const val MAX_RATE_LIMIT_RETRIES = 2
+  private const val DEFAULT_RATE_LIMIT_DELAY_MS = 2_000L
+  private const val MAX_RETRY_AFTER_SECONDS = 15L
 
   private const val PREFS_NAME = "sonarium-monochrome"
   private const val KEY_SESSION = "session"
@@ -92,7 +95,11 @@ object MonochromeService {
     val albumArtists: List<String>,
     val uploadDate: String?,
   )
-  private data class HttpResponse(val code: Int, val body: String)
+  private data class HttpResponse(
+    val code: Int,
+    val body: String,
+    val retryAfterSeconds: Long? = null,
+  )
 
   private sealed class ChallengeOutcome {
     class Token(val value: String) : ChallengeOutcome()
@@ -290,6 +297,7 @@ object MonochromeService {
 
     var session: String? = null
     var refreshed = false
+    var rateLimitRetries = 0
     var lastError: String? = null
 
     for (attempt in 0 until MAX_STREAM_ATTEMPTS) {
@@ -307,6 +315,17 @@ object MonochromeService {
       }
       if (pickOrError.code == 404) {
         throw IllegalStateException("Monochrome has no stream for this track")
+      }
+      if (pickOrError.code == 429) {
+        rateLimitRetries += 1
+        lastError = "Monochrome source picker rate limited (429)"
+        if (rateLimitRetries > MAX_RATE_LIMIT_RETRIES) {
+          break
+        }
+        val delayMs = rateLimitDelayMs(pickOrError.retryAfterSeconds, rateLimitRetries)
+        Log.w(TAG, "Source picker rate limited (429), retrying in ${delayMs}ms")
+        sleepQuietly(delayMs)
+        continue
       }
       val pick = pickOrError.pick
       if (pick == null) {
@@ -362,6 +381,7 @@ object MonochromeService {
   private class PickResult(
     val code: Int,
     val pick: MonochromeProtocol.PlayDescriptor?,
+    val retryAfterSeconds: Long? = null,
   )
 
   private fun requestPick(
@@ -372,16 +392,16 @@ object MonochromeService {
     val url = MonochromeProtocol.playUrl(id, session, failed)
     val response = execute(Request.Builder().url(url).get().build())
     if (response.code == 401 || response.code == 404) {
-      return PickResult(response.code, null)
+      return PickResult(response.code, null, response.retryAfterSeconds)
     }
     if (response.code !in 200..299) {
       Log.w(TAG, "Source picker returned ${response.code}")
-      return PickResult(response.code, null)
+      return PickResult(response.code, null, response.retryAfterSeconds)
     }
 
     val pick = MonochromeProtocol.parsePlayResponse(response.body)
-      ?: return PickResult(response.code, null)
-    return PickResult(response.code, pick)
+      ?: return PickResult(response.code, null, response.retryAfterSeconds)
+    return PickResult(response.code, pick, response.retryAfterSeconds)
   }
 
   // ---------------------------------------------------------------------------
@@ -774,8 +794,22 @@ object MonochromeService {
 
   private fun execute(request: Request): HttpResponse =
     client.newCall(request).execute().use { response ->
-      HttpResponse(response.code, readBoundedBody(response))
+      HttpResponse(response.code, readBoundedBody(response), parseRetryAfterSeconds(response))
     }
+
+  private fun parseRetryAfterSeconds(response: okhttp3.Response): Long? {
+    val raw = response.header("Retry-After")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val seconds = raw.toLongOrNull()
+    if (seconds != null) {
+      return seconds.coerceIn(0, MAX_RETRY_AFTER_SECONDS)
+    }
+    val date = runCatching {
+      java.time.ZonedDateTime.parse(raw, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+        .toEpochSecond()
+    }.getOrNull() ?: return null
+    val delta = date - nowSeconds()
+    return delta.coerceIn(0, MAX_RETRY_AFTER_SECONDS)
+  }
 
   private fun dp(metrics: DisplayMetrics, value: Int): Int =
     (value * metrics.density).toInt()
@@ -783,4 +817,21 @@ object MonochromeService {
   private fun now(): Long = System.currentTimeMillis()
 
   private fun nowSeconds(): Long = now() / 1000L
+
+  private fun rateLimitDelayMs(retryAfterSeconds: Long?, attempt: Int): Long {
+    val fromHeader = retryAfterSeconds?.let { (it.coerceIn(1, MAX_RETRY_AFTER_SECONDS)) * 1000L }
+    if (fromHeader != null) {
+      return fromHeader
+    }
+    val factor = 1L shl (attempt - 1).coerceIn(0, 3)
+    return (DEFAULT_RATE_LIMIT_DELAY_MS * factor).coerceAtMost(MAX_RETRY_AFTER_SECONDS * 1000L)
+  }
+
+  private fun sleepQuietly(delayMs: Long) {
+    try {
+      Thread.sleep(delayMs.coerceAtLeast(0L))
+    } catch (_: InterruptedException) {
+      Thread.currentThread().interrupt()
+    }
+  }
 }

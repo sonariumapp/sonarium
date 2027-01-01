@@ -569,6 +569,112 @@ describe('StreamResolution', () => {
     expect(useSoundStore.getState().src).toBeNull();
   });
 
+  it('surfaces a recoverable rate-limit error without hammering or falling back to YouTube', async () => {
+    vi.useFakeTimers();
+    try {
+      const item = putSingleItem(createQueueItem('Rate Limited Song'));
+      registerBuiltInMonochromeProvider();
+      providersHost.setActive('streaming', 'sonarium-monochrome');
+      const search = vi.spyOn(monochromeHost, 'search').mockResolvedValue([
+        {
+          id: '11111111111111111',
+          title: 'Rate Limited Song',
+          duration: null,
+          thumbnail: null,
+          channel: 'Test Artist',
+        },
+        {
+          id: '22222222222222222',
+          title: 'Rate Limited Song',
+          duration: null,
+          thumbnail: null,
+          channel: 'Test Artist',
+        },
+      ]);
+      const getStream = vi
+        .spyOn(monochromeHost, 'getStream')
+        .mockRejectedValue(
+          new Error('Monochrome source picker rate limited (429)'),
+        );
+      const youtubeSearch = vi.fn(async (_artist: string, title: string) => [
+        candidate('youtube-1', 'youtube', title),
+      ]);
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: youtubeSearch,
+        getStreamUrl: vi.fn(),
+      });
+
+      const pending = streamResolution.resolve(item, { autoPlay: true });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await pending;
+
+      expect(search).toHaveBeenCalledTimes(1);
+      // Rate limit is endpoint-wide; sibling candidates must not hammer it.
+      expect(getStream).toHaveBeenCalledTimes(1);
+      expect(youtubeSearch).not.toHaveBeenCalled();
+      const current = useQueueStore.getState().getItemById(item.id);
+      expect(current?.status).toBe('error');
+      expect(current?.error).toBe('streaming:errors.rateLimited');
+      expect(useSoundStore.getState().src).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('falls through to another provider candidate when one provider is rate-limited in all-provider mode', async () => {
+    vi.useFakeTimers();
+    try {
+      const item = putSingleItem(createQueueItem('Mixed Rate Limited Song'));
+      registerBuiltInMonochromeProvider();
+      providersHost.setActive('streaming', 'sonarium-monochrome');
+      vi.spyOn(monochromeHost, 'search').mockResolvedValue([
+        {
+          id: '11111111111111111',
+          title: 'Mixed Rate Limited Song',
+          duration: null,
+          thumbnail: null,
+          channel: 'Test Artist',
+        },
+      ]);
+      vi.spyOn(monochromeHost, 'getStream').mockRejectedValue(
+        new Error('Monochrome source picker rate limited (429)'),
+      );
+      const youtubeGetStream = vi.fn(async () => ({
+        url: 'https://youtube.test/stream',
+        protocol: 'https' as const,
+        mimeType: 'audio/webm',
+        container: 'webm',
+        codec: 'opus',
+      }));
+      providersHost.register({
+        id: 'youtube',
+        kind: 'streaming',
+        name: 'YouTube',
+        searchForTrack: vi.fn(async (_artist: string, title: string) => [
+          candidate('youtube-1', 'youtube', title),
+        ]),
+        getStreamUrl: youtubeGetStream,
+      });
+
+      const pending = streamResolution.resolve(item, {
+        autoPlay: true,
+        allProviders: true,
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await pending;
+
+      expect(youtubeGetStream).toHaveBeenCalled();
+      const current = useQueueStore.getState().getItemById(item.id);
+      expect(current?.status).toBe('success');
+      expect(current?.error).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not race a pending Monochrome playback check with the provider timeout', async () => {
     vi.useFakeTimers();
     try {

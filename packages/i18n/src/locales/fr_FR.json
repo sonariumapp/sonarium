@@ -798,6 +798,7 @@
     "errors": {
       "noCandidatesFound": "Échec de la recherche de flux candidats",
       "allCandidatesFailed": "Tous les flux candidats ont échoué",
+      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
       "noProviderAvailable": "Aucun fournisseur de streaming n'est disponible. Installez un plugin de streaming pour lire de la musique.",
       "streamRecoveryFailed": "Le flux n'est plus disponible et n'a pas pu être rétabli",
       "hifi": {

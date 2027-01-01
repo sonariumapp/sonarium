@@ -606,15 +606,50 @@ export class StreamResolution {
         this.failItem(item.id, 'streaming:errors.allCandidatesFailed');
         return;
       }
-      const remaining = candidates.filter(
-        (current) => current.id !== candidate.id,
-      );
-      await this.tryCandidatesInOrder(
-        item,
-        remaining,
-        signal,
-        options,
-        explicitCandidateId,
+      const remaining = candidates.filter((current) => {
+        if (current.id === candidate.id) {
+          return false;
+        }
+        // A rate-limited picker is shared by the provider; trying sibling
+        // candidates would hammer the same endpoint.
+        if (
+          resolved.failureReason === 'rate-limited' &&
+          current.source?.provider &&
+          current.source.provider === candidate.source?.provider
+        ) {
+          return false;
+        }
+        return true;
+      });
+      if (remaining.length > 0) {
+        await this.tryCandidatesInOrder(
+          item,
+          remaining,
+          signal,
+          options,
+          explicitCandidateId,
+        );
+        return;
+      }
+      if (!lockProvider) {
+        if (await this.tryOtherProviders(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
+        if (await this.tryExcludedProviderFallback(item, signal, options)) {
+          return;
+        }
+        if (signal.aborted || !this.hasQueuedItem(item.id)) {
+          return;
+        }
+      }
+      this.failItem(
+        item.id,
+        resolved.failureReason === 'rate-limited'
+          ? 'streaming:errors.rateLimited'
+          : 'streaming:errors.allCandidatesFailed',
       );
       return;
     }

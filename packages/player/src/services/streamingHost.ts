@@ -201,10 +201,15 @@ export class ChallengeRequiredError extends NonRetryableStreamError {
   }
 }
 
-export type StreamFailureReason = 'challenge';
+export type StreamFailureReason = 'challenge' | 'rate-limited';
 
 export type ResolvedStreamCandidate = StreamCandidate & {
   failureReason?: StreamFailureReason;
+};
+
+const isRateLimitError = (error: unknown): boolean => {
+  const message = errorMessage(error);
+  return /rate.?limit|429|too many requests/i.test(message);
 };
 
 export class RetryableStreamError extends Error {
@@ -250,6 +255,11 @@ const withRetry = async <T>(
         }
         await sleep(error.retryAfterMs);
         continue;
+      }
+      // Rate limits must not be hammered with generic fast retries. Native
+      // providers should handle Retry-After; manual retry stays available.
+      if (isRateLimitError(error)) {
+        throw error;
       }
       if (attempt === total - 1) {
         throw error;
@@ -453,6 +463,8 @@ export const createStreamingHost = (): SonariumStreamingHost => ({
         };
         if (error instanceof ChallengeRequiredError) {
           failure.failureReason = 'challenge';
+        } else if (isRateLimitError(error)) {
+          failure.failureReason = 'rate-limited';
         }
         return failure;
       }
