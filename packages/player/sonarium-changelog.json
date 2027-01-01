@@ -1,6 +1,36 @@
 [
   {
     "date": "2027-01-06",
+    "description": "Media privacy shield defaults to off and the toggle now applies immediately: non-boolean/missing values no longer keep the shield on, so Discord presence updates work when the shield is disabled.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Privacy",
+        "color": "red"
+      }
+    ]
+  },
+  {
+    "date": "2027-01-06",
+    "description": "Monochrome/Spectrima rate limits handled: picker 429 respects Retry-After with bounded backoff, rate-limited candidates do not hammer the same endpoint or fail the whole track when alternatives exist, and a recoverable rate-limit message is shown when needed.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2027-01-06",
     "description": "Stream fallback and truncation guards: truncated preview streams are rejected before and during playback, wrong-duration candidates are filtered across providers, and explicitly selected stream candidates stay selected through recovery instead of silently switching to a ~40s SoundCloud version.",
     "type": "fix",
     "tags": [

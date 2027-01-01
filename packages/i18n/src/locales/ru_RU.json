@@ -801,7 +801,7 @@
     "errors": {
       "noCandidatesFound": "Не удалось найти кандидатов трансляции",
       "allCandidatesFailed": "Все кандидаты не удались",
-      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
+      "rateLimited": "Источник стриминга ограничивает запросы. Попробуйте снова чуть позже.",
       "noProviderAvailable": "Провайдер трансляции не доступен. Установите плагин для воспроизведения музыки.",
       "streamRecoveryFailed": "Трансляция недоступна и не может быть восстановлена",
       "hifi": {

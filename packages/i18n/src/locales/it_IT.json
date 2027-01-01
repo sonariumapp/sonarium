@@ -798,7 +798,7 @@
     "errors": {
       "noCandidatesFound": "Impossibile trovare i candidati del flusso",
       "allCandidatesFailed": "Tutti i candidati del flusso non sono riusciti",
-      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
+      "rateLimited": "La sorgente di streaming sta limitando le richieste. Riprova tra un momento.",
       "noProviderAvailable": "Nessun fornitore di streaming disponibile. Installa un'estensione di streaming per riprodurre musica.",
       "streamRecoveryFailed": "Il flusso non è più disponibile e non è stato possibile ripristinarlo",
       "hifi": {

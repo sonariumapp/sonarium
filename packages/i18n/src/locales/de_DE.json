@@ -795,7 +795,7 @@
     "errors": {
       "noCandidatesFound": "Streamkandidaten konnten nicht gefunden werden",
       "allCandidatesFailed": "Alle Stream-Kandidaten sind fehlgeschlagen",
-      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
+      "rateLimited": "Die Streaming-Quelle begrenzt Anfragen. Versuch es gleich noch einmal.",
       "noProviderAvailable": "Kein Streaming-Anbieter verfügbar. Installiere ein Streaming-Plugin, um Musik abzuspielen.",
       "streamRecoveryFailed": "Der Stream ist nicht mehr verfügbar und konnte nicht wiederhergestellt werden",
       "hifi": {

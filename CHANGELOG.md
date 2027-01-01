@@ -20,6 +20,8 @@ work in progress for the next release: Android 13-17 support, MIUI, library pres
 
 ### fixes
 
+- media privacy shield defaults to off and the toggle applies immediately; missing/non-boolean values no longer keep it on, so Discord presence works when disabled.
+- Monochrome/Spectrima rate-limit handling: picker 429 respects Retry-After with bounded backoff, rate-limited candidates do not hammer the same endpoint or fail the whole track when alternatives exist, and a recoverable rate-limit message is shown when needed.
 - stream fallback hardening: truncated preview streams are rejected before and during playback, wrong-duration candidates are filtered across providers, and explicitly selected candidates stay selected through recovery instead of switching to a ~40s SoundCloud version.
 - community fixes from codebam (https://github.com/codebam): live performance-mode updates and correct Android SDK-to-version mapping; flaky queue/plugin-event test fixes; Jam exact public-route auth matching, Google API key redaction, `/local` symlink confinement and bridge pending-request cleanup; Android `MODIFY_AUDIO_SETTINGS`, device-model bridge, native metadata/focus/Auto fallback/artwork fixes, AutoBrowse page overflow and keypad mapping; release signing, stats, APK ELF/script helper fixes; shared reduced-work/performance setting refactor; and documentation link/security/release accuracy updates.
 - Monochrome source lookup fix: search, stream resolution and reporting switch to Spectrima's current catalog and v2 API, root-relative media paths resolve correctly under `/api`, and Turnstile session verification is only requested after a 401 instead of failing source lookups up front.

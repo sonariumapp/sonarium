@@ -801,7 +801,7 @@
     "errors": {
       "noCandidatesFound": "Nie udało się znaleźć kandydatów strumienia",
       "allCandidatesFailed": "Żaden kandydat strumienia nie zadziałał",
-      "rateLimited": "The streaming source is rate-limiting requests. Try again in a moment.",
+      "rateLimited": "Źródło strumieniowania ogranicza liczbę żądań. Spróbuj ponownie za chwilę.",
       "noProviderAvailable": "Żaden dostawca streamingu nie jest dostępny. Zainstaluj wtyczkę streamingu, aby odtwarzać muzykę.",
       "streamRecoveryFailed": "Strumień stał się niedostępny i nie udało się go przywrócić",
       "hifi": {
