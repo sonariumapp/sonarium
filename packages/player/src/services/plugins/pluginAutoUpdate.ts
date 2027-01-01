@@ -5,6 +5,7 @@ import { usePluginStore } from '../../stores/pluginStore';
 import { getSetting } from '../../stores/settingsStore';
 import { errorMessage } from '../../utils/errorMessage';
 import { isAndroidRuntime } from '../../utils/runtime';
+import { isBrowserOffline } from '../connectivity';
 import { Logger } from '../logger';
 import { cleanupDownload, downloadAndExtractPlugin } from './pluginDownloader';
 import { pluginIconsEqual } from './pluginIcon';
@@ -20,6 +21,10 @@ export const checkAndUpdatePlugins = async (): Promise<void> => {
     Logger.plugins.info(
       'Auto-update is disabled, skipping plugin update check',
     );
+    return;
+  }
+  if (isBrowserOffline()) {
+    Logger.plugins.info('Device is offline, skipping plugin update check');
     return;
   }
 

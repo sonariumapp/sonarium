@@ -12,6 +12,7 @@ import { useFavoritesStore } from '../stores/favoritesStore';
 import { usePlaylistStore } from '../stores/playlistStore';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { finiteNumber, isRecord, sanitizeTrack } from '../utils/persistedData';
+import { isBrowserOffline } from './connectivity';
 import { httpHost } from './httpHost';
 import { playbackManager } from './playback';
 import { commands } from './tauri/bindings';
@@ -1311,6 +1312,10 @@ export const usePersonalizedFeedStore = create<PersonalizedFeedStoreState>()(
           return;
         }
         if (get().loading) {
+          return;
+        }
+        if (isBrowserOffline()) {
+          set({ loading: false });
           return;
         }
 

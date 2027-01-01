@@ -6,6 +6,7 @@ import type {
   HttpResponseData,
 } from '@nuclearplayer/plugin-sdk';
 
+import { isOfflineBlockedUrl, OfflineError } from './connectivity';
 import { Logger } from './logger';
 import { isRequestBlocked, StrictOfflineError } from './privacyGuard';
 import { describeRequestUrl } from './privacyLog';
@@ -73,6 +74,10 @@ export const httpHost: HttpHost = {
       if (pending) {
         return pending;
       }
+    }
+
+    if (isOfflineBlockedUrl(requestUrl)) {
+      throw new OfflineError();
     }
 
     Logger.http.debug(`${method} ${requestUrl}`);

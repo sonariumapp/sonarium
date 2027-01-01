@@ -1,5 +1,6 @@
 import { pluginMarketplaceApi } from '../../apis/pluginMarketplaceApi';
 import { isAndroidRuntime } from '../../utils/runtime';
+import { isBrowserOffline } from '../connectivity';
 import { Logger } from '../logger';
 import { providersHost } from '../providersHost';
 import { installMarketplacePlugin } from './pluginInstall';
@@ -51,6 +52,9 @@ const alreadyHasUserPlugins = (
 
 export const ensureDefaultPlugins = async (): Promise<void> => {
   if (!isAndroidRuntime() || hasSeeded()) {
+    return;
+  }
+  if (isBrowserOffline()) {
     return;
   }
 

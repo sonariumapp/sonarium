@@ -1,7 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { OfflineError } from '../services/connectivity';
 import { ApiClient } from './ApiClient';
+
+const setNavigatorOnline = (value: boolean | undefined) => {
+  if (value === undefined) {
+    Reflect.deleteProperty(navigator, 'onLine');
+    return;
+  }
+  Object.defineProperty(navigator, 'onLine', {
+    configurable: true,
+    get: () => value,
+  });
+};
 
 const schema = z.object({ ok: z.boolean() });
 
@@ -20,6 +32,7 @@ const ok = () =>
 describe('ApiClient', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    setNavigatorOnline(undefined);
   });
 
   it('uses the next source when the first one fails', async () => {
@@ -97,5 +110,21 @@ describe('ApiClient', () => {
 
     const href = String(fetchMock.mock.calls[0]?.[0]);
     expect(href).not.toContain('t=');
+  });
+
+  it('fails fast without fetching or trying the next source while offline', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    setNavigatorOnline(false);
+
+    const client = new TestClient([
+      { name: 'git.cafe', url: (path) => `https://git.cafe${path}` },
+      { name: 'github', url: (path) => `https://github.com${path}` },
+    ]);
+
+    await expect(client.get('/plugins.json')).rejects.toBeInstanceOf(
+      OfflineError,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

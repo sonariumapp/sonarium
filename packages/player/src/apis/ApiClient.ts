@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  isOfflineBlockedUrl,
+  isOfflineError,
+  OfflineError,
+} from '../services/connectivity';
 import { Logger } from '../services/logger';
 import {
   guardOutgoingRequest,
@@ -43,7 +48,7 @@ export class ApiClient {
         const data = this.parseResponse(text, schema, source, path);
         return { data, text, source };
       } catch (error) {
-        if (isStrictOfflineError(error)) {
+        if (isStrictOfflineError(error) || isOfflineError(error)) {
           throw error;
         }
         failures.push({ source: source.name, error });
@@ -82,7 +87,7 @@ export class ApiClient {
         await verify(text, signature);
         return data;
       } catch (error) {
-        if (isStrictOfflineError(error)) {
+        if (isStrictOfflineError(error) || isOfflineError(error)) {
           throw error;
         }
         failures.push({ source: source.name, error });
@@ -135,6 +140,10 @@ export class ApiClient {
     const href = url.toString();
 
     guardOutgoingRequest(href, { kind: 'app-api' });
+
+    if (isOfflineBlockedUrl(href)) {
+      throw new OfflineError();
+    }
 
     Logger.http.debug(`GET ${href} (${source.name})`);
 

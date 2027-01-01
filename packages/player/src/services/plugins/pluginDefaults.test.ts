@@ -1,6 +1,17 @@
 import { MarketplacePluginBuilder } from '../../test/builders/MarketplacePluginBuilder';
 import { ensureDefaultPlugins } from './pluginDefaults';
 
+const setNavigatorOnline = (value: boolean | undefined) => {
+  if (value === undefined) {
+    Reflect.deleteProperty(navigator, 'onLine');
+    return;
+  }
+  Object.defineProperty(navigator, 'onLine', {
+    configurable: true,
+    get: () => value,
+  });
+};
+
 const mocks = vi.hoisted(() => ({
   getPlugins: vi.fn(),
   installMarketplacePlugin: vi.fn(),
@@ -68,8 +79,13 @@ const deezer = new MarketplacePluginBuilder()
   .build();
 
 describe('ensureDefaultPlugins', () => {
+  afterEach(() => {
+    setNavigatorOnline(undefined);
+  });
+
   beforeEach(() => {
     localStorage.clear();
+    setNavigatorOnline(undefined);
     mocks.getPlugins
       .mockReset()
       .mockResolvedValue([
@@ -159,5 +175,17 @@ describe('ensureDefaultPlugins', () => {
     expect(localStorage.getItem('sonarium.plugins.defaultsSeeded.v1')).toBe(
       '1',
     );
+  });
+
+  it('skips the network without marking seeded while offline', async () => {
+    setNavigatorOnline(false);
+
+    await ensureDefaultPlugins();
+
+    expect(mocks.getPlugins).not.toHaveBeenCalled();
+    expect(mocks.installMarketplacePlugin).not.toHaveBeenCalled();
+    expect(
+      localStorage.getItem('sonarium.plugins.defaultsSeeded.v1'),
+    ).toBeNull();
   });
 });

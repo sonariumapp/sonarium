@@ -7,6 +7,8 @@ import type {
   YtdlpStreamInfo,
 } from '@nuclearplayer/plugin-sdk';
 
+import { isBrowserOffline, OfflineError } from './connectivity';
+
 /**
  * Invoke an Android NewPipe plugin command, falling back to the native Rust
  * command when extraction fails. NewPipe cannot handle every video (live
@@ -19,14 +21,21 @@ const invokeWithRustFallback = <T>(
   pluginArgs: Record<string, unknown>,
   rustCommand: string,
   rustArgs: Record<string, unknown>,
-): Promise<T> =>
-  invoke<T>(pluginCommand, pluginArgs).catch((error) => {
+): Promise<T> => {
+  if (isBrowserOffline()) {
+    return Promise.reject(new OfflineError());
+  }
+  return invoke<T>(pluginCommand, pluginArgs).catch((error) => {
+    if (isBrowserOffline()) {
+      throw new OfflineError();
+    }
     console.warn(
       `[ytdlpHost] ${pluginCommand} failed, falling back to ${rustCommand}`,
       error,
     );
     return invoke<T>(rustCommand, rustArgs);
   });
+};
 
 export const ytdlpHost: YtdlpHost = {
   search: (

@@ -38,6 +38,7 @@ import { CustomViewSidebarEntries } from '../components/CustomViewSidebarEntries
 import { DevTools } from '../components/DevTools';
 import { KeypadNavigation } from '../components/KeypadNavigation';
 import { MobileAndroidShell } from '../components/MobileAndroidShell';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { SoundProvider } from '../components/SoundProvider';
 import { SplashIntro } from '../components/SplashIntro';
 import { StreamPicker } from '../components/StreamPicker';
@@ -194,6 +195,7 @@ const RootComponent = () => {
       <SplashIntro />
       <div data-strict-offline={strictOffline ? 'true' : undefined}>
         <ConnectedTopBar />
+        <OfflineBanner />
       </div>
       <StreamResolver />
       <SoundProvider>

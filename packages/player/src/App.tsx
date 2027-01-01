@@ -12,6 +12,7 @@ import { useHistoryRecoveryNotice } from './hooks/useHistoryRecoveryNotice';
 import { usePowerSaveMode } from './hooks/usePowerSaveMode';
 import { routeTree } from './routeTree.gen';
 import { registerPressureCacheHandler } from './services/cacheControl';
+import { isOfflineError } from './services/connectivity';
 import { mountNavigationRouter } from './services/navigationHost';
 import { useSettingsStore } from './stores/settingsStore';
 
@@ -25,7 +26,13 @@ const defaultQueryClient = new QueryClient({
       gcTime: 2 * 60_000,
       staleTime: 60_000,
       refetchOnWindowFocus: false,
-      retry: 1,
+      refetchOnReconnect: true,
+      // Local queries (history, downloads) and local fallbacks must still run
+      // offline. Network queries then fail fast through the offline guards
+      // instead of pausing in a permanent loading state.
+      networkMode: 'always',
+      retry: (failureCount, error) =>
+        !isOfflineError(error) && failureCount < 1,
     },
   },
 });

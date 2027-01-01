@@ -4,6 +4,7 @@ import type { Track } from '@nuclearplayer/model';
 import { useQueueStore } from '../stores/queue/queueStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { reportError } from '../utils/logging';
+import { isBrowserOffline } from './connectivity';
 import { DISCOVERY_VARIETY, discoveryHost } from './discoveryHost';
 import { eventBus } from './eventBus';
 import { providersHost } from './providersHost';
@@ -35,7 +36,7 @@ export const initDiscoveryService = () => {
     }
 
     const { items, isCurrentItemLastToPlay } = useQueueStore.getState();
-    if (!isCurrentItemLastToPlay()) {
+    if (!isCurrentItemLastToPlay() || isBrowserOffline()) {
       return;
     }
 

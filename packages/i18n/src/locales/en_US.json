@@ -46,6 +46,10 @@
       "retry": "Try again",
       "home": "Go home",
       "details": "Technical details"
+    },
+    "offline": {
+      "bannerTitle": "Offline",
+      "bannerDescription": "Downloads and local files still play."
     }
   },
   "navigation": {
@@ -265,7 +269,10 @@
     "empty-state-action": "Browse plugins",
     "start-title": "Search for music",
     "start-description": "Type an artist, album or track in the search bar above.",
-    "failedStrictOffline": "Strict offline mode is on. Turn it off in Preferences → Privacy to search online."
+    "failedStrictOffline": "Strict offline mode is on. Turn it off in Preferences → Privacy to search online.",
+    "offlineNote": "Searching downloads, local files, favorites and playlists.",
+    "offlineEmptyTitle": "No matches offline",
+    "offlineEmptyDescription": "Only downloads, local files, favorites and playlists are searched while offline."
   },
   "artist": {
     "title": "Artist",
@@ -789,6 +796,7 @@
       "allCandidatesFailed": "All stream candidates failed",
       "noProviderAvailable": "No streaming provider is available. Install a streaming plugin to play music.",
       "streamRecoveryFailed": "The stream became unavailable and could not be restored",
+      "offline": "You are offline. Play a downloaded song or local file.",
       "hifi": {
         "loadFailed": "Could not load the audio stream: {{details}}",
         "unsupportedFormat": "The audio stream is not in a supported format. Try a different source for this track.",
@@ -894,6 +902,8 @@
     "browsePlugins": "Browse lyrics plugins",
     "noLyrics": "No lyrics for this track",
     "noLyricsDescription": "{{providers, list}} returned no results.",
+    "noLyricsOffline": "Lyrics need a connection",
+    "noLyricsOfflineDescription": "Connect to the internet to fetch lyrics for this track.",
     "noLyricsFromAnyProvider": "No lyrics provider returned results.",
     "loadError": "Could not load lyrics",
     "loadErrorDescription": "Check the connection to Sonarium and try again.",

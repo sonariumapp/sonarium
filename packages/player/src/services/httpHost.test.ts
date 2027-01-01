@@ -1,8 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setSetting } from '../stores/settingsStore';
+import { OfflineError } from './connectivity';
 import { clearProviderCache, httpHost } from './httpHost';
 import { STRICT_OFFLINE_SETTING_ID, StrictOfflineError } from './privacyGuard';
+
+const setNavigatorOnline = (value: boolean | undefined) => {
+  if (value === undefined) {
+    Reflect.deleteProperty(navigator, 'onLine');
+    return;
+  }
+  Object.defineProperty(navigator, 'onLine', {
+    configurable: true,
+    get: () => value,
+  });
+};
 
 const { invoke } = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -17,6 +29,7 @@ describe('httpHost', () => {
   beforeEach(async () => {
     invoke.mockReset();
     clearProviderCache();
+    setNavigatorOnline(undefined);
     await setStrictOffline(false);
   });
 
@@ -57,6 +70,21 @@ describe('httpHost', () => {
     await expect(httpHost.fetch(url)).rejects.toBeInstanceOf(
       StrictOfflineError,
     );
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails fast offline for remote requests but still allows loopback', async () => {
+    setNavigatorOnline(false);
+    invoke.mockResolvedValue({ status: 200, headers: {}, body: '{}' });
+
+    await expect(
+      httpHost.fetch('https://api.deezer.com/search?q=sonarium'),
+    ).rejects.toBeInstanceOf(OfflineError);
+    expect(invoke).not.toHaveBeenCalled();
+
+    await expect(
+      httpHost.fetch('http://127.0.0.1:6600/status'),
+    ).resolves.toMatchObject({ status: 200 });
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 

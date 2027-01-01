@@ -4,6 +4,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import { FC, useEffect, useMemo, useRef } from 'react';
 
 import { useTranslation } from '@nuclearplayer/i18n';
+import type { Track } from '@nuclearplayer/model';
 import type {
   MetadataProvider,
   SearchResults,
@@ -22,8 +23,13 @@ import { ErrorState } from '../../components/ErrorState';
 import { useActiveProvider } from '../../hooks/useActiveProvider';
 import { haptic } from '../../services/androidMediaBridge';
 import { pickArtwork } from '../../services/artwork';
+import { isOfflineError, useOnlineStatus } from '../../services/connectivity';
 import { getTopmostDialog } from '../../services/dialogFocus';
 import { metadataHost } from '../../services/metadataHost';
+import {
+  buildOfflineSearchTracks,
+  searchOfflineTracks,
+} from '../../services/offlineSearch';
 import { STRICT_OFFLINE_SETTING_ID } from '../../services/privacyGuard';
 import {
   HIDE_SLOP_SETTING_ID,
@@ -32,6 +38,10 @@ import {
   isSlopTrack,
   withoutSlop,
 } from '../../services/slopFilter';
+import { useDownloadStore } from '../../stores/downloadStore';
+import { useFavoritesStore } from '../../stores/favoritesStore';
+import { usePlaylistStore } from '../../stores/playlistStore';
+import { useQueueStore } from '../../stores/queue/queueStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { isTextEntryElement } from '../../utils/focus';
 import { SearchEmptyState } from './SearchEmptyState';
@@ -182,13 +192,96 @@ const SearchContent: FC<{
   return <Tabs items={tabsItems as TabsItem[]} className="flex-1" />;
 };
 
+const OfflineSearchContent: FC<{ results: Track[] }> = ({ results }) => {
+  const { t } = useTranslation('search');
+
+  return (
+    <div className="flex flex-1 flex-col gap-3" data-testid="search-offline">
+      <p className="text-muted-foreground border-border surface-muted rounded-md border-(length:--border-width) px-3 py-2 text-xs">
+        {t('search:offlineNote')}
+      </p>
+      {results.length > 0 ? (
+        <div className="flex flex-col">
+          <ConnectedTrackTable
+            features={{ playAll: true, addAllToQueue: true }}
+            tracks={results}
+          />
+        </div>
+      ) : (
+        <EmptyState
+          data-testid="search-offline-empty"
+          icon={<SearchIcon size={48} />}
+          title={t('search:offlineEmptyTitle')}
+          description={t('search:offlineEmptyDescription')}
+          className="flex-1"
+        />
+      )}
+    </div>
+  );
+};
+
 export const Search: FC = () => {
   const { q } = useSearch({ from: '/search' });
   const { t } = useTranslation('search');
   const query = q ?? '';
+  const strictOffline = Boolean(
+    useSettingsStore((s) => s.getValue(STRICT_OFFLINE_SETTING_ID)),
+  );
+  const online = useOnlineStatus();
+  const browserOffline = !online && !strictOffline;
 
   const provider = useActiveProvider('metadata') as
     MetadataProvider | undefined;
+
+  const downloads = useDownloadStore((state) => state.items);
+  const favoriteEntries = useFavoritesStore((state) => state.tracks);
+  const playlists = usePlaylistStore((state) => state.playlists);
+  const playlistIndex = usePlaylistStore((state) => state.index);
+  const loadPlaylist = usePlaylistStore((state) => state.loadPlaylist);
+  const queueItems = useQueueStore((state) => state.items);
+  const requestedPlaylistsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    requestedPlaylistsRef.current.clear();
+  }, [playlistIndex]);
+
+  useEffect(() => {
+    if (!browserOffline || !query.trim()) {
+      return;
+    }
+    const ids = new Set<string>();
+    for (const node of playlistIndex) {
+      if (node.kind === 'playlist') {
+        ids.add(node.id);
+      } else {
+        for (const child of node.playlists) {
+          ids.add(child.id);
+        }
+      }
+    }
+    for (const id of ids) {
+      if (playlists.has(id) || requestedPlaylistsRef.current.has(id)) {
+        continue;
+      }
+      requestedPlaylistsRef.current.add(id);
+      void loadPlaylist(id).catch(() => {});
+    }
+  }, [browserOffline, query, playlistIndex, playlists, loadPlaylist]);
+
+  const offlineTracks = useMemo(
+    () =>
+      buildOfflineSearchTracks({
+        downloads,
+        queueTracks: queueItems.map((item) => item.track),
+        favoriteTracks: favoriteEntries.map((entry) => entry.ref),
+        playlists: Array.from(playlists.values()),
+      }),
+    [downloads, queueItems, favoriteEntries, playlists],
+  );
+  const offlineResults = useMemo(
+    () => searchOfflineTracks(offlineTracks, query),
+    [offlineTracks, query],
+  );
 
   useEffect(() => {
     if (query.trim()) {
@@ -210,6 +303,7 @@ export const Search: FC = () => {
     data: results,
     isLoading,
     isError,
+    error,
     refetch,
   } = useQuery<SearchResults>({
     queryKey: ['metadata-search', provider?.id, query],
@@ -217,8 +311,16 @@ export const Search: FC = () => {
       metadataHost.search({
         query,
       }),
-    enabled: Boolean(provider && query),
+    enabled: Boolean(provider && query) && !browserOffline,
   });
+
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (!wasOnline.current && online && isError && isOfflineError(error)) {
+      void refetch();
+    }
+    wasOnline.current = online;
+  }, [online, isError, error, refetch]);
 
   if (!query.trim()) {
     return (
@@ -230,6 +332,14 @@ export const Search: FC = () => {
           description={t('search:start-description')}
           className="flex-1"
         />
+      </ViewShell>
+    );
+  }
+
+  if (browserOffline || isOfflineError(error)) {
+    return (
+      <ViewShell data-testid="search-view">
+        <OfflineSearchContent results={offlineResults} />
       </ViewShell>
     );
   }

@@ -43,6 +43,7 @@ import {
   filterArtworkUrls,
   pickArtwork,
 } from '../../../services/artwork';
+import { useOnlineStatus } from '../../../services/connectivity';
 import {
   playOrSaveRecommendedMix,
   playRecommendedAlbum,
@@ -167,6 +168,7 @@ function ShelfSection<T>({
 export const PersonalizedDashboard: FC = () => {
   const navigate = useNavigate();
   const strictOffline = useStrictOfflineEnabled();
+  const online = useOnlineStatus();
   const reducedWork = useReducedWorkMode();
   const { t: tNavigation } = useTranslation('navigation');
   const { t } = useTranslation('dashboard');
@@ -284,6 +286,7 @@ export const PersonalizedDashboard: FC = () => {
     void refreshFeed(false);
   }, [
     refreshFeed,
+    online,
     playlistsLoaded,
     favsLoaded,
     favoriteTracks.length,
@@ -626,17 +629,19 @@ export const PersonalizedDashboard: FC = () => {
               {t('personalized.historyOffline')}
             </div>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              haptic('light');
-              void refreshFeed(true);
-            }}
-          >
-            <RefreshCw size={13} />
-            <span className="ms-2">{t('personalized.retry')}</span>
-          </Button>
+          {online && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                haptic('light');
+                void refreshFeed(true);
+              }}
+            >
+              <RefreshCw size={13} />
+              <span className="ms-2">{t('personalized.retry')}</span>
+            </Button>
+          )}
         </div>
       )}
 
