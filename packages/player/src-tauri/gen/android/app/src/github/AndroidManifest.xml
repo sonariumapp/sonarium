@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- github flavor: no in-app installer and no REQUEST_INSTALL_PACKAGES. -->
+    <application>
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.sonarium.app.SonariumCastOptionsProvider" />
+    </application>
 </manifest>

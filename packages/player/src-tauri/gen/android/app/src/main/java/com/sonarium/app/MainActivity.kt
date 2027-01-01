@@ -313,6 +313,24 @@ class MainActivity : TauriActivity() {
     return true
   }
 
+  fun showCastRoutePicker(): Boolean {
+    return try {
+      runOnUiThread {
+        if (isFinishing || isDestroyed) return@runOnUiThread
+        SonariumCast.showRoutePicker(this)
+      }
+      true
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  fun getCastState(): String = try {
+    SonariumCast.stateName()
+  } catch (_: Throwable) {
+    "unavailable"
+  }
+
   private fun dispatchPermissionResult(kind: String, granted: Boolean) {
     runOnUiThread {
       appWebView?.evaluateJavascript(

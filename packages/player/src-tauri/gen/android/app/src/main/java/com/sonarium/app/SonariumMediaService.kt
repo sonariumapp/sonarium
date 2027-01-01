@@ -756,9 +756,12 @@ class SonariumMediaService : MediaLibraryService() {
   private var appliedUsbPreferredDeviceId = 0
   private var usbBypassApplied = false
   private var nativePlayer: ExoPlayer? = null
+  private var castPlayer: androidx.media3.common.Player? = null
+  @Volatile private var castMode = false
   @Volatile private var nativeMode = false
   @Volatile private var nativeSourceUrl: String? = null
   @Volatile private var nativeMediaId: String? = null
+  private var lastNativeQueue: ParsedNativeQueue? = null
   private var suppressPlayerErrorUntil = 0L
   private var suppressStateUntil = 0L
   private var lastPlayerErrorAt = 0L
@@ -1583,6 +1586,18 @@ class SonariumMediaService : MediaLibraryService() {
    * ExoPlayer's resolved queue advances directly.
    */
   private fun requestNextCommand(): Int {
+    if (castMode) {
+      try {
+        val c = castPlayer
+        if (c != null && c.hasNextMediaItem()) {
+          c.seekToNextMediaItem()
+          syncMirrorFromCast()
+        } else {
+          dispatch("next")
+        }
+      } catch (_: Throwable) { dispatch("next") }
+      return SessionResult.RESULT_SUCCESS
+    }
     if (actionListener == null && nativeMode) {
       val exo = nativePlayer
       if (exo != null && exo.hasNextMediaItem()) {
@@ -1596,6 +1611,18 @@ class SonariumMediaService : MediaLibraryService() {
   }
 
   private fun requestPreviousCommand(): Int {
+    if (castMode) {
+      try {
+        val c = castPlayer
+        if (c != null) {
+          if (c.hasPreviousMediaItem()) c.seekToPreviousMediaItem() else c.seekTo(0)
+          syncMirrorFromCast()
+        } else {
+          dispatch("previous")
+        }
+      } catch (_: Throwable) { dispatch("previous") }
+      return SessionResult.RESULT_SUCCESS
+    }
     if (actionListener == null && nativeMode) {
       val exo = nativePlayer
       if (exo != null) {
@@ -1871,6 +1898,7 @@ class SonariumMediaService : MediaLibraryService() {
       .setSessionActivity(contentIntent())
       .build()
     setMediaNotificationProvider(notificationProvider)
+    initCast()
     initialPending.autoLibrary?.let { applyAutoLibrary(it) }
 
     var initialRejected = initialPending.queue?.rejected == true
@@ -3007,6 +3035,256 @@ class SonariumMediaService : MediaLibraryService() {
     nativeLimiterApplied = false
   }
 
+  private val castListener = object : Player.Listener {
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+      if (destroyed || !castMode) return
+      syncMirrorFromCast()
+      if (isPlaying) startTicking() else stopTicking()
+    }
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+      if (destroyed || !castMode) return
+      if (playbackState == Player.STATE_ENDED) {
+        emit("ended")
+      }
+      if (playbackState == Player.STATE_READY) {
+        emit("ready")
+      }
+      syncMirrorFromCast()
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+      if (destroyed || !castMode) return
+      if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
+      nativeMediaId = mediaItem?.mediaId
+      nativeSourceUrl = mediaItem?.localConfiguration?.uri?.toString()
+      emit(
+        "track-changed",
+        "index" to (castPlayer?.currentMediaItemIndex ?: 0),
+        "mediaId" to (mediaItem?.mediaId ?: ""),
+        "positionMs" to (castPlayer?.currentPosition?.coerceAtLeast(0) ?: 0L),
+      )
+      syncMirrorFromCast()
+    }
+
+    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+      if (destroyed || !castMode) return
+      emit(
+        "error",
+        "code" to error.errorCodeName,
+        "message" to (error.message?.takeIf { it.isNotBlank() } ?: error.errorCodeName),
+      )
+      syncMirrorFromCast()
+    }
+  }
+
+  private fun initCast() {
+    try {
+      SonariumCast.init(this)
+      SonariumCast.onConnectionChanged = { connected ->
+        mainHandler.post { onCastConnectionChanged(connected) }
+      }
+      // If a session is already connected (activity recreated), pick it up.
+      if (SonariumCast.isConnected()) {
+        mainHandler.post { onCastConnectionChanged(true) }
+      }
+    } catch (_: Throwable) {
+      // Cast unavailable (missing Play services / FOSS flavor). Ignore.
+    }
+  }
+
+  private fun isCastLoadableUrl(url: String?): Boolean {
+    if (url.isNullOrBlank()) return false
+    val parsed = Uri.parse(url)
+    val scheme = parsed.scheme?.lowercase() ?: return false
+    if (scheme != "http" && scheme != "https") return false
+    val host = parsed.host?.lowercase() ?: return false
+    if (host == "localhost" || host == "127.0.0.1" || host == "0.0.0.0" || host == "::1" || host == "[::1]") return false
+    return true
+  }
+
+  private fun unwrapLoopbackProxyUrl(url: String): String {
+    return try {
+      val parsed = Uri.parse(url)
+      val host = parsed.host?.lowercase() ?: return url
+      val isLoopback = host == "localhost" || host == "127.0.0.1" || host == "0.0.0.0" || host == "::1" || host == "[::1]"
+      if (!isLoopback) return url
+      val path = parsed.path ?: return url
+      if (!path.startsWith("/stream/")) return url
+      val encoded = path.removePrefix("/stream/")
+      if (encoded.isBlank()) return url
+      val padded = encoded.replace('-', '+').replace('_', '/').let {
+        val rem = it.length % 4
+        if (rem == 0) it else it + "=".repeat(4 - rem)
+      }
+      val decoded = String(android.util.Base64.decode(padded, android.util.Base64.DEFAULT), Charsets.UTF_8)
+      if (isCastLoadableUrl(decoded)) decoded else url
+    } catch (_: Throwable) {
+      url
+    }
+  }
+
+  private fun castUrlFor(url: String): String? {
+    if (isCastLoadableUrl(url)) return url
+    val unwrapped = unwrapLoopbackProxyUrl(url)
+    return if (isCastLoadableUrl(unwrapped)) unwrapped else null
+  }
+
+  private fun onCastConnectionChanged(connected: Boolean) {
+    if (destroyed) return
+    if (connected) {
+      val player = try { SonariumCast.getOrCreatePlayer(this) } catch (_: Throwable) { null } ?: return
+      if (castPlayer !== player) {
+        castPlayer?.removeListener(castListener)
+        castPlayer = player
+        castPlayer?.addListener(castListener)
+      }
+      val wasPlaying = nativePlayer?.isPlaying == true || (nativeMode && wantsPlayback)
+      val position = nativePlayer?.currentPosition?.coerceAtLeast(0) ?: mirrorPositionMs
+      // Pause local playback before handing off.
+      try { nativePlayer?.pause() } catch (_: Throwable) {}
+      castMode = true
+      loadCurrentIntoCast(wasPlaying, position)
+      emit("cast", "state" to "connected")
+    } else {
+      if (!castMode) return
+      val castPos = castPlayer?.currentPosition?.coerceAtLeast(0) ?: mirrorPositionMs
+      val wasPlaying = castPlayer?.isPlaying == true
+      try { castPlayer?.pause() } catch (_: Throwable) {}
+      castMode = false
+      emit("cast", "state" to "disconnected")
+      // Return control to local player. Only resume if local has the same source.
+      val exo = nativePlayer
+      if (exo != null && nativeMode && nativeSourceUrl != null) {
+        try { exo.seekTo(castPos) } catch (_: Throwable) {}
+        if (wasPlaying) {
+          startPlaybackWithFocus()
+        } else {
+          syncMirrorFromNative()
+        }
+      } else {
+        syncMirrorFromNative()
+      }
+    }
+  }
+
+  private fun buildCastMediaItem(entry: NativeQueueEntry): MediaItem? {
+    val castUrl = castUrlFor(entry.url) ?: return null
+    val metadata = MediaMetadata.Builder()
+      .setTitle(entry.title)
+      .setArtist(entry.artist)
+      .setAlbumTitle(entry.album)
+      .setAlbumArtist(entry.albumArtist)
+      .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+      .apply { safeArtworkUri(entry.artworkUrl)?.let { setArtworkUri(it) } }
+      .build()
+    return MediaItem.Builder()
+      .setMediaId(entry.mediaId)
+      .setUri(castUrl)
+      .setMediaMetadata(metadata)
+      .build()
+  }
+
+  private fun loadCurrentIntoCast(autoPlay: Boolean, positionMs: Long) {
+    val c = castPlayer ?: return
+    // Prefer the known native queue; fall back to the current source.
+    val queueSource = lastNativeQueue ?: pendingQueue
+    val queue = queueSource?.entries
+    val index = queueSource?.startIndex?.coerceIn(0, (queue?.lastIndex ?: 0)) ?: 0
+    if (!queue.isNullOrEmpty()) {
+      val mediaItems = queue.mapNotNull { buildCastMediaItem(it) }
+      if (mediaItems.isNotEmpty()) {
+        val startIndex = mediaItems.indexOfFirst { it.mediaId == queue.getOrNull(index)?.mediaId }.let {
+          if (it >= 0) it else 0
+        }
+        try {
+          c.setMediaItems(mediaItems, startIndex, positionMs.coerceAtLeast(0))
+          c.prepare()
+          c.playWhenReady = autoPlay
+          syncMirrorFromCast()
+          return
+        } catch (_: Throwable) {
+          // fall through
+        }
+      }
+    }
+    val url = nativeSourceUrl
+    val castUrl = if (url != null) castUrlFor(url) else null
+    if (castUrl != null) {
+      try {
+        val meta = current?.let { state ->
+          MediaMetadata.Builder()
+            .setTitle(state.title)
+            .setArtist(state.artist)
+            .setAlbumTitle(state.album)
+            .setAlbumArtist(state.albumArtist)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+            .apply { safeArtworkUri(state.artworkUrl)?.let { setArtworkUri(it) } }
+            .build()
+        } ?: MediaMetadata.EMPTY
+        val item = MediaItem.Builder()
+          .setMediaId(nativeMediaId ?: url ?: "cast-current")
+          .setUri(castUrl)
+          .setMediaMetadata(meta)
+          .build()
+        c.setMediaItem(item, positionMs.coerceAtLeast(0))
+        c.prepare()
+        c.playWhenReady = autoPlay
+        syncMirrorFromCast()
+        return
+      } catch (_: Throwable) {
+        // fall through
+      }
+    }
+    emit(
+      "error",
+      "code" to "cast_unsupported_source",
+      "message" to "Current stream is not castable (only direct http/https streams are supported).",
+    )
+  }
+
+  private fun syncMirrorFromCast() {
+    if (destroyed) return
+    val c = castPlayer ?: return
+    val playing = c.isPlaying
+    confirmedNativePlaying = castMode && playing
+    val position = c.currentPosition.coerceAtLeast(0)
+    val duration = c.duration.takeIf { it > 0 } ?: mirrorDurationMs
+    if (castMode && actionListener == null) {
+      widgetHasNext = c.hasNextMediaItem()
+      widgetHasPrevious = c.hasPreviousMediaItem()
+    }
+    mirrorPlaying = playing
+    mirrorPositionMs = position
+    mirrorDurationMs = duration
+    mirrorPositionSetAt = SystemClock.elapsedRealtime()
+    if (castMode) {
+      val base = current
+      if (base != null) {
+        current = base.copy(isPlaying = playing, positionMs = position, durationMs = duration)
+        if (playing) {
+          acquireWakeLock()
+          mainHandler.removeCallbacks(detachForegroundRunnable)
+        } else {
+          releaseWakeLock()
+          if (isForeground && !pausedForFocus && !wantsPlayback) {
+            mainHandler.removeCallbacks(detachForegroundRunnable)
+            mainHandler.postDelayed(detachForegroundRunnable, 60_000L)
+          }
+        }
+        current?.let { updateWidget(it) }
+      }
+    }
+    player.updateFromNative(
+      isPlaying = playing,
+      positionMs = position,
+      durationMs = duration,
+    )
+    if (SystemClock.elapsedRealtime() >= suppressStateUntil) {
+      emit("state", "playing" to playing, "reason" to "cast")
+    }
+  }
+
   private fun rejectNativeSource() {
     if (destroyed) return
     Log.w("SonariumMediaService", "Rejected unsupported native playback URL")
@@ -3021,6 +3299,29 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun setNativeSource(url: String, startPositionMs: Long) {
     if (destroyed) return
+    if (castMode) {
+      val c = castPlayer ?: return
+      nativeMode = true
+      nativeSourceUrl = url
+      nativeMediaId = null
+      val castUrl = castUrlFor(url)
+      if (castUrl == null) {
+        emit(
+          "error",
+          "code" to "cast_unsupported_source",
+          "message" to "Current stream is not castable (only direct http/https streams are supported).",
+        )
+        return
+      }
+      try {
+        c.setMediaItem(MediaItem.fromUri(castUrl), startPositionMs.coerceAtLeast(0))
+        c.prepare()
+        c.playWhenReady = true
+      } catch (_: Throwable) {}
+      refreshSnapshot()
+      notifyAutoQueueChanged()
+      return
+    }
     val exo = nativePlayer ?: return
     nativeMode = true
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(url)
@@ -3048,6 +3349,45 @@ class SonariumMediaService : MediaLibraryService() {
    */
   private fun applyNativeQueue(parsed: ParsedNativeQueue) {
     if (destroyed) return
+    lastNativeQueue = parsed
+    if (castMode) {
+      val c = castPlayer ?: return
+      if (parsed.rejected) {
+        emit("error", "code" to "unsupported_source", "message" to "Unsupported native playback URL")
+        return
+      }
+      val items = parsed.entries
+      if (items.isEmpty()) return
+      nativeMode = true
+      val index = parsed.startIndex.coerceIn(0, items.lastIndex)
+      val mediaItems = items.mapNotNull { buildCastMediaItem(it) }
+      if (mediaItems.isEmpty()) {
+        emit("error", "code" to "cast_unsupported_source", "message" to "Current stream is not castable (only direct http/https streams are supported).")
+        return
+      }
+      val startIndex = mediaItems.indexOfFirst { it.mediaId == items[index].mediaId }.let { if (it >= 0) it else 0 }
+      val current = c.currentMediaItem
+      nativeSourceUrl = items[index].url
+      nativeMediaId = items[index].mediaId
+      try {
+        if (current == null || current.mediaId != items[index].mediaId) {
+          c.setMediaItems(mediaItems, startIndex, 0L)
+          c.prepare()
+          c.playWhenReady = true
+        } else {
+          // Keep position; only refresh queue if size changed.
+          val pos = c.currentPosition.coerceAtLeast(0)
+          if (c.mediaItemCount != mediaItems.size) {
+            c.setMediaItems(mediaItems, startIndex, pos)
+            c.prepare()
+            c.playWhenReady = true
+          }
+        }
+      } catch (_: Throwable) {}
+      refreshSnapshot()
+      notifyAutoQueueChanged()
+      return
+    }
     val exo = nativePlayer ?: return
     if (parsed.rejected) {
       Log.w("SonariumMediaService", "Rejected unsupported native playback URL")
@@ -3184,6 +3524,11 @@ class SonariumMediaService : MediaLibraryService() {
     confirmedNativePlaying = false
     nativeSourceUrl = null
     nativeMediaId = null
+    lastNativeQueue = null
+    if (castMode) {
+      try { castPlayer?.clearMediaItems() } catch (_: Throwable) {}
+      try { castPlayer?.stop() } catch (_: Throwable) {}
+    }
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(null)
     wantsPlayback = false
     userPaused = true
@@ -3219,6 +3564,12 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun playNow() {
     if (destroyed) return
+    if (castMode) {
+      try { castPlayer?.play() } catch (_: Throwable) {}
+      mirrorPlaying = true
+      syncMirrorFromCast()
+      return
+    }
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       startPlaybackWithFocus()
@@ -3229,6 +3580,11 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun pauseNow() {
     if (destroyed) return
+    if (castMode) {
+      try { castPlayer?.pause() } catch (_: Throwable) {}
+      syncMirrorFromCast()
+      return
+    }
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       pausePlaybackByUser()
@@ -3470,6 +3826,15 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun seekNow(positionMs: Long) {
     if (destroyed) return
+    if (castMode) {
+      val target = positionMs.coerceAtLeast(0)
+      try { castPlayer?.seekTo(target) } catch (_: Throwable) {}
+      mirrorPositionMs = target
+      mirrorPositionSetAt = SystemClock.elapsedRealtime()
+      refreshSnapshot()
+      syncMirrorFromCast()
+      return
+    }
     val exo = nativePlayer
     if (nativeMode && exo != null) {
       val target = positionMs.coerceAtLeast(0)
@@ -3488,6 +3853,11 @@ class SonariumMediaService : MediaLibraryService() {
     confirmedNativePlaying = false
     nativeSourceUrl = null
     nativeMediaId = null
+    lastNativeQueue = null
+    if (castMode) {
+      try { castPlayer?.stop() } catch (_: Throwable) {}
+      try { castPlayer?.clearMediaItems() } catch (_: Throwable) {}
+    }
     if (::usbAudioController.isInitialized) usbAudioController.updateSourceUrl(null)
     wantsPlayback = false
     userPaused = true
@@ -3521,6 +3891,10 @@ class SonariumMediaService : MediaLibraryService() {
 
   private fun syncMirrorFromNative() {
     if (destroyed) return
+    if (castMode) {
+      syncMirrorFromCast()
+      return
+    }
     val exo = nativePlayer ?: return
     val playing = isTransportPlaying(exo)
     confirmedNativePlaying = nativeMode && !userPaused && playing

@@ -443,6 +443,20 @@ class SonariumAndroidBridge(
   }
 
   @JavascriptInterface
+  fun playbackShowCastPicker(): Boolean = try {
+    MainActivity.current?.showCastRoutePicker() ?: false
+  } catch (_: Throwable) {
+    false
+  }
+
+  @JavascriptInterface
+  fun playbackGetCastState(): String = try {
+    MainActivity.current?.getCastState() ?: "unavailable"
+  } catch (_: Throwable) {
+    "unavailable"
+  }
+
+  @JavascriptInterface
   fun playbackPosition(): Double = try {
     SonariumMediaService.positionMs().toDouble()
   } catch (_: Throwable) {

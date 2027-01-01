@@ -135,6 +135,8 @@ declare global {
       playbackPosition?: () => number;
       playbackDuration?: () => number;
       playbackIsPlaying?: () => boolean;
+      playbackShowCastPicker?: () => boolean;
+      playbackGetCastState?: () => string;
     };
     __NUCLEAR_MEDIA_ACTION__?: (action: string, positionMs: number) => void;
     __NUCLEAR_NATIVE_PLAYBACK__?: (event: {
@@ -145,7 +147,8 @@ declare global {
         | 'position'
         | 'track-changed'
         | 'state'
-        | 'auto-play';
+        | 'auto-play'
+        | 'cast';
       positionMs?: number;
       durationMs?: number;
       index?: number;

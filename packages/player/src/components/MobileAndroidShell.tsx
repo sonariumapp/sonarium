@@ -5,6 +5,7 @@ import {
   BatteryWarning,
   Bell,
   BookOpen,
+  Cast,
   Check,
   ChevronDown,
   Disc,
@@ -1714,6 +1715,29 @@ export const MobileAndroidShell: FC = () => {
                 </button>
               ))}
             </div>
+
+            {typeof window !== 'undefined' &&
+              window.SonariumAndroid?.playbackShowCastPicker && (
+                <button
+                  className="relative flex h-10 min-w-10 items-center justify-center rounded-full px-2 text-current/80 transition after:absolute after:-inset-1 after:rounded-full after:content-[''] active:scale-90 active:bg-white/10"
+                  onClick={() => {
+                    haptic('light');
+                    const ok =
+                      window.SonariumAndroid?.playbackShowCastPicker?.();
+                    if (!ok) {
+                      toast.info(
+                        t('common.castUnavailable', {
+                          defaultValue: 'Cast is not available on this device.',
+                        }),
+                      );
+                    }
+                  }}
+                  title={t('common.cast', { defaultValue: 'Cast' })}
+                  aria-label={t('common.cast', { defaultValue: 'Cast' })}
+                >
+                  <Cast size={18} />
+                </button>
+              )}
 
             <button
               className={`relative flex h-10 min-w-10 items-center justify-center gap-1 rounded-full px-2 text-[12px] font-medium transition after:absolute after:-inset-1 after:rounded-full after:content-[''] active:scale-90 ${
