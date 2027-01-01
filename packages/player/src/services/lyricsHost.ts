@@ -9,7 +9,10 @@ import type {
   LyricsProvider,
 } from '@nuclearplayer/plugin-sdk';
 
+import { errorMessage } from '../utils/errorMessage';
 import { reportError } from '../utils/logging';
+import { isBrowserOffline, isOfflineError } from './connectivity';
+import { Logger } from './logger';
 import { providersHost } from './providersHost';
 
 const LYRICS_TYPE_RANK: Record<Lyrics['type'], number> = {
@@ -19,11 +22,18 @@ const LYRICS_TYPE_RANK: Record<Lyrics['type'], number> = {
   instrumental: 3,
 };
 
-const reportProviderError = (error: unknown) =>
-  reportError('lyrics', {
+const reportProviderError = async (error: unknown) => {
+  if (isOfflineError(error) || isBrowserOffline()) {
+    Logger.lyrics.warn(
+      `Lyrics provider skipped while offline: ${errorMessage(error)}`,
+    );
+    return;
+  }
+  await reportError('lyrics', {
     userMessage: i18n.t('lyrics:providerError'),
     error,
   });
+};
 
 const getLyricsFromProvider = async (
   provider: LyricsProvider,

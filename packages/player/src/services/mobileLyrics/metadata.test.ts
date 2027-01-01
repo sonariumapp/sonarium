@@ -25,6 +25,20 @@ describe('cleanMetadataForLookup', () => {
     expect(cleanMetadataForLookup('Song\t(Official Audio)')).toBe('Song');
     expect(cleanMetadataForLookup('   Song   ')).toBe('Song');
   });
+
+  it('does not strip real words that look like edition markers', () => {
+    expect(cleanMetadataForLookup('Video Games (Album Version)')).toBe(
+      'Video Games',
+    );
+    expect(cleanMetadataForLookup('Song - Single Ladies')).toBe(
+      'Song - Single Ladies',
+    );
+    expect(cleanMetadataForLookup('Song - Live Forever')).toBe(
+      'Song - Live Forever',
+    );
+    expect(cleanMetadataForLookup('Song (Part 2)')).toBe('Song (Part 2)');
+    expect(cleanMetadataForLookup('Song | Part 2')).toBe('Song | Part 2');
+  });
 });
 
 describe('cleanArtistForLookup', () => {
@@ -112,6 +126,47 @@ describe('matching edge cases', () => {
         target,
       ),
     ).toBeNull();
+  });
+
+  it('rejects a same-title different artist even when the duration is spot on', () => {
+    expect(
+      pickBestMatch(
+        [
+          {
+            title: 'Song',
+            artist: 'Someone Else',
+            durationSec: 200,
+            hasSynced: true,
+            value: 'wrong',
+          },
+        ],
+        target,
+      ),
+    ).toBeNull();
+    expect(artistMatches('Perfect Darkness', target)).toBe(false);
+    expect(
+      pickBestMatch(
+        [
+          {
+            title: 'Song',
+            artist: 'Perfect Darkness',
+            durationSec: 201,
+            hasSynced: true,
+            value: 'wrong',
+          },
+        ],
+        target,
+      ),
+    ).toBeNull();
+  });
+
+  it('rejects different-title substring matches', () => {
+    expect(titleMatches('Song 2', target)).toBe(false);
+    expect(titleMatches('Song for Someone', target)).toBe(false);
+    expect(titleMatches('Song (Part 2)', target)).toBe(false);
+    expect(titleMatches('Song - Remastered 2009', target)).toBe(true);
+    expect(titleMatches('Song (Live at Wembley)', target)).toBe(true);
+    expect(titleMatches('Song feat. Other Artist', target)).toBe(true);
   });
 
   it('matches accented and decorated titles, rejects unrelated ones', () => {

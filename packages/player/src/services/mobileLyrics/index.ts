@@ -1,5 +1,6 @@
 import type { Track } from '@nuclearplayer/model';
 
+import { isBrowserOffline } from '../connectivity';
 import { Logger } from '../logger';
 import { parseLrc, stripLrcTimestamps } from './lrc';
 import { buildLyricsTarget } from './metadata';
@@ -61,7 +62,16 @@ export const clearMobileLyricsCache = (): void => {
 
 export const getMobileLyricsCacheKey = (track: Track): string => {
   const target = buildLyricsTarget(track);
-  return `${target.artist}::${target.title}`.toLowerCase();
+  const provider = String(track.source?.provider ?? '')
+    .trim()
+    .toLowerCase();
+  const rawId = String(
+    track.source?.id ?? track.localFile?.fileUri ?? '',
+  ).trim();
+  const identity = rawId
+    ? `${provider}:${rawId.toLowerCase()}`
+    : `duration:${Math.round(Number(track.durationMs) || 0)}`;
+  return `${identity}::${target.artist}::${target.title}`.toLowerCase();
 };
 
 const toResult = (
@@ -131,6 +141,10 @@ export const fetchMobileLyrics = async (
     }
   }
 
+  if (isBrowserOffline()) {
+    return null;
+  }
+
   const target = buildLyricsTarget(track);
   if (!target.artist && !target.title) {
     return null;
@@ -152,6 +166,9 @@ export const fetchMobileLyrics = async (
         track,
         signal,
       );
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
       if (!result) {
         continue;
       }
@@ -200,6 +217,10 @@ export const fetchMobileLyrics = async (
       }
       Logger.lyrics.debug(`Mobile lyrics provider failed: ${provider}`);
     }
+  }
+
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
   }
 
   const finalPick =

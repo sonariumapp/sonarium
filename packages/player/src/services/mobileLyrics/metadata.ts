@@ -4,19 +4,31 @@ import type { MobileLyricsTarget } from './types';
 
 const safe = (value: unknown): string => String(value ?? '').trim();
 
+const DECORATION_BRACKET_PREFIX =
+  /^(?:(?:19|20)\d{2}\s+)?(?:feat\.?|ft\.?|with\b|official\b|remaster(?:ed)?\b|deluxe\b|live\b|bonus\b|radio\s+edit\b|album\s+version\b|single\s+version\b|version\b|video$|hq$|hd$|audio$|lyrics?$|lyric\s+video\b|lirik$|mv$|m\/v$|music\s+video\b|visuali[sz]er\b|karaoke\b|remix\b)/i;
+
+const stripDecorationBrackets = (value: string): string =>
+  value.replace(/[[(]([^()[\]]*)[\])]/g, (whole, inner: string) =>
+    DECORATION_BRACKET_PREFIX.test(inner.trim()) ? '' : whole,
+  );
+
 export const cleanMetadataForLookup = (value: unknown): string =>
-  safe(value)
-    // YouTube titles: "Song | Official Lyric Video"
-    .replace(/(?:^|\s)\|.*$/, '')
-    .replace(
-      /[[(]\s*(?:feat\.?|ft\.?|with|official|remaster(?:ed)?|deluxe|live|bonus|radio\s+edit|version|video|hq|hd|audio|lyrics?|lirik|mv|m\/v|music\s+video|visuali[sz]er|karaoke)\b[^\])]*[\])]/gi,
-      '',
-    )
-    .replace(/(?:^|\s)(?:feat\.?|ft\.?)\s+.*$/i, '')
-    .replace(
-      /[-–]\s*(?:single|(?:\d{4}\s+)?remaster(?:ed)?|radio\s+edit|live)\b.*$/i,
-      '',
-    )
+  stripDecorationBrackets(
+    safe(value)
+      // YouTube titles: "Song | Official Lyric Video". Keep a pipe that is
+      // part of the actual title instead of dropping everything after any `|`.
+      .replace(
+        /\s*\|\s*(?:official\b|lyrics?\b|lyric\s+video\b|audio\b|video\b|visuali[sz]er\b|mv\b|m\/v\b|music\s+video\b|hq\b|hd\b|lirik\b|karaoke\b|topic\b).*$/i,
+        '',
+      )
+      .replace(/(?:^|\s)(?:feat\.?|ft\.?)\s+.*$/i, '')
+      // Only strip edition suffixes that really end the title, so a title
+      // like "Song - Single Ladies" or "Song - Live Forever" keeps its name.
+      .replace(
+        /[-–—]\s*(?:(?:(?:19|20)\d{2}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?|single(?:\s+version)?|radio\s+edit|live(?:\s+(?:at|in|from)\b.*)?)\s*$/i,
+        '',
+      ),
+  )
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -26,12 +38,9 @@ export const cleanArtistForLookup = (value: unknown): string =>
     .replace(/VEVO$/i, '')
     .trim();
 
-/** lyrics.ovh matches on the base title, so drop any parenthetical suffix. */
+/** lyrics.ovh matches on the base title; drop only edition decorations. */
 export const cleanTitleForOvh = (value: unknown): string =>
-  safe(value)
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  cleanMetadataForLookup(value);
 
 export const normalizeArtist = (track: Track): string => {
   const artists = track.artists
@@ -75,26 +84,26 @@ const normalizeForMatch = (value: unknown): string =>
   safe(value)
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[[(][^\])]{0,256}[\])]/g, ' ')
+    .replace(/[\u0300-\u036f]/g, '')
+    // Keep parenthetical parts such as "(Part 2)" in the comparison; edition
+    // decorations were already removed by cleanMetadataForLookup.
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+
+const normalizeTitleForMatch = (value: unknown): string =>
+  normalizeForMatch(cleanMetadataForLookup(value) || value);
 
 export const titleMatches = (
   found: unknown,
   target: Pick<MobileLyricsTarget, 'title' | 'fullTitle'>,
 ): boolean => {
-  const a = normalizeForMatch(found);
+  const a = normalizeTitleForMatch(found);
+  if (!a) {
+    return false;
+  }
   return [target.title, target.fullTitle].some((wanted) => {
-    const b = normalizeForMatch(wanted);
-    if (!a || !b) {
-      return false;
-    }
-    if (a === b) {
-      return true;
-    }
-    const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
-    return shorter.length >= 4 && longer.includes(shorter);
+    const b = normalizeTitleForMatch(wanted);
+    return Boolean(b) && a === b;
   });
 };
 
@@ -114,24 +123,26 @@ const ARTIST_FILLER_WORDS = new Set([
   'from',
   'feat',
   'ft',
-  'official',
-  'music',
-  'tv',
-  'band',
-  'vevo',
 ]);
+
+const significantArtistTokens = (value: unknown): string[] =>
+  normalizeForMatch(cleanArtistForLookup(value))
+    .split(' ')
+    .filter((word) => word.length > 1 && !ARTIST_FILLER_WORDS.has(word));
 
 export const artistMatches = (
   found: unknown,
   target: Pick<MobileLyricsTarget, 'artistHint'>,
 ): boolean => {
-  const hint = new Set(normalizeForMatch(target.artistHint).split(' '));
-  return normalizeForMatch(found)
-    .split(' ')
-    .some(
-      (word) =>
-        word.length > 1 && !ARTIST_FILLER_WORDS.has(word) && hint.has(word),
-    );
+  const hint = new Set(significantArtistTokens(target.artistHint));
+  if (hint.size === 0) {
+    return false;
+  }
+  const foundTokens = significantArtistTokens(found);
+  if (foundTokens.length === 0) {
+    return false;
+  }
+  return foundTokens.every((word) => hint.has(word));
 };
 
 export type LyricsMatchCandidate<T> = {
@@ -165,8 +176,8 @@ export const pickBestMatch = <T>(
       continue;
     }
 
-    // Another artist's song with the same name, unless the length is spot on.
-    if (!artistMatches(item.artist, target) && !(gap !== null && gap <= 2)) {
+    // Never accept another artist's song just because the length is close.
+    if (!artistMatches(item.artist, target)) {
       continue;
     }
 

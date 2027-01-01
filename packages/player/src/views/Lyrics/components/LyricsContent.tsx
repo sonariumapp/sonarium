@@ -10,6 +10,7 @@ import type {
 } from '@nuclearplayer/plugin-sdk';
 import { LyricsSkeleton, PlainLyrics } from '@nuclearplayer/ui';
 
+import { useOnlineStatus } from '../../../services/connectivity';
 import { ConnectedSyncedLyrics } from './ConnectedSyncedLyrics';
 import { InstrumentalEmptyState } from './InstrumentalEmptyState';
 import { NoLyricsEmptyState } from './NoLyricsEmptyState';
@@ -35,6 +36,7 @@ export const LyricsContent: FC<LyricsContentProps> = ({
   viewportRef,
   textSizeClass,
 }) => {
+  const online = useOnlineStatus();
   if (isNil(currentItem)) {
     return <NothingPlayingEmptyState />;
   }
@@ -45,7 +47,12 @@ export const LyricsContent: FC<LyricsContentProps> = ({
     return <LyricsSkeleton data-testid="lyrics-loading" />;
   }
   if (isNil(result)) {
-    return <NoLyricsEmptyState providerNames={map(providers, 'name')} />;
+    return (
+      <NoLyricsEmptyState
+        providerNames={map(providers, 'name')}
+        offline={!online}
+      />
+    );
   }
   if (result.lyrics.type === 'instrumental') {
     return <InstrumentalEmptyState />;

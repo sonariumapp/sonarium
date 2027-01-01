@@ -6,6 +6,7 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { createQueueItem } from '../test/fixtures/queue';
 import {
   fetchLyricsForTrack,
+  lyricsForQueueItem,
   mergePersistedMobileEnhancements,
   useMobileEnhancementsStore,
 } from './mobileEnhancements';
@@ -76,6 +77,77 @@ describe('fetchLyricsForTrack', () => {
     expect(state.lyricsTrackItemId).toBe(itemB.id);
     expect(state.syncedLyrics).toEqual([{ timeSec: 3, text: 'Line B' }]);
     expect(state.lyricsLoading).toBe(false);
+  });
+
+  it('clears the previous track lyrics before the new lookup resolves', async () => {
+    const itemA = createQueueItem('Song A');
+    const itemB = createQueueItem('Song B');
+    useQueueStore.setState({ items: [itemA, itemB], currentIndex: 1 });
+    useMobileEnhancementsStore.setState({
+      lyricsTrackItemId: itemA.id,
+      syncedLyrics: [{ timeSec: 1, text: 'Old line A' }],
+      plainLyrics: 'Old line A',
+      lyricsLoading: false,
+    });
+
+    fetchLyricsMock.mockImplementationOnce(() => new Promise(() => {}));
+    void fetchLyricsForTrack(itemB.id, itemB.track);
+
+    const state = useMobileEnhancementsStore.getState();
+    expect(state.lyricsTrackItemId).toBe(itemB.id);
+    expect(state.syncedLyrics).toEqual([]);
+    expect(state.plainLyrics).toBeNull();
+    expect(state.lyricsLoading).toBe(true);
+  });
+
+  it('ignores a late lookup call for an item that is no longer current', async () => {
+    const itemA = createQueueItem('Song A');
+    const itemB = createQueueItem('Song B');
+    useQueueStore.setState({ items: [itemA, itemB], currentIndex: 1 });
+    useMobileEnhancementsStore.setState({
+      lyricsTrackItemId: itemB.id,
+      syncedLyrics: [{ timeSec: 3, text: 'Line B' }],
+      plainLyrics: 'Line B',
+      lyricsLoading: false,
+    });
+
+    await fetchLyricsForTrack(itemA.id, itemA.track);
+
+    expect(fetchLyricsMock).not.toHaveBeenCalled();
+    const state = useMobileEnhancementsStore.getState();
+    expect(state.lyricsTrackItemId).toBe(itemB.id);
+    expect(state.syncedLyrics).toEqual([{ timeSec: 3, text: 'Line B' }]);
+    expect(state.lyricsLoading).toBe(false);
+  });
+
+  it('hides stored lines whose item id is not the current track', () => {
+    const stale = lyricsForQueueItem(
+      {
+        lyricsTrackItemId: 'item-a',
+        syncedLyrics: [{ timeSec: 1, text: 'Old line A' }],
+        plainLyrics: 'Old line A',
+        lyricsLoading: false,
+      },
+      'item-b',
+    );
+    expect(stale.matches).toBe(false);
+    expect(stale.syncedLyrics).toEqual([]);
+    expect(stale.plainLyrics).toBeNull();
+    expect(stale.loading).toBe(true);
+
+    const current = lyricsForQueueItem(
+      {
+        lyricsTrackItemId: 'item-b',
+        syncedLyrics: [{ timeSec: 3, text: 'Line B' }],
+        plainLyrics: 'Line B',
+        lyricsLoading: false,
+      },
+      'item-b',
+    );
+    expect(current.matches).toBe(true);
+    expect(current.syncedLyrics).toEqual([{ timeSec: 3, text: 'Line B' }]);
+    expect(current.plainLyrics).toBe('Line B');
+    expect(current.loading).toBe(false);
   });
 
   it('uses lyrics saved with an offline download before asking providers', async () => {

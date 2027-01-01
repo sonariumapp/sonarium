@@ -14,17 +14,21 @@ import { useSoundStore } from '../stores/soundStore';
 import {
   albumArtistFor,
   buildAutoLibrarySnapshot,
+  clearAndroidMediaLyricsCache,
   downloadAutoItemId,
   favoriteAutoItemId,
   handleAndroidAutoPlayEvent,
   initAndroidAutoLibrary,
+  initAndroidMediaBridge,
   installAndroidAutoPlayFallback,
   mediaSessionDurationMs,
   mediaSessionHasNext,
   mediaSessionHasPrevious,
   resetAndroidAutoBridgeForTests,
+  resetAndroidMediaBridgeForTests,
   resolveAndroidAutoPlayTarget,
 } from './androidMediaBridge';
+import { lyricsHost } from './lyricsHost';
 import { playbackManager } from './playback';
 
 const queue = (
@@ -531,5 +535,147 @@ describe('android auto-play events', () => {
     });
     expect(useQueueStore.getState().items[0]?.track.title).toBe('Track fav');
     expect(playbackManager.play).toHaveBeenCalledTimes(1);
+  });
+});
+
+const flushMicrotasks = async () => {
+  for (let i = 0; i < 6; i += 1) {
+    await Promise.resolve();
+  }
+};
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+};
+
+const attributedPlain = (text: string) => [
+  {
+    providerId: 'test',
+    providerName: 'Test',
+    lyrics: {
+      type: 'plain' as const,
+      metadata: {},
+      sections: [{ lines: [{ segments: [{ text }] }] }],
+    },
+  },
+];
+
+describe('android media session lyrics', () => {
+  let updateMediaSessionWithAlbumArtist: ReturnType<typeof vi.fn>;
+  let updateMediaSessionLyrics: ReturnType<typeof vi.fn>;
+  let getLyrics: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    resetAndroidMediaBridgeForTests();
+    resetAndroidAutoBridgeForTests();
+    clearAndroidMediaLyricsCache();
+    useQueueStore.setState({
+      items: [],
+      currentIndex: 0,
+      playOrder: [],
+      playCursor: 0,
+      playNextTailId: null,
+    });
+    useSoundStore.setState({
+      src: null,
+      srcItemId: null,
+      status: 'stopped',
+      seek: 0,
+      seekVersion: 0,
+      duration: 0,
+    });
+    useSettingsStore.setState({
+      values: { 'core.privacy.mediaShield': false },
+    });
+    updateMediaSessionWithAlbumArtist = vi.fn();
+    updateMediaSessionLyrics = vi.fn();
+    window.SonariumAndroid = {
+      updateMediaSession: vi.fn(),
+      updateMediaSessionWithAlbumArtist,
+      updateMediaSessionLyrics,
+    } as unknown as Window['SonariumAndroid'];
+    getLyrics = vi
+      .spyOn(lyricsHost, 'getLyricsForTrack')
+      .mockResolvedValue(attributedPlain('Default line'));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetAndroidMediaBridgeForTests();
+    resetAndroidAutoBridgeForTests();
+    clearAndroidMediaLyricsCache();
+    delete window.SonariumAndroid;
+    useQueueStore.setState({ items: [], currentIndex: 0 });
+    useSoundStore.setState({
+      src: null,
+      srcItemId: null,
+      status: 'stopped',
+      seek: 0,
+      seekVersion: 0,
+    });
+  });
+
+  it('clears the previous lyrics extras when a new track starts', async () => {
+    const itemA = makeQueueItem('a');
+    const itemB = makeQueueItem('b');
+    useQueueStore.setState({ items: [itemA], currentIndex: 0 });
+    useSoundStore.setState({ srcItemId: 'a', status: 'playing' });
+    getLyrics.mockResolvedValueOnce(attributedPlain('Line A'));
+
+    initAndroidMediaBridge();
+    await flushMicrotasks();
+    expect(updateMediaSessionLyrics).toHaveBeenCalledWith(
+      '',
+      'Line A',
+      expect.any(Number),
+    );
+
+    useQueueStore.setState({ items: [itemA, itemB], currentIndex: 1 });
+    useSoundStore.setState({ srcItemId: 'b' });
+
+    const latestCall = updateMediaSessionWithAlbumArtist.mock.calls.at(
+      -1,
+    ) as unknown[];
+    expect(latestCall?.[0]).toBe('Track b');
+    expect(latestCall?.[10]).toBe('');
+    expect(latestCall?.[11]).toBe('');
+  });
+
+  it('ignores a late old-track lookup after the new track started', async () => {
+    const itemA = makeQueueItem('a');
+    const itemB = makeQueueItem('b');
+    const lookupA = deferred<ReturnType<typeof attributedPlain>>();
+    const lookupB = deferred<ReturnType<typeof attributedPlain>>();
+    getLyrics
+      .mockImplementationOnce(() => lookupA.promise)
+      .mockImplementationOnce(() => lookupB.promise);
+
+    useQueueStore.setState({ items: [itemA], currentIndex: 0 });
+    useSoundStore.setState({ srcItemId: 'a', status: 'playing' });
+    initAndroidMediaBridge();
+
+    useQueueStore.setState({ items: [itemA, itemB], currentIndex: 1 });
+    useSoundStore.setState({ srcItemId: 'b' });
+
+    lookupB.resolve(attributedPlain('Line B'));
+    await flushMicrotasks();
+    expect(updateMediaSessionLyrics).toHaveBeenCalledWith(
+      '',
+      'Line B',
+      expect.any(Number),
+    );
+    const callsAfterB = updateMediaSessionLyrics.mock.calls.length;
+
+    lookupA.resolve(attributedPlain('Line A'));
+    await flushMicrotasks();
+
+    expect(updateMediaSessionLyrics.mock.calls.length).toBe(callsAfterB);
+    expect(
+      updateMediaSessionLyrics.mock.calls.some((call) => call[1] === 'Line A'),
+    ).toBe(false);
   });
 });

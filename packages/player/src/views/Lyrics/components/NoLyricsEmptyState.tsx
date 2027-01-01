@@ -6,10 +6,12 @@ import { EmptyState } from '@nuclearplayer/ui';
 
 type NoLyricsEmptyStateProps = {
   providerNames: string[];
+  offline?: boolean;
 };
 
 export const NoLyricsEmptyState: FC<NoLyricsEmptyStateProps> = ({
   providerNames,
+  offline = false,
 }) => {
   const { t } = useTranslation('lyrics');
 
@@ -17,8 +19,12 @@ export const NoLyricsEmptyState: FC<NoLyricsEmptyStateProps> = ({
     <EmptyState
       data-testid="lyrics-empty-state"
       icon={<MicOffIcon size={48} />}
-      title={t('noLyrics')}
-      description={t('noLyricsDescription', { providers: providerNames })}
+      title={offline ? t('noLyricsOffline') : t('noLyrics')}
+      description={
+        offline
+          ? t('noLyricsOfflineDescription')
+          : t('noLyricsDescription', { providers: providerNames })
+      }
       className="flex-1"
     />
   );

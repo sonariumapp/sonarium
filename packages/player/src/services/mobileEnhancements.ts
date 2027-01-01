@@ -43,6 +43,34 @@ export const getActiveLyricLine = (
   };
 };
 
+export type LyricsForQueueItem = {
+  matches: boolean;
+  syncedLyrics: LrcLine[];
+  plainLyrics: string | null;
+  loading: boolean;
+};
+
+/**
+ * Lyrics in the store only belong to the item that requested them. A render
+ * that briefly sees the next queue item before its lookup starts must show a
+ * loading state instead of the previous track's lines.
+ */
+export const lyricsForQueueItem = (
+  state: Pick<
+    MobileEnhancementsState,
+    'lyricsTrackItemId' | 'syncedLyrics' | 'plainLyrics' | 'lyricsLoading'
+  >,
+  itemId: string | undefined,
+): LyricsForQueueItem => {
+  const matches = Boolean(itemId) && state.lyricsTrackItemId === itemId;
+  return {
+    matches,
+    syncedLyrics: matches ? state.syncedLyrics : [],
+    plainLyrics: matches ? state.plainLyrics : null,
+    loading: Boolean(itemId) && (state.lyricsLoading || !matches),
+  };
+};
+
 export type NowPlayingTab = 'player' | 'lyrics' | 'dsp' | 'queue';
 
 export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
@@ -505,7 +533,20 @@ export const loadStoredLyricsForTrack = async (
 // Kugou and OVH, with the engine's bounded cache and LRCLIB
 // cooldown/backoff reused for every caller.
 export const fetchLyricsForTrack = async (itemId: string, track: Track) => {
+  // A late call for an item that is no longer current must not clear or
+  // replace the current track's lyrics or abort its request.
+  if (useQueueStore.getState().getCurrentItem()?.id !== itemId) {
+    return;
+  }
+
   const reqSeq = ++lyricsRequestSeq;
+
+  // Never let a slow lookup for a previous track land after a new one.
+  staleLyricsAbort?.abort();
+  const abort = new AbortController();
+  staleLyricsAbort = abort;
+
+  // Clear the previous track's lines before awaiting anything.
   useMobileEnhancementsStore.setState({
     lyricsLoading: true,
     lyricsTrackItemId: itemId,
@@ -516,11 +557,6 @@ export const fetchLyricsForTrack = async (itemId: string, track: Track) => {
   const isStillCurrent = () =>
     reqSeq === lyricsRequestSeq &&
     useQueueStore.getState().getCurrentItem()?.id === itemId;
-
-  // Never let a slow lookup for a previous track land after a new one.
-  staleLyricsAbort?.abort();
-  const abort = new AbortController();
-  staleLyricsAbort = abort;
 
   try {
     const stored = await loadStoredLyricsForTrack(track);
@@ -546,6 +582,10 @@ export const fetchLyricsForTrack = async (itemId: string, track: Track) => {
       plainLyrics: null,
       lyricsLoading: false,
     });
+  } finally {
+    if (staleLyricsAbort === abort) {
+      staleLyricsAbort = null;
+    }
   }
 };
 
@@ -1056,6 +1096,8 @@ export const initMobileEnhancements = () => {
         trackEffectsTimer = null;
       }
       lyricsRequestSeq++;
+      staleLyricsAbort?.abort();
+      staleLyricsAbort = null;
       lastTrackItemId = undefined;
       useMobileEnhancementsStore.setState({
         lyricsTrackItemId: null,
@@ -1069,6 +1111,8 @@ export const initMobileEnhancements = () => {
     if (currentItem.id !== lastTrackItemId) {
       lastTrackItemId = currentItem.id;
       lyricsRequestSeq++;
+      staleLyricsAbort?.abort();
+      staleLyricsAbort = null;
       // Immediately clear previous track's lyrics so stale data never carries over
       useMobileEnhancementsStore.setState({
         lyricsTrackItemId: currentItem.id,

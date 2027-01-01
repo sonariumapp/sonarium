@@ -839,14 +839,30 @@ export const resetAndroidAutoBridgeForTests = (): void => {
 };
 
 let initialized = false;
+let bridgeUnsubscribers: Array<() => void> = [];
 
 // Per-track lyrics serialized once; the session only needs them on change.
 const MEDIA_LYRICS_CACHE_MAX_ENTRIES = 24;
 const mediaLyrics = new Map<string, MediaLyrics>();
 const lyricsRequests = new Map<string, Promise<void>>();
+let mediaLyricsGeneration = 0;
 
 export const clearAndroidMediaLyricsCache = (): void => {
   mediaLyrics.clear();
+  lyricsRequests.clear();
+  mediaLyricsGeneration += 1;
+};
+
+export const resetAndroidMediaBridgeForTests = (): void => {
+  for (const unsubscribe of bridgeUnsubscribers.splice(0)) {
+    unsubscribe();
+  }
+  initialized = false;
+  clearAndroidMediaLyricsCache();
+  resetLyricsOffsetMs();
+  if (typeof window !== 'undefined') {
+    delete window.__NUCLEAR_MEDIA_ACTION__;
+  }
 };
 
 const storeMediaLyrics = (itemId: string, lyrics: MediaLyrics) => {
@@ -989,9 +1005,23 @@ export const initAndroidMediaBridge = () => {
     return (audible ?? queue.getCurrentItem())?.id;
   };
 
+  const isActiveMediaItem = (itemId: string): boolean => {
+    const currentId = useQueueStore.getState().getCurrentItem()?.id;
+    if (!currentId || currentId !== itemId) {
+      return false;
+    }
+    const srcItemId = useSoundStore.getState().srcItemId;
+    return !srcItemId || srcItemId === itemId;
+  };
+
   const pushLyrics = (itemId: string) => {
     const native = bridge();
     if (!native?.updateMediaSessionLyrics) {
+      return;
+    }
+    // A slow lookup or offset change for the old track must never overwrite
+    // the lyrics currently shown for the new track.
+    if (!isActiveMediaItem(itemId)) {
       return;
     }
     const cached = mediaLyrics.get(itemId);
@@ -1006,19 +1036,27 @@ export const initAndroidMediaBridge = () => {
     if (mediaLyrics.has(item.id) || lyricsRequests.has(item.id)) {
       return;
     }
+    const generation = mediaLyricsGeneration;
     const request = lyricsHost
       .getLyricsForTrack(item.track)
       .then((results) => {
+        if (generation !== mediaLyricsGeneration) {
+          return;
+        }
         storeMediaLyrics(item.id, mediaLyricsFrom(results[0]?.lyrics));
       })
       .catch(() => {
+        if (generation !== mediaLyricsGeneration) {
+          return;
+        }
         storeMediaLyrics(item.id, { lrc: '', plain: '' });
       })
       .finally(() => {
+        if (generation !== mediaLyricsGeneration) {
+          return;
+        }
         lyricsRequests.delete(item.id);
-        const current = useQueueStore.getState().getCurrentItem();
-        const srcItemId = useSoundStore.getState().srcItemId;
-        if (current?.id === item.id || srcItemId === item.id) {
+        if (isActiveMediaItem(item.id)) {
           pushLyrics(item.id);
         }
       });
@@ -1167,15 +1205,17 @@ export const initAndroidMediaBridge = () => {
     }
   };
 
-  useQueueStore.subscribe(() => push());
-  useSoundStore.subscribe(() => push());
-  onLyricsOffsetChange(() => {
-    const itemId = activeItemId();
-    if (itemId) {
-      pushLyrics(itemId);
-    }
-  });
+  bridgeUnsubscribers = [
+    useQueueStore.subscribe(() => push()),
+    useSoundStore.subscribe(() => push()),
+    onLyricsOffsetChange(() => {
+      const itemId = activeItemId();
+      if (itemId) {
+        pushLyrics(itemId);
+      }
+    }),
+    initAndroidAutoLibrary(),
+  ];
   push(true);
-  initAndroidAutoLibrary();
   installAndroidAutoPlayFallback();
 };

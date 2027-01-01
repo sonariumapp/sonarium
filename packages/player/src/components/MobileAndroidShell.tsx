@@ -69,6 +69,7 @@ import {
 } from '../services/miuiSupport';
 import {
   getActiveLyricLine,
+  lyricsForQueueItem,
   shuffleRemainingQueue,
   useMobileEnhancementsStore,
   type LrcLine,
@@ -443,6 +444,7 @@ export const MobileAndroidShell: FC = () => {
     sleepEndAt,
     oledBlackMode,
     playbackSpeed,
+    lyricsTrackItemId,
     syncedLyrics,
     plainLyrics,
     lyricsLoading,
@@ -692,6 +694,10 @@ export const MobileAndroidShell: FC = () => {
   const sheetTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const track = currentItem?.track;
+  const currentLyrics = lyricsForQueueItem(
+    { lyricsTrackItemId, syncedLyrics, plainLyrics, lyricsLoading },
+    currentItem?.id,
+  );
   const activeStreamProvider =
     track?.streamCandidates?.[0]?.source?.provider ?? track?.source?.provider;
 
@@ -2111,15 +2117,15 @@ export const MobileAndroidShell: FC = () => {
                   {t('player.tapLineToSeek')}
                 </span>
               </div>
-              {lyricsLoading ? (
+              {currentLyrics.loading ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 opacity-75">
                   <span className="text-sm">{t('player.fetchingLyrics')}</span>
                 </div>
-              ) : syncedLyrics.length > 0 ? (
-                <SyncedLyricsList lines={syncedLyrics} />
-              ) : plainLyrics ? (
+              ) : currentLyrics.syncedLyrics.length > 0 ? (
+                <SyncedLyricsList lines={currentLyrics.syncedLyrics} />
+              ) : currentLyrics.plainLyrics ? (
                 <pre className="font-sans text-lg leading-relaxed whitespace-pre-wrap opacity-90">
-                  {plainLyrics}
+                  {currentLyrics.plainLyrics}
                 </pre>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center text-center opacity-70">

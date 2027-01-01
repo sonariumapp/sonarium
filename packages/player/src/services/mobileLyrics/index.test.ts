@@ -11,6 +11,7 @@ import {
   clearMobileLyricsCache,
   fetchMobileLyrics,
   fetchNuclearLyrics,
+  getMobileLyricsCacheKey,
 } from './index';
 
 const urlHost = (url: string): string => {
@@ -179,6 +180,78 @@ describe('mobileLyrics engine', () => {
     });
     expect(getLyricsMock).toHaveBeenCalledTimes(2);
     expect(retry).toBeNull();
+  });
+
+  it('keys the cache by track identity, not just artist and title', async () => {
+    const first = {
+      ...createTrack('Shared Song'),
+      source: { provider: 'test', id: 'track-a' },
+    };
+    const second = {
+      ...createTrack('Shared Song'),
+      source: { provider: 'test', id: 'track-b' },
+    };
+
+    expect(getMobileLyricsCacheKey(first)).not.toBe(
+      getMobileLyricsCacheKey(second),
+    );
+    expect(getMobileLyricsCacheKey(first)).toBe(getMobileLyricsCacheKey(first));
+
+    getLyricsMock
+      .mockResolvedValueOnce([
+        {
+          providerId: 'plain',
+          providerName: 'Plain',
+          lyrics: {
+            type: 'plain',
+            metadata: {},
+            sections: [{ lines: [{ segments: [{ text: 'Lyrics A' }] }] }],
+          },
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          providerId: 'plain',
+          providerName: 'Plain',
+          lyrics: {
+            type: 'plain',
+            metadata: {},
+            sections: [{ lines: [{ segments: [{ text: 'Lyrics B' }] }] }],
+          },
+        },
+      ]);
+    fetchMock.mockImplementation(async () => json([]));
+
+    const a = await fetchMobileLyrics({ track: first });
+    const b = await fetchMobileLyrics({ track: second });
+
+    expect(getLyricsMock).toHaveBeenCalledTimes(2);
+    expect(a?.plainText).toBe('Lyrics A');
+    expect(b?.plainText).toBe('Lyrics B');
+  });
+
+  it('rejects a same-title candidate by another artist even with close duration', async () => {
+    getLyricsMock.mockResolvedValue([]);
+    fetchMock.mockImplementation(async (url) => {
+      if (urlHost(url) === 'lrclib.net') {
+        return json([
+          {
+            trackName: 'Shared Song',
+            artistName: 'Other Artist',
+            duration: 180,
+            syncedLyrics: '[00:01.00] Wrong song',
+            plainLyrics: 'Wrong song',
+          },
+        ]);
+      }
+      return json([]);
+    });
+
+    const result = await fetchMobileLyrics({
+      track: { ...createTrack('Shared Song'), durationMs: 180000 },
+    });
+
+    expect(result).toBeNull();
   });
 
   it('backs off lrclib after a rate limit and reuses the cooldown', async () => {
