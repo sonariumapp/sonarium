@@ -14,7 +14,12 @@ import org.json.JSONObject
 
 internal object MonochromeProtocol {
   const val API_ROOT = "https://api.jukebox.work"
-  const val CATALOG_ROOT = "$API_ROOT/catalog"
+  // Music catalog, search and playback currently run through Spectrima while
+  // Monochrome's own servers are down. Point MUSIC_ROOT back at API_ROOT once
+  // they recover; session support below stays in place for protected hosts.
+  const val MUSIC_ROOT = "https://api.spectrima.org/api"
+  const val CATALOG_ROOT = "$MUSIC_ROOT/catalog"
+  const val SEARCH_TRACKS_PATH = "/catalog/search/tracks"
   const val PLAY_PATH = "/v2/play"
   const val REPORT_PATH = "/v2/report"
   const val QUALITY = "lossless"
@@ -34,11 +39,23 @@ internal object MonochromeProtocol {
 
   fun encodeId(id: String): String = java.net.URLEncoder.encode(id, "UTF-8")
 
+  fun searchUrl(
+    query: String,
+    maxResults: Int,
+    root: String = MUSIC_ROOT,
+  ): String {
+    val builder = "$root$SEARCH_TRACKS_PATH".toHttpUrlOrNull()?.newBuilder()
+      ?: throw IllegalArgumentException("Invalid Monochrome search query")
+    builder.addQueryParameter("q", query.trim())
+    builder.addQueryParameter("limit", maxResults.coerceIn(1, 50).toString())
+    return builder.build().toString()
+  }
+
   fun playUrl(
     id: String,
     session: String,
     failed: String? = null,
-    root: String = API_ROOT,
+    root: String = MUSIC_ROOT,
   ): String {
     val builder = "$root$PLAY_PATH/${encodeId(id)}".toHttpUrlOrNull()?.newBuilder()
       ?: throw IllegalArgumentException("Invalid Monochrome track id")
@@ -52,7 +69,7 @@ internal object MonochromeProtocol {
     return builder.build().toString()
   }
 
-  fun reportUrl(rid: String, root: String = API_ROOT): String {
+  fun reportUrl(rid: String, root: String = MUSIC_ROOT): String {
     val builder = "$root$REPORT_PATH/${encodeId(rid)}".toHttpUrlOrNull()?.newBuilder()
       ?: throw IllegalArgumentException("Invalid Monochrome report id")
     return builder.build().toString()
@@ -78,7 +95,7 @@ internal object MonochromeProtocol {
       "sample_rate_hz",
     )
 
-  fun parsePlayResponse(body: String, root: String = API_ROOT): PlayDescriptor? {
+  fun parsePlayResponse(body: String, root: String = MUSIC_ROOT): PlayDescriptor? {
     val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
     val values = HashMap<String, Any?>()
     for (key in DESCRIPTOR_KEYS) {
@@ -88,7 +105,7 @@ internal object MonochromeProtocol {
   }
 
   /** Pure descriptor mapping; kept separate so JVM tests avoid android.jar JSON. */
-  fun parsePlayValues(values: Map<String, Any?>, root: String = API_ROOT): PlayDescriptor? {
+  fun parsePlayValues(values: Map<String, Any?>, root: String = MUSIC_ROOT): PlayDescriptor? {
     val rawUrl = textValue(values["url"])
     if (rawUrl.isEmpty()) return null
     val source = textValue(values["source"]).ifBlank { "unknown" }
@@ -157,14 +174,17 @@ internal object MonochromeProtocol {
       normalized.endsWith(".jukebox.work")
   }
 
-  private fun absoluteUrl(rawUrl: String, root: String): String =
-    when {
+  private fun absoluteUrl(rawUrl: String, root: String): String {
+    if (
       rawUrl.startsWith("https://", ignoreCase = true) ||
-        rawUrl.startsWith("http://", ignoreCase = true) -> rawUrl
-      rawUrl.startsWith("//") -> "https:$rawUrl"
-      rawUrl.startsWith("/") -> "$root$rawUrl"
-      else -> "$root/$rawUrl"
+        rawUrl.startsWith("http://", ignoreCase = true)
+    ) {
+      return rawUrl
     }
+    if (rawUrl.startsWith("//")) return "https:$rawUrl"
+    val base = if (root.endsWith("/")) root else "$root/"
+    return base.toHttpUrlOrNull()?.resolve(rawUrl)?.toString() ?: "$root/$rawUrl"
+  }
 
   private fun textValue(value: Any?): String = (value ?: "").toString().trim()
 

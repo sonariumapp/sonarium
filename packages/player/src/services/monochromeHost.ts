@@ -35,9 +35,12 @@ const invokeMonochrome = <T>(
 ): Promise<T> => {
   // The Kotlin plugin owns its own OkHttp client, so the Rust stream-proxy
   // gate never sees these calls. Enforce strict offline here, before the
-  // session, search, pick or probe can reach apiv2.monochrome.st.
+  // session, search, pick or report can reach the provider hosts.
   if (command !== 'set_challenge_theme') {
-    const endpoint = `https://apiv2.monochrome.st/${command}`;
+    const endpoint =
+      command === 'ensure_session'
+        ? 'https://api.jukebox.work/session'
+        : `https://api.spectrima.org/api/${command}`;
     try {
       guardOutgoingRequest(endpoint, {
         kind: 'app-api',

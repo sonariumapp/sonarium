@@ -1,9 +1,10 @@
 /*
  * Sonarium Monochrome support.
  *
- * Playback goes through Monochrome's public API. Cloudflare Turnstile gates
- * stream resolution behind a short-lived session, so the service keeps that
- * session in SharedPreferences and only shows the challenge when it expires.
+ * Playback currently goes through Spectrima's public API while Monochrome's
+ * own servers are down. Protected roots still use a Cloudflare Turnstile
+ * session, kept in SharedPreferences and only shown when a stream request
+ * rejects the current session with 401.
  */
 
 package com.sonarium.app.monochrome
@@ -34,7 +35,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -237,13 +237,7 @@ object MonochromeService {
       searchCache.remove(cacheKey)
     }
 
-    val url = "$API_ROOT/default/search/tracks".toHttpUrlOrNull()
-      ?.newBuilder()
-      ?.addQueryParameter("q", cleanQuery)
-      ?.addQueryParameter("limit", limit.toString())
-      ?.build()
-      ?: throw IllegalArgumentException("Invalid Monochrome search query")
-
+    val url = MonochromeProtocol.searchUrl(cleanQuery, limit)
     val response = execute(Request.Builder().url(url).get().build())
     if (response.code !in 200..299) {
       throw IllegalStateException("Monochrome search failed (${response.code})")
@@ -294,18 +288,18 @@ object MonochromeService {
     exclude.mapNotNull { it.trim().takeIf(String::isNotBlank) }
       .forEach(excluded::add)
 
-    var session = ensureSession(host)
+    var session: String? = null
     var refreshed = false
     var lastError: String? = null
 
     for (attempt in 0 until MAX_STREAM_ATTEMPTS) {
       val pickOrError =
-        requestPick(id, session.get("session") as String, excluded.lastOrNull())
+        requestPick(id, session.orEmpty(), excluded.lastOrNull())
       if (pickOrError.code == 401) {
         if (!refreshed) {
           refreshed = true
           clearSession(context)
-          session = ensureSession(host, force = true)
+          session = ensureSession(host, force = true)["session"] as? String
           continue
         }
         lastError = "Monochrome session was rejected"
@@ -332,7 +326,8 @@ object MonochromeService {
       }
 
       val playableUrl =
-        MonochromeProtocol.withSession(pick.streamUrl, session.get("session") as String)
+        session?.let { MonochromeProtocol.withSession(pick.streamUrl, it) }
+          ?: pick.streamUrl
       val streamFormat = MonochromeProtocol.streamFormat(pick.format, pick.lossless)
       pick.rid?.let { reportIds.put(id, ReportContext(it, pick.lossless)) }
       Log.i(

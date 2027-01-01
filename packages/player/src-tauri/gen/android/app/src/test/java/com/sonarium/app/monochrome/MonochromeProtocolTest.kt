@@ -17,19 +17,23 @@ class MonochromeProtocolTest {
         failed = "rid-1",
       )
     assertEquals(
-      "https://api.jukebox.work/v2/play/155142491052445696" +
+      "https://api.spectrima.org/api/v2/play/155142491052445696" +
         "?q=lossless&s=session-token&failed=rid-1",
       play,
     )
-    assertTrue(play.startsWith("https://api.jukebox.work/v2/play/"))
+    assertTrue(play.startsWith("https://api.spectrima.org/api/v2/play/"))
 
     assertEquals(
-      "https://api.jukebox.work/v2/report/rid-1",
+      "https://api.spectrima.org/api/v2/report/rid-1",
       MonochromeProtocol.reportUrl("rid-1"),
     )
     assertEquals(
-      "https://api.jukebox.work/v2/play/x%3Aabc_DEF-123?q=lossless",
+      "https://api.spectrima.org/api/v2/play/x%3Aabc_DEF-123?q=lossless",
       MonochromeProtocol.playUrl("x:abc_DEF-123", session = ""),
+    )
+    assertEquals(
+      "https://api.spectrima.org/api/catalog/search/tracks?q=linkin%20park&limit=12",
+      MonochromeProtocol.searchUrl(" linkin park ", 12),
     )
   }
 
@@ -74,7 +78,7 @@ class MonochromeProtocolTest {
       )
     assertNotNull(descriptor)
     descriptor!!
-    assertEquals("https://api.jukebox.work/v2/stream/abc", descriptor.streamUrl)
+    assertEquals("https://api.spectrima.org/v2/stream/abc", descriptor.streamUrl)
     assertEquals("unknown", descriptor.source)
     assertNull(descriptor.rid)
     assertNull(descriptor.format)
@@ -84,6 +88,33 @@ class MonochromeProtocolTest {
 
     assertNull(MonochromeProtocol.parsePlayValues(mapOf("source" to "qobuz")))
     assertNull(MonochromeProtocol.parsePlayValues(emptyMap()))
+  }
+
+  @Test
+  fun resolvesSpectrimasRootRelativeMediaPathWithoutDoublingApi() {
+    val descriptor =
+      MonochromeProtocol.parsePlayValues(
+        mapOf(
+          "url" to "/api/media/audio/t1",
+          "rid" to "r1",
+          "quality" to "lossless",
+          "lossless" to true,
+          "format" to "flac",
+          "bitrate" to 1992,
+          "codec" to "flac",
+          "source" to "Bromine",
+        ),
+      )
+    assertNotNull(descriptor)
+    descriptor!!
+    assertEquals(
+      "https://api.spectrima.org/api/media/audio/t1",
+      descriptor.streamUrl,
+    )
+    assertEquals("Bromine", descriptor.source)
+    assertEquals("r1", descriptor.rid)
+    assertTrue(descriptor.lossless)
+    assertEquals(1992, descriptor.bitrate)
   }
 
   @Test
@@ -138,6 +169,13 @@ class MonochromeProtocolTest {
       "https://api.jukebox.work/v2/stream/abc",
       MonochromeProtocol.withSession("https://api.jukebox.work/v2/stream/abc", ""),
     )
+    assertEquals(
+      "https://api.spectrima.org/api/media/audio/t1",
+      MonochromeProtocol.withSession(
+        "https://api.spectrima.org/api/media/audio/t1",
+        "session",
+      ),
+    )
   }
 
   @Test
@@ -158,6 +196,11 @@ class MonochromeProtocolTest {
     assertFalse(
       MonochromeProtocol.isTrackPageUrl(
         "https://api.jukebox.work/v2/stream/155142491052445696",
+      ),
+    )
+    assertFalse(
+      MonochromeProtocol.isTrackPageUrl(
+        "https://api.spectrima.org/api/media/audio/t1",
       ),
     )
   }
