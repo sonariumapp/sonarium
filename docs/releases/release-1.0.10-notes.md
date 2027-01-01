@@ -65,7 +65,7 @@ checksums after the workflow completes.
   and `/local`/redaction/bridge hardening, Android USB audio/native playback/
   Auto/keypad fixes, release/helper script fixes, reduced-work refactor and
   documentation accuracy updates
-- media privacy shield (on by default): blocks playback capture by other apps,
+- media privacy shield (off by default): blocks playback capture by other apps,
   rejects untrusted media session/library controllers, hides track details and
   lyrics from the media session/notification/lock screen/widget/Bluetooth/
   Android Auto metadata and blocks Android Auto library browsing, and blocks
@@ -95,10 +95,10 @@ checksums after the workflow completes.
 
 ## android build
 
-- tree version `1.0.10`, versionCode `1000100` (not released)
+- tree version `1.0.10`, versionCode `1000100`
 - one universal APK with `arm64-v8a` and `armeabi-v7a`
 - `minSdk 27` (Android 8.1), `targetSdk 36`, `compileSdk 36`
-- signed with the Sonarium release key when released (certificate SHA-256
+- signed with the Sonarium release key (certificate SHA-256
   `c246983b70bf9958620ee8c2c4432d37909bdb63980ef600652831c3ced349d6`)
 
 ## verification status
@@ -139,4 +139,4 @@ checksums after the workflow completes.
   search/challenge gating, SoundCloud, Spotify public, YouTube InnerTube, Apple
   and Deezer; device playback/seek/HLS/Range/recovery checks remain pending
 - F-Droid recipe metadata is updated to 1.0.9; no F-Droid build published and
-  1.0.10 recipe entry is pending its tag
+  1.0.10 recipe entry is still pending

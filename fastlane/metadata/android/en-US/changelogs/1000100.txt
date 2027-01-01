@@ -1,8 +1,8 @@
-work in progress for the next release.
+miui/android 13 support, library preservation and android 14-17 release.
 
-- android 14-17 support and 16 KB alignment checks
-- MIUI 14 / Android 13 permission and settings support
-- favorites, playlist and queue migration with automatic local snapshots and portable library backup
-- Android Auto browse/search and JS library/auto-play integration
-- strict-offline hardening, full process-death session restore and accessibility polish
-- Monochrome source lookup fix through current API and session handling
+- MIUI/HyperOS permission and settings support, Xiaomi offline battery guide
+- favorites/playlist/queue migration, automatic snapshots and portable library backup
+- Android 14-17 alignment checks, edge-to-edge/cutout handling and permission policy
+- Android Auto browse/search, process-death restore and Monochrome/stream fixes
+- media privacy shield, Discord RPC links/reconnect and strict-offline hardening
+- plugin view sandbox and accessibility/ui polish

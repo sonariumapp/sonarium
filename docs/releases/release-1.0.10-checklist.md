@@ -14,7 +14,7 @@ published assets and checksums after the workflow completes.
 - [x] `CHANGELOG.md` and `packages/player/sonarium-changelog.json` contain
       1.0.10 entries.
 - [x] `docs/releases/release-1.0.10-notes.md` and this checklist added.
-- [x] `fastlane/metadata/android/en-US/changelogs/1000100.txt` added (WIP copy).
+- [x] `fastlane/metadata/android/en-US/changelogs/1000100.txt` added.
 - [ ] F-Droid 1.0.10 recipe entry not updated (metadata updated to 1.0.9;
       separate signing lineage; no F-Droid build published).
 - [x] website `sonarium-site` refreshed for 1.0.10.
@@ -97,6 +97,5 @@ Some local gates have passed on the working tree; release gates remain pending.
 - [ ] publish notes and asset hashes recorded in this checklist and release
       notes.
 
-Published 1.0.9 remains the current release until these steps complete. Do not
-replace or modify a published 1.0.9 asset; that requires an explicit maintainer
+Do not replace or modify a published release asset; that requires an explicit maintainer
 instruction and a new published sha-256.
