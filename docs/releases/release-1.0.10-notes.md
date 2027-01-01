@@ -77,6 +77,10 @@ The current published release is 1.0.9 (released and re-released on
   studio-version preference in multi-provider fallback, explicit candidate
   selection preserved through retries (alternate Monochrome versions), and
   HTTP 204/205/304 handling in plugin workers
+- Monochrome source lookup fix: search, stream resolution and reporting use
+  Spectrima's current catalog and v2 API, root-relative media paths resolve
+  correctly under `/api`, and Turnstile verification is requested only after a
+  401 instead of failing source lookups up front
 - audio integrity: deterministic Web Audio DSP with range-clamped preamp/EQ/bass/loudness/speed, 4x ReplayGain cap matching native, and bit-perfect bypass that routes around the limiter; no dither, random noise or AudioBuffer/PCM mutation anywhere in the audio path (stream proxy is byte-for-byte passthrough).
 - strict-offline hardening across provider lookup, retries, recovery, cached
   HTTP, downloads, yt-dlp probes, direct native/HLS and native handoff, with

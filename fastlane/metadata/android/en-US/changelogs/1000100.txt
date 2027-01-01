@@ -5,3 +5,4 @@ work in progress for the next release.
 - favorites, playlist and queue migration with automatic local snapshots and portable library backup
 - Android Auto browse/search and JS library/auto-play integration
 - strict-offline hardening, full process-death session restore and accessibility polish
+- Monochrome source lookup fix through current API and session handling

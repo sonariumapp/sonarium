@@ -1,6 +1,21 @@
 [
   {
     "date": "2027-01-06",
+    "description": "Monochrome source lookup fixed: search, stream resolution and reporting now use Spectrima's current catalog and v2 API, root-relative media paths resolve under /api once, and a Turnstile session is requested only after a 401 instead of failing source lookups up front.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2027-01-06",
     "description": "Discord Rich Presence links and reconnect: clickable song/album/artist links (MusicBrainz or Discogs search URLs), listening stats removed, and Android/desktop hosts retry and republish current playback when Discord quits or reopens.",
     "type": "feature",
     "tags": [
