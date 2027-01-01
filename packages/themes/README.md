@@ -1,6 +1,6 @@
 # @nuclearplayer/themes
 
-Theme engine utilities for Nuclear. Tailwind v4 consumes CSS custom properties from `@nuclearplayer/tailwind-config/global.css`. All runtime theming is done by swapping CSS variables; no tokens are duplicated in TS.
+Theme engine utilities for Sonarium. Tailwind v4 consumes CSS custom properties from `@nuclearplayer/tailwind-config/global.css`. All runtime theming is done by swapping CSS variables; no tokens are duplicated in TS.
 
 - Basic themes are CSS files that override surface variables via `data-theme-id` on `:root`.
 - Advanced themes are JSON files parsed at runtime and injected as a single `<style id="advanced-theme">`.

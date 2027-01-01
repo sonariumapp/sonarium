@@ -4,7 +4,7 @@ import { SonariumJamError } from './SonariumJamError';
 
 const labels = {
   title: 'Could not connect',
-  subtitle: 'Make sure Nuclear is running',
+  subtitle: 'Make sure Sonarium is running',
 };
 
 describe('SonariumJamError', () => {

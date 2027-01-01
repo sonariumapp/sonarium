@@ -20,7 +20,7 @@ for any of them.
 
 ## what sonarium is
 
-- an android-only fork of nuclear, agpl 3.0, with the source public:
+- an android-only music player, agpl 3.0, with the source public:
   <https://github.com/sonariumapp/sonarium>
 - local-first: local files, downloads, lyrics and the queue work offline
 - no accounts, no telemetry, no analytics, no crash reporting, no ads

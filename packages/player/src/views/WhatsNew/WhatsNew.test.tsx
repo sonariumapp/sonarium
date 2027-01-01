@@ -73,10 +73,10 @@ describe("What's New view", () => {
     );
   });
 
-  it('attributes upstream entries to nuclear', async () => {
+  it('attributes upstream entries to upstream', async () => {
     await WhatsNewWrapper.mount();
     expect(WhatsNewWrapper.entry(2).authorBadge).toHaveTextContent(
-      'by nuclear',
+      'by upstream',
     );
   });
 
@@ -92,7 +92,7 @@ describe("What's New view", () => {
     await WhatsNewWrapper.filterButton('nukeop').click();
     expect(WhatsNewWrapper.entries).toHaveLength(3);
     expect(WhatsNewWrapper.entry(0).authorBadge).toHaveTextContent(
-      'by nuclear',
+      'by upstream',
     );
   });
 

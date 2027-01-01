@@ -31,7 +31,7 @@ exports[`PluginStoreItem > (Snapshot) renders default state 1`] = `
           <span
             data-testid="plugin-store-item-author"
           >
-            Nuclear Team
+            Sonarium Team
           </span>
         </p>
       </h3>
@@ -126,7 +126,7 @@ exports[`PluginStoreItem > (Snapshot) renders installed state 1`] = `
           <span
             data-testid="plugin-store-item-author"
           >
-            Nuclear Team
+            Sonarium Team
           </span>
         </p>
       </h3>
@@ -217,7 +217,7 @@ exports[`PluginStoreItem > (Snapshot) renders installing state 1`] = `
           <span
             data-testid="plugin-store-item-author"
           >
-            Nuclear Team
+            Sonarium Team
           </span>
         </p>
       </h3>
@@ -295,7 +295,7 @@ exports[`PluginStoreItem > (Snapshot) renders with custom labels 1`] = `
           <span
             data-testid="plugin-store-item-author"
           >
-            Nuclear Team
+            Sonarium Team
           </span>
         </p>
       </h3>
@@ -390,7 +390,7 @@ exports[`PluginStoreItem > (Snapshot) renders with long description 1`] = `
           <span
             data-testid="plugin-store-item-author"
           >
-            Nuclear Team
+            Sonarium Team
           </span>
         </p>
       </h3>

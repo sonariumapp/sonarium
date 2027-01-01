@@ -7,7 +7,7 @@ export const fakePluginManifest = JSON.stringify({
   main: 'index.ts',
   license: 'AGPL-3.0-only',
   author: 'nukeop',
-  keywords: ['nuclear', 'test'],
+  keywords: ['sonarium', 'test'],
   nuclear: {
     displayName: 'Fake plugin',
     category: 'Robbing ships on the high seas',
@@ -25,7 +25,7 @@ export const fakeMarketplacePlugins: MarketplacePlugin[] = [
     name: 'YouTube Music',
     description: 'Stream music from YouTube',
     author: 'nukeop',
-    repo: 'NuclearPlayer/nuclear-youtube-plugin',
+    repo: 'sonariumapp/nuclear-youtube-plugin',
     icon: {
       type: 'link',
       link: 'https://example.com/registry-youtube-icon.png',
@@ -38,7 +38,7 @@ export const fakeMarketplacePlugins: MarketplacePlugin[] = [
     name: 'Last.fm Scrobbler',
     description: 'Scrobble your listening history to Last.fm',
     author: 'nukeop',
-    repo: 'NuclearPlayer/nuclear-lastfm-plugin',
+    repo: 'sonariumapp/nuclear-lastfm-plugin',
     category: 'scrobbling',
     addedAt: '2026-02-20T00:00:00Z',
   },
@@ -47,7 +47,7 @@ export const fakeMarketplacePlugins: MarketplacePlugin[] = [
     name: 'MusicBrainz Metadata',
     description: 'Fetch metadata from MusicBrainz database',
     author: 'nukeop',
-    repo: 'NuclearPlayer/nuclear-musicbrainz-plugin',
+    repo: 'sonariumapp/nuclear-musicbrainz-plugin',
     category: 'metadata',
     addedAt: '2026-03-10T00:00:00Z',
   },
@@ -57,7 +57,7 @@ export const fakeInstallableYouTubePlugin: MarketplacePlugin = {
   ...fakeMarketplacePlugins[0],
   version: '1.0.0',
   downloadUrl:
-    'https://github.com/NuclearPlayer/nuclear-youtube-plugin/releases/download/v1.0.0/plugin.zip',
+    'https://github.com/sonariumapp/sonarium-youtube-plugin/releases/download/v1.0.0/plugin.zip',
   sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
 };
 
@@ -68,7 +68,7 @@ export const fakeYouTubePluginManifest = JSON.stringify({
   main: 'index.ts',
   license: 'AGPL-3.0-only',
   author: 'nukeop',
-  keywords: ['nuclear', 'youtube'],
+  keywords: ['sonarium', 'youtube'],
   nuclear: {
     displayName: 'YouTube Music',
     category: 'streaming',

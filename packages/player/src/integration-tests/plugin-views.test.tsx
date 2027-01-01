@@ -15,7 +15,7 @@ import { SourcesWrapper } from '../views/Sources/Sources.test-wrapper';
 import { CustomViewsWrapper } from './CustomViews.test-wrapper';
 
 const PLUGIN_ID = 'nuclear-podcasts';
-const views = createPluginAPI(PLUGIN_ID, 'Nuclear Podcasts').Views;
+const views = createPluginAPI(PLUGIN_ID, 'Sonarium Podcasts').Views;
 
 describe('Custom views from plugins', () => {
   beforeEach(() => {
@@ -106,7 +106,7 @@ describe('Custom views from plugins', () => {
 
     await CustomViewsWrapper.crashToast.find();
     expect(CustomViewsWrapper.crashToast.text).toBe(
-      'The view "Podcasts" from Nuclear Podcasts crashed and was removed.',
+      'The view "Podcasts" from Sonarium Podcasts crashed and was removed.',
     );
     expect(CustomViewsWrapper.sidebar.entryTitles).toEqual([]);
   });
@@ -156,7 +156,7 @@ describe('Custom views from plugins', () => {
 
     await CustomViewsWrapper.crashToast.find();
     expect(CustomViewsWrapper.crashToast.text).toBe(
-      'The view "Broken" from Nuclear Podcasts crashed and was removed.',
+      'The view "Broken" from Sonarium Podcasts crashed and was removed.',
     );
     expect(CustomViewsWrapper.sidebar.entryTitles).toEqual([]);
   });
@@ -168,7 +168,7 @@ describe('Custom views from plugins', () => {
 
     await CustomViewsWrapper.crashToast.find();
     expect(CustomViewsWrapper.crashToast.text).toBe(
-      'The view "Routeless" from Nuclear Podcasts crashed and was removed.',
+      'The view "Routeless" from Sonarium Podcasts crashed and was removed.',
     );
     expect(CustomViewsWrapper.sidebar.entryTitles).toEqual([]);
   });

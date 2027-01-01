@@ -291,7 +291,7 @@ describe('PluginLoader', () => {
       await loader.load();
       expect(loader.getWarnings()).toEqual(
         expect.arrayContaining([
-          expect.stringMatching(/nuclear contains unknown keys: foo/),
+          expect.stringMatching(/plugin manifest contains unknown keys: foo/),
         ]),
       );
     });

@@ -49,7 +49,7 @@ export const WhatsNew = () => {
           [
             ['all', 'All'],
             ['sonarium', 'by sonarium'],
-            ['nukeop', 'by nuclear'],
+            ['nukeop', 'by upstream'],
           ] as const
         ).map(([key, label]) => (
           <button

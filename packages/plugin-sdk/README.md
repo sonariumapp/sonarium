@@ -1,8 +1,8 @@
-# Nuclear Plugin SDK
+# Sonarium Plugin SDK
 
-Build plugins for Nuclear music player.
+Build plugins for the Sonarium music player.
 
-Plugins are JavaScript/TypeScript modules that extend Nuclear's functionality. Write lifecycle hooks, register providers, distribute it through the [plugin registry](https://github.com/NuclearPlayer/plugin-registry).
+Plugins are JavaScript/TypeScript modules that extend Sonarium's functionality. Write lifecycle hooks, register providers, distribute them through the [plugin registry](https://github.com/sonariumapp/sonarium-plugins).
 
 ## Quick Start
 
@@ -33,7 +33,7 @@ export default {
 };
 ```
 
-You can load both TS and JS files. Nuclear compiles TS using esbuild.
+You can load both TS and JS files. Sonarium compiles TS using esbuild.
 
 ## Manifest (package.json)
 
@@ -46,8 +46,8 @@ You can load both TS and JS files. Nuclear compiles TS using esbuild.
 ### Optional fields
 - `main` - Entry file path (defaults to `index.js` or `dist/index.js`)
 
-### Nuclear-specific config
-Add a `nuclear` object for extra metadata:
+### Sonarium plugin manifest config
+Add the `nuclear` manifest key (kept for plugin compatibility) for extra metadata:
 
 - `displayName` - Friendly name (defaults to `name`)
 - `category` - Arbitrary grouping (e.g., `source`, `integration`, `lyrics`)
@@ -56,10 +56,10 @@ Add a `nuclear` object for extra metadata:
 
 ```json
 {
-  "name": "@nuclear-plugin/lastfm",
+  "name": "@sonarium-plugin/lastfm",
   "version": "0.1.0",
   "description": "Scrobble tracks to Last.fm",
-  "author": "Nuclear Team",
+  "author": "Sonarium Team",
   "main": "dist/index.js",
   "nuclear": {
     "displayName": "Last.fm Scrobbler",
@@ -122,7 +122,7 @@ The `api` object passed to lifecycle hooks provides access to these domain APIs:
 | `api.Logger` | Structured logging |
 | `api.Ytdlp` | yt-dlp integration |
 
-See the [full documentation](https://docs.nuclearplayer.com) for detailed guides on each API.
+See the [Sonarium documentation](https://sonariumapp.github.io/docs/) for detailed guides on each API.
 
 ## Permissions
 
@@ -160,7 +160,7 @@ Run `pnpm build` and you'll get `dist/index.js`.
 
 1. Create your plugin folder
 2. Build to produce the entry file
-3. Load it in Nuclear
+3. Load it in Sonarium
 4. You'll need to reload the plugin after changes
 
 ## Types

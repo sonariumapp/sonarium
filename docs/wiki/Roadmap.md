@@ -103,14 +103,14 @@ tokens.
 ## native app
 
 the current app is a tauri webview ui over a rust core. the plan is a
-fully native jetpack compose app that keeps the nuclear backend: same
+fully native jetpack compose app that keeps the sonarium backend: same
 streaming, same plugin ideas, same data model. the webview version is
 not a detour, it is the working baseline that defines what the native
 app has to beat.
 
-keeping the nuclear backend also means the selective upstream sync
+keeping the sonarium backend also means the selective upstream sync
 stays relevant. we take playback, resolver, plugin and security fixes
-from nuclear and skip desktop only stuff. see
+from upstream and skip desktop only stuff. see
 [upstream-sync-policy.md](../upstream-sync-policy.md).
 
 ## one distribution

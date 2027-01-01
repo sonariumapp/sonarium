@@ -1,12 +1,12 @@
 ---
-description: Add your own pages to the left sidebar of Nuclear from a plugin.
+description: Add your own pages to the left sidebar of Sonarium from a plugin.
 ---
 
 # Views
 
 ## Views API for plugins
 
-Use the Views API to add your own pages to Nuclear. Each view has a button in the left sidebar. A view can have one page or more, and each page has its own route.
+Use the Views API to add your own pages to Sonarium. Each view has a button in the left sidebar. A view can have one page or more, and each page has its own route.
 
 {% hint style="info" %}
 Access the Views API via `api.Views.*` in your plugin's lifecycle hooks.
@@ -63,21 +63,21 @@ export default plugin;
 
 The view can be seen at `/plugin/<pluginId>/<viewId>`. The path of each route comes after this prefix. In the example, the episode page opens at `/plugin/acme-podcasts/podcasts/episode/42`.
 
-A path segment that starts with `$` is a param. This is the same syntax as the routes of Nuclear. Nuclear gives the value of each param to the component in `params`. At `/episode/42`, `params` is `{ episodeId: '42' }`.
+A path segment that starts with `$` is a param. This is the same syntax as the routes of Sonarium. Sonarium gives the value of each param to the component in `params`. At `/episode/42`, `params` is `{ episodeId: '42' }`.
 
-Nuclear compares the routes in the order of the `routes` array. The first route that matches shows.
+Sonarium compares the routes in the order of the `routes` array. The first route that matches shows.
 
-To go to a different page in your view or to a page of Nuclear, use [`api.Navigation`](navigation.md).
+To go to a different page in your view or to a page of Sonarium, use [`api.Navigation`](navigation.md).
 
 ### Icons
 
-The `icon` field is the name of a [Lucide](https://lucide.dev/icons/) icon, for example `Podcast` or `Radio`. Nuclear shows the icon in the left sidebar.
+The `icon` field is the name of a [Lucide](https://lucide.dev/icons/) icon, for example `Podcast` or `Radio`. Sonarium shows the icon in the left sidebar.
 
 ### Remove a view
 
-Nuclear does not remove your views when the user disables or unloads your plugin. To remove a view, call `unregister` in `onDisable` or `onUnload`.
+Sonarium does not remove your views when the user disables or unloads your plugin. To remove a view, call `unregister` in `onDisable` or `onUnload`.
 
-Nuclear does not save views. Register your views again each time your plugin starts.
+Sonarium does not save views. Register your views again each time your plugin starts.
 
 ---
 
@@ -93,7 +93,7 @@ Adds the view to the left sidebar. To replace a view, call `register` again with
 api.Views.unregister(id: string): void
 ```
 
-Removes the view with this `id`. If the view is open, Nuclear opens the dashboard.
+Removes the view with this `id`. If the view is open, Sonarium opens the dashboard.
 
 ### Types
 

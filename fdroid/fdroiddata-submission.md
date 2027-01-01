@@ -47,9 +47,9 @@ Changelog: https://git.cafe/sonariumapp/sonarium/blob/HEAD/CHANGELOG.md
 AutoName: Sonarium
 Summary: Sonarium music player, rebuilt for mobile.
 Description: |-
-    Sonarium is a music player for Android, forked from Nuclear and rebuilt mobile-first.
+    Sonarium is a music player for Android, rebuilt mobile-first.
 
-    * streams from nuclear-related sources (innertube/piped) and plays local files
+    * streams from compatible music sources (innertube/piped) and plays local files
     * audio playback runs on the native Media3/ExoPlayer engine; the media
       session service provides the notification, lock screen controls,
       bluetooth/headphone buttons and audio focus. the WebView player remains
@@ -383,8 +383,8 @@ needs a gitlab.com account. nothing else.
 
    suggested MR description:
 
-   > Sonarium is a mobile-first music player for Android, forked from
-   > Nuclear (nukeop/nuclear). AGPL-3.0-only, no telemetry, no analytics.
+   > Sonarium is a mobile-first music player for Android.
+   > AGPL-3.0-only, no telemetry, no analytics.
    > audio plays through the native Media3/ExoPlayer engine; the WebView remains the fallback
    > (notification, lock screen, bluetooth/headphone controls).
    >

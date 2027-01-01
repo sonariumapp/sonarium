@@ -13,46 +13,28 @@ describe('SocialLinks', () => {
     vi.mocked(openUrl).mockClear();
   });
 
-  it('(Snapshot) renders all four social link buttons', () => {
+  it('(Snapshot) renders the sonarium social link buttons', () => {
     const { asFragment } = render(<SocialLinks />);
     expect(asFragment()).toMatchSnapshot();
   });
 
-  it('opens Discord URL when Discord button is clicked', async () => {
+  it('opens the Sonarium GitHub URL when GitHub button is clicked', async () => {
     render(<SocialLinks />);
 
     const buttons = screen.getAllByRole('button');
     await userEvent.click(buttons[0]);
 
-    expect(openUrl).toHaveBeenCalledWith('https://discord.gg/JqPjKxE');
+    expect(openUrl).toHaveBeenCalledWith(
+      'https://github.com/sonariumapp/sonarium',
+    );
   });
 
-  it('opens GitHub URL when GitHub button is clicked', async () => {
+  it('opens the Sonarium website URL when Website button is clicked', async () => {
     render(<SocialLinks />);
 
     const buttons = screen.getAllByRole('button');
     await userEvent.click(buttons[1]);
 
-    expect(openUrl).toHaveBeenCalledWith('https://github.com/nukeop/nuclear');
-  });
-
-  it('opens Mastodon URL when Mastodon button is clicked', async () => {
-    render(<SocialLinks />);
-
-    const buttons = screen.getAllByRole('button');
-    await userEvent.click(buttons[2]);
-
-    expect(openUrl).toHaveBeenCalledWith(
-      'https://fosstodon.org/@nuclearplayer',
-    );
-  });
-
-  it('opens Website URL when Website button is clicked', async () => {
-    render(<SocialLinks />);
-
-    const buttons = screen.getAllByRole('button');
-    await userEvent.click(buttons[3]);
-
-    expect(openUrl).toHaveBeenCalledWith('https://nuclearplayer.com');
+    expect(openUrl).toHaveBeenCalledWith('https://sonariumapp.github.io');
   });
 });

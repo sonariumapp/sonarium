@@ -177,7 +177,7 @@ mod tests {
             "https://e-cdns-images.dzcdn.net/cover.jpg",
             "https://ws.audioscrobbler.com/2.0/",
             "https://coverartarchive.org/release/x",
-            "https://raw.githubusercontent.com/NuclearPlayer/x/master/icon.png",
+            "https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/sonarium-logo-256.png",
         ] {
             assert!(!is_blocked_host(&url(host)), "{host} should be allowed");
         }

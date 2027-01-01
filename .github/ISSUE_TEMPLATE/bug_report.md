@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in Nuclear Music Player Mobile
+about: Report a bug in Sonarium
 title: ''
 labels: bug
 assignees: ''

@@ -1,7 +1,6 @@
 # sonarium
 
-sonarium is an android-only music player based on nuclear by nukeop,
-through ivan's nuclear-mobile fork. same idea, rebuilt for phones.
+sonarium is an android-only music player rebuilt for phones.
 
 - android only. tauri webview ui over a rust core, with a native
   media3/exoplayer playback path inside the media library session service for
@@ -27,14 +26,13 @@ through ivan's nuclear-mobile fork. same idea, rebuilt for phones.
 - lossless streaming: monochrome flac reported up to 24-bit / 96 khz, with
   the provider's reported depth and rate in the stream picker
 - local files, downloads, playlists, favorites, lyrics, backups
-- plugins use the sonarium plugin registry, which syncs upstream nuclear
-  plugins. logic plugins run in a dedicated Web Worker with host-enforced
+- plugins use the sonarium plugin registry. logic plugins run in a dedicated Web Worker with host-enforced
   capabilities; view plugins still render in the app page until phase-3
   iframe isolation, so install only plugins you trust (see [[plugins]])
 - android audio is non-exclusive and mixed by android by default; no
   bit-perfect claim. opt-in exclusive USB output on Android 14+ has no DSD
   support and no DAC hardware verification yet
-- nuclear related apis only. no random apis, no llm stuff
+- sonarium apis only. no random apis, no llm stuff
 - no telemetry, no tracking
 - agpl 3.0 only. package is com.sonarium.app
 
@@ -55,7 +53,7 @@ pages
 
 upstream
 
-we track nuclear selectively. see
+we track upstream changes selectively. see
 [docs/upstream-sync-policy.md](https://github.com/sonariumapp/sonarium/blob/dev/docs/upstream-sync-policy.md)
 in the repo.
 

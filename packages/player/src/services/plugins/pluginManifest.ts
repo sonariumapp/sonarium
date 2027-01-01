@@ -75,7 +75,9 @@ const normalizeNuclear = (
   }
   const unknown = collectUnknownNuclearKeys(nuclear as Record<string, unknown>);
   if (unknown.length > 0) {
-    warnings.push(`nuclear contains unknown keys: ${unknown.join(', ')}`);
+    warnings.push(
+      `plugin manifest contains unknown keys: ${unknown.join(', ')}`,
+    );
   }
   const permissions = normalizePermissions(nuclear.permissions, warnings);
   const unknownPermissions = getUnknownPermissions(permissions);

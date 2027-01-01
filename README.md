@@ -6,7 +6,7 @@
 
 [Website](https://sonariumapp.github.io) · [Docs](https://sonariumapp.github.io/docs/) · [Changelog](https://sonariumapp.github.io/changelog/) · [Releases](https://github.com/sonariumapp/sonarium/releases) · [Contributing](https://sonariumapp.github.io/docs/contributing/)
 
-built on the [Nuclear](https://github.com/nukeop/nuclear) backend and API ecosystem.
+built on the Sonarium backend and API ecosystem.
 
 ## what it is
 
@@ -107,7 +107,7 @@ as `Sonarium-<version>-<flavor>-<build>.apk`, for example
 `Sonarium-1.0.0-beta.10-universalGithub-release.apk`. the release workflow
 copies it to `sonarium-<version>.apk` for upload.
 
-## forking nuclear mobile
+## forking sonarium mobile
 
 the delta patch, fork notes and regeneration scripts live in
 [sonarium-patches](https://git.cafe/sonariumapp/sonarium-patches):

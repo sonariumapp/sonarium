@@ -56,7 +56,7 @@ exports[`SonariumJamError > (Snapshot) renders with labels 1`] = `
       <p
         class="text-muted-foreground text-sm"
       >
-        Make sure Nuclear is running
+        Make sure Sonarium is running
       </p>
     </div>
   </div>

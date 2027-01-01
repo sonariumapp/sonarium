@@ -30,11 +30,11 @@ exports[`PlayerBar > (Snapshot) active states render 1`] = `
             class="min-w-0 flex-1"
           >
             <span
-              class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
+              class="sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
               data-testid="now-playing-title"
             >
               <span
-                class="nuclear-marquee-content inline-block whitespace-nowrap"
+                class="sonarium-marquee-content inline-block whitespace-nowrap"
                 data-marquee-content=""
               >
                 Crystalized
@@ -345,11 +345,11 @@ exports[`PlayerBar > (Snapshot) default render 1`] = `
               type="button"
             >
               <span
-                class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
+                class="sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
                 data-testid="now-playing-title"
               >
                 <span
-                  class="nuclear-marquee-content inline-block whitespace-nowrap"
+                  class="sonarium-marquee-content inline-block whitespace-nowrap"
                   data-marquee-content=""
                 >
                   Song Title
@@ -651,11 +651,11 @@ exports[`PlayerBar > (Snapshot) long metadata truncation 1`] = `
               class="min-w-0 flex-1"
             >
               <span
-                class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
+                class="sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
                 data-testid="now-playing-title"
               >
                 <span
-                  class="nuclear-marquee-content inline-block whitespace-nowrap"
+                  class="sonarium-marquee-content inline-block whitespace-nowrap"
                   data-marquee-content=""
                 >
                   An Incredibly, Ridiculously Long Song Title That Should Truncate Nicely
@@ -972,11 +972,11 @@ exports[`PlayerBar > (Snapshot) no artwork fallback 1`] = `
             class="min-w-0 flex-1"
           >
             <span
-              class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
+              class="sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-sm font-bold"
               data-testid="now-playing-title"
             >
               <span
-                class="nuclear-marquee-content inline-block whitespace-nowrap"
+                class="sonarium-marquee-content inline-block whitespace-nowrap"
                 data-marquee-content=""
               >
                 Untitled Track

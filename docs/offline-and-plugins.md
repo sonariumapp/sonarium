@@ -113,7 +113,7 @@ the registry is built in `sonarium-plugins`, not in this repo. the sync script
 merges three sources:
 
 1. `builtins.json`, first-party entries
-2. upstream nuclear plugins from `NuclearPlayer/plugin-registry`
+2. compatible upstream plugins from the upstream plugin registry
 3. `plugins.json` entries that are not upstream and not ignored
 
 builtins are placed first and win when an id collides with upstream. entries

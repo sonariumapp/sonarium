@@ -41,7 +41,7 @@ exports[`SonariumJamQueue > (Snapshot) renders the empty state when there are no
     <div
       class="text-muted-foreground text-sm"
     >
-      Add tracks in Nuclear to see them here
+      Add tracks in Sonarium to see them here
     </div>
   </div>
 </div>

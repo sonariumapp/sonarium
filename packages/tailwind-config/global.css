@@ -248,9 +248,9 @@ html[data-android='true'][data-device-class='phone'][data-orientation='landscape
 
 @media (prefers-reduced-motion: reduce) {
   .sonarium-sonar,
-  .nuclear-vinyl-spin,
-  .nuclear-eq-bar,
-  .nuclear-heart-burst {
+  .sonarium-vinyl-spin,
+  .sonarium-eq-bar,
+  .sonarium-heart-burst {
     animation: none;
   }
 
@@ -478,7 +478,7 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   background-color: color-mix(in srgb, var(--background) 92%, transparent);
 }
 
-@keyframes nuclear-vinyl-spin {
+@keyframes sonarium-vinyl-spin {
   from {
     transform: rotate(0deg);
   }
@@ -487,7 +487,7 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   }
 }
 
-@keyframes nuclear-eq-bar {
+@keyframes sonarium-eq-bar {
   0%,
   100% {
     transform: scaleY(0.28);
@@ -497,7 +497,7 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   }
 }
 
-@keyframes nuclear-heart-burst {
+@keyframes sonarium-heart-burst {
   0% {
     opacity: 0;
     transform: scale(0.4);
@@ -516,20 +516,20 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   }
 }
 
-.nuclear-vinyl-spin {
-  animation: nuclear-vinyl-spin 16s linear infinite;
+.sonarium-vinyl-spin {
+  animation: sonarium-vinyl-spin 16s linear infinite;
 }
 
-.nuclear-eq-bar {
+.sonarium-eq-bar {
   transform-origin: bottom;
-  animation: nuclear-eq-bar 0.85s ease-in-out infinite;
+  animation: sonarium-eq-bar 0.85s ease-in-out infinite;
 }
 
-.nuclear-heart-burst {
-  animation: nuclear-heart-burst 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.sonarium-heart-burst {
+  animation: sonarium-heart-burst 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes nuclear-title-marquee {
+@keyframes sonarium-title-marquee {
   0%,
   12% {
     transform: translateX(0);
@@ -544,11 +544,11 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   }
 }
 
-.nuclear-marquee-content {
+.sonarium-marquee-content {
   text-decoration-line: inherit;
 }
 
-.nuclear-marquee-mask {
+.sonarium-marquee-mask {
   mask-image: linear-gradient(
     to right,
     black 0,
@@ -563,7 +563,7 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   );
 }
 
-[dir='rtl'] .nuclear-marquee-mask {
+[dir='rtl'] .sonarium-marquee-mask {
   mask-image: linear-gradient(
     to left,
     black 0,
@@ -578,16 +578,16 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   );
 }
 
-.nuclear-marquee-animate {
+.sonarium-marquee-animate {
   will-change: transform;
-  animation-name: nuclear-title-marquee;
+  animation-name: sonarium-title-marquee;
   animation-duration: var(--marquee-duration, 8s);
   animation-timing-function: linear;
   animation-delay: 0.8s;
   animation-iteration-count: infinite;
 }
 
-@keyframes nuclear-title-marquee-rtl {
+@keyframes sonarium-title-marquee-rtl {
   0%,
   12% {
     transform: translateX(0);
@@ -602,29 +602,29 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
   }
 }
 
-[dir='rtl'] .nuclear-marquee-animate {
-  animation-name: nuclear-title-marquee-rtl;
+[dir='rtl'] .sonarium-marquee-animate {
+  animation-name: sonarium-title-marquee-rtl;
 }
 
-[data-transitions='suspended'] .nuclear-marquee-animate {
+[data-transitions='suspended'] .sonarium-marquee-animate {
   animation-play-state: paused;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nuclear-marquee-container:hover .nuclear-marquee-animate {
+  .sonarium-marquee-container:hover .sonarium-marquee-animate {
     animation-play-state: paused;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nuclear-marquee-mask,
-  [dir='rtl'] .nuclear-marquee-mask {
+  .sonarium-marquee-mask,
+  [dir='rtl'] .sonarium-marquee-mask {
     mask-image: none;
     -webkit-mask-image: none;
   }
 
-  .nuclear-marquee-animate,
-  [dir='rtl'] .nuclear-marquee-animate {
+  .sonarium-marquee-animate,
+  [dir='rtl'] .sonarium-marquee-animate {
     display: block;
     max-width: 100%;
     overflow: hidden;
@@ -790,27 +790,27 @@ html[data-custom-wallpaper='true'][data-android='true'] .surface-popover {
 
 /* The marquee and vinyl spin are infinite compositor layers. Flatten them
    like reduced motion instead of letting them jump to an end frame. */
-html[data-performance='true'] .nuclear-marquee-mask,
-html[data-power-save='true'] .nuclear-marquee-mask {
+html[data-performance='true'] .sonarium-marquee-mask,
+html[data-power-save='true'] .sonarium-marquee-mask {
   mask-image: none !important;
   -webkit-mask-image: none !important;
 }
 
-html[data-performance='true'] .nuclear-marquee-animate,
-html[data-performance='true'] .nuclear-vinyl-spin,
-html[data-performance='true'] .nuclear-eq-bar,
+html[data-performance='true'] .sonarium-marquee-animate,
+html[data-performance='true'] .sonarium-vinyl-spin,
+html[data-performance='true'] .sonarium-eq-bar,
 html[data-performance='true'] .sonarium-sonar,
-html[data-power-save='true'] .nuclear-marquee-animate,
-html[data-power-save='true'] .nuclear-vinyl-spin,
-html[data-power-save='true'] .nuclear-eq-bar,
+html[data-power-save='true'] .sonarium-marquee-animate,
+html[data-power-save='true'] .sonarium-vinyl-spin,
+html[data-power-save='true'] .sonarium-eq-bar,
 html[data-power-save='true'] .sonarium-sonar {
   animation: none !important;
   transform: none !important;
   will-change: auto !important;
 }
 
-html[data-performance='true'] .nuclear-marquee-animate,
-html[data-power-save='true'] .nuclear-marquee-animate {
+html[data-performance='true'] .sonarium-marquee-animate,
+html[data-power-save='true'] .sonarium-marquee-animate {
   display: block;
   max-width: 100%;
   overflow: hidden;

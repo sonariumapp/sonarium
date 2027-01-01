@@ -43,7 +43,7 @@ jobs:
                   repo: context.repo.repo,
                   name: label,
                   color: '0e8a16',
-                  description: 'Tracks upstream Nuclear changes',
+                  description: 'Tracks upstream changes',
                 });
               }
             }

@@ -21,8 +21,8 @@ table and verification steps are in [trust](TRUST.md).
 
 ## why does it need internet?
 
-because it is a streaming player. the app talks to the nuclear
-related metadata and streaming apis to search, resolve stream urls,
+because it is a streaming player. the app talks to the sonarium
+metadata and streaming apis to search, resolve stream urls,
 fetch lyrics and artwork. the plugin marketplace and first-run default
 plugin downloads and streaming also need network. sonarium does not download a
 yt-dlp helper. the app does not update itself; updates come from the store or
@@ -146,13 +146,12 @@ yes. streams resolve over normal http(s) requests and built-in resolvers,
 nothing phones home, so routing it through a vpn or a socks/http proxy in an
 android per-app vpn setup is fine.
 
-## why is it called sonarium if it is based on nuclear?
+## why is it called sonarium?
 
-because it is a fork with its own identity, not a reskin of nuclear's
-name. nuclear is the engine and the upstream we sync from. sonarium is
-the android product built on it, with its own decisions about security
-and mobile behavior. credit belongs to nukeop and nuclear contributors
-and to ivan for nuclear-mobile, and the license stays agpl 3.0.
+because it is its own identity, not a reskin of the upstream engine.
+sonarium is the android product, with its own decisions about security
+and mobile behavior. credit belongs to the upstream contributors and to
+ivan for the mobile base, and the license stays agpl 3.0.
 
 ## can i build it myself?
 

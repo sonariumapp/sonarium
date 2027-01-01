@@ -6,7 +6,7 @@ not released; see [releases](releases/README.md).
 
 ## start here
 
-- [fork-boundary.md](fork-boundary.md): what is inherited from nuclear, what is
+- [fork-boundary.md](fork-boundary.md): what is inherited from upstream, what is
   sonarium-specific, and the upstream port policy
 - [upstream-sync-policy.md](upstream-sync-policy.md): what we take or skip from
   upstream and how the sync check works

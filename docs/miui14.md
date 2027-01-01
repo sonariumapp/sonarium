@@ -83,7 +83,7 @@ if implemented, an island module would:
   no second player and no extra permissions
 - require a real HyperOS 3 device test before shipping
 
-`ginozza/Atomic` (AGPL-3.0, same nuclear mobile base) has a working
+`ginozza/Atomic` (AGPL-3.0, same upstream mobile base) has a working
 implementation in `HyperIslandNotificationManager.kt` and `layout_island_*.xml`.
 it is a useful reference for the notification extras and receiver, not code to
 copy blind.

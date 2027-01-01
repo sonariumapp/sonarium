@@ -1,6 +1,6 @@
 # sonarium jam
 
-sonarium jam is the remote control server from nuclear, kept in this
+sonarium jam is the remote control server inherited from upstream, kept in this
 fork. it serves a small web app and an http api, and lets you control
 sonarium from any browser on your local network. phone in the kitchen,
 player in the pocket. or the other way around.

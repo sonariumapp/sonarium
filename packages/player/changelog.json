@@ -37,7 +37,7 @@
   },
   {
     "date": "2026-11-13T00:00",
-    "description": "Show Nuclear's name and icon in the volume mixer on Windows.",
+    "description": "Show Sonarium's name and icon in the volume mixer on Windows.",
     "type": "fix",
     "contributors": ["nukeop"],
     "tags": [
@@ -221,7 +221,7 @@
   },
   {
     "date": "2026-10-27T00:00",
-    "description": "Nuclear now verifies yt-dlp's signature before installation.",
+    "description": "Sonarium now verifies yt-dlp's signature before installation.",
     "type": "improvement",
     "contributors": ["nukeop"],
     "tags": [
@@ -245,7 +245,7 @@
   },
   {
     "date": "2026-10-22T00:00",
-    "description": "Nuclear now verifies the plugins installed from the store to ensure they're safe to install.",
+    "description": "Sonarium now verifies the plugins installed from the store to ensure they're safe to install.",
     "type": "improvement",
     "contributors": ["nukeop"],
     "tags": [
@@ -317,7 +317,7 @@
   },
   {
     "date": "2026-10-13T00:00",
-    "description": "Nuclear Jam shows lyrics now. Tap the microphone button to open the lyrics page",
+    "description": "Sonarium Jam shows lyrics now. Tap the microphone button to open the lyrics page",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -333,7 +333,7 @@
   },
   {
     "date": "2026-10-04T00:00",
-    "description": "Nuclear can now display lyrics. Install a lyrics plugin to see plain, line-synced, or word-synced lyrics for the current track, with furigana, translations, and romanization. Lyrics are also available through the HTTP API.",
+    "description": "Sonarium can now display lyrics. Install a lyrics plugin to see plain, line-synced, or word-synced lyrics for the current track, with furigana, translations, and romanization. Lyrics are also available through the HTTP API.",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -349,7 +349,7 @@
   },
   {
     "date": "2026-10-04T00:00",
-    "description": "rmpc can now connect to Nuclear's MPD server",
+    "description": "rmpc can now connect to Sonarium's MPD server",
     "type": "fix",
     "contributors": ["nukeop"],
     "tags": [
@@ -401,7 +401,7 @@
   },
   {
     "date": "2026-09-19T00:00",
-    "description": "Stops log spam if Discord Rich Presence is unavailable. Reconnects correctly if it becomes available after Nuclear is launched.",
+    "description": "Stops log spam if Discord Rich Presence is unavailable. Reconnects correctly if it becomes available after Sonarium is launched.",
     "type": "fix",
     "contributors": ["nukeop"],
     "tags": [
@@ -425,7 +425,7 @@
   },
   {
     "date": "2026-09-01T00:00",
-    "description": "Theming system v2: themes can now use gradients on surfaces, and a whole new group of variables to make Nuclear more customizable. See the docs and release notes for details.",
+    "description": "Theming system v2: themes can now use gradients on surfaces, and a whole new group of variables to make Sonarium more customizable. See the docs and release notes for details.",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -513,7 +513,7 @@
   },
   {
     "date": "2026-08-10T00:00",
-    "description": "Nuclear starts maximized by default",
+    "description": "Sonarium starts maximized by default",
     "type": "improvement",
     "contributors": ["nukeop"],
     "tags": [
@@ -525,7 +525,7 @@
   },
   {
     "date": "2026-08-08T00:00",
-    "description": "Nuclear Jam remote control now supports searching for music, adding tracks to the queue, and removing tracks from the queue.",
+    "description": "Sonarium Jam remote control now supports searching for music, adding tracks to the queue, and removing tracks from the queue.",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -609,7 +609,7 @@
   },
   {
     "date": "2026-07-16T00:00",
-    "description": "Listening history: Nuclear now keeps a history of the tracks you play. Can be disabled in the preferences.",
+    "description": "Listening history: Sonarium now keeps a history of the tracks you play. Can be disabled in the preferences.",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -801,7 +801,7 @@
   },
   {
     "date": "2026-05-27T00:00",
-    "description": "Nuclear Jam lets you control playback from any device on your local network. Enable it in Settings -> Integrations, then scan the QR code with your phone.",
+    "description": "Sonarium Jam lets you control playback from any device on your local network. Enable it in Settings -> Integrations, then scan the QR code with your phone.",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -837,7 +837,7 @@
   },
   {
     "date": "2026-05-11T00:00",
-    "description": "MPD server lets you control Nuclear from MPD clients like mpc and ncmpcpp",
+    "description": "MPD server lets you control Sonarium from MPD clients like mpc and ncmpcpp",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -1009,7 +1009,7 @@
   },
   {
     "date": "2026-03-21T00:00",
-    "description": "Nuclear is now built from source for Flatpak, with new app icons",
+    "description": "Sonarium is now built from source for Flatpak, with new app icons",
     "type": "improvement",
     "contributors": ["nukeop"],
     "tags": [
@@ -1069,7 +1069,7 @@
   },
   {
     "date": "2026-03-16T00:00",
-    "description": "Queue items are now correctly restored when restarting Nuclear.",
+    "description": "Queue items are now correctly restored when restarting Sonarium.",
     "type": "fix",
     "contributors": ["nukeop"],
     "tags": [
@@ -1253,7 +1253,7 @@
   },
   {
     "date": "2026-03-04T00:00",
-    "description": "Plugins can use Nuclear UI components (Button, Toggle, etc.)",
+    "description": "Plugins can use Sonarium UI components (Button, Toggle, etc.)",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -1307,7 +1307,7 @@
   },
   {
     "date": "2026-03-01T00:00",
-    "description": "Support importing legacy format playlists (from old Nuclear)",
+    "description": "Support importing legacy format playlists (from old Sonarium)",
     "type": "feature",
     "contributors": ["nukeop"],
     "tags": [
@@ -1319,7 +1319,7 @@
   },
   {
     "date": "2026-02-28T00:00",
-    "description": "Migrated repository to nukeop/nuclear",
+    "description": "Migrated repository to nukeop/sonarium",
     "type": "chore",
     "contributors": ["nukeop"]
   },

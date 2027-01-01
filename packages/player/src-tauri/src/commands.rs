@@ -915,8 +915,8 @@ pub async fn download_file(
 
         fs::rename(&tmp_path, dest_path)?;
 
-        // On desktop, also save a copy to ~/Downloads/Nuclear if export_name is provided;
-        // on Android, NuclearAndroid.exportToPublicDownloads writes via MediaStore.Downloads.
+        // On desktop, also save a copy to ~/Downloads/Sonarium if export_name is provided;
+        // on Android, SonariumAndroid.exportToPublicDownloads writes via MediaStore.Downloads.
         #[cfg(not(target_os = "android"))]
         if let Some(nice_name) = export_name {
             let safe_name: String = nice_name

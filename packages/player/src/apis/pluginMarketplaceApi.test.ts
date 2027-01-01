@@ -31,7 +31,7 @@ describe('pluginMarketplaceApi', () => {
           name: 'Monochrome',
           description: 'Metadata and lossless streaming from Monochrome',
           author: 'nukeop',
-          repo: 'NuclearPlayer/nuclear-plugin-monochrome',
+          repo: 'sonariumapp/sonarium-plugin-monochrome',
           icon: {
             type: 'link',
             link: 'https://example.com/monochrome.png',

@@ -1,6 +1,6 @@
 # removed features
 
-sonarium keeps the nuclear engine and the parts that make listening better on
+sonarium keeps the engine and the parts that make listening better on
 android. it does not carry every upstream surface. this page records what was
 removed and why. the file-level boundary is in
 [fork-boundary](../fork-boundary.md).
@@ -70,8 +70,8 @@ keyboard/keypad handling remains for hardware keyboards and keypads.
 
 ## what this is not
 
-this is not a claim that upstream is bad. nuclear is the engine and the
-upstream we sync from. playback, resolver, plugin and security fixes still
+this is not a claim that upstream is bad. the upstream engine is what we
+sync from. playback, resolver, plugin and security fixes still
 flow in selectively. the removals are product and threat-model decisions for a
 private, account-free android player, not a fork of everything for its own
 sake.

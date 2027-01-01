@@ -529,7 +529,7 @@ export const loadStoredLyricsForTrack = async (
 };
 
 // Exported for the stale-track race test. The lookup itself goes through the
-// mobileLyrics engine: nuclear plugin lyrics first, then LRCLIB, NetEase,
+// mobileLyrics engine: Sonarium plugin lyrics first, then LRCLIB, NetEase,
 // Kugou and OVH, with the engine's bounded cache and LRCLIB
 // cooldown/backoff reused for every caller.
 export const fetchLyricsForTrack = async (itemId: string, track: Track) => {

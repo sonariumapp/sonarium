@@ -58,11 +58,11 @@ exports[`SonariumJamNowPlaying > (Snapshot) renders with a lyrics button 1`] = `
         class="short:text-start min-w-0 flex-1 text-center"
       >
         <div
-          class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-foreground short:text-base text-xl font-black"
+          class="sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-foreground short:text-base text-xl font-black"
           data-testid="now-playing-title"
         >
           <span
-            class="nuclear-marquee-content inline-block whitespace-nowrap"
+            class="sonarium-marquee-content inline-block whitespace-nowrap"
             data-marquee-content=""
           >
             Placeholder Song
@@ -137,11 +137,11 @@ exports[`SonariumJamNowPlaying > (Snapshot) renders with cover art 1`] = `
         class="short:text-start min-w-0 flex-1 text-center"
       >
         <div
-          class="nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-foreground short:text-base text-xl font-black"
+          class="sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap text-foreground short:text-base text-xl font-black"
           data-testid="now-playing-title"
         >
           <span
-            class="nuclear-marquee-content inline-block whitespace-nowrap"
+            class="sonarium-marquee-content inline-block whitespace-nowrap"
             data-marquee-content=""
           >
             Placeholder Song

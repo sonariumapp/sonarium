@@ -68,7 +68,7 @@ the native http layer blocks non-loopback cleartext http and the generated ad an
 
 ### user-initiated links
 
-the social buttons still point at the inherited nuclear links: discord, github, mastodon and the nuclear website ([SocialLinks.tsx:8-28](../packages/player/src/components/SocialLinks.tsx#L8-L28)). they open in the browser through `openUrl`, not as background requests ([SocialLinks.tsx:35](../packages/player/src/components/SocialLinks.tsx#L35)). sharing a track can open a spotify, youtube or other provider url ([shareService.ts:34-43](../packages/player/src/services/shareService.ts#L34-L43)).
+the social buttons point at the Sonarium GitHub repository and website ([SocialLinks.tsx:8-21](../packages/player/src/components/SocialLinks.tsx#L8-L21)). they open in the browser through `openUrl`, not as background requests ([SocialLinks.tsx:28](../packages/player/src/components/SocialLinks.tsx#L28)). sharing a track can open a spotify, youtube or other provider url ([shareService.ts:34-43](../packages/player/src/services/shareService.ts#L34-L43)).
 
 ### update checks
 

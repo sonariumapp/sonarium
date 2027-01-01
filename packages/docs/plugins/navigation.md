@@ -1,12 +1,12 @@
 ---
-description: Open pages in Nuclear, navigate back and forward, and read the current location from a plugin.
+description: Open pages in Sonarium, navigate back and forward, and read the current location from a plugin.
 ---
 
 # Navigation
 
 ## Navigation API for plugins
 
-The Navigation API is designed to work like the browser history API. You can open navigate to specified views in Nuclear, go back and forward in the navigation history, and read the location of the current page.
+The Navigation API is designed to work like the browser history API. You can open navigate to specified views in Sonarium, go back and forward in the navigation history, and read the location of the current page.
 
 {% hint style="info" %}
 Access the Navigation API via `api.Navigation.*` in your plugin's lifecycle hooks.
@@ -36,7 +36,7 @@ const showSearchResults = async (api: NuclearPluginAPI, query: string) => {
 api.Navigation.navigate(path: string): Promise<void>
 ```
 
-Opens the page at `path`. The path is a route of Nuclear, with a search string if the page needs one. Some examples:
+Opens the page at `path`. The path is a route of Sonarium, with a search string if the page needs one. Some examples:
 
 | Path | Page |
 |------|------|

@@ -1,6 +1,6 @@
 first release.
 
-- rebrand: sonarium, a nuclear-based player actually made for mobile
+- rebrand: sonarium, a mobile-first music player
 - new audio engine on top of media3, with a real android media service
 - local playback fixes: metadata and artwork extraction, lyrics display
 - stream recovery: recovers from expired streams instead of dying mid-song

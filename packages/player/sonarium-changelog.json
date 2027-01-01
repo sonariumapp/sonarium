@@ -841,7 +841,7 @@
   },
   {
     "date": "2026-12-21",
-    "description": "Sonarium is now the default theme, with legacy nuclear:default falling back to it; the Discovery variety slider was removed and recommendation providers use a fixed variety.",
+    "description": "Sonarium is now the default theme, with legacy default theme id falling back to it; the Discovery variety slider was removed and recommendation providers use a fixed variety.",
     "type": "improvement",
     "tags": [
       {
@@ -3527,7 +3527,7 @@
   },
   {
     "date": "2026-12-03",
-    "description": "lyrics get a segmented control and a new engine that tries nuclear plugins, lrclib, netease and kugou in order with cooldowns and race guards",
+    "description": "lyrics get a segmented control and a new engine that tries Sonarium plugins, lrclib, netease and kugou in order with cooldowns and race guards",
     "type": "feature",
     "tags": [
       {

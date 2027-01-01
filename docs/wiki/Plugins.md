@@ -1,7 +1,6 @@
 # plugins
 
-the plugin system is nuclear's, mostly unchanged. it is one of the
-reasons to keep the nuclear backend instead of starting from zero.
+the plugin system is inherited from the upstream engine, mostly unchanged.
 
 ## how it works
 
@@ -56,9 +55,9 @@ only plugins you trust.
 the store reads `plugins.json` from the sonarium plugin registry,
 sonariumapp/sonarium-plugins, fetched from GitCafe first and raw GitHub
 as a fallback so registry changes land within minutes instead of sitting
-in a cdn cache for half a day. the registry is not a plain copy of nuclear's:
+in a cdn cache for half a day. the registry is not a plain copy of the upstream registry:
 it carries sonarium built-ins, a six hour automated sync of upstream
-nuclear plugins, and an overrides file that decides what to ignore or
+compatible plugins, and an overrides file that decides what to ignore or
 patch. entries carry id, name, repo, version, download url and sha256,
 and the registry document is signed. plugins marked desktop-only are hidden on
 android.
@@ -87,7 +86,7 @@ loading a plugin from a local path is rejected unless the path is inside the
 managed plugins directory. publish through the plugin registry for distribution.
 
 the docs for the plugin surface live in the repo under
-`packages/docs/plugins/`. read nuclear's plugin docs too, the manifest
+`packages/docs/plugins/`. read the plugin docs too, the manifest
 format is the same.
 
 if you write a streaming provider you are writing the interesting

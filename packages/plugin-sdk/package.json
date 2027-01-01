@@ -63,7 +63,7 @@
     "react": "^18.3.1"
   },
   "keywords": [
-    "nuclear",
+    "sonarium",
     "music",
     "player",
     "plugin",
@@ -77,11 +77,11 @@
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nukeop/nuclear.git",
+    "url": "https://github.com/sonariumapp/sonarium.git",
     "directory": "packages/plugin-sdk"
   },
-  "homepage": "https://github.com/nukeop/nuclear#readme",
+  "homepage": "https://github.com/sonariumapp/sonarium#readme",
   "bugs": {
-    "url": "https://github.com/nukeop/nuclear/issues"
+    "url": "https://github.com/sonariumapp/sonarium/issues"
   }
 }

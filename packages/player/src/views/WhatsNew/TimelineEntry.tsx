@@ -70,7 +70,7 @@ export const TimelineEntry: FC<TimelineEntryProps> = ({
               variant="pill"
               color={(author === 'sonarium' ? 'green' : 'blue') as never}
             >
-              {author === 'sonarium' ? 'by sonarium' : 'by nuclear'}
+              {author === 'sonarium' ? 'by sonarium' : 'by upstream'}
             </Badge>
           </div>
           {entry.tags && entry.tags.length > 0 && (

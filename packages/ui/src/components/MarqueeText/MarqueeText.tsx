@@ -164,8 +164,8 @@ export const MarqueeText: FC<MarqueeTextProps> = ({
       title={title ?? (isOverflowing ? children : undefined)}
       onClick={onClick}
       className={cn(
-        'nuclear-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap',
-        isOverflowing && 'nuclear-marquee-mask text-start',
+        'sonarium-marquee-container block max-w-full min-w-0 overflow-hidden whitespace-nowrap',
+        isOverflowing && 'sonarium-marquee-mask text-start',
         className,
       )}
     >
@@ -174,8 +174,8 @@ export const MarqueeText: FC<MarqueeTextProps> = ({
         ref={contentRef}
         data-marquee-content=""
         className={cn(
-          'nuclear-marquee-content inline-block whitespace-nowrap',
-          isOverflowing && 'nuclear-marquee-animate',
+          'sonarium-marquee-content inline-block whitespace-nowrap',
+          isOverflowing && 'sonarium-marquee-animate',
         )}
         style={marqueeStyle}
       >

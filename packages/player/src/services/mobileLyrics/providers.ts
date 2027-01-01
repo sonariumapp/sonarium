@@ -188,7 +188,7 @@ export const fetchNuclearLyrics = async (
         ? error
         : new DOMException('Aborted', 'AbortError');
     }
-    Logger.lyrics?.warn?.('Nuclear lyrics lookup failed');
+    Logger.lyrics?.warn?.('Sonarium lyrics lookup failed');
     return null;
   }
 };

@@ -1,6 +1,6 @@
 # security model
 
-this fork drops or hardens a few things from nuclear. here is the
+sonarium drops or hardens a few things from the upstream engine. here is the
 honest list.
 
 ## not a rat

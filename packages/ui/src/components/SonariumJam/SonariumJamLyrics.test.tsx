@@ -16,7 +16,7 @@ const labels = {
   instrumentalTitle: 'Instrumental',
   instrumentalSubtitle: 'This track has no lyrics',
   errorTitle: 'Could not load lyrics',
-  errorSubtitle: 'Check the connection to Nuclear and try again',
+  errorSubtitle: 'Check the connection to Sonarium and try again',
   currentLine: 'Current line',
 };
 

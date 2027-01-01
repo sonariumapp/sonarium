@@ -106,7 +106,7 @@ const EqualizerBars: FC<{ playing: boolean }> = ({ playing }) => (
     {[0, 0.2, 0.4].map((delay, i) => (
       <span
         key={i}
-        className="nuclear-eq-bar w-[2.5px] rounded-full bg-current"
+        className="sonarium-eq-bar w-[2.5px] rounded-full bg-current"
         style={{
           height: '100%',
           animationDelay: `${delay}s`,
@@ -1788,7 +1788,7 @@ export const MobileAndroidShell: FC = () => {
                     {heartBurstKey > 0 && (
                       <div
                         key={heartBurstKey}
-                        className="nuclear-heart-burst pointer-events-none absolute inset-0 flex items-center justify-center"
+                        className="sonarium-heart-burst pointer-events-none absolute inset-0 flex items-center justify-center"
                       >
                         <Heart
                           size={76}

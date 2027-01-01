@@ -258,7 +258,7 @@ exports[`SonariumJamLyrics > (Snapshot) renders the error state 1`] = `
             <p
               class="text-muted-foreground text-sm"
             >
-              Check the connection to Nuclear and try again
+              Check the connection to Sonarium and try again
             </p>
           </div>
         </div>

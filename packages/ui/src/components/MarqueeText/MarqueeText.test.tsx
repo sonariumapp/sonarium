@@ -178,15 +178,15 @@ describe('MarqueeText', () => {
 
     expect(container).not.toHaveAttribute('data-overflowing');
     expect(container).not.toHaveAttribute('title');
-    expect(container).not.toHaveClass('nuclear-marquee-mask');
-    expect(content).not.toHaveClass('nuclear-marquee-animate');
+    expect(container).not.toHaveClass('sonarium-marquee-mask');
+    expect(content).not.toHaveClass('sonarium-marquee-animate');
 
     act(() => {
       observer.triggerResize({ containerWidth: 200, contentWidth: 202 });
     });
 
     expect(container).not.toHaveAttribute('data-overflowing');
-    expect(content).not.toHaveClass('nuclear-marquee-animate');
+    expect(content).not.toHaveClass('sonarium-marquee-animate');
   });
 
   it('activates marquee classes, title tooltip, and CSS variables when overflowing', () => {
@@ -201,8 +201,8 @@ describe('MarqueeText', () => {
 
     expect(container).toHaveAttribute('data-overflowing', 'true');
     expect(container).toHaveAttribute('title', longTitle);
-    expect(container).toHaveClass('nuclear-marquee-mask', 'text-start');
-    expect(content).toHaveClass('nuclear-marquee-animate');
+    expect(container).toHaveClass('sonarium-marquee-mask', 'text-start');
+    expect(content).toHaveClass('sonarium-marquee-animate');
     expect(content.style.getPropertyValue('--marquee-distance')).toBe('-176px');
     expect(content.style.getPropertyValue('--marquee-duration')).toBe('16.18s');
   });
@@ -227,7 +227,7 @@ describe('MarqueeText', () => {
 
     expect(container).not.toHaveAttribute('data-overflowing');
     expect(screen.getByText(firstLongTitle)).not.toHaveClass(
-      'nuclear-marquee-animate',
+      'sonarium-marquee-animate',
     );
 
     act(() => {
@@ -240,7 +240,7 @@ describe('MarqueeText', () => {
 
     const secondContent = screen.getByText(secondLongTitle);
     expect(container).toHaveAttribute('data-overflowing', 'true');
-    expect(secondContent).toHaveClass('nuclear-marquee-animate');
+    expect(secondContent).toHaveClass('sonarium-marquee-animate');
     expect(secondContent.style.getPropertyValue('--marquee-distance')).toBe(
       '-236px',
     );
@@ -252,7 +252,7 @@ describe('MarqueeText', () => {
 
     expect(container).not.toHaveAttribute('data-overflowing');
     expect(screen.getByText(shortTitle)).not.toHaveClass(
-      'nuclear-marquee-animate',
+      'sonarium-marquee-animate',
     );
   });
 

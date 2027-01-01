@@ -10,6 +10,6 @@ features:
 - no telemetry, tracking, analytics or accounts; redacted local logs, strict offline mode and a generated ad/tracker blocklist
 - ReplayGain, native DSP and USB DAC info; opt-in exclusive USB output on Android 14+ where supported, still Android-mixed by default, with no DSD support and no DAC hardware verification yet
 
-sonarium is based on Nuclear by nukeop and contributors (https://github.com/nukeop/nuclear), built on top of nuclear-mobile by ivan. Huge thanks to everyone upstream.
+sonarium is built on its own open-source backend and plugin ecosystem, with thanks to upstream contributors.
 
 license: AGPL-3.0-only. source: https://git.cafe/sonariumapp/sonarium (mirror: https://github.com/sonariumapp/sonarium)

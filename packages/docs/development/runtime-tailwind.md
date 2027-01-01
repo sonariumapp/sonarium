@@ -1,5 +1,5 @@
 ---
-description: How Nuclear makes Tailwind CSS for custom views at runtime
+description: How Sonarium makes Tailwind CSS for custom views at runtime
 ---
 
 # Runtime Tailwind

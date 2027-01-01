@@ -59,7 +59,7 @@ describe('Settings integration', () => {
     expect(definitions['plugin.itest.example.enabled']).toBeTruthy();
   });
 
-  it('plugin reads default values and updates settings via NuclearAPI.Settings', async () => {
+  it('plugin reads default values and updates settings via the plugin API Settings', async () => {
     await initializeSettingsStore();
     registerBuiltInCoreSettings();
 

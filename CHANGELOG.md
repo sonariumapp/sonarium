@@ -157,7 +157,7 @@ performance, plugin isolation, storage controls and exclusive USB output, with h
 - the shared lyrics engine adds a LibreTranslate-backed translation engine (batching, caching, timestamp-preserving plain and synced text) and the backend API can return cached translated lyrics with `target_language`; Hebrew and RTL are included in the supported locale map.
 - Hebrew (`he_IL`) localization and right-to-left layout support join the supported locales, with translated mobile, dashboard, DSP, lyrics and settings strings and RTL-safe controls across the app.
 - artwork variants downscale Apple, Deezer, SoundCloud and YouTube images to requested display sizes instead of always loading originals.
-- the Sonarium brand theme is now the default theme, with legacy `nuclear:default` selections falling back to Sonarium; the Discovery variety slider was removed and recommendation providers receive a fixed variety.
+- the Sonarium brand theme is now the default theme, with legacy default-theme selections falling back to Sonarium; the Discovery variety slider was removed and recommendation providers receive a fixed variety.
 - the Cloudflare playback check adds a per-attempt watchdog, retries stalled loads and shows Try again/Cancel instead of spinning forever; HTTP errors and renderer crashes also close it cleanly.
 - dialogs get a focus trap and Escape/restore behavior; queues, downloads and playlists use consistent confirmation dialogs; sidebar collapse, playlist import from empty state, search clear, live lyric bar hide/open and copy actions improve mobile controls.
 - lyrics UI labels and states are localized across the supported locales, including Hebrew.
@@ -548,7 +548,7 @@ the cleanup and audio pass.
 - the mobile sidebar no longer collapses the main view when it opens
 - plugin lists no longer grow the settings view; long names and
   descriptions wrap and scroll inside the panel
-- the what's new tab now shows sonarium releases, with nuclear upstream
+- the what's new tab now shows sonarium releases, with upstream
   history kept separate
 
 ### privacy and cleanup
@@ -632,7 +632,7 @@ ui:
 - the album view on phones is rebuilt: full-width artwork, a roomy
   action row, and a clean track list without the heart column
 - lyrics get a real segmented control in the player and a new engine:
-  nuclear plugin lyrics first, then lrclib, netease and kugou, with
+  sonarium plugin lyrics first, then lrclib, netease and kugou, with
   cooldowns, stale-race guards and attributed-lyrics conversion
 - 10 second skip back and forward buttons around the seek bar
 - the offline downloads drawer is reworked with proper states, artwork
@@ -640,8 +640,8 @@ ui:
 - log messages use the full width on phones instead of ~90px
 - user-supplied plugin installs are refused on android; the plugin
   store is the only install path
-- the notification icon is the sonarium mark, and the last nuclear
-  strings in the widget and media notification are gone
+- the notification icon is the sonarium mark, and the last leftover
+  branding strings in the widget and media notification are gone
 - the eq gets a preamp, an output limiter and a clip light, so eq users
   can push volume before clipping and see when they touch the ceiling
 
@@ -718,7 +718,7 @@ known issues:
 
 thanks:
 
-- thanks to the upstream nuclear contributors and to everyone who
+- thanks to the upstream contributors and to everyone who
   tested on device.
 
 ## [Unreleased]
@@ -744,7 +744,7 @@ first beta. the rebrand release.
 - peer sync is off by default and needs a 16+ char pairing token;
   it binds only while enabled, is rate limited and compares
   tokens in constant time
-- nuclear jam (lan remote control) got rate limits and body size caps
+- sonarium jam (lan remote control) got rate limits and body size caps
 - downloads and file writes are scoped to app data only
 - csp tightened; ws and remote frames removed
 - search to album flow no longer dead ends: falls back to
