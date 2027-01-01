@@ -7,23 +7,19 @@ import {
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { forwardRef, useRef } from 'react';
 
-const SLIDE_DISTANCE = 24;
-const SCALE_FACTOR = 0.96;
+const SLIDE_DISTANCE = 16;
 
 const slideVariants = {
   enter: {
     x: SLIDE_DISTANCE,
-    scale: SCALE_FACTOR,
     opacity: 0,
   },
   center: {
     x: 0,
-    scale: 1,
     opacity: 1,
   },
   exit: {
     x: -SLIDE_DISTANCE,
-    scale: SCALE_FACTOR,
     opacity: 0,
   },
   // No blur filter here: animating a full-screen blur on every route change is
@@ -80,16 +76,14 @@ const AnimatedOutlet = forwardRef<HTMLDivElement>((_props, ref) => {
   return (
     <motion.div
       ref={ref}
-      className="absolute inset-0 h-full w-full will-change-[transform]"
+      className="absolute inset-0 h-full w-full"
       variants={slideVariants}
       initial="enter"
       animate="center"
       exit="exit"
       transition={{
-        type: 'spring',
-        stiffness: 400,
-        damping: 30,
-        mass: 0.8,
+        duration: 0.16,
+        ease: [0.25, 0.1, 0.25, 1],
       }}
     >
       <RouterContextProvider router={frozenRouter.current}>

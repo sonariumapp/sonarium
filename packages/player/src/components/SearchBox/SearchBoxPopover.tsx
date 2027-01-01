@@ -35,15 +35,10 @@ export const SearchBoxPopover: FC<SearchBoxPopoverProps> = ({
       {isOpen && hasHistory && (
         <motion.div
           data-testid="search-box-popover"
-          initial={{ opacity: 0, y: -8, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -6, scale: 0.97 }}
-          transition={{
-            type: 'spring',
-            stiffness: 400,
-            damping: 17,
-            mass: 0.8,
-          }}
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.14, ease: [0.25, 0.1, 0.25, 1] }}
           className="surface-popover border-border absolute start-0 end-0 top-full z-50 mt-2 overflow-hidden rounded-md border-(length:--border-width)"
         >
           <Popover.Menu>

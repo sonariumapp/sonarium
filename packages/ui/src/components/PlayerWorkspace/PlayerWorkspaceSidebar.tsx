@@ -91,10 +91,8 @@ export const PlayerWorkspaceSidebar: FC<PlayerWorkspaceSidebarProps> = ({
         isResizingState
           ? { duration: 0 }
           : {
-              type: 'spring',
-              stiffness: 300,
-              damping: 30,
-              mass: 0.8,
+              duration: 0.18,
+              ease: [0.25, 0.1, 0.25, 1],
             }
       }
     >
