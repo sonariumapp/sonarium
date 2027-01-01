@@ -10,7 +10,7 @@ exports[`PlaylistDetail view > (Snapshot) renders playlist detail with tracks 1`
   >
     <div
       animate="center"
-      class="absolute inset-0 h-full w-full will-change-[transform]"
+      class="absolute inset-0 h-full w-full"
       exit="exit"
       initial="enter"
       transition="[object Object]"

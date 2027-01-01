@@ -806,7 +806,7 @@ exports[`Album view > (Snapshot) renders the album view 1`] = `
         >
           <div
             animate="center"
-            class="absolute inset-0 h-full w-full will-change-[transform]"
+            class="absolute inset-0 h-full w-full"
             exit="exit"
             initial="enter"
             transition="[object Object]"
@@ -2449,7 +2449,7 @@ exports[`Album view > Mobile viewport > (Snapshot) renders the mobile album layo
         >
           <div
             animate="center"
-            class="absolute inset-0 h-full w-full will-change-[transform]"
+            class="absolute inset-0 h-full w-full"
             exit="exit"
             initial="enter"
             transition="[object Object]"
