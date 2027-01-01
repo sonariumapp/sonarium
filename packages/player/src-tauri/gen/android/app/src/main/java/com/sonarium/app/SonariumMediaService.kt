@@ -232,7 +232,7 @@ class SonariumMediaService : MediaLibraryService() {
     }
 
     fun isMediaShieldEnabled(): Boolean =
-      runCatching { SonariumNative.isMediaShield() }.getOrDefault(true)
+      runCatching { SonariumNative.isMediaShield() }.getOrDefault(false)
 
     /** Live toggle from the settings screen: clear cached library data and
      *  re-publish sanitized or full metadata without restarting playback. */

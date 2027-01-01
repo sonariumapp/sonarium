@@ -6,9 +6,9 @@ use tauri::{command, AppHandle, Manager};
 /// Setting key written by the JS settings store.
 pub const MEDIA_SHIELD_SETTING_KEY: &str = "core.privacy.mediaShield";
 
-/// Privacy shield is on by default: secure and private by default, and the
-/// user can turn it off to show track details on lock screen/car/bluetooth.
-pub const MEDIA_SHIELD_DEFAULT: bool = true;
+/// Privacy shield is off by default. The user can turn it on to hide track
+/// details from lock screen/car/bluetooth and block Discord presence.
+pub const MEDIA_SHIELD_DEFAULT: bool = false;
 
 static MEDIA_SHIELD: AtomicBool = AtomicBool::new(MEDIA_SHIELD_DEFAULT);
 
@@ -92,11 +92,11 @@ mod tests {
     }
 
     #[test]
-    fn defaults_to_enabled() {
+    fn defaults_to_disabled() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("missing.json");
         assert_eq!(persisted_media_shield(&path), None);
-        assert!(MEDIA_SHIELD_DEFAULT);
+        assert!(!MEDIA_SHIELD_DEFAULT);
     }
 
     #[test]

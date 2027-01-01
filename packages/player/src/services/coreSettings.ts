@@ -304,7 +304,7 @@ export const CORE_SETTINGS: SettingDefinition[] = [
     description: 'preferences.privacy.mediaShield.description',
     category: 'privacy',
     kind: 'boolean',
-    default: true,
+    default: false,
     widget: { type: 'toggle' },
   },
   {

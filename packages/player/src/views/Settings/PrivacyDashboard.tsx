@@ -20,8 +20,8 @@ export const PrivacyDashboard = () => {
   const strictOffline = Boolean(
     useSettingsStore((s) => s.getValue(STRICT_OFFLINE_SETTING_ID)),
   );
-  const mediaShield = Boolean(
-    useSettingsStore((s) => s.getValue(MEDIA_SHIELD_SETTING_ID) !== false),
+  const mediaShield = useSettingsStore(
+    (s) => s.getValue(MEDIA_SHIELD_SETTING_ID) === true,
   );
 
   const hosts = useMemo(

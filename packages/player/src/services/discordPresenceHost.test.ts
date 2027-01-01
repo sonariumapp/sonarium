@@ -384,6 +384,34 @@ describe('discord presence host', () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  it('allows presence updates by default when the media privacy shield is off', async () => {
+    useSettingsStore.setState({
+      definitions: {},
+      values: {},
+      loaded: true,
+    });
+    invoke.mockImplementation(async (command: string) => {
+      if (command === 'plugin:sonarium-discord-presence|get_status') {
+        return availableStatus;
+      }
+      if (command === 'plugin:sonarium-discord-presence|set_activity') {
+        return { ok: true };
+      }
+      throw new Error(`unexpected command: ${command}`);
+    });
+
+    const host = createPluginDiscordPresenceHost('plugin.one');
+    await expect(
+      host.setNowPlaying({ title: 'Song', artist: 'Artist', isPlaying: true }),
+    ).resolves.toBeUndefined();
+    expect(invoke).toHaveBeenCalledWith(
+      'plugin:sonarium-discord-presence|set_activity',
+      expect.objectContaining({
+        applicationId: '1038970224050962582',
+      }),
+    );
+  });
+
   it('truncates text without splitting surrogate pairs', () => {
     const activity = normalizeDiscordPresenceSnapshot({
       title: '🎵'.repeat(130),

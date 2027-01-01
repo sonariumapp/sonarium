@@ -18,16 +18,25 @@ describe('media privacy shield', () => {
     delete (window as unknown as { SonariumAndroid?: unknown }).SonariumAndroid;
   });
 
-  it('defaults to enabled and follows the setting', () => {
-    expect(isMediaShieldEnabled()).toBe(true);
-    useSettingsStore.setState({
-      values: { [MEDIA_SHIELD_SETTING_ID]: false },
-    });
+  it('defaults to disabled and follows the setting', () => {
     expect(isMediaShieldEnabled()).toBe(false);
     useSettingsStore.setState({
       values: { [MEDIA_SHIELD_SETTING_ID]: true },
     });
     expect(isMediaShieldEnabled()).toBe(true);
+    useSettingsStore.setState({
+      values: { [MEDIA_SHIELD_SETTING_ID]: false },
+    });
+    expect(isMediaShieldEnabled()).toBe(false);
+  });
+
+  it('treats missing or non-boolean values as disabled', () => {
+    useSettingsStore.setState({ values: {} });
+    expect(isMediaShieldEnabled()).toBe(false);
+    useSettingsStore.setState({
+      values: { [MEDIA_SHIELD_SETTING_ID]: 'false' as never },
+    });
+    expect(isMediaShieldEnabled()).toBe(false);
   });
 
   it('pushes the setting to the native gate and refreshes the service', async () => {
