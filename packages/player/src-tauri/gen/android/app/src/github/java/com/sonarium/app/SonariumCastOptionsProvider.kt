@@ -1,6 +1,7 @@
 package com.sonarium.app
 
 import android.content.Context
+import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.framework.CastOptions
 import com.google.android.gms.cast.framework.OptionsProvider
 import com.google.android.gms.cast.framework.SessionProvider
@@ -23,7 +24,7 @@ class SonariumCastOptionsProvider : OptionsProvider {
       .setNotificationOptions(notificationOptions)
       .build()
     return CastOptions.Builder()
-      .setReceiverApplicationId(CastOptions.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
+      .setReceiverApplicationId(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
       .setStopReceiverApplicationWhenEndingSession(true)
       .setCastMediaOptions(mediaOptions)
       .build()
