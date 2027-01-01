@@ -63,7 +63,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
           </svg>
         </button>
         <div
-          class="border-border flex h-14 shrink-0 items-center justify-between border-b-(length:--border-width) px-4 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[env(safe-area-inset-top)]"
+          class="border-border flex h-14 shrink-0 items-center justify-between border-b-(length:--border-width) px-4 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[var(--safe-area-inset-top,env(safe-area-inset-top))]"
           data-testid="settings-panel-header"
         >
           <span
@@ -266,7 +266,7 @@ exports[`SettingsPanel > (Snapshot) renders when open 1`] = `
           </div>
         </nav>
         <div
-          class="flex min-h-0 flex-1 flex-col overflow-hidden [&_.surface-background]:bg-transparent [&_.surface-background]:bg-none [html[data-android='true']_&]:pb-[env(safe-area-inset-bottom)]"
+          class="flex min-h-0 flex-1 flex-col overflow-hidden [&_.surface-background]:bg-transparent [&_.surface-background]:bg-none [html[data-android='true']_&]:pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))]"
         >
           <div>
             General content

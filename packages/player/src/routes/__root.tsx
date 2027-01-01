@@ -321,7 +321,7 @@ const RouteErrorScreen = ({ error, reset }: ErrorComponentProps) => {
   const message = error instanceof Error ? error.message : String(error);
 
   return (
-    <div className="surface-background text-foreground flex h-dvh flex-col items-center justify-center gap-4 px-[clamp(16px,5vw,24px)] pt-[max(1.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
+    <div className="surface-background text-foreground flex h-dvh flex-col items-center justify-center gap-4 px-[clamp(16px,5vw,24px)] pt-[max(1.75rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] text-center">
       <h1 className="font-heading text-2xl font-extrabold">
         {t('errorRoute.title')}
       </h1>

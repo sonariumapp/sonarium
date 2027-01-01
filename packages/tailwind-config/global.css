@@ -116,6 +116,15 @@
     overflow-x: hidden;
   }
 
+  /* Android phones get a taller toolbar so the 44px search pill and icon
+     buttons breathe instead of touching the bar edges and status inset. */
+  html[data-android='true'] header {
+    height: auto;
+    min-height: 3.5rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+
   html {
     font-size: var(--font-size-base);
   }

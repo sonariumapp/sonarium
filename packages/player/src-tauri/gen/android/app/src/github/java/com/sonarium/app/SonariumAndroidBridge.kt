@@ -152,6 +152,26 @@ class SonariumAndroidBridge(
     onLightSystemBars(light)
   }
 
+  /** Current system bar/cutout insets, nav mode and display metrics in dp. */
+  @JavascriptInterface
+  fun getLayoutMetrics(): String {
+    return try {
+      MainActivity.current?.layoutMetricsJson() ?: "{}"
+    } catch (_: Throwable) {
+      "{}"
+    }
+  }
+
+  /** Drops any persisted WebView pinch zoom before the UI rescales. */
+  @JavascriptInterface
+  fun resetWebViewZoom() {
+    try {
+      MainActivity.current?.resetWebViewZoom()
+    } catch (_: Throwable) {
+      // Activity unavailable.
+    }
+  }
+
   /** Opens the native Android Share Sheet for sharing a song or playlist link/text. */
   @JavascriptInterface
   fun shareText(title: String, text: String): String {

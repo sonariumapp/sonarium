@@ -48,6 +48,7 @@ import { useLocalLibraryScan } from '../hooks/useLocalLibraryScan';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useQueue } from '../hooks/useQueue';
 import { useTrackActions } from '../hooks/useTrackActions';
+import { initAndroidLayout } from '../services/androidLayout';
 import { haptic } from '../services/androidMediaBridge';
 import {
   readNotificationPermission,
@@ -84,7 +85,6 @@ import { useQueueStore } from '../stores/queue/queueStore';
 import { useSoundStore } from '../stores/soundStore';
 import { hasNavigableMetadataSource } from '../utils/metadataNavigation';
 import { ensureDir } from '../utils/path';
-import { isAndroidRuntime } from '../utils/runtime';
 import { AudioDspPanel } from './AudioDspPanel';
 import { ClearQueueDialog } from './ClearQueueDialog';
 import { LiveLyricTicker } from './LiveLyricTicker';
@@ -637,57 +637,7 @@ export const MobileAndroidShell: FC = () => {
     }
   }, [t]);
 
-  useEffect(() => {
-    // Android WebView applies the OS font scale (e.g. 1.3x) as text zoom,
-    // which shows up in computed font sizes. Probe with a fixed 100px font
-    // so the device scale below can compensate instead of compounding.
-    const readSystemFontScale = (): number => {
-      if (typeof document === 'undefined' || typeof window === 'undefined') {
-        return 1;
-      }
-      try {
-        const probe = document.createElement('span');
-        probe.style.cssText =
-          'position:absolute;visibility:hidden;white-space:pre;font-size:100px;line-height:0;';
-        document.body.appendChild(probe);
-        const size = parseFloat(window.getComputedStyle(probe).fontSize) || 100;
-        probe.remove();
-        return size / 100;
-      } catch {
-        return 1;
-      }
-    };
-    const applyDeviceScale = () => {
-      if (!isAndroidRuntime()) {
-        return;
-      }
-      const w = Math.min(window.innerWidth, window.innerHeight);
-      const h = Math.max(window.innerWidth, window.innerHeight);
-      // Base 390x844 phone = 16px. Scale gently for small phones and tablets.
-      const widthScale = Math.max(0.92, Math.min(1.18, w / 390));
-      // Cap the combined text growth (device scale x system font scale) at
-      // 1.3x so a large system font setting doesn't additionally inflate the
-      // layout and overflow the top bar. Never scale below 1.0: shrinking
-      // rem boxes below 16px pulled every 44px touch target under the R-03
-      // minimum on 360-390dp phones.
-      const fontScale = Math.min(Math.max(1, readSystemFontScale()), 1.3);
-      const scale = Math.max(1, Math.min(widthScale, 1.3 / fontScale));
-      document.documentElement.style.fontSize = `${(16 * scale).toFixed(2)}px`;
-      document.documentElement.style.setProperty(
-        '--app-device-scale',
-        String(scale),
-      );
-      document.documentElement.dataset.deviceClass =
-        w >= 700 ? 'tablet' : h < 700 ? 'small-phone' : 'phone';
-    };
-    applyDeviceScale();
-    window.addEventListener('resize', applyDeviceScale);
-    window.addEventListener('orientationchange', applyDeviceScale);
-    return () => {
-      window.removeEventListener('resize', applyDeviceScale);
-      window.removeEventListener('orientationchange', applyDeviceScale);
-    };
-  }, []);
+  useEffect(() => initAndroidLayout(), []);
 
   // Touch gesture state for Mini-Player & Full-Screen Sheet
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -1209,7 +1159,7 @@ export const MobileAndroidShell: FC = () => {
         )}
 
         {/* Bottom Navigation Bar */}
-        <nav className="border-border/30 grid min-h-[56px] grid-cols-4 items-center border-t px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-[11px]">
+        <nav className="border-border/30 grid min-h-[56px] grid-cols-4 items-center border-t px-2 pt-1 pb-[max(0.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] text-[11px]">
           <button
             className={`flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors active:scale-95 ${
               location.pathname.startsWith('/dashboard')
@@ -1310,7 +1260,7 @@ export const MobileAndroidShell: FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={t('downloads.title')}
-          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] duration-200 outline-none"
+          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden ps-[var(--safe-area-inset-left,env(safe-area-inset-left))] pe-[var(--safe-area-inset-right,env(safe-area-inset-right))] pt-[max(0.5rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] duration-200 outline-none"
           style={{
             backgroundColor: oledBlackMode ? '#000000' : 'var(--background)',
             color: 'var(--foreground)',
@@ -1334,7 +1284,7 @@ export const MobileAndroidShell: FC = () => {
             </button>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
             {batteryExempt === false && (
               <button
                 onClick={() => {
@@ -1675,7 +1625,7 @@ export const MobileAndroidShell: FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={t('tabs.player')}
-          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(3.5rem,env(safe-area-inset-bottom))] duration-200 outline-none select-none"
+          className="animate-in slide-in-from-bottom-6 fixed inset-0 z-50 flex flex-col overflow-hidden ps-[var(--safe-area-inset-left,env(safe-area-inset-left))] pe-[var(--safe-area-inset-right,env(safe-area-inset-right))] pt-[max(0.5rem,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-[max(3.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] duration-200 outline-none select-none"
           style={{
             backgroundImage:
               !oledBlackMode && artworkPlayerTheme

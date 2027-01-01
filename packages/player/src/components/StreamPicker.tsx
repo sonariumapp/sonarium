@@ -224,7 +224,7 @@ export const StreamPicker: FC<StreamPickerProps> = ({
         data-testid="stream-picker"
         className={
           variant === 'sheet'
-            ? 'animate-in slide-in-from-bottom-6 border-border flex max-h-[75dvh] flex-col rounded-t-2xl border-t pb-[max(1rem,env(safe-area-inset-bottom))] duration-200 outline-none'
+            ? 'animate-in slide-in-from-bottom-6 border-border flex max-h-[75dvh] flex-col rounded-t-2xl border-t pb-[max(1rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] duration-200 outline-none'
             : 'border-border flex max-h-[75dvh] w-full max-w-md flex-col rounded-2xl border shadow-xl outline-none'
         }
         style={{

@@ -48,7 +48,7 @@ export const SettingsPanel: FC<SettingsPanelProps> = ({
   >
     <div
       data-testid="settings-panel-header"
-      className="border-border flex h-14 shrink-0 items-center justify-between border-b-(length:--border-width) px-4 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[env(safe-area-inset-top)]"
+      className="border-border flex h-14 shrink-0 items-center justify-between border-b-(length:--border-width) px-4 md:hidden [html[data-android='true']_&]:h-auto [html[data-android='true']_&]:min-h-14 [html[data-android='true']_&]:pt-[var(--safe-area-inset-top,env(safe-area-inset-top))]"
     >
       <span className="font-heading text-foreground truncate text-base font-extrabold tracking-tight uppercase">
         {headerLabel(sections)}

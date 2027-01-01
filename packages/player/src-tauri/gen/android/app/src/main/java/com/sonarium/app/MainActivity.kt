@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -15,13 +16,16 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.sonarium.app.monochrome.MonochromeService
 import com.sonarium.app.youtube.YoutubeService
@@ -44,6 +48,8 @@ class MainActivity : TauriActivity() {
   private var shakeEnabled = false
   private var shakeThresholdG = 2.6f
   private var lastShakeAtMs = 0L
+  private var lastWindowInsets: WindowInsetsCompat? = null
+  @Volatile private var latestLayoutMetricsJson: String = ""
 
   // Kept as fields so onDestroy can clear the service listeners only when
   // they still belong to this activity; a newer activity may own them.
@@ -180,6 +186,11 @@ class MainActivity : TauriActivity() {
     }
     applyLightSystemBars(false)
     applyRefreshRate()
+    ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
+      lastWindowInsets = insets
+      dispatchLayoutMetrics()
+      insets
+    }
     ContextCompat.registerReceiver(
       this,
       powerSaveReceiver,
@@ -236,6 +247,9 @@ class MainActivity : TauriActivity() {
       databaseEnabled = false
       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
       safeBrowsingEnabled = true
+      setSupportZoom(false)
+      builtInZoomControls = false
+      displayZoomControls = false
     }
     if (!BuildConfig.DEBUG) {
       WebView.setWebContentsDebuggingEnabled(false)
@@ -253,6 +267,7 @@ class MainActivity : TauriActivity() {
     SonariumCacheManager.trimIfNeeded(applicationContext, webView, "startup")
     SonariumMediaService.actionListener = mediaActionListener
     SonariumMediaService.eventListener = mediaEventListener
+    webView.post { dispatchLayoutMetrics() }
   }
 
   private fun localAudioPermission(): String =
@@ -316,6 +331,127 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  private fun dpFromPx(px: Int, density: Float): Double {
+    val safeDensity = if (density > 0f) density.toDouble() else 1.0
+    return px.toDouble() / safeDensity
+  }
+
+  private fun detectNavigationMode(
+    navBottomDp: Double,
+    tappableBottomDp: Double,
+  ): String {
+    val settingsMode = try {
+      Settings.Secure.getInt(contentResolver, "navigation_mode", -1)
+    } catch (_: Throwable) {
+      -1
+    }
+    when (settingsMode) {
+      0 -> return "three-button"
+      1 -> return "two-button"
+      2 -> return "gesture"
+    }
+    return when {
+      navBottomDp <= 0.0 -> "none"
+      tappableBottomDp > 0.5 -> "three-button"
+      else -> "gesture"
+    }
+  }
+
+  private fun buildLayoutMetricsJson(insets: WindowInsetsCompat?): String {
+    return try {
+      val metrics = resources.displayMetrics
+      val density = metrics.density.takeIf { it > 0f } ?: 1f
+      val systemBars = insets?.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+      )
+      val nav = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())
+      val cutout = insets?.getInsets(WindowInsetsCompat.Type.displayCutout())
+      val tappable = insets?.getInsets(WindowInsetsCompat.Type.tappableElement())
+      val ime = insets?.getInsets(WindowInsetsCompat.Type.ime())
+      val navBottom = dpFromPx(nav?.bottom ?: 0, density)
+      val tappableBottom = dpFromPx(tappable?.bottom ?: 0, density)
+      val widthDp = metrics.widthPixels.toDouble() / density
+      val heightDp = metrics.heightPixels.toDouble() / density
+      val orientation = when (resources.configuration.orientation) {
+        Configuration.ORIENTATION_LANDSCAPE -> "landscape"
+        Configuration.ORIENTATION_PORTRAIT -> "portrait"
+        else -> if (widthDp > heightDp) "landscape" else "portrait"
+      }
+      JSONObject().apply {
+        put("top", dpFromPx(systemBars?.top ?: 0, density))
+        put("right", dpFromPx(systemBars?.right ?: 0, density))
+        put("bottom", dpFromPx(systemBars?.bottom ?: 0, density))
+        put("left", dpFromPx(systemBars?.left ?: 0, density))
+        put("navBottom", navBottom)
+        put("navRight", dpFromPx(nav?.right ?: 0, density))
+        put("navLeft", dpFromPx(nav?.left ?: 0, density))
+        put("cutoutTop", dpFromPx(cutout?.top ?: 0, density))
+        put("cutoutRight", dpFromPx(cutout?.right ?: 0, density))
+        put("cutoutBottom", dpFromPx(cutout?.bottom ?: 0, density))
+        put("cutoutLeft", dpFromPx(cutout?.left ?: 0, density))
+        put("imeBottom", dpFromPx(ime?.bottom ?: 0, density))
+        put("navMode", detectNavigationMode(navBottom, tappableBottom))
+        put("orientation", orientation)
+        put("fontScale", resources.configuration.fontScale.toDouble())
+        put("density", density.toDouble())
+        put("width", widthDp)
+        put("height", heightDp)
+      }.toString()
+    } catch (_: Throwable) {
+      "{}"
+    }
+  }
+
+  fun layoutMetricsJson(): String {
+    val cached = latestLayoutMetricsJson
+    if (cached.isNotEmpty()) {
+      return cached
+    }
+    return buildLayoutMetricsJson(lastWindowInsets)
+  }
+
+  private fun dispatchLayoutMetrics() {
+    val webView = appWebView
+    val insets = lastWindowInsets ?: ViewCompat.getRootWindowInsets(window.decorView)
+    if (insets != null) {
+      lastWindowInsets = insets
+    }
+    val json = buildLayoutMetricsJson(insets)
+    latestLayoutMetricsJson = json
+    if (webView == null) {
+      return
+    }
+    runOnUiThread {
+      try {
+        webView.evaluateJavascript(
+          "(function(){ try { if (window.__SONARIUM_LAYOUT_METRICS__) { window.__SONARIUM_LAYOUT_METRICS__($json); } } catch(e) {} })()",
+          null,
+        )
+      } catch (_: Throwable) {
+        // WebView may be tearing down.
+      }
+    }
+  }
+
+  fun resetWebViewZoom() {
+    runOnUiThread {
+      val webView = appWebView ?: return@runOnUiThread
+      try {
+        webView.zoomOut()
+        webView.settings.setSupportZoom(false)
+        webView.settings.builtInZoomControls = false
+        webView.settings.displayZoomControls = false
+      } catch (_: Throwable) {
+        // WebView may be tearing down.
+      }
+    }
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    dispatchLayoutMetrics()
+  }
+
   override fun onResume() {
     super.onResume()
     current = this
@@ -323,6 +459,7 @@ class MainActivity : TauriActivity() {
     appWebView?.onResume()
     appWebView?.resumeTimers()
     appWebView?.requestFocus()
+    dispatchLayoutMetrics()
   }
 
   private fun ensureWebViewFocus() {

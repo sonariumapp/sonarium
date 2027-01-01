@@ -3,7 +3,7 @@
 exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden ps-[var(--safe-area-inset-left,env(safe-area-inset-left))] pe-[var(--safe-area-inset-right,env(safe-area-inset-right))] pt-[var(--safe-area-inset-top,env(safe-area-inset-top))]"
   >
     <div
       aria-hidden="true"
@@ -1627,7 +1627,7 @@ exports[`Artist view > with bio provider > (Snapshot) renders the artist view 1`
       style="background-color: var(--muted);"
     >
       <nav
-        class="border-border/30 grid min-h-[56px] grid-cols-4 items-center border-t px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-[11px]"
+        class="border-border/30 grid min-h-[56px] grid-cols-4 items-center border-t px-2 pt-1 pb-[max(0.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] text-[11px]"
       >
         <button
           class="flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors active:scale-95 text-foreground/60"
@@ -1826,7 +1826,7 @@ exports[`Artist view > with bio provider > adds artist to favorites when clickin
 exports[`Artist view > with social stats provider > (Snapshot) renders the artist view with social stats 1`] = `
 <DocumentFragment>
   <div
-    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden pt-[env(safe-area-inset-top)]"
+    class="grid h-dvh w-screen max-w-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] overflow-hidden ps-[var(--safe-area-inset-left,env(safe-area-inset-left))] pe-[var(--safe-area-inset-right,env(safe-area-inset-right))] pt-[var(--safe-area-inset-top,env(safe-area-inset-top))]"
   >
     <div
       aria-hidden="true"
@@ -3507,7 +3507,7 @@ exports[`Artist view > with social stats provider > (Snapshot) renders the artis
       style="background-color: var(--muted);"
     >
       <nav
-        class="border-border/30 grid min-h-[56px] grid-cols-4 items-center border-t px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-[11px]"
+        class="border-border/30 grid min-h-[56px] grid-cols-4 items-center border-t px-2 pt-1 pb-[max(0.25rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] text-[11px]"
       >
         <button
           class="flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors active:scale-95 text-foreground/60"
