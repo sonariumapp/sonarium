@@ -1,6 +1,6 @@
 [
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Media privacy shield defaults to off and the toggle now applies immediately: non-boolean/missing values no longer keep the shield on, so Discord presence updates work when the shield is disabled.",
     "type": "fix",
     "tags": [
@@ -15,7 +15,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Monochrome/Spectrima rate limits handled: picker 429 respects Retry-After with bounded backoff, rate-limited candidates do not hammer the same endpoint or fail the whole track when alternatives exist, and a recoverable rate-limit message is shown when needed.",
     "type": "fix",
     "tags": [
@@ -30,7 +30,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Stream fallback and truncation guards: truncated preview streams are rejected before and during playback, wrong-duration candidates are filtered across providers, and explicitly selected stream candidates stay selected through recovery instead of silently switching to a ~40s SoundCloud version.",
     "type": "fix",
     "tags": [
@@ -45,7 +45,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Artist pages now place Similar Artists below Popular tracks and add a Play button above the songs that queues and plays the artist's tracks.",
     "type": "feature",
     "tags": [
@@ -60,7 +60,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Monochrome source lookup fixed: search, stream resolution and reporting now use Spectrima's current catalog and v2 API, root-relative media paths resolve under /api once, and a Turnstile session is requested only after a 401 instead of failing source lookups up front.",
     "type": "fix",
     "tags": [
@@ -75,7 +75,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Discord Rich Presence links and reconnect: clickable song/album/artist links (MusicBrainz or Discogs search URLs), listening stats removed, and Android/desktop hosts retry and republish current playback when Discord quits or reopens.",
     "type": "feature",
     "tags": [
@@ -90,7 +90,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Community fixes from codebam (https://github.com/codebam): performance mode/device tier fixes, test flake fixes, Jam auth and local-file/redaction/bridge hardening, Android native playback/Auto/USB/keypad fixes, release/helper script fixes, reduced-work refactor and documentation accuracy updates.",
     "type": "fix",
     "tags": [
@@ -105,7 +105,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Media privacy shield (off by default): blocks app audio capture, rejects untrusted media session/library controllers, hides track details and lyrics from media session/notification/lock screen/widget/Bluetooth/Android Auto metadata and Auto library browsing, and blocks Discord presence while on with a Privacy toggle to show track details.",
     "type": "feature",
     "tags": [
@@ -120,7 +120,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Mobile streaming service fixes: provider-scoped candidate resolution, studio-version preference in multi-provider fallback, explicit candidate selection preserved through retries, and HTTP 204/205/304 handling for plugin Http.",
     "type": "fix",
     "tags": [
@@ -135,7 +135,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Audio integrity fixes: bit-perfect webview bypass now routes around the limiter, DSP values are clamped consistently, and ReplayGain matches native 4x cap; audio paths audited for injected noise/jitter.",
     "type": "fix",
     "tags": [
@@ -150,7 +150,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Plugin view sandbox phase 3: raw/MCP view plugins run in opaque-origin sandboxed iframes with strict CSP, no eval, blocked parent/bridge/storage/network globals and a validated Navigation/Playback postMessage bridge with timeout/retry cleanup.",
     "type": "security",
     "tags": [
@@ -165,7 +165,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Android 14-17 support: 16 KB ELF/zip alignment checks, pinned NDK 28, edge-to-edge/cutout handling, API 27-37 permission policy and support docs.",
     "type": "feature",
     "tags": [
@@ -180,7 +180,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Android Auto/car completion: native MediaLibraryService browse/search for queue, favorites, playlists and library plus JS library push and auto-play handling.",
     "type": "feature",
     "tags": [
@@ -195,7 +195,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Full process-death restore: playback snapshot preserves current item, queue order, position, repeat/shuffle, active provider and paused state with legacy migration.",
     "type": "feature",
     "tags": [
@@ -210,7 +210,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Strict-offline hardening: provider/recovery/native handoff/cached HTTP/download/yt-dlp/proxy gates, symlink confinement, proxy header timeout and expanded log redaction.",
     "type": "security",
     "tags": [
@@ -225,7 +225,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Accessibility and UI polish: accessible labels, 44px touch targets, contrast, wrapping/font scaling and reduced-motion fixes across player, queue, dialogs, settings, plugins, themes, Jam and history.",
     "type": "improvement",
     "tags": [
@@ -240,7 +240,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Docs cleanup: stale notes removed, duplicate PonyDroidOS/Xiaomi docs merged, historical releases moved under docs/releases, docs index added, F-Droid 1.0.9 metadata updated.",
     "type": "docs",
     "tags": [
@@ -255,7 +255,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "MIUI 14 and Android 13 support: separate notification and local-audio runtime permission flows, MIUI/HyperOS detection, autostart and battery settings shortcuts, and offline Xiaomi battery guide.",
     "type": "feature",
     "tags": [
@@ -270,7 +270,7 @@
     ]
   },
   {
-    "date": "2027-01-06",
+    "date": "2027-01-02",
     "description": "Favorites and library preservation: legacy favorites/playlist/queue format migration, rolling local snapshots with validated automatic restore, and portable library export/import with secret redaction and old backup compatibility.",
     "type": "feature",
     "tags": [
