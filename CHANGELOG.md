@@ -2,7 +2,7 @@
 
 all notable changes to sonarium. format follows keep a changelog.
 
-## [1.0.10] - 2026-12-31
+## [1.0.10] - 2027-01-06
 
 work in progress for the next release: Android 13-17 support, MIUI, library preservation, Android Auto, offline hardening and session restore.
 
