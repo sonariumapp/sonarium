@@ -59,6 +59,19 @@ internal object DiscordPresenceProtocol {
     return value.substring(0, end)
   }
 
+  /** Collapse whitespace/newlines and fit Discord fields without cutting a
+   *  surrogate pair. Truncated text ends with an ellipsis so long words do not
+   *  look silently mangled. */
+  fun compactText(value: String, maxLength: Int): String {
+    if (maxLength <= 0) return ""
+    val cleaned = value.replace(Regex("\\s+"), " ").trim()
+    if (cleaned.isEmpty()) return ""
+    if (cleaned.codePointCount(0, cleaned.length) <= maxLength) return cleaned
+    if (maxLength == 1) return "…"
+    val end = cleaned.offsetByCodePoints(0, maxLength - 1)
+    return cleaned.substring(0, end).trimEnd() + "…"
+  }
+
   // Retry quickly so reopening the official Discord app updates presence
   // within a few seconds; backoff still caps repeated failed binds.
   fun retryDelayMs(failedConnects: Int): Long {
@@ -77,7 +90,78 @@ internal object DiscordPresenceProtocol {
     if (value.length <= prefix) {
       return false
     }
-    return value.none { it.isWhitespace() }
+    return value.none { it.isWhitespace() || it.isISOControl() }
+  }
+
+  fun isHttpUrl(value: String, maxLength: Int): Boolean =
+    value.length <= maxLength && isHttpUrl(value)
+
+  private const val MAX_FIELD_URL = 256
+  private const val MAX_BUTTON_URL = 512
+
+  /** Pure activity builder shared by the Binder host and JVM checks. */
+  fun buildActivity(raw: JSONObject): JSONObject {
+    val activity = JSONObject()
+    activity.put("name", "Sonarium")
+    activity.put("type", 2) // ActivityTypes.Listening
+    activity.put("status_display_type", 0) // StatusDisplayTypes.Name
+
+    val title = compactText(raw.optString("title", ""), 128)
+    if (title.isNotEmpty()) activity.put("details", title)
+    val state = compactText(raw.optString("state", ""), 128)
+    if (state.isNotEmpty()) activity.put("state", state)
+
+    val detailsUrl = raw.optString("detailsUrl", "").trim()
+    if (isHttpUrl(detailsUrl, MAX_FIELD_URL)) {
+      activity.put("details_url", detailsUrl)
+    }
+    val stateUrl = raw.optString("stateUrl", "").trim()
+    if (isHttpUrl(stateUrl, MAX_FIELD_URL)) {
+      activity.put("state_url", stateUrl)
+    }
+
+    val start = if (raw.has("startTimestamp") && !raw.isNull("startTimestamp")) {
+      raw.optLong("startTimestamp", 0L)
+    } else 0L
+    val rawEnd = if (raw.has("endTimestamp") && !raw.isNull("endTimestamp")) {
+      raw.optLong("endTimestamp", 0L)
+    } else 0L
+    val startMs = secondsToMillis(start)
+    var endMs = secondsToMillis(rawEnd)
+    if (startMs != null && endMs != null && endMs <= startMs) endMs = null
+    if (startMs != null || endMs != null) {
+      val timestamps = JSONObject()
+      if (startMs != null) timestamps.put("start", startMs)
+      if (endMs != null) timestamps.put("end", endMs)
+      activity.put("timestamps", timestamps)
+    }
+
+    val artworkUrl = raw.optString("artworkUrl", "").trim()
+    val album = compactText(raw.optString("album", ""), 128)
+    val largeUrl = raw.optString("largeUrl", "").trim()
+    if (isHttpUrl(artworkUrl, MAX_BUTTON_URL)) {
+      val assets = JSONObject().put("large_image", artworkUrl)
+      if (album.isNotEmpty()) assets.put("large_text", album)
+      if (isHttpUrl(largeUrl, MAX_FIELD_URL)) assets.put("large_url", largeUrl)
+      activity.put("assets", assets)
+    }
+
+    val rawButtons = raw.optJSONArray("buttons")
+    if (rawButtons != null) {
+      val buttons = JSONArray()
+      val seen = mutableSetOf<String>()
+      for (index in 0 until minOf(rawButtons.length(), 2)) {
+        val button = rawButtons.optJSONObject(index) ?: continue
+        val label = compactText(button.optString("label", ""), 32)
+        val url = button.optString("url", "").trim()
+        if (label.isEmpty() || !isHttpUrl(url, MAX_BUTTON_URL)) continue
+        val key = "$label\u0000$url"
+        if (!seen.add(key)) continue
+        buttons.put(JSONObject().put("label", label).put("url", url))
+      }
+      if (buttons.length() > 0) activity.put("buttons", buttons)
+    }
+    return activity
   }
 }
 
@@ -624,118 +708,8 @@ internal class DiscordPresenceHost(context: Context) {
     handleFailure(owner, reason)
   }
 
-  private fun buildActivity(raw: JSONObject): JSONObject {
-    val activity = JSONObject()
-    activity.put("name", "Sonarium")
-    activity.put("type", ACTIVITY_TYPE_LISTENING)
-    activity.put("status_display_type", STATUS_DISPLAY_TYPE_NAME)
-
-    val title = raw.optString("title", "").trim()
-    if (title.isNotEmpty()) {
-      activity.put(
-        "details",
-        DiscordPresenceProtocol.truncateCodePoints(title, 128),
-      )
-    }
-    val state = raw.optString("state", "").trim()
-    if (state.isNotEmpty()) {
-      activity.put(
-        "state",
-        DiscordPresenceProtocol.truncateCodePoints(state, 128),
-      )
-    }
-    val detailsUrl = raw.optString("detailsUrl", "").trim()
-    if (DiscordPresenceProtocol.isHttpUrl(detailsUrl)) {
-      activity.put(
-        "details_url",
-        DiscordPresenceProtocol.truncateCodePoints(detailsUrl, 256),
-      )
-    }
-    val stateUrl = raw.optString("stateUrl", "").trim()
-    if (DiscordPresenceProtocol.isHttpUrl(stateUrl)) {
-      activity.put(
-        "state_url",
-        DiscordPresenceProtocol.truncateCodePoints(stateUrl, 256),
-      )
-    }
-
-    val start =
-      if (raw.has("startTimestamp") && !raw.isNull("startTimestamp")) {
-        raw.optLong("startTimestamp", 0L)
-      } else {
-        0L
-      }
-    val end =
-      if (raw.has("endTimestamp") && !raw.isNull("endTimestamp")) {
-        raw.optLong("endTimestamp", 0L)
-      } else {
-        0L
-      }
-    val startMs = DiscordPresenceProtocol.secondsToMillis(start)
-    val endMs = DiscordPresenceProtocol.secondsToMillis(end)
-    if (startMs != null || endMs != null) {
-      val timestamps = JSONObject()
-      if (startMs != null) {
-        timestamps.put("start", startMs)
-      }
-      if (endMs != null) {
-        timestamps.put("end", endMs)
-      }
-      activity.put("timestamps", timestamps)
-    }
-
-    val artworkUrl = raw.optString("artworkUrl", "").trim()
-    val album = raw.optString("album", "").trim()
-    val largeUrl = raw.optString("largeUrl", "").trim()
-    if (DiscordPresenceProtocol.isHttpUrl(artworkUrl)) {
-      val assets =
-        JSONObject()
-          .put(
-            "large_image",
-            DiscordPresenceProtocol.truncateCodePoints(artworkUrl, 512),
-          )
-      if (album.isNotEmpty()) {
-        assets.put(
-          "large_text",
-          DiscordPresenceProtocol.truncateCodePoints(album, 128),
-        )
-      }
-      if (DiscordPresenceProtocol.isHttpUrl(largeUrl)) {
-        assets.put(
-          "large_url",
-          DiscordPresenceProtocol.truncateCodePoints(largeUrl, 256),
-        )
-      }
-      activity.put("assets", assets)
-    }
-
-    val rawButtons = raw.optJSONArray("buttons")
-    if (rawButtons != null) {
-      val buttons = JSONArray()
-      for (index in 0 until minOf(rawButtons.length(), 2)) {
-        val button = rawButtons.optJSONObject(index) ?: continue
-        val label = button.optString("label", "").trim()
-        val url = button.optString("url", "").trim()
-        if (label.isNotEmpty() && DiscordPresenceProtocol.isHttpUrl(url)) {
-          buttons.put(
-            JSONObject()
-              .put(
-                "label",
-                DiscordPresenceProtocol.truncateCodePoints(label, 32),
-              )
-              .put(
-                "url",
-                DiscordPresenceProtocol.truncateCodePoints(url, 512),
-              ),
-          )
-        }
-      }
-      if (buttons.length() > 0) {
-        activity.put("buttons", buttons)
-      }
-    }
-    return activity
-  }
+  private fun buildActivity(raw: JSONObject): JSONObject =
+    DiscordPresenceProtocol.buildActivity(raw)
 
   private fun buildFrame(activity: JSONObject?, nonce: String): String {
     val args = JSONObject().put("pid", Process.myPid())

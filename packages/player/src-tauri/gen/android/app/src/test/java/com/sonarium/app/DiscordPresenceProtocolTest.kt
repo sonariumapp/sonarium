@@ -36,6 +36,29 @@ class DiscordPresenceProtocolTest {
   }
 
   @Test
+  fun compactsLongFieldsWithEllipsisAndKeepsCodePointsIntact() {
+    val long = "x".repeat(200)
+    assertEquals(128, DiscordPresenceProtocol.compactText(long, 128).length)
+    assertTrue(DiscordPresenceProtocol.compactText(long, 128).endsWith("…"))
+    assertEquals("a b c", DiscordPresenceProtocol.compactText("  a\n\tb  c  ", 64))
+    val emoji = "🎵".repeat(40)
+    val fitted = DiscordPresenceProtocol.compactText(emoji, 32)
+    assertEquals(32, fitted.codePointCount(0, fitted.length))
+    assertTrue(fitted.endsWith("…"))
+  }
+
+  @Test
+  fun validatesLinkUrlsAndRejectsControlCharacters() {
+    val longUrl = "https://example.com/" + "a".repeat(300)
+    assertTrue(DiscordPresenceProtocol.isHttpUrl("https://musicbrainz.org/search?query=release&type=release", 256))
+    assertFalse(DiscordPresenceProtocol.isHttpUrl(longUrl, 256))
+    assertTrue(DiscordPresenceProtocol.isHttpUrl(longUrl, 512))
+    assertFalse(DiscordPresenceProtocol.isHttpUrl("javascript:alert(1)", 256))
+    assertFalse(DiscordPresenceProtocol.isHttpUrl("https://example.com/a\u0000b", 256))
+    assertFalse(DiscordPresenceProtocol.isHttpUrl("https://example.com/a b", 256))
+  }
+
+  @Test
   fun retryDelaysStayResponsiveAndBounded() {
     assertEquals(1_000L, DiscordPresenceProtocol.retryDelayMs(0))
     assertEquals(2_000L, DiscordPresenceProtocol.retryDelayMs(1))

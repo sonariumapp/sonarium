@@ -85,6 +85,36 @@ describe('discord presence host', () => {
     expect(activity.endTimestamp).toBeUndefined();
   });
 
+  it('compacts long text with an ellipsis and drops overlong link URLs', () => {
+    const long = 'x'.repeat(200);
+    const activity = normalizeDiscordPresenceSnapshot({
+      title: `  ${long}  `,
+      artist: 'Artist\nName',
+      album: '   ',
+      artworkUrl: 'https://cdn.example/art.jpg',
+      albumUrl: `https://example.com/${'a'.repeat(300)}`,
+      artistUrl: 'https://musicbrainz.org/search?query=artist&type=artist',
+      buttons: [
+        { label: '  Get\nSonarium  ', url: 'https://sonariumapp.github.io/' },
+        { label: 'y'.repeat(60), url: 'https://example.com/two' },
+      ],
+      isPlaying: true,
+    });
+
+    expect(Array.from(activity.title)).toHaveLength(128);
+    expect(activity.title.endsWith('…')).toBe(true);
+    expect(activity.state).toBe('Artist Name');
+    expect('album' in activity).toBe(false);
+    expect('largeUrl' in activity).toBe(false);
+    expect(activity.stateUrl).toContain('musicbrainz.org');
+    expect(activity.buttons?.[0]).toEqual({
+      label: 'Get Sonarium',
+      url: 'https://sonariumapp.github.io/',
+    });
+    expect(Array.from(activity.buttons?.[1]?.label ?? '')).toHaveLength(32);
+    expect(activity.buttons?.[1]?.label.endsWith('…')).toBe(true);
+  });
+
   it('validates required fields, buttons, URLs and future timestamps', () => {
     expect(() =>
       normalizeDiscordPresenceSnapshot({
@@ -361,6 +391,6 @@ describe('discord presence host', () => {
       isPlaying: true,
     });
     expect(Array.from(activity.title)).toHaveLength(128);
-    expect(activity.title).toBe('🎵'.repeat(128));
+    expect(activity.title).toBe(`${'🎵'.repeat(127)}…`);
   });
 });

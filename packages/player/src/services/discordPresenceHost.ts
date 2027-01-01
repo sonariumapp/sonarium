@@ -91,6 +91,23 @@ export const isValidDiscordApplicationId = (value: string): boolean => {
   return value.length < 20 || value <= MAX_UINT64_TEXT;
 };
 
+const compactText = (value: string): string =>
+  value.replace(/\s+/g, ' ').trim();
+
+const fitText = (value: string, maxLength: number): string => {
+  const chars = Array.from(value);
+  if (chars.length <= maxLength) {
+    return value;
+  }
+  if (maxLength <= 1) {
+    return maxLength === 1 ? '…' : '';
+  }
+  return `${chars
+    .slice(0, maxLength - 1)
+    .join('')
+    .trimEnd()}…`;
+};
+
 const normalizeRequiredText = (value: unknown, field: string): string => {
   if (typeof value !== 'string') {
     throw new DiscordPresenceHostError(
@@ -98,14 +115,14 @@ const normalizeRequiredText = (value: unknown, field: string): string => {
       `${field} must be a string`,
     );
   }
-  const trimmed = value.trim();
-  if (!trimmed) {
+  const compact = compactText(value);
+  if (!compact) {
     throw new DiscordPresenceHostError(
       'discord-presence-invalid',
       `${field} must not be empty`,
     );
   }
-  return sliceCodePoints(trimmed, MAX_TEXT_LENGTH);
+  return fitText(compact, MAX_TEXT_LENGTH);
 };
 
 const normalizeOptionalText = (
@@ -123,7 +140,7 @@ const normalizeOptionalText = (
     );
   }
   const trimmed = value.trim();
-  return trimmed ? sliceCodePoints(trimmed, maxLength) : undefined;
+  return trimmed ? fitText(compactText(trimmed), maxLength) : undefined;
 };
 
 const normalizeHttpUrl = (
@@ -131,9 +148,27 @@ const normalizeHttpUrl = (
   field: string,
   maxLength: number,
 ): string | undefined => {
-  const text = normalizeOptionalText(value, field, maxLength);
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new DiscordPresenceHostError(
+      'discord-presence-invalid',
+      `${field} must be a string`,
+    );
+  }
+  const text = value.trim();
   if (!text) {
     return undefined;
+  }
+  if (Array.from(text).length > maxLength) {
+    return undefined;
+  }
+  if (/\s|[\u0000-\u001f]/.test(text)) {
+    throw new DiscordPresenceHostError(
+      'discord-presence-invalid',
+      `${field} must be a valid URL`,
+    );
   }
   let parsed: URL;
   try {
