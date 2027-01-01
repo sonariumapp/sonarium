@@ -194,18 +194,6 @@ const normalizeButtons = (
   return buttons.length > 0 ? buttons : undefined;
 };
 
-const formatClock = (seconds: number): string => {
-  const total = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(total / 60);
-  const secs = total % 60;
-  if (minutes >= 60) {
-    const hours = Math.floor(minutes / 60);
-    const remaining = minutes % 60;
-    return `${hours}:${String(remaining).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  }
-  return `${minutes}:${String(secs).padStart(2, '0')}`;
-};
-
 const finiteNumber = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0
     ? value
@@ -255,16 +243,9 @@ export const normalizeDiscordPresenceSnapshot = (
     );
   }
 
-  const stateParts = [artist];
-  if (!snapshot.isPlaying && positionSeconds !== undefined) {
-    const position = formatClock(positionSeconds);
-    stateParts.push(
-      durationSeconds !== undefined && durationSeconds > 0
-        ? `Paused · ${position} / ${formatClock(durationSeconds)}`
-        : `Paused · ${position}`,
-    );
-  }
-  const state = sliceCodePoints(stateParts.join(' · '), MAX_TEXT_LENGTH);
+  // Keep the artist line clean while paused; Discord shows no timer anyway
+  // when timestamps are omitted, and the card should not say "Paused".
+  const state = sliceCodePoints(artist, MAX_TEXT_LENGTH);
 
   let startTimestamp: number | undefined;
   let endTimestamp: number | undefined;

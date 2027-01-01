@@ -66,7 +66,7 @@ describe('discord presence host', () => {
     });
   });
 
-  it('renders a fixed elapsed/remaining readout for paused presence and omits timestamps', () => {
+  it('keeps paused presence clean without a paused label or timestamps', () => {
     const activity = normalizeDiscordPresenceSnapshot(
       {
         title: 'Song',
@@ -79,7 +79,8 @@ describe('discord presence host', () => {
       1200,
     );
 
-    expect(activity.state).toBe('Artist · Paused · 1:23 / 4:05');
+    expect(activity.state).toBe('Artist');
+    expect(activity.state).not.toContain('Paused');
     expect(activity.startTimestamp).toBeUndefined();
     expect(activity.endTimestamp).toBeUndefined();
   });
