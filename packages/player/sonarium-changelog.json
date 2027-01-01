@@ -1,6 +1,36 @@
 [
   {
     "date": "2027-01-06",
+    "description": "Stream fallback and truncation guards: truncated preview streams are rejected before and during playback, wrong-duration candidates are filtered across providers, and explicitly selected stream candidates stay selected through recovery instead of silently switching to a ~40s SoundCloud version.",
+    "type": "fix",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "Streaming",
+        "color": "cyan"
+      }
+    ]
+  },
+  {
+    "date": "2027-01-06",
+    "description": "Artist pages now place Similar Artists below Popular tracks and add a Play button above the songs that queues and plays the artist's tracks.",
+    "type": "feature",
+    "tags": [
+      {
+        "label": "1.0.10",
+        "color": "blue"
+      },
+      {
+        "label": "UI",
+        "color": "purple"
+      }
+    ]
+  },
+  {
+    "date": "2027-01-06",
     "description": "Monochrome source lookup fixed: search, stream resolution and reporting now use Spectrima's current catalog and v2 API, root-relative media paths resolve under /api once, and a Turnstile session is requested only after a 401 instead of failing source lookups up front.",
     "type": "fix",
     "tags": [

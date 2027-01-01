@@ -81,6 +81,12 @@ The current published release is 1.0.9 (released and re-released on
   Spectrima's current catalog and v2 API, root-relative media paths resolve
   correctly under `/api`, and Turnstile verification is requested only after a
   401 instead of failing source lookups up front
+- stream fallback and truncation guards: truncated previews are rejected
+  before and during playback, wrong-duration candidates are filtered, and
+  explicit stream selections persist through recovery instead of switching to
+  a ~40s SoundCloud version
+- artist pages: Similar Artists moved below Popular tracks with a Play button
+  above the songs
 - audio integrity: deterministic Web Audio DSP with range-clamped preamp/EQ/bass/loudness/speed, 4x ReplayGain cap matching native, and bit-perfect bypass that routes around the limiter; no dither, random noise or AudioBuffer/PCM mutation anywhere in the audio path (stream proxy is byte-for-byte passthrough).
 - strict-offline hardening across provider lookup, retries, recovery, cached
   HTTP, downloads, yt-dlp probes, direct native/HLS and native handoff, with
