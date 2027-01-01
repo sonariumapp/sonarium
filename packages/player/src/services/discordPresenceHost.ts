@@ -143,6 +143,15 @@ const normalizeOptionalText = (
   return trimmed ? fitText(compactText(trimmed), maxLength) : undefined;
 };
 
+const hasControlChar = (value: string): boolean => {
+  for (let i = 0; i < value.length; i += 1) {
+    if (value.charCodeAt(i) < 0x20) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const normalizeHttpUrl = (
   value: unknown,
   field: string,
@@ -164,7 +173,7 @@ const normalizeHttpUrl = (
   if (Array.from(text).length > maxLength) {
     return undefined;
   }
-  if (/\s|[\u0000-\u001f]/.test(text)) {
+  if (/\s/.test(text) || hasControlChar(text)) {
     throw new DiscordPresenceHostError(
       'discord-presence-invalid',
       `${field} must be a valid URL`,
