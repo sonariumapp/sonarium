@@ -4,8 +4,6 @@ all notable changes to sonarium. format follows keep a changelog.
 
 ## [1.0.10] - 2027-01-02
 
-work in progress for the next release: Android 13-17 support, MIUI, library preservation, Android Auto, offline hardening and session restore.
-
 ### features
 
 - MIUI 14 and Android 13 support: separate runtime notification and local-audio permission flows, MIUI/HyperOS detection, safe autostart/battery/notification/app-details settings shortcuts, Xiaomi offline battery guide fallback, and translated permission/guide strings.

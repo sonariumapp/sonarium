@@ -1,8 +1,7 @@
-# sonarium 1.0.10 (work in progress)
+# sonarium 1.0.10
 
-**status: work in progress in the dev tree, not tagged and not released.**
-The current published release is 1.0.9 (released and re-released on
-2026-12-31). No 1.0.10 APK, tag or release asset exists yet.
+**status: tagged and release workflow running.** Verify published APK assets and
+checksums after the workflow completes.
 
 ## highlights
 

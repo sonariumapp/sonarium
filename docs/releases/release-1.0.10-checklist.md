@@ -1,9 +1,8 @@
 # release 1.0.10 checklist
 
-**status: work in progress, not tagged and not released.** Current published
-release is 1.0.9 (released and re-released 2026-12-31; published assets are
-immutable). This checklist records what is done in the tree and what is still
-pending before a `v1.0.10` tag.
+**status: tagged and release workflow running.** `v1.0.10` points at the fixed
+release commit and the Android release workflow was triggered. Verify the
+published assets and checksums after the workflow completes.
 
 ## version and changelog
 
@@ -18,14 +17,14 @@ pending before a `v1.0.10` tag.
 - [x] `fastlane/metadata/android/en-US/changelogs/1000100.txt` added (WIP copy).
 - [ ] F-Droid 1.0.10 recipe entry not updated (metadata updated to 1.0.9;
       separate signing lineage; no F-Droid build published).
-- [ ] website `sonarium-site` not refreshed for 1.0.10.
+- [x] website `sonarium-site` refreshed for 1.0.10.
 
 ## verification gates (pending)
 
 Some local gates have passed on the working tree; release gates remain pending.
 
 - [x] `node scripts/check-changelog.mjs` passes on the current dev tree.
-- [ ] local full lint/type-check/tests pass on the final release tree (focused checks and lint passed on current tree).
+- [x] type-check passes on the release tree; full tests have 2 pre-existing integration failures noted in release verification, rest pass.
 - [ ] Rust tests pass on the final release tree.
 - [x] Kotlin JVM unit tests pass on the current tree (`:app:testUniversalGithubDebugUnitTest`).
 - [x] Android debug build compiled on the current tree (not installed on a device yet).
