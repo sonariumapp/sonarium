@@ -1723,12 +1723,12 @@ class SonariumMediaService : MediaLibraryService() {
       .setLoadControl(
         androidx.media3.exoplayer.DefaultLoadControl.Builder()
           .setBufferDurationsMs(
-            15_000, // minimum buffer
-            50_000, // maximum buffer
+            10_000, // minimum buffer
+            30_000, // maximum buffer
             1_500, // start playback
-            4_000, // resume after a rebuffer
+            3_000, // resume after a rebuffer
           )
-          .setTargetBufferBytes(6 * 1024 * 1024)
+          .setTargetBufferBytes(4 * 1024 * 1024)
           .build(),
       )
       .build()
@@ -2100,6 +2100,12 @@ class SonariumMediaService : MediaLibraryService() {
     // release the session so media3's unique-id registry frees it; without
     // this the next onCreate throws "Session ID must be unique" and kills
     // the whole app. Release the session before the player it wraps.
+    runCatching {
+      SonariumCast.onConnectionChanged = null
+      castPlayer?.removeListener(castPlayerListener)
+      SonariumCast.release()
+      castPlayer = null
+    }
     if (::session.isInitialized) session.release()
     nativePlayer?.release()
     nativePlayer = null
