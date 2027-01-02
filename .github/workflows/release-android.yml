@@ -62,6 +62,8 @@ jobs:
           const readJson = (path) => JSON.parse(fs.readFileSync(path, 'utf8'));
           const tauri = readJson('packages/player/src-tauri/tauri.conf.json');
           const pkg = readJson('packages/player/package.json');
+          const cargo = fs.readFileSync('packages/player/src-tauri/Cargo.toml', 'utf8');
+          const cargoVersion = (cargo.match(/^version\s*=\s*"([^"]+)"/m) || [])[1] || null;
           const properties = fs.readFileSync(
             'packages/player/src-tauri/gen/android/app/tauri.properties',
             'utf8',
@@ -79,6 +81,11 @@ jobs:
           if (!tauri.version || tauri.version !== pkg.version) {
             errors.push(
               `package.json version ${pkg.version} does not match tauri.conf.json version ${tauri.version}`,
+            );
+          }
+          if (cargoVersion !== tauri.version) {
+            errors.push(
+              `Cargo.toml version ${cargoVersion} does not match tauri.conf.json version ${tauri.version}`,
             );
           }
           if (versionName !== tauri.version) {
@@ -124,13 +131,21 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
 
+      - name: Cache NDK
+        id: ndk-cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
+        with:
+          path: /usr/local/lib/android/sdk/ndk/28.2.13676358
+          key: ndk-28.2.13676358-${{ runner.os }}
+
       - name: Install NDK
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
         run: sdkmanager "ndk;28.2.13676358"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable (pinned branch commit)
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
@@ -141,9 +156,6 @@ jobs:
 
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-
-      - name: Install Tauri CLI deps
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
       - name: Decode Android keystore
         id: keystore
@@ -367,28 +379,6 @@ jobs:
           RELEASE_NOTES: release-notes.md
         run: node scripts/upload-gitcafe-release.mjs
 
-      # Publish only after both forges have the signed APK. The draft release
-      # above keeps a failed build from going live.
-      - name: Publish the GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "${{ github.ref_name }}" --draft=false --latest
-
-      # The site has its own scheduled refresh, but this makes a release show
-      # up immediately. Configure SITE_DISPATCH_TOKEN (a token with access to
-      # the site repo) to enable it.
-      - name: Refresh the website
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
-        run: |
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "SITE_DISPATCH_TOKEN is not set; the site will refresh on its schedule."
-            exit 0
-          fi
-          gh api repos/sonariumapp/sonariumapp.github.io/dispatches \
-            -f event_type=sonarium-release
 
   # GitHub does not create `release: published` workflow runs for releases
   # published with GITHUB_TOKEN. Call verification and GitCafe publication
@@ -403,6 +393,34 @@ jobs:
       contents: read
       issues: write
       attestations: read
+
+  publish-github:
+    needs: [build-android, verify-release]
+    if: github.repository == 'sonariumapp/sonarium' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "${{ github.ref_name }}" --draft=false --latest
+
+      - name: Refresh the website
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "SITE_DISPATCH_TOKEN is not set; the site will refresh on its schedule."
+            exit 0
+          fi
+          gh api repos/sonariumapp/sonariumapp.github.io/dispatches \
+            --method POST \
+            -f event_type=release-published \
+            -f "client_payload[tag]=${GITHUB_REF_NAME}" \
+            -f "client_payload[version]=${{ needs.build-android.outputs.version }}"
 
   publish-gitcafe:
     needs: [build-android, verify-release]
