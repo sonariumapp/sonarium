@@ -472,6 +472,34 @@ class SonariumMediaService : MediaLibraryService() {
       }
     }
 
+    fun next(context: Context) {
+      val svc = synchronized(stateLock) { instance }
+      if (svc != null) {
+        svc.mainHandler.post { svc.dispatch("next") }
+        return
+      }
+      val intent = Intent(context, SonariumMediaService::class.java).setAction(ACTION_NEXT)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(intent)
+      } else {
+        context.startService(intent)
+      }
+    }
+
+    fun previous(context: Context) {
+      val svc = synchronized(stateLock) { instance }
+      if (svc != null) {
+        svc.mainHandler.post { svc.dispatch("previous") }
+        return
+      }
+      val intent = Intent(context, SonariumMediaService::class.java).setAction(ACTION_PREVIOUS)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(intent)
+      } else {
+        context.startService(intent)
+      }
+    }
+
     fun seekTo(context: Context, positionMs: Long) {
       val position = positionMs.coerceAtLeast(0)
       val svc = synchronized(stateLock) {

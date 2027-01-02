@@ -107,15 +107,16 @@ class SonariumWidgetProvider : AppWidgetProvider() {
         SonariumMediaService.ACTION_PLAY,
         SonariumMediaService.ACTION_PAUSE,
         SonariumMediaService.ACTION_NEXT -> {
-          val svc = Intent(context, SonariumMediaService::class.java).setAction(action)
+          android.util.Log.d("SonariumWidget", "action=$action")
           try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-              context.startForegroundService(svc)
-            } else {
-              context.startService(svc)
+            when (action) {
+              SonariumMediaService.ACTION_PLAY -> SonariumMediaService.play(context)
+              SonariumMediaService.ACTION_PAUSE -> SonariumMediaService.pause(context)
+              SonariumMediaService.ACTION_NEXT -> SonariumMediaService.next(context)
+              SonariumMediaService.ACTION_PREVIOUS -> SonariumMediaService.previous(context)
             }
-          } catch (_: Throwable) {
-            // MIUI can block service starts when background launch is denied.
+          } catch (e: Throwable) {
+            android.util.Log.w("SonariumWidget", "widget action failed: $action", e)
           }
         }
       }
