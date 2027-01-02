@@ -862,6 +862,7 @@ export const resetAndroidMediaBridgeForTests = (): void => {
   resetLyricsOffsetMs();
   if (typeof window !== 'undefined') {
     delete window.__NUCLEAR_MEDIA_ACTION__;
+    delete (window as any).__SONARIUM_INTENT__;
   }
 };
 
@@ -939,6 +940,52 @@ export const initAndroidMediaBridge = () => {
     return;
   }
   initialized = true;
+
+  (window as any).__SONARIUM_INTENT__ = async (payload: { type: string; uri?: string; uris?: string[]; query?: string; mimeType?: string }) => {
+    try {
+      if (!payload || typeof payload !== 'object') return;
+      if (payload.type === 'search' && payload.query) {
+        const { navigationHost } = await import('./navigationHost');
+        await navigationHost.navigate(`/search?q=${encodeURIComponent(payload.query)}`);
+        return;
+      }
+      if ((payload.type === 'view' || payload.type === 'send')) {
+        const uris = payload.type === 'view'
+          ? (payload.uri ? [payload.uri] : [])
+          : (Array.isArray(payload.uris) ? payload.uris : []);
+        if (uris.length === 0) return;
+        const { useQueueStore } = await import('../stores/queue/queueStore');
+        const { playbackManager } = await import('./playback/playbackManager');
+        const queue = useQueueStore.getState();
+        const tracks = uris.map((uri) => {
+          const name = decodeURIComponent((uri.split('/').pop() || 'Imported audio')).replace(/\.[^.]+$/, '') || 'Imported audio';
+          return {
+            title: name,
+            artists: [{ name: 'Local file', roles: [] as string[] }],
+            source: { provider: 'local-file', id: uri },
+            localFile: { fileUri: uri, format: payload.mimeType || undefined },
+            streamCandidates: [
+              {
+                id: uri,
+                title: name,
+                source: { provider: 'local-file', id: uri },
+                stream: { url: uri, protocol: 'file' as const, mimeType: payload.mimeType || undefined },
+              },
+            ],
+          };
+        });
+        queue.addToQueue(tracks as any);
+        const items = useQueueStore.getState().items;
+        const last = items[items.length - 1];
+        if (last) {
+          useQueueStore.getState().goToId(last.id);
+          playbackManager.play();
+        }
+      }
+    } catch (err) {
+      console.warn('[android] intent handling failed', err);
+    }
+  };
 
   window.__NUCLEAR_MEDIA_ACTION__ = (action, positionMs) => {
     const queue = useQueueStore.getState();

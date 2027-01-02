@@ -78,6 +78,8 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  private var pendingIntentJson: String? = null
+
   private val powerSaveReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       applyRefreshRate()
@@ -159,6 +161,98 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    dispatchIncomingIntent(intent)
+  }
+
+  private fun dispatchIncomingIntent(intent: Intent?) {
+    val payload = intentPayload(intent) ?: return
+    val webView = appWebView
+    if (webView == null) {
+      pendingIntentJson = payload
+      return
+    }
+    runOnUiThread {
+      webView.evaluateJavascript(
+        "window.__SONARIUM_INTENT__ && window.__SONARIUM_INTENT__($payload)",
+        null,
+      )
+    }
+  }
+
+  private fun flushPendingIntent() {
+    val payload = pendingIntentJson ?: return
+    val webView = appWebView ?: return
+    pendingIntentJson = null
+    runOnUiThread {
+      webView.evaluateJavascript(
+        "window.__SONARIUM_INTENT__ && window.__SONARIUM_INTENT__($payload)",
+        null,
+      )
+    }
+  }
+
+  private fun intentPayload(intent: Intent?): String? {
+    if (intent == null) return null
+    val action = intent.action ?: return null
+    return try {
+      when (action) {
+        Intent.ACTION_VIEW -> {
+          val uri = intent.data?.toString() ?: return null
+          val mime = intent.type
+          JSONObject()
+            .put("type", "view")
+            .put("uri", uri)
+            .put("mimeType", mime ?: "")
+            .toString()
+        }
+        Intent.ACTION_SEND -> {
+          val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+          } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+          }?.toString() ?: return null
+          JSONObject()
+            .put("type", "send")
+            .put("uris", org.json.JSONArray().put(uri))
+            .put("mimeType", intent.type ?: "")
+            .toString()
+        }
+        Intent.ACTION_SEND_MULTIPLE -> {
+          val uris = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+          } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+          } ?: return null
+          val arr = org.json.JSONArray()
+          for (u in uris) arr.put(u.toString())
+          if (arr.length() == 0) return null
+          JSONObject()
+            .put("type", "send")
+            .put("uris", arr)
+            .put("mimeType", intent.type ?: "")
+            .toString()
+        }
+        "android.media.action.MEDIA_PLAY_FROM_SEARCH" -> {
+          val query = intent.getStringExtra(android.app.SearchManager.QUERY) ?: ""
+          if (query.isBlank()) return null
+          JSONObject()
+            .put("type", "search")
+            .put("query", query)
+            .put("mimeType", intent.type ?: "")
+            .toString()
+        }
+        else -> null
+      }
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -233,6 +327,8 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     appWebView = webView
+    flushPendingIntent()
+    dispatchIncomingIntent(intent)
     webView.settings.apply {
       mediaPlaybackRequiresUserGesture = false
       allowFileAccess = false
