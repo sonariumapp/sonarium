@@ -203,23 +203,29 @@ html[data-android='true'] #headlessui-portal-root {
    pass the md breakpoint there, which pulled in desktop paddings, the hidden
    Dashboard page title, and the smaller desktop search field, crushing the
    scroll area and touch targets. */
-html[data-android='true'][data-device-class='phone'][data-orientation='landscape'] [data-testid='dashboard-view'] > h1[data-testid='title'] {
+html[data-android='true'][data-device-class='phone'][data-orientation='landscape']
+  [data-testid='dashboard-view']
+  > h1[data-testid='title'] {
   display: none;
 }
 
-html[data-android='true'][data-device-class='phone'][data-orientation='landscape'] [data-testid$='-view'].surface-background {
+html[data-android='true'][data-device-class='phone'][data-orientation='landscape']
+  [data-testid$='-view'].surface-background {
   padding-left: 0.75rem;
   padding-right: 0.75rem;
   padding-top: 0.75rem;
 }
 
-html[data-android='true'][data-device-class='phone'][data-orientation='landscape'] [data-testid$='-view'] > h1[data-testid='title'] {
+html[data-android='true'][data-device-class='phone'][data-orientation='landscape']
+  [data-testid$='-view']
+  > h1[data-testid='title'] {
   font-size: 1.25rem;
   line-height: 1.75rem;
   margin-bottom: 0.75rem;
 }
 
-html[data-android='true'][data-device-class='phone'][data-orientation='landscape'] [data-testid='search-box'] {
+html[data-android='true'][data-device-class='phone'][data-orientation='landscape']
+  [data-testid='search-box'] {
   height: 2.75rem;
 }
 
