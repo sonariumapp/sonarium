@@ -39,9 +39,13 @@ export const SoundProvider: FC<PropsWithChildren> = ({ children }) => {
   const volume01 = useSettingsStore((state) =>
     state.getValue('core.playback.volume'),
   );
-  // Native engine is built in when available (no toggle) for consistent,
-  // performant playback and media-session behavior.
-  const useNativeEngine = nativePlaybackAvailable();
+  // Native engine is preferred when available for consistent playback and
+  // media-session behavior.
+  const nativeAudioEnabled = useSettingsStore((state) =>
+    state.getValue('core.playback.nativeAudio'),
+  );
+  const useNativeEngine =
+    nativeAudioEnabled !== false && nativePlaybackAvailable();
   const muted = useSettingsStore((state) =>
     state.getValue('core.playback.muted'),
   );
