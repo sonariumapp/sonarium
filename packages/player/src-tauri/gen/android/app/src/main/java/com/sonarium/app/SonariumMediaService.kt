@@ -2102,7 +2102,7 @@ class SonariumMediaService : MediaLibraryService() {
     // the whole app. Release the session before the player it wraps.
     runCatching {
       SonariumCast.onConnectionChanged = null
-      castPlayer?.removeListener(castPlayerListener)
+      castPlayer?.removeListener(castListener)
       SonariumCast.release()
       castPlayer = null
     }

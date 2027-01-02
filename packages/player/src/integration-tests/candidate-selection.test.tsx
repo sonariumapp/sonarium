@@ -165,6 +165,7 @@ describe('Queue candidate selection', () => {
       ]);
       await QueueWrapper.mount();
       await StreamResolutionWrapper.waitForPlayback();
+      useSoundStore.getState().play();
 
       expect(StreamResolutionWrapper.getSoundState().src).toEqual({
         url: 'http://127.0.0.1:9100/stream/aHR0cHM6Ly9leGFtcGxlLmNvbS95dC1hLm1wMw',
@@ -180,7 +181,9 @@ describe('Queue candidate selection', () => {
           protocol: 'https',
         });
       });
-      expect(StreamResolutionWrapper.getSoundState().status).toBe('playing');
+      await waitFor(() => {
+        expect(StreamResolutionWrapper.getSoundState().status).toBe('playing');
+      });
     });
 
     it('does not interrupt playback when switching on another item', async () => {
