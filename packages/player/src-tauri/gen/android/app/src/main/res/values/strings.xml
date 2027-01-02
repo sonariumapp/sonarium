@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">"Sonarium"</string>
     <string name="main_activity_title">"Sonarium"</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search music</string>
+    <string name="shortcut_favorites_short">Favorites</string>
+    <string name="shortcut_favorites_long">Open favorites</string>
 </resources>

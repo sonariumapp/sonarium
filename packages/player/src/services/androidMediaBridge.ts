@@ -944,6 +944,34 @@ export const initAndroidMediaBridge = () => {
   (window as any).__SONARIUM_INTENT__ = async (payload: { type: string; uri?: string; uris?: string[]; query?: string; mimeType?: string }) => {
     try {
       if (!payload || typeof payload !== 'object') return;
+      if (payload.type === 'deeplink' && payload.uri) {
+        const raw = String(payload.uri);
+        try {
+          const url = new URL(raw);
+          if (url.protocol === 'sonarium:') {
+            const target = url.host || url.pathname.replace(/^\/+/, '');
+            if (target === 'search') {
+              const query = (url.searchParams.get('q') || '').trim();
+              const { navigationHost } = await import('./navigationHost');
+              await navigationHost.navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+              return;
+            }
+            if (target === 'favorites') {
+              const { navigationHost } = await import('./navigationHost');
+              await navigationHost.navigate('/favorites/tracks');
+              return;
+            }
+            if (target === 'play') {
+              const { playbackManager } = await import('./playback/playbackManager');
+              playbackManager.play();
+              return;
+            }
+          }
+        } catch {
+          // ignore malformed deep link
+        }
+        return;
+      }
       if (payload.type === 'search' && payload.query) {
         const query = payload.query.trim();
         if (!query) return;
@@ -1009,6 +1037,12 @@ export const initAndroidMediaBridge = () => {
       console.warn('[android] intent handling failed', err);
     }
   };
+
+  const pendingIntent = (window as any).__SONARIUM_PENDING_INTENT__;
+  if (pendingIntent) {
+    (window as any).__SONARIUM_PENDING_INTENT__ = null;
+    void (window as any).__SONARIUM_INTENT__(pendingIntent);
+  }
 
   window.__NUCLEAR_MEDIA_ACTION__ = (action, positionMs) => {
     const queue = useQueueStore.getState();

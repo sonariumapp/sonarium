@@ -224,7 +224,7 @@ class MainActivity : TauriActivity() {
     }
     runOnUiThread {
       webView.evaluateJavascript(
-        "window.__SONARIUM_INTENT__ && window.__SONARIUM_INTENT__($payload)",
+        "(function(){window.__SONARIUM_PENDING_INTENT__=$payload;if(window.__SONARIUM_INTENT__){window.__SONARIUM_INTENT__($payload);window.__SONARIUM_PENDING_INTENT__=null;}})()",
         null,
       )
     }
@@ -236,7 +236,7 @@ class MainActivity : TauriActivity() {
     pendingIntentJson = null
     runOnUiThread {
       webView.evaluateJavascript(
-        "window.__SONARIUM_INTENT__ && window.__SONARIUM_INTENT__($payload)",
+        "(function(){window.__SONARIUM_PENDING_INTENT__=$payload;if(window.__SONARIUM_INTENT__){window.__SONARIUM_INTENT__($payload);window.__SONARIUM_PENDING_INTENT__=null;}})()",
         null,
       )
     }
@@ -248,7 +248,14 @@ class MainActivity : TauriActivity() {
     return try {
       when (action) {
         Intent.ACTION_VIEW -> {
-          val uri = intent.data?.toString() ?: return null
+          val data = intent.data ?: return null
+          val uri = data.toString()
+          if (data.scheme == "sonarium") {
+            return JSONObject()
+              .put("type", "deeplink")
+              .put("uri", uri)
+              .toString()
+          }
           val mime = intent.type
           JSONObject()
             .put("type", "view")
