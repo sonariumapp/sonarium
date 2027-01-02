@@ -23,6 +23,11 @@ class SonariumWidgetProvider : AppWidgetProvider() {
     }
   }
 
+  override fun onReceive(context: Context, intent: Intent) {
+    super.onReceive(context, intent)
+    handleControlAction(context, intent.action)
+  }
+
   companion object {
     @Volatile private var lastTitle: String = "Sonarium"
     @Volatile private var lastArtist: String = "Tap to play music"
@@ -91,12 +96,28 @@ class SonariumWidgetProvider : AppWidgetProvider() {
       PendingIntent.FLAG_UPDATE_CURRENT or
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
 
-    private fun servicePending(context: Context, action: String, code: Int): PendingIntent {
-      val intent = Intent(context, SonariumMediaService::class.java).setAction(action)
-      return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        PendingIntent.getForegroundService(context, code, intent, pendingFlags())
-      } else {
-        PendingIntent.getService(context, code, intent, pendingFlags())
+    private fun actionPending(context: Context, action: String, code: Int): PendingIntent {
+      val intent = Intent(context, SonariumWidgetProvider::class.java).setAction(action)
+      return PendingIntent.getBroadcast(context, code, intent, pendingFlags())
+    }
+
+    private fun handleControlAction(context: Context, action: String?) {
+      when (action) {
+        SonariumMediaService.ACTION_PREVIOUS,
+        SonariumMediaService.ACTION_PLAY,
+        SonariumMediaService.ACTION_PAUSE,
+        SonariumMediaService.ACTION_NEXT -> {
+          val svc = Intent(context, SonariumMediaService::class.java).setAction(action)
+          try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+              context.startForegroundService(svc)
+            } else {
+              context.startService(svc)
+            }
+          } catch (_: Throwable) {
+            // MIUI can block service starts when background launch is denied.
+          }
+        }
       }
     }
 
@@ -129,11 +150,11 @@ class SonariumWidgetProvider : AppWidgetProvider() {
 
       views.setOnClickPendingIntent(
         R.id.widget_prev,
-        servicePending(context, SonariumMediaService.ACTION_PREVIOUS, 11),
+        actionPending(context, SonariumMediaService.ACTION_PREVIOUS, 11),
       )
       views.setOnClickPendingIntent(
         R.id.widget_play_pause,
-        servicePending(
+        actionPending(
           context,
           if (isPlaying) SonariumMediaService.ACTION_PAUSE else SonariumMediaService.ACTION_PLAY,
           12,
@@ -141,7 +162,7 @@ class SonariumWidgetProvider : AppWidgetProvider() {
       )
       views.setOnClickPendingIntent(
         R.id.widget_next,
-        servicePending(context, SonariumMediaService.ACTION_NEXT, 13),
+        actionPending(context, SonariumMediaService.ACTION_NEXT, 13),
       )
       return views
     }
