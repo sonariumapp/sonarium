@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/sonariumapp/sonarium/master/assets/sonarium-logo-256.png" width="128" alt="Sonarium logo" />
   <h1>sonarium</h1>
-  <p>a private, Android-only music player with native Media3 playback and lossless FLAC streaming.</p>
+  <p>a private, Android-only music player with native Media3 playback and streaming.</p>
 </div>
 
 [Website](https://sonariumapp.github.io) · [Docs](https://sonariumapp.github.io/docs/) · [Changelog](https://sonariumapp.github.io/changelog/) · [Releases](https://github.com/sonariumapp/sonarium/releases) · [Contributing](https://sonariumapp.github.io/docs/contributing/)
@@ -10,7 +10,7 @@ built on the Sonarium backend and API ecosystem.
 
 ## what it is
 
-sonarium is a private, Android-only music player with native Media3 playback, lossless FLAC streaming up to 24-bit/96 kHz (Monochrome, plus YouTube/SoundCloud/archive.org), local files, downloads, playlists, favorites, lyrics, backups and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
+sonarium is a private, Android-only music player with native Media3 playback, streaming from Monochrome (lossless FLAC up to 24-bit/96 kHz), YouTube, SoundCloud and archive.org, local files, downloads, playlists, favorites, lyrics, backups and plugins. No telemetry, accounts or Google Play; VPN/proxy-friendly; Android 8.1–17 on arm64 and armv7.
 
 the current published release is 1.0.9 (2026-12-31, re-released with the Discord RPC frame fix). 1.0.10 is in progress on `dev` and has not been tagged or released; it adds MIUI 14 / Android 13 permission handling and library preservation (legacy migrations, rolling local snapshots and portable backups).
 
