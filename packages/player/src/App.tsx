@@ -21,10 +21,10 @@ const defaultQueryClient = new QueryClient({
   defaultOptions: {
     queries: {
       // Browsing routes used to keep every fetched artist/album/search result
-      // for five minutes; two minutes still covers back navigation on mobile
+      // for five minutes; a short window covers back navigation on mobile
       // while letting stale pages leave the JS heap sooner.
-      gcTime: 2 * 60_000,
-      staleTime: 60_000,
+      gcTime: 60_000,
+      staleTime: 30_000,
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,
       // Local queries (history, downloads) and local fallbacks must still run
@@ -44,7 +44,32 @@ declare module '@tanstack/react-router' {
 }
 
 const QueryCacheTrim: FC<{ client: QueryClient }> = ({ client }) => {
-  useEffect(() => registerPressureCacheHandler(() => client.clear()), [client]);
+  useEffect(() => {
+    const unregister = registerPressureCacheHandler(() => client.clear());
+    const trimInactive = (keep = 20) => {
+      const cache = client.getQueryCache();
+      const inactive = cache.findAll({ type: 'inactive' });
+      if (inactive.length <= keep) {
+        return;
+      }
+      inactive
+        .sort((a, b) => a.state.dataUpdatedAt - b.state.dataUpdatedAt)
+        .slice(0, inactive.length - keep)
+        .forEach((query) => cache.remove(query));
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        trimInactive(0);
+      }
+    };
+    const timer = window.setInterval(() => trimInactive(20), 60_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      unregister();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [client]);
   return null;
 };
 

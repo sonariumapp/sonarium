@@ -911,6 +911,9 @@ export const syncAudioElementDsp = () => {
       // (>= 0.995). The limiter holds them under 0 dBFS, so a hit means the
       // chain is still being pushed past what it can restore.
       const clipBuf = new Float32Array(analyser.fftSize);
+      if (clipPollTimer !== null) {
+        window.clearInterval(clipPollTimer);
+      }
       clipPollTimer = window.setInterval(() => {
         analyser.getFloatTimeDomainData(clipBuf);
         for (let i = 0; i < clipBuf.length; i++) {

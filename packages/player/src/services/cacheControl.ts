@@ -89,4 +89,10 @@ export const initCacheControl = () => {
       console.debug(`[cache] onTrimMemory(${level})`);
     }
   };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      trimInMemoryCaches('background');
+    }
+  });
 };
