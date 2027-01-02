@@ -945,8 +945,31 @@ export const initAndroidMediaBridge = () => {
     try {
       if (!payload || typeof payload !== 'object') return;
       if (payload.type === 'search' && payload.query) {
+        const query = payload.query.trim();
+        if (!query) return;
         const { navigationHost } = await import('./navigationHost');
-        await navigationHost.navigate(`/search?q=${encodeURIComponent(payload.query)}`);
+        await navigationHost.navigate(`/search?q=${encodeURIComponent(query)}`);
+        // best-effort: auto-play top track result for voice/search intents
+        void (async () => {
+          try {
+            const { metadataHost } = await import('./metadataHost');
+            const results = await metadataHost.search({ query });
+            const track = results?.tracks?.[0];
+            if (!track) return;
+            const { useQueueStore } = await import('../stores/queue/queueStore');
+            const { playbackManager } = await import('./playback/playbackManager');
+            const queue = useQueueStore.getState();
+            queue.addToQueue([track as any]);
+            const items = useQueueStore.getState().items;
+            const last = items[items.length - 1];
+            if (last) {
+              useQueueStore.getState().goToId(last.id);
+              await playbackManager.play();
+            }
+          } catch {
+            // best-effort; search view is already open
+          }
+        })();
         return;
       }
       if ((payload.type === 'view' || payload.type === 'send')) {

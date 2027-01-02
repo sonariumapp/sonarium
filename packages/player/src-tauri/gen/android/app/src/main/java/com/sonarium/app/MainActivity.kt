@@ -167,7 +167,55 @@ class MainActivity : TauriActivity() {
     dispatchIncomingIntent(intent)
   }
 
+  private fun persistReadPermissionIfPossible(intent: Intent?) {
+    if (intent == null) return
+    val action = intent.action ?: return
+    if (
+      action != Intent.ACTION_VIEW &&
+      action != Intent.ACTION_SEND &&
+      action != Intent.ACTION_SEND_MULTIPLE
+    ) {
+      return
+    }
+    val uris = mutableListOf<android.net.Uri>()
+    when (action) {
+      Intent.ACTION_VIEW -> intent.data?.let { uris.add(it) }
+      Intent.ACTION_SEND -> {
+        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+          @Suppress("DEPRECATION")
+          intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        if (uri != null) uris.add(uri)
+      }
+      Intent.ACTION_SEND_MULTIPLE -> {
+        val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+          @Suppress("DEPRECATION")
+          intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+        }
+        if (list != null) uris.addAll(list)
+      }
+    }
+    for (uri in uris) {
+      if (uri.scheme != "content") continue
+      val hasRead = (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
+      if (!hasRead) continue
+      try {
+        contentResolver.takePersistableUriPermission(
+          uri,
+          Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+      } catch (_: Throwable) {
+        // not all providers grant persistable permissions; transient grant may still work
+      }
+    }
+  }
+
   private fun dispatchIncomingIntent(intent: Intent?) {
+    persistReadPermissionIfPossible(intent)
     val payload = intentPayload(intent) ?: return
     val webView = appWebView
     if (webView == null) {
