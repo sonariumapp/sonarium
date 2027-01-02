@@ -475,7 +475,7 @@ class SonariumMediaService : MediaLibraryService() {
     fun next(context: Context) {
       val svc = synchronized(stateLock) { instance }
       if (svc != null) {
-        svc.mainHandler.post { svc.dispatch("next") }
+        svc.mainHandler.post { svc.requestNextCommand() }
         return
       }
       val intent = Intent(context, SonariumMediaService::class.java).setAction(ACTION_NEXT)
@@ -489,7 +489,7 @@ class SonariumMediaService : MediaLibraryService() {
     fun previous(context: Context) {
       val svc = synchronized(stateLock) { instance }
       if (svc != null) {
-        svc.mainHandler.post { svc.dispatch("previous") }
+        svc.mainHandler.post { svc.requestPreviousCommand() }
         return
       }
       val intent = Intent(context, SonariumMediaService::class.java).setAction(ACTION_PREVIOUS)
