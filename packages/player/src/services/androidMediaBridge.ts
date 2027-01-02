@@ -862,7 +862,8 @@ export const resetAndroidMediaBridgeForTests = (): void => {
   resetLyricsOffsetMs();
   if (typeof window !== 'undefined') {
     delete window.__NUCLEAR_MEDIA_ACTION__;
-    delete (window as any).__SONARIUM_INTENT__;
+    delete (window as Window & { __SONARIUM_INTENT__?: unknown })
+      .__SONARIUM_INTENT__;
   }
 };
 
@@ -941,9 +942,21 @@ export const initAndroidMediaBridge = () => {
   }
   initialized = true;
 
-  (window as any).__SONARIUM_INTENT__ = async (payload: { type: string; uri?: string; uris?: string[]; query?: string; mimeType?: string }) => {
+  (
+    window as Window & {
+      __SONARIUM_INTENT__?: (payload: {
+        type: string;
+        uri?: string;
+        uris?: string[];
+        query?: string;
+        mimeType?: string;
+      }) => Promise<void>;
+    }
+  ).__SONARIUM_INTENT__ = async (payload) => {
     try {
-      if (!payload || typeof payload !== 'object') return;
+      if (!payload || typeof payload !== 'object') {
+        return;
+      }
       if (payload.type === 'deeplink' && payload.uri) {
         const raw = String(payload.uri);
         try {
@@ -953,7 +966,9 @@ export const initAndroidMediaBridge = () => {
             if (target === 'search') {
               const query = (url.searchParams.get('q') || '').trim();
               const { navigationHost } = await import('./navigationHost');
-              await navigationHost.navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+              await navigationHost.navigate(
+                query ? `/search?q=${encodeURIComponent(query)}` : '/search',
+              );
               return;
             }
             if (target === 'favorites') {
@@ -962,7 +977,8 @@ export const initAndroidMediaBridge = () => {
               return;
             }
             if (target === 'play') {
-              const { playbackManager } = await import('./playback/playbackManager');
+              const { playbackManager } =
+                await import('./playback/playbackManager');
               playbackManager.play();
               return;
             }
@@ -974,7 +990,9 @@ export const initAndroidMediaBridge = () => {
       }
       if (payload.type === 'search' && payload.query) {
         const query = payload.query.trim();
-        if (!query) return;
+        if (!query) {
+          return;
+        }
         const { navigationHost } = await import('./navigationHost');
         await navigationHost.navigate(`/search?q=${encodeURIComponent(query)}`);
         // best-effort: auto-play top track result for voice/search intents
@@ -983,15 +1001,20 @@ export const initAndroidMediaBridge = () => {
             const { metadataHost } = await import('./metadataHost');
             const results = await metadataHost.search({ query });
             const track = results?.tracks?.[0];
-            if (!track) return;
-            const { useQueueStore } = await import('../stores/queue/queueStore');
-            const { playbackManager } = await import('./playback/playbackManager');
+            if (!track) {
+              return;
+            }
+            const { useQueueStore } =
+              await import('../stores/queue/queueStore');
+            const { playbackManager } =
+              await import('./playback/playbackManager');
             const queue = useQueueStore.getState();
-            queue.addToQueue([track as any]);
+            const startIndex = queue.items.length;
+            queue.addToQueue([track as Track]);
             const items = useQueueStore.getState().items;
-            const last = items[items.length - 1];
-            if (last) {
-              useQueueStore.getState().goToId(last.id);
+            const firstAdded = items[startIndex];
+            if (firstAdded) {
+              useQueueStore.getState().goToId(firstAdded.id);
               await playbackManager.play();
             }
           } catch {
@@ -1000,16 +1023,26 @@ export const initAndroidMediaBridge = () => {
         })();
         return;
       }
-      if ((payload.type === 'view' || payload.type === 'send')) {
-        const uris = payload.type === 'view'
-          ? (payload.uri ? [payload.uri] : [])
-          : (Array.isArray(payload.uris) ? payload.uris : []);
-        if (uris.length === 0) return;
+      if (payload.type === 'view' || payload.type === 'send') {
+        const uris =
+          payload.type === 'view'
+            ? payload.uri
+              ? [payload.uri]
+              : []
+            : Array.isArray(payload.uris)
+              ? payload.uris
+              : [];
+        if (uris.length === 0) {
+          return;
+        }
         const { useQueueStore } = await import('../stores/queue/queueStore');
         const { playbackManager } = await import('./playback/playbackManager');
         const queue = useQueueStore.getState();
         const tracks = uris.map((uri) => {
-          const name = decodeURIComponent((uri.split('/').pop() || 'Imported audio')).replace(/\.[^.]+$/, '') || 'Imported audio';
+          const name =
+            decodeURIComponent(
+              uri.split('/').pop() || 'Imported audio',
+            ).replace(/\.[^.]+$/, '') || 'Imported audio';
           return {
             title: name,
             artists: [{ name: 'Local file', roles: [] as string[] }],
@@ -1020,16 +1053,21 @@ export const initAndroidMediaBridge = () => {
                 id: uri,
                 title: name,
                 source: { provider: 'local-file', id: uri },
-                stream: { url: uri, protocol: 'file' as const, mimeType: payload.mimeType || undefined },
+                stream: {
+                  url: uri,
+                  protocol: 'file' as const,
+                  mimeType: payload.mimeType || undefined,
+                },
               },
             ],
           };
         });
-        queue.addToQueue(tracks as any);
+        const startIndex = queue.items.length;
+        queue.addToQueue(tracks as Track[]);
         const items = useQueueStore.getState().items;
-        const last = items[items.length - 1];
-        if (last) {
-          useQueueStore.getState().goToId(last.id);
+        const firstAdded = items[startIndex];
+        if (firstAdded) {
+          useQueueStore.getState().goToId(firstAdded.id);
           playbackManager.play();
         }
       }
@@ -1038,10 +1076,14 @@ export const initAndroidMediaBridge = () => {
     }
   };
 
-  const pendingIntent = (window as any).__SONARIUM_PENDING_INTENT__;
+  const w = window as Window & {
+    __SONARIUM_PENDING_INTENT__?: unknown;
+    __SONARIUM_INTENT__?: (payload: unknown) => Promise<void>;
+  };
+  const pendingIntent = w.__SONARIUM_PENDING_INTENT__;
   if (pendingIntent) {
-    (window as any).__SONARIUM_PENDING_INTENT__ = null;
-    void (window as any).__SONARIUM_INTENT__(pendingIntent);
+    w.__SONARIUM_PENDING_INTENT__ = undefined;
+    void w.__SONARIUM_INTENT__?.(pendingIntent);
   }
 
   window.__NUCLEAR_MEDIA_ACTION__ = (action, positionMs) => {

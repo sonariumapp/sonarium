@@ -382,8 +382,11 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     appWebView = webView
+    val hadPending = pendingIntentJson != null
     flushPendingIntent()
-    dispatchIncomingIntent(intent)
+    if (!hadPending) {
+      dispatchIncomingIntent(intent)
+    }
     webView.settings.apply {
       mediaPlaybackRequiresUserGesture = false
       allowFileAccess = false

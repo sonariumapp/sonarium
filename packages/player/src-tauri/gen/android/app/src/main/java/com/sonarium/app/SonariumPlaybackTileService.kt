@@ -1,10 +1,6 @@
 package com.sonarium.app
 
-import android.content.Context
-import android.content.Intent
 import android.graphics.drawable.Icon
-import android.media.AudioManager
-import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -13,37 +9,22 @@ class SonariumPlaybackTileService : TileService() {
 
   override fun onStartListening() {
     super.onStartListening()
-    updateTile(isMusicActive())
+    updateTile(SonariumMediaService.isOwnPlaybackActive())
   }
 
   override fun onClick() {
     super.onClick()
-    val playing = isMusicActive()
-    val action = if (playing) {
-      SonariumMediaService.ACTION_PAUSE
-    } else {
-      SonariumMediaService.ACTION_PLAY
-    }
+    val playing = SonariumMediaService.isOwnPlaybackActive()
     try {
-      val intent = Intent(this, SonariumMediaService::class.java).setAction(action)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        startForegroundService(intent)
+      if (playing) {
+        SonariumMediaService.pause(this)
       } else {
-        startService(intent)
+        SonariumMediaService.play(this)
       }
       updateTile(!playing)
     } catch (error: Exception) {
       Log.w("SonariumTile", "Playback tile action failed: ${error.javaClass.simpleName}")
-      updateTile(isMusicActive())
-    }
-  }
-
-  private fun isMusicActive(): Boolean {
-    return try {
-      val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-      audio?.isMusicActive == true
-    } catch (_: Exception) {
-      false
+      updateTile(SonariumMediaService.isOwnPlaybackActive())
     }
   }
 
